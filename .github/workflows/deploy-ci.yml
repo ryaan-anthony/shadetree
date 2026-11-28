@@ -1,15 +1,17 @@
-# Deploy CI (PLT-09): checks the production image the way .github/workflows/deploy.yml runs it, on
-# a GitHub-hosted runner (never the self-hosted one). Runs ops/deploy/deploy.sh against a throwaway
-# PostgreSQL 17 set up as on the VMs (the role shadetree, with CREATEDB, owning four databases),
-# with the env file the deploy writes for staging and a throwaway certificate authority standing in
-# for Cloudflare's Origin CA; checks HTTPS, the host rules, security headers, the container's
-# hardening (read-only, memory and log caps), PDFs, Puma's body limit, quiet health checks, jobs and
-# the mail sandbox; that a deploy with settings the app can't boot with, or a release that doesn't
-# answer, leaves the old container serving; and that a re-deploy reuses the image. Then sets up backups as the deploy does (the runner user
-# stands in for the deploy user), takes the first backup through the systemd user unit, runs the
-# restore drill, checks the backup lock, and recovers a lost server in the runbook's order.
-# Also lints the workflows (actionlint) and the ops scripts (shellcheck), fails if a workflow a pull
-# request triggers uses a self-hosted runner, and checks ops/deploy/check.sh's refusals.
+# Deploy CI (PLT-09, ADR 0029): checks the production image the way .github/workflows/deploy.yml runs
+# it, on a GitHub-hosted runner (never the self-hosted one). Builds the image and has Kamal start it
+# through SSH on this runner, standing in for a VM: kamal-proxy with a throwaway certificate authority
+# standing in for Cloudflare's Origin CA, beside a throwaway PostgreSQL 17 set up as on the VMs (the
+# role shadetree, with CREATEDB, owning four databases, on the kamal Docker network). Checks HTTPS,
+# the host rules, the visitor's address through the proxy, security headers, the container's
+# hardening (read-only, memory and log caps), PDFs, the body limit, quiet health checks, jobs and the
+# mail sandbox; that a release that doesn't boot never receives traffic and the old one keeps
+# serving; and that a deploy over a running release drops no request. Then sets up backups as the
+# deploy does (the runner user stands in for the deploy user), takes the first backup through the
+# systemd user unit, runs the restore drill, checks the backup lock, and recovers a lost server in
+# the runbook's order. Also lints the workflows (actionlint) and the ops scripts (shellcheck), fails
+# if a workflow a pull request triggers uses a self-hosted runner, and checks ops/deploy/check.sh's
+# refusals.
 #
 # Branch protection may require the "Image check" job: it always runs, and passes at once when only
 # documentation changed.
@@ -95,8 +97,9 @@ jobs:
         run: |
           password="$(openssl rand -hex 24)"
           echo "DB_PASSWORD=$password" >> "$GITHUB_ENV"
-          docker network create shadetree-db
-          docker run -d --name postgres --network shadetree-db -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:17
+          # As op-works creates it: the kamal network (a /24, TRUSTED_PROXIES) with PostgreSQL on it.
+          docker network create --subnet 172.30.5.0/24 kamal
+          docker run -d --name postgres --network kamal -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:17
           for _ in $(seq 1 60); do docker exec postgres pg_isready -q -U postgres && break; sleep 1; done
           docker exec -i postgres psql -q -v ON_ERROR_STOP=1 -U postgres <<SQL
           CREATE ROLE shadetree LOGIN CREATEDB PASSWORD '$password';
@@ -116,27 +119,56 @@ jobs:
           openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out server.pem 2> /dev/null
           echo "TLS_DIR=$tls" >> "$GITHUB_ENV"
 
-      - name: Deploy with ops/deploy/deploy.sh, as the workflow does
+      - name: Set up SSH to this runner, as the workflow reaches a VM, and Kamal
         if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
-          deploy_dir="$RUNNER_TEMP/deploy"
-          mkdir -p "$deploy_dir/build-$GITHUB_SHA"
-          tar --exclude=./.git -cf - . | tar -xf - -C "$deploy_dir/build-$GITHUB_SHA"
-          # The lines deploy.yml writes for staging, with the optional mail sandbox turned on (kept for the
-          # recovery below, then deleted).
-          (umask 077 && printf '%s\n' SOLID_QUEUE_IN_PUMA=1 APP_ENVIRONMENT=staging "APP_REVISION=$GITHUB_SHA" MAIL_SANDBOX=true \
-            "SECRET_KEY_BASE=$(openssl rand -hex 64)" "DATABASE_PASSWORD=$DB_PASSWORD" "APP_HOST=$APP_HOST" TRUSTED_PROXIES=192.0.2.20 \
-            PGHOST=postgres DATABASE_NAME=shadetree_staging DATABASE_USER=shadetree MAIL_ALLOWLIST=@example.com \
-            "TLS_CERT_BASE64=$(base64 -w0 "$TLS_DIR/server.pem")" "TLS_KEY_BASE64=$(base64 -w0 "$TLS_DIR/server.key")" \
-            > "$RUNNER_TEMP/app.env" && cp "$RUNNER_TEMP/app.env" "$deploy_dir/$APP.env")
-          bash "$deploy_dir/build-$GITHUB_SHA/ops/deploy/deploy.sh" staging "$deploy_dir" "$GITHUB_SHA" shadetree-db 8443
-          [ ! -e "$deploy_dir/$APP.env" ] || { echo "the env file was not deleted"; exit 1; }
-          echo "DEPLOY_DIR=$deploy_dir" >> "$GITHUB_ENV"
+          command -v sshd > /dev/null || sudo apt-get install -y -qq openssh-server > /dev/null
+          sudo systemctl start ssh
+          dir="$RUNNER_TEMP/deploy-ssh" && mkdir -p "$dir" && chmod 700 "$dir"
+          ssh-keygen -q -t ed25519 -N '' -f "$dir/key"
+          mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+          cat "$dir/key.pub" >> "$HOME/.ssh/authorized_keys" && chmod 600 "$HOME/.ssh/authorized_keys"
+          printf 'Host server 127.0.0.1\n  HostName 127.0.0.1\n  User %s\n  IdentityFile %s/key\n  IdentitiesOnly yes\n  UserKnownHostsFile /dev/null\n  StrictHostKeyChecking no\n  BatchMode yes\n' \
+            "$USER" "$dir" > "$dir/config"
+          ssh -F "$dir/config" server true
+          { echo "SSH_CONFIG=$dir/config"; echo "DEPLOY_HOST=127.0.0.1"; echo "DEPLOY_USER=$USER"; } >> "$GITHUB_ENV"
+          # The settings Kamal reads (config/deploy.yml, .kamal/secrets-common): the lines deploy.yml's
+          # job sets for staging, with the optional mail sandbox turned on (kept for the recovery below).
+          {
+            echo "DEPLOY_SHA=$GITHUB_SHA"; echo "KAMAL_DESTINATION=staging"; echo "IMAGE=ryaan-anthony/shadetree"
+            echo "REGISTRY_USERNAME=ci"; echo "KAMAL_REGISTRY_PASSWORD=not-used-here"
+            echo "SECRET_KEY_BASE=$(openssl rand -hex 64)"; echo "DATABASE_PASSWORD=$DB_PASSWORD"
+            echo "APP_HOST=$APP_HOST"; echo "TRUSTED_PROXIES=172.30.5.0/24"; echo "PGHOST=postgres"
+            echo "DATABASE_NAME=shadetree_staging"; echo "DATABASE_USER=shadetree"; echo "MAIL_SANDBOX=true"; echo "MAIL_ALLOWLIST=@example.com"
+            echo "TLS_CERT_FILE=$TLS_DIR/server.pem"; echo "TLS_KEY_FILE=$TLS_DIR/server.key"
+            echo "PUBLISH_PORT=8443"; echo "PUBLISH_HTTP_PORT=8080"
+          } >> "$GITHUB_ENV"
 
-      - name: Check HTTPS, hosts, headers, hardening, jobs and the mail sandbox
+      - uses: ruby/setup-ruby@v1
+        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
+        with:
+          ruby-version: .ruby-version
+
+      - name: Build the image and deploy it with Kamal, as the workflow does
+        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
+        run: |
+          version="$(awk '/^    kamal \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)"
+          gem install kamal --version "$version" --no-document
+          # The image the workflow's build job pushes (with the label Kamal checks), kept on this host
+          # instead of a registry: kamal proxy boot and kamal app boot start it without a pull.
+          docker build --label service=shadetree -t "ghcr.io/ryaan-anthony/shadetree:$GITHUB_SHA" . 2>&1 | grep -E '^#[0-9]+ (\[|DONE|ERROR|CACHED)|^ERROR|error:' || true
+          docker image inspect "ghcr.io/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
+          kamal config -d staging --version "$GITHUB_SHA" > /dev/null
+          kamal proxy boot -d staging
+          kamal app boot -d staging --version "$GITHUB_SHA"
+          kamal app details -d staging --version "$GITHUB_SHA"
+
+      - name: Check HTTPS, hosts, visitor addresses, headers, hardening, jobs and the mail sandbox
         if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
+          APP_C="$(docker ps --filter label=service=shadetree --filter label=destination=staging --filter label=role=web --format '{{.Names}}' | head -n 1)"
+          [ -n "$APP_C" ] || { echo "FAIL no app container"; exit 1; }
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }
           # As cloudflared connects: to the origin hostname, verifying its certificate, with the visitor's Host.
           get() { curl -s --cacert "$TLS_DIR/ca.pem" --resolve "$ORIGIN:8443:127.0.0.1" "$@"; }
@@ -149,18 +181,28 @@ jobs:
             "$(get -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $APP_HOST" "$url/admin")"
           expect "a forged X-Forwarded-Host is ignored" "302 https://$APP_HOST/users/sign_in" \
             "$(get -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $APP_HOST" -H "X-Forwarded-Host: evil.example" "$url/admin")"
-          expect "another host is refused" 403 "$(code "$url/")"
-          expect "the health checks answer on any host" "200 200" "$(code "$url/up") $(code "$url/up/jobs")"
-          expect "/up/backup is 503 until a backup exists" 503 "$(code "$url/up/backup")"
+          expect "another host is refused by kamal-proxy, which routes APP_HOST only" 404 "$(code "$url/")"
+          in_app() { docker exec "$APP_C" curl -s -o /dev/null -w '%{http_code}' -H "Host: other.example" "http://localhost:3000$1"; }
+          expect "the app's health checks answer on any host" "200 200" "$(in_app /up) $(in_app /up/jobs)"
+          expect "/up/backup is 503 until a backup exists" 503 "$(code -H "Host: $APP_HOST" "$url/up/backup")"
           headers="$(get -D - -o /dev/null -H "Host: $APP_HOST" "$url/" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
           expect "a Content-Security-Policy (PLT-13)" 1 "$(grep -c '^content-security-policy: ' <<< "$headers")"
           expect "Strict-Transport-Security" 1 "$(grep -c '^strict-transport-security: ' <<< "$headers")"
           expect "TLS 1.1 and older are refused" 35 "$(get -o /dev/null --tls-max 1.1 "$url/up"; echo $?)"
-          expect "plain HTTP is not published" 7 "$(curl -s -o /dev/null http://127.0.0.1:3000/up; echo $?)"
-          expect "the app runs as uid 1000" 1000 "$(docker exec "$APP" id -u)"
-          expect "the app has no capabilities" 0000000000000000 "$(docker exec "$APP" sed -n 's/^CapEff:[[:space:]]*//p' /proc/1/status)"
-          expect "the app cannot gain privileges" 1 "$(docker exec "$APP" sed -n 's/^NoNewPrivs:[[:space:]]*//p' /proc/1/status)"
-          writable() { docker exec "$APP" sh -c 'if touch "$1/.probe" 2> /dev/null; then rm -f "$1/.probe"; echo yes; else echo no; fi' sh "$1"; }
+          expect "the app's own port is not published" 7 "$(curl -s -o /dev/null http://127.0.0.1:3000/up; echo $?)"
+          expect "port 80 only redirects to HTTPS" yes \
+            "$(c="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $APP_HOST" http://127.0.0.1:8080/up)"; [[ "$c" =~ ^30[1278]$ ]] && echo yes || echo "no ($c)")"
+          # Only kamal-proxy's network may say who the visitor is (TRUSTED_PROXIES), and it passes the
+          # tunnel connector's X-Forwarded-For on: each visitor has their own rate limit, not the proxy's.
+          visit() { code -H "Host: $APP_HOST" -H "X-Forwarded-For: $1" "$url/invitations/deploy-ci-token"; }
+          last=""
+          for _ in $(seq 1 31); do last="$(visit 203.0.113.7)"; done
+          expect "a visitor over the rate limit (30 per 10 minutes) is stopped" 429 "$last"
+          expect "another visitor is not (the key is X-Forwarded-For, not the proxy's address)" 404 "$(visit 203.0.113.8)"
+          expect "the app runs as uid 1000" 1000 "$(docker exec "$APP_C" id -u)"
+          expect "the app has no capabilities" 0000000000000000 "$(docker exec "$APP_C" sed -n 's/^CapEff:[[:space:]]*//p' /proc/1/status)"
+          expect "the app cannot gain privileges" 1 "$(docker exec "$APP_C" sed -n 's/^NoNewPrivs:[[:space:]]*//p' /proc/1/status)"
+          writable() { docker exec "$APP_C" sh -c 'if touch "$1/.probe" 2> /dev/null; then rm -f "$1/.probe"; echo yes; else echo no; fi' sh "$1"; }
           for dir in /rails/app /rails/config /rails/db /usr/local/bundle; do expect "the app cannot write $dir" no "$(writable "$dir")"; done
           for dir in /rails/storage /rails/tmp /rails/log; do expect "the app can write $dir" yes "$(writable "$dir")"; done
           queue() { docker exec postgres psql -U postgres -d shadetree_staging_queue -Atc "$1"; }
@@ -168,62 +210,57 @@ jobs:
           expect "Solid Queue's workers run in the app (SOLID_QUEUE_IN_PUMA)" yes "$([ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker'")" -gt 0 ] && echo yes || echo no)"
           expect "the scheduler runs (recurring tasks)" yes "$([ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Scheduler'")" -gt 0 ] && echo yes || echo no)"
           expect "with MAIL_SANDBOX=true, mail goes through the sandbox" true \
-            "$(docker exec "$APP" bin/rails runner 'print Mail.class_variable_get(:@@delivery_interceptors).include?(MailSandbox)' | tail -n 1)"
-          expect "uploads are stored in the volume" Disk "$(docker exec "$APP" bin/rails runner 'print ActiveStorage::Blob.service.class.name.demodulize.delete_suffix("Service")' | tail -n 1)"
+            "$(docker exec "$APP_C" bin/rails runner 'print Mail.class_variable_get(:@@delivery_interceptors).include?(MailSandbox)' | tail -n 1)"
+          expect "uploads are stored in the volume" Disk "$(docker exec "$APP_C" bin/rails runner 'print ActiveStorage::Blob.service.class.name.demodulize.delete_suffix("Service")' | tail -n 1)"
           expect "PDFs render (Chrome on the read-only file system)" true \
-            "$(docker exec "$APP" bin/rails runner 'print PdfRenderer.render("<p>Deploy CI</p>").to_s.start_with?("%PDF")' | tail -n 1)"
-          expect "the root file system is read-only" true "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$APP")"
-          expect "memory is capped (APP_MEMORY, 1g)" 1073741824 "$(docker inspect -f '{{.HostConfig.Memory}}' "$APP")"
-          expect "the log is capped" "10m 5" "$(docker inspect -f '{{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' "$APP")"
+            "$(docker exec "$APP_C" bin/rails runner 'print PdfRenderer.render("<p>Deploy CI</p>").to_s.start_with?("%PDF")' | tail -n 1)"
+          expect "the root file system is read-only" true "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$APP_C")"
+          expect "memory is capped (APP_MEMORY, 1g)" 1073741824 "$(docker inspect -f '{{.HostConfig.Memory}}' "$APP_C")"
+          expect "the log is capped" "10m 5" "$(docker inspect -f '{{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' "$APP_C")"
           head -c $((27 * 1024 * 1024)) /dev/zero > "$RUNNER_TEMP/27m"
-          expect "a body over 26 MiB is refused by Puma" 413 "$(code -X POST -H "Host: $APP_HOST" --data-binary @"$RUNNER_TEMP/27m" "$url/up")"
+          expect "a body over 26 MiB is refused (kamal-proxy, and Puma behind it)" 413 "$(code -X POST -H "Host: $APP_HOST" --data-binary @"$RUNNER_TEMP/27m" "$url/up")"
           head -c $((1024 * 1024)) /dev/zero > "$RUNNER_TEMP/1m"
           expect "a 1 MiB body is not" no "$([ "$(code -X POST -H "Host: $APP_HOST" --data-binary @"$RUNNER_TEMP/1m" "$url/up")" = 413 ] && echo yes || echo no)"
           rm -f "$RUNNER_TEMP/27m" "$RUNNER_TEMP/1m"
           code -H "Host: $APP_HOST" "$url/up/jobs" > /dev/null && code -H "Host: $APP_HOST" "$url/up/backup" > /dev/null && sleep 1
-          expect "the health checks stay out of the log" 0 "$(docker logs "$APP" 2>&1 | grep -c -e '"method":"GET","path":"/up' || true)" # the POSTs above are not health checks
-          if [ "$failed" -ne 0 ]; then docker logs --tail 100 "$APP"; exit 1; fi
+          expect "the health checks stay out of the log" 0 "$(docker logs "$APP_C" 2>&1 | grep -c -e '"method":"GET","path":"/up' || true)" # the POSTs above are not health checks
+          if [ "$failed" -ne 0 ]; then docker logs --tail 100 "$APP_C"; exit 1; fi
 
-      - name: A failed deploy leaves the site up; a re-deploy reuses the image
+      - name: A release that does not boot never gets traffic; a deploy over a running release drops no request
         if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }
-          contains() { if [[ "$3" == *"$2"* ]]; then echo "ok   $1"; else echo "FAIL $1: '$2' not in: $3"; failed=1; fi; }
-          deploy() { bash "$DEPLOY_DIR/build-$GITHUB_SHA/ops/deploy/deploy.sh" staging "$DEPLOY_DIR" "$GITHUB_SHA" shadetree-db 8443 2>&1; }
-          up() { curl -s -o /dev/null -w '%{http_code}' --cacert "$TLS_DIR/ca.pem" --resolve "$ORIGIN:8443:127.0.0.1" -H "Host: $APP_HOST" "https://$ORIGIN:8443/up"; }
-          id="$(docker inspect -f '{{.Id}}' "$APP")"
+          container() { docker ps --filter label=service=shadetree --filter label=destination=staging --filter label=role=web --format '{{.Names}}' | head -n 1; }
+          up() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 --cacert "$TLS_DIR/ca.pem" --resolve "$ORIGIN:8443:127.0.0.1" -H "Host: $APP_HOST" "https://$ORIGIN:8443/up"; }
+          image="ghcr.io/ryaan-anthony/shadetree"
+          old="$(container)"
+          id="$(docker inspect -f '{{.Id}}' "$old")"
 
-          echo "== a setting the app can't boot with: the pre-flight stops the deploy before anything changes"
-          (umask 077 && sed 's/^TRUSTED_PROXIES=.*/TRUSTED_PROXIES=tunnel-vm/' "$RUNNER_TEMP/app.env" > "$DEPLOY_DIR/$APP.env")
-          out="$(deploy)" && rc=0 || rc=$?
-          echo "$out" | tail -n 5
-          expect "the deploy fails" 1 "$rc"
-          contains "and says the site is up" "The site is UP" "$out"
-          expect "the old container is untouched" "$id true" "$(docker inspect -f '{{.Id}} {{.State.Running}}' "$APP")"
+          echo "== a setting the app can't boot with: the release never gets traffic, and the old one keeps serving"
+          docker tag "$image:$GITHUB_SHA" "$image:$GITHUB_SHA-bad"
+          out="$(TRUSTED_PROXIES=tunnel-vm DEPLOY_TIMEOUT=45 kamal app boot -d staging --version "$GITHUB_SHA-bad" 2>&1)" && rc=0 || rc=$?
+          echo "$out" | tail -n 8
+          expect "the deploy fails" 1 "$([ "$rc" -ne 0 ] && echo 1 || echo 0)"
+          expect "the old container is untouched" "$id true" "$(docker inspect -f '{{.Id}} {{.State.Running}}' "$old")"
           expect "and serving" 200 "$(up)"
-          expect "the env file is gone" no "$([ -e "$DEPLOY_DIR/$APP.env" ] && echo yes || echo no)"
+          expect "the failed release is not the one serving" "$old" "$(container)"
 
-          echo "== a release that boots but doesn't answer (its TLS key doesn't match): the previous one comes back"
-          other="$(openssl ecparam -name prime256v1 -genkey -noout | base64 -w0)"
-          (umask 077 && sed "s/^TLS_KEY_BASE64=.*/TLS_KEY_BASE64=$other/" "$RUNNER_TEMP/app.env" > "$DEPLOY_DIR/$APP.env")
-          out="$(deploy)" && rc=0 || rc=$?
-          echo "$out" | tail -n 5
-          expect "the deploy fails" 1 "$rc"
-          contains "and says it rolled back with the site up" "rolled back. The site is UP" "$out"
-          expect "the previous container is back" "$id true" "$(docker inspect -f '{{.Id}} {{.State.Running}}' "$APP")"
-          expect "and serving" 200 "$(up)"
-          expect "the failed release's log was kept" 1 "$(find "$HOME/.local/state/$APP/logs" -name "$APP-*.log" | wc -l)"
-          expect "no leftover container" "" "$(docker ps -aq --filter name="^$APP-previous\$")"
-
-          echo "== deploying the same commit again (a rollback re-run) reuses its image"
-          cp "$RUNNER_TEMP/app.env" "$DEPLOY_DIR/$APP.env"
-          out="$(deploy)" || { echo "$out"; exit 1; }
-          contains "no build" "is already built: reusing it" "$out"
-          contains "and it's up" "The site is UP" "$out"
-          expect "a new container" yes "$([ "$(docker inspect -f '{{.Id}}' "$APP")" != "$id" ] && echo yes || echo no)"
-          expect "the old container's log was kept" 2 "$(find "$HOME/.local/state/$APP/logs" -name "$APP-*.log" | wc -l)"
-          [ "$failed" -eq 0 ] || { docker logs --tail 100 "$APP"; exit 1; }
+          echo "== a deploy over a running release: no request fails"
+          docker tag "$image:$GITHUB_SHA" "$image:$GITHUB_SHA-2"
+          (while [ ! -e "$RUNNER_TEMP/stop-polling" ]; do up >> "$RUNNER_TEMP/polled"; echo >> "$RUNNER_TEMP/polled"; sleep 0.2; done) &
+          poller=$!
+          kamal app boot -d staging --version "$GITHUB_SHA-2" 2>&1 | tail -n 6
+          sleep 3
+          touch "$RUNNER_TEMP/stop-polling"; wait "$poller" || true
+          polled="$(grep -c . "$RUNNER_TEMP/polled")"
+          expect "requests were polled all through the deploy (at least 100)" yes "$([ "$polled" -ge 100 ] && echo yes || echo "no ($polled)")"
+          expect "and every one was answered" 0 "$(grep . "$RUNNER_TEMP/polled" | grep -vc '^200$' || true)"
+          expect "a new container serves" yes "$([ "$(container)" != "$old" ] && echo yes || echo no)"
+          expect "and the old one has stopped" false "$(docker inspect -f '{{.State.Running}}' "$old")"
+          expect "serving" 200 "$(up)"
+          rm -f "$RUNNER_TEMP/polled" "$RUNNER_TEMP/stop-polling"
+          [ "$failed" -eq 0 ] || { docker logs --tail 100 "$(container)"; exit 1; }
 
       - name: Back up, drill, and recover a lost server, as deployed and as the runbook says
         if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
@@ -233,8 +270,9 @@ jobs:
           contains() { if [[ "$3" == *"$2"* ]]; then echo "ok   $1"; else echo "FAIL $1: '$2' not in: $3"; failed=1; fi; }
           unit=shadetree-backup@staging.service
           journal() { sudo journalctl --no-pager -n "${1:-40}" _SYSTEMD_USER_UNIT="$unit" || true; }
-          stop() { echo "FAIL $1"; journal 60; docker logs --tail 60 "$APP" || true; exit 1; }
-          health() { docker exec "$APP" curl -s -w ' %{http_code}' http://localhost:3000/up/backup; }
+          container() { docker ps -a --filter label=service=shadetree --filter label=destination=staging --filter label=role=web --format '{{.Names}}' | head -n 1; }
+          stop() { echo "FAIL $1"; journal 60; docker logs --tail 60 "$(container)" || true; exit 1; }
+          health() { docker exec "$(container)" curl -s -w ' %{http_code}' http://localhost:3000/up/backup; }
           wait_unit() {
             for _ in $(seq 1 120); do
               [ -n "$(systemctl --user list-jobs --no-legend "$unit")" ] && { sleep 2; continue; }
@@ -242,11 +280,11 @@ jobs:
             done
             systemctl --user show -p Result --value "$unit"
           }
-          wait_up() { for _ in $(seq 1 60); do docker exec "$APP" curl -fsS -o /dev/null http://localhost:3000/up 2> /dev/null && return 0; sleep 3; done; return 1; }
+          wait_up() { for _ in $(seq 1 60); do docker exec "$(container)" curl -fsS -o /dev/null http://localhost:3000/up 2> /dev/null && return 0; sleep 3; done; return 1; }
           sets() { sudo find "$backups" -maxdepth 1 -name "$APP-*" -printf '%f\n' | sort; }
           dbs() { docker exec postgres psql -U postgres -Atc "$1"; }
           # The last line: boot warnings (no SMTP here) go to the same output.
-          rails() { docker exec "$APP" bin/rails runner "$1" | tail -n 1; }
+          rails() { docker exec "$(container)" bin/rails runner "$1" | tail -n 1; }
           backups=/var/backups/shadetree-staging
           tool="$HOME/.local/share/$APP/backup/docker.sh"
           lock="$HOME/.local/state/$APP/backup.lock"
@@ -262,7 +300,7 @@ jobs:
           key="$(rails 'print ActiveStorage::Blob.last.key')"
 
           echo "== set up as deploy.yml does: the backup env file (no secret), then install.sh"
-          (umask 077 && mkdir -p "$HOME/.config/$APP" && printf '%s\n' DB_NETWORK=shadetree-db "BACKUP_DIR=$backups" BACKUP_PG_IMAGE=postgres:17 > "$HOME/.config/$APP/backup.env")
+          (umask 077 && mkdir -p "$HOME/.config/$APP" && printf '%s\n' DB_NETWORK=kamal "BACKUP_DIR=$backups" BACKUP_PG_IMAGE=postgres:17 > "$HOME/.config/$APP/backup.env")
           sudo loginctl enable-linger "$USER" # the owner's one-time step on the VM
           bash ops/backup/install.sh staging
           expect "the timer is enabled" enabled "$(systemctl --user is-enabled shadetree-backup@staging.timer)"
@@ -304,24 +342,24 @@ jobs:
           sleep 2
           contains "a backup refuses during a restore" "busy with restore" "$("$tool" staging backup 2>&1 || true)"
           contains "so does the drill" "busy with restore" "$("$tool" staging restore-drill 2>&1 || true)"
-          cp "$RUNNER_TEMP/app.env" "$DEPLOY_DIR/$APP.env"
-          contains "and a deploy, before it touches the app" "a restore is in progress" \
-            "$(bash "$DEPLOY_DIR/build-$GITHUB_SHA/ops/deploy/deploy.sh" staging "$DEPLOY_DIR" "$GITHUB_SHA" shadetree-db 8443 2>&1 || true)"
+          contains "and a deploy, before it touches the app (hold.sh)" "a restore is in progress" \
+            "$(bash ops/deploy/hold.sh staging "$GITHUB_SHA" kamal 2>&1 || true)"
           contains "and install.sh" "a restore is in progress" "$(bash ops/backup/install.sh staging 2>&1 || true)"
-          expect "the app is still running" true "$(docker inspect -f '{{.State.Running}}' "$APP")"
+          expect "the app is still running" true "$(docker inspect -f '{{.State.Running}}' "$(container)")"
           wait "$holder" || true
 
           echo "== recover a lost server, in the runbook's order"
           echo "-- 1. the VM and PostgreSQL come back: the four databases, empty"
-          docker rm -f "$APP" > /dev/null
+          kamal app stop -d staging
+          kamal app remove -d staging -y
           docker volume rm "${APP}_storage" > /dev/null
           for db in shadetree_staging shadetree_staging_cache shadetree_staging_queue shadetree_staging_cable; do
             dbs "DROP DATABASE $db WITH (FORCE)" > /dev/null
             dbs "CREATE DATABASE $db OWNER shadetree" > /dev/null
           done
           echo "-- 2. a deploy brings the app up, empty"
-          cp "$RUNNER_TEMP/app.env" "$DEPLOY_DIR/$APP.env"
-          bash "$DEPLOY_DIR/build-$GITHUB_SHA/ops/deploy/deploy.sh" staging "$DEPLOY_DIR" "$GITHUB_SHA" shadetree-db 8443 | grep '==>'
+          kamal proxy boot -d staging
+          kamal app boot -d staging --version "$GITHUB_SHA"
           expect "the new app is empty" 0 "$(rails 'print Business.count')"
           echo "-- 3. the nightly backup refuses the empty database, so the good set stays the newest"
           systemctl --user start "$unit" && rc=0 || rc=1
@@ -330,14 +368,14 @@ jobs:
           expect "no set was written" "$good" "$(sets)"
           echo "-- 4. stop the app, drop the app's two restored databases, restore the good set, start the app"
           contains "the restore refuses while the app runs" "stop it first" "$("$tool" staging restore "$good" 2>&1 || true)"
-          docker stop "$APP" > /dev/null
+          kamal app stop -d staging
           contains "and into migrated databases" "holds data" "$("$tool" staging restore "$good" 2>&1 || true)"
           expect "a restore that refused leaves no marker" no "$([ -e "$HOME/.local/state/$APP/restore-incomplete" ] && echo yes || echo no)"
           dbs "DROP DATABASE shadetree_staging WITH (FORCE)" > /dev/null
           dbs "DROP DATABASE shadetree_staging_queue WITH (FORCE)" > /dev/null
           out="$("$tool" staging restore "$good" 2>&1)" || { echo "$out"; stop "docker.sh restore failed"; }
           echo "$out"
-          docker start "$APP" > /dev/null
+          kamal app start -d staging
           wait_up || stop "the restored app did not start"
           expect "the restored app has the business" 1 "$(rails 'print Business.where(name: "Deploy CI").count')"
           expect "and the uploaded file" 4096 "$(rails "print ActiveStorage::Blob.find_by!(key: '$key').download.bytesize")"
@@ -346,5 +384,4 @@ jobs:
           "$tool" staging restore-drill | tail -n 1
           expect "/up/backup is ok after it" "ok 200" "$(health)"
           contains "the newest set cannot be deleted" "is the newest set" "$("$tool" staging delete "$(sets | tail -n 1)" 2>&1 || true)"
-          rm -f "$RUNNER_TEMP/app.env"
-          if [ "$failed" -ne 0 ]; then docker logs --tail 100 "$APP"; exit 1; fi
+          if [ "$failed" -ne 0 ]; then docker logs --tail 100 "$(container)"; exit 1; fi

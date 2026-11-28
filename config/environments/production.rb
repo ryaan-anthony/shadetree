@@ -28,8 +28,9 @@ Rails.application.configure do
   # All access comes through the Cloudflare tunnel over HTTPS (ADR 0023).
   config.assume_ssl = true
 
-  # Only the tunnel connector (TRUSTED_PROXIES) may say who the visitor is; nobody may name another
-  # host (lib/forwarded_headers.rb). Without it every visitor would share the connector's address.
+  # Only kamal-proxy, which passes on the tunnel connector's headers (TRUSTED_PROXIES: the kamal Docker
+  # network's subnet), may say who the visitor is; nobody may name another host
+  # (lib/forwarded_headers.rb). Without it every visitor would share the proxy's address.
   require Rails.root.join("lib/forwarded_headers").to_s
   config.action_dispatch.trusted_proxies = ForwardedHeaders.proxies(ENV["TRUSTED_PROXIES"])
   config.middleware.insert_before 0, ForwardedHeaders, trusted: config.action_dispatch.trusted_proxies

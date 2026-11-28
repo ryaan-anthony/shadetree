@@ -63,10 +63,12 @@ environment with its own SMTP credentials. The optional mail sandbox is `MAIL_SA
 ## Implementation notes
 
 - The owner's fleet-cmdb pattern (ADR 0023): `.github/workflows/deploy.yml` (a hosted gate, then
-  the self-hosted runner), `ops/deploy/deploy.sh`, `ops/backup/` (systemd user timer, lock,
-  restore, drill), `.github/workflows/deploy-ci.yml` (image, deploy, backup and recovery checks).
-- Puma serves HTTPS with the Origin CA certificate (`lib/server_tls.rb`); forwarded headers
-  only from `TRUSTED_PROXIES` (`lib/forwarded_headers.rb`); `/up/backup` (`BackupStatus`).
+  the self-hosted runner), Kamal (`config/deploy.yml`, ADR 0029) for zero-downtime deploys,
+  `ops/deploy/hold.sh`, `ops/backup/` (systemd user timer, lock, restore, drill),
+  `.github/workflows/deploy-ci.yml` (image, deploy, zero-downtime, backup and recovery checks).
+- kamal-proxy serves HTTPS with the Origin CA certificate and Puma plain HTTP behind it;
+  forwarded headers only from `TRUSTED_PROXIES`, the `kamal` network (`lib/forwarded_headers.rb`);
+  `/up/backup` (`BackupStatus`).
 - Decisions: staging backs up and drills too (it exercises the pipeline); the queue database is
   backed up, cache and cable aren't; `APP_ENVIRONMENT` tells staging's errors apart.
 

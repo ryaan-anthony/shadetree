@@ -4,7 +4,7 @@
 #
 #   check.sh proxies "<TRUSTED_PROXIES>"
 #       comma-separated IPv4/IPv6 addresses or CIDRs, none broader than /24 (IPv4) or /64 (IPv6):
-#       only the tunnel connector may say who the visitor is.
+#       only kamal-proxy, on the kamal Docker network, may say who the visitor is (ADR 0029).
 #   check.sh cert <environment> <cert.pem> <key.pem> <host>
 #       the Origin certificate: signed by Cloudflare's Origin CA (ops/tls/*.pem), covering <host>,
 #       matching its key, not expired (a warning within 30 days). ORIGIN_CA_EXTRA names one more CA
@@ -15,7 +15,7 @@ die() { echo "$*" >&2; exit 1; }
 
 check_proxies() {
   local list="$1" entry address bits
-  [ -n "${list//[[:space:],]/}" ] || die "TRUSTED_PROXIES is empty: set it to the tunnel connector's address"
+  [ -n "${list//[[:space:],]/}" ] || die "TRUSTED_PROXIES is empty: set it to the kamal Docker network's subnet, like 172.30.5.0/24"
   IFS=',' read -ra entries <<< "$list"
   for entry in "${entries[@]}"; do
     entry="${entry//[[:space:]]/}"
@@ -26,12 +26,12 @@ check_proxies() {
       for octet in "${BASH_REMATCH[@]:1}"; do [ "$octet" -le 255 ] || die "TRUSTED_PROXIES: $entry is not an IPv4 address"; done
       if [ -n "$bits" ]; then
         if ! [[ "$bits" =~ ^[0-9]{1,2}$ ]] || [ "$bits" -gt 32 ]; then die "TRUSTED_PROXIES: $entry has a bad prefix length"; fi
-        [ "$bits" -ge 24 ] || die "TRUSTED_PROXIES: $entry is broader than /24; list the tunnel connector's own address"
+        [ "$bits" -ge 24 ] || die "TRUSTED_PROXIES: $entry is broader than /24; list the kamal Docker network's own subnet"
       fi
     elif [[ "$address" =~ ^[0-9A-Fa-f:]+$ && "$address" == *:*:* ]]; then
       if [ -n "$bits" ]; then
         if ! [[ "$bits" =~ ^[0-9]{1,3}$ ]] || [ "$bits" -gt 128 ]; then die "TRUSTED_PROXIES: $entry has a bad prefix length"; fi
-        [ "$bits" -ge 64 ] || die "TRUSTED_PROXIES: $entry is broader than /64; list the tunnel connector's own address"
+        [ "$bits" -ge 64 ] || die "TRUSTED_PROXIES: $entry is broader than /64; list the kamal Docker network's own subnet"
       fi
     else
       die "TRUSTED_PROXIES: '$entry' is not an IP address or CIDR (host names are not allowed)"

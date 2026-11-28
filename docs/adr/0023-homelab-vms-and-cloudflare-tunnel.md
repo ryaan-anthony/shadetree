@@ -1,6 +1,6 @@
 # 0023. Staging and production on the owner's homelab VMs, deployed by GitHub Actions, behind a Cloudflare tunnel
 
-- **Status:** Accepted
+- **Status:** Accepted; superseded in part by [0029](0029-zero-downtime-deploys-with-kamal.md) (deploys with Kamal, zero downtime)
 - **Date:** 2026-11-20
 - **Specs:** PLT-09, PLT-10, PLT-13
 - **Supersedes in part:** [0002](0002-postgresql.md) (managed PostgreSQL and its provider

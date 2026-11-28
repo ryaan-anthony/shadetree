@@ -1,0 +1,124 @@
+# Kamal: zero-downtime deploys to the staging and production VMs (PLT-09, ADR 0029). The Deploy
+# workflow (.github/workflows/deploy.yml) builds the image on a GitHub runner, pushes it to the
+# GitHub Container Registry, then runs `kamal deploy --skip-push -d <environment> --version <sha>`
+# from the LAN runner. Deploy CI runs the same command against a throwaway host, so what is
+# deployed is what is tested. Nothing here is a secret: the values come from the environment the
+# workflow sets (GitHub environment variables and secrets), and the secrets stay in .kamal/secrets-common.
+#
+# kamal-proxy takes ports 80 and 443 on the VM. It terminates TLS with the Cloudflare Origin CA
+# certificate (the tunnel's origin is https://<VM hostname>:443), routes only APP_HOST, and starts
+# sending requests to a new container once its /up answers, then drains the old one.
+<%
+  env_name = ENV.fetch("KAMAL_DESTINATION", "")
+  required = ->(name) { ENV.fetch(name) { raise "set #{name} (see .github/workflows/deploy.yml)" } }
+  present = ->(names) { names.select { ENV[_1].to_s != "" } }
+
+  # Settings the app reads, set only when given so its defaults apply (the same list the workflow checks).
+  plain = %w[
+    SENTRY_ENVIRONMENT TRUSTED_PROXIES PGHOST DATABASE_NAME DATABASE_USER MAIL_FROM SMTP_ADDRESS SMTP_PORT
+    MAIL_SANDBOX MAIL_ALLOWLIST MAIL_SANDBOX_TO SUPPORT_EMAIL ANALYTICS_HOST ANALYTICS_DOMAIN STRIPE_PUBLISHABLE_KEY
+    STRIPE_CONNECT_CLIENT_ID INBOUND_EMAIL_ENABLED STRIPE_AUTOMATIC_TAX TRIAL_DAYS TRIAL_PLAN BILLING_GRACE_DAYS
+    STRUCTURED_LOGS SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD JOB_FAILED_THRESHOLD
+    JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS RAILS_LOG_LEVEL APP_HOST
+  ]
+  secrets = %w[
+    SECRET_KEY_BASE DATABASE_PASSWORD SMTP_USERNAME SMTP_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
+    STRIPE_CONNECT_WEBHOOK_SECRET INBOUND_EMAIL_SECRET EMAIL_EVENTS_SECRET SENTRY_DSN
+  ]
+  clear = { "SOLID_QUEUE_IN_PUMA" => "1", "APP_ENVIRONMENT" => env_name, "APP_REVISION" => required.("DEPLOY_SHA") }
+  present.(plain).each { clear[_1] = ENV[_1] }
+  # EXTRA_SETTINGS: further non-secret NAME=value lines, checked by the workflow.
+  ENV["EXTRA_SETTINGS"].to_s.each_line do |line|
+    next if line.strip.empty? || line.strip.start_with?("#")
+    name, value = line.chomp.split("=", 2)
+    clear[name] = value
+  end
+%>
+service: shadetree
+image: <%= ENV.fetch("IMAGE", "ryaan-anthony/shadetree") %>
+require_destination: true
+
+# Seconds: a new container may take a while to boot (the entrypoint runs db:prepare, so migrations
+# run there with the old release still serving), and the old one gets time to finish requests and
+# for Solid Queue to release the jobs it claimed.
+deploy_timeout: <%= ENV.fetch("DEPLOY_TIMEOUT", "300") %>
+drain_timeout: 30
+stop_timeout: 30
+
+registry:
+  server: <%= ENV.fetch("REGISTRY_SERVER", "ghcr.io") %>
+<% unless ENV.fetch("REGISTRY_SERVER", "ghcr.io").start_with?("localhost") %>
+  username: <%= required.("REGISTRY_USERNAME") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+<% end %>
+
+builder:
+  arch: amd64
+
+ssh:
+  user: <%= required.("DEPLOY_USER") %>
+  config: <%= required.("SSH_CONFIG") %>
+
+servers:
+  web:
+    hosts:
+      - <%= required.("DEPLOY_HOST") %>
+    # As the container ran before: no capabilities and no privilege gain, a read-only root file
+    # system with in-memory /tmp, tmp/, log/ and HOME (Chrome, for PDFs, runs without its sandbox and
+    # writes its profile to /tmp and HOME), memory and log size capped for a small VM.
+    options:
+      cap-drop: ALL
+      security-opt: no-new-privileges
+      read-only: true
+      tmpfs:
+        - /tmp:size=256m
+        - /rails/tmp:size=128m,uid=1000,gid=1000
+        - /rails/log:size=16m,uid=1000,gid=1000
+        - /home/rails:size=64m,uid=1000,gid=1000
+      shm-size: 256m
+      memory: <%= ENV.fetch("APP_MEMORY", "1g") %>
+
+proxy:
+  hosts:
+    - <%= required.("APP_HOST") %>
+  app_port: 3000
+  ssl:
+    certificate_pem: TLS_CERT
+    private_key_pem: TLS_KEY
+  # Cloudflare's tunnel connector is the client: pass on the visitor's X-Forwarded-For (the app
+  # trusts it from the proxy's Docker network only, TRUSTED_PROXIES) and Host.
+  forward_headers: true
+  response_timeout: 90
+  healthcheck:
+    path: /up
+    interval: 2
+    timeout: 5
+  buffering:
+    requests: true
+    responses: true
+    # The inbound email cap plus room for its encoding (OPS-05), as in config/puma.rb.
+    max_request_body: 27_262_976
+  run:
+    http_port: <%= ENV.fetch("PUBLISH_HTTP_PORT", "80") %>
+    https_port: <%= ENV.fetch("PUBLISH_PORT", "443") %>
+    version: v0.9.2
+
+logging:
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+volumes:
+  - shadetree-<%= env_name %>_storage:/rails/storage
+
+env:
+  clear:
+<% clear.each do |name, value| %>
+    <%= name %>: <%= value.to_s.to_json %>
+<% end %>
+  secret:
+<% present.(secrets).each do |name| %>
+    - <%= name %>
+<% end %>
