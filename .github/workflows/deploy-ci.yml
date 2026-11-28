@@ -358,6 +358,9 @@ jobs:
             dbs "CREATE DATABASE $db OWNER shadetree" > /dev/null
           done
           echo "-- 2. a deploy brings the app up, empty"
+          # Removing the app removed its image too; a real deploy pulls it from the registry again, here it
+          # is rebuilt (from Docker's layer cache) under the same name.
+          docker build -q --label service=shadetree -t "localhost:5000/ryaan-anthony/shadetree:$GITHUB_SHA" . > /dev/null
           kamal proxy boot -d staging
           kamal app boot -d staging --version "$GITHUB_SHA"
           expect "the new app is empty" 0 "$(rails 'print Business.count')"
