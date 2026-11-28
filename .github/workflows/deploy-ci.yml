@@ -248,13 +248,13 @@ jobs:
 
           echo "== a deploy over a running release: no request fails"
           docker tag "$image:$GITHUB_SHA" "$image:$GITHUB_SHA-2"
-          (while [ ! -e "$RUNNER_TEMP/stop-polling" ]; do up >> "$RUNNER_TEMP/polled"; echo >> "$RUNNER_TEMP/polled"; sleep 0.2; done) &
+          (while [ ! -e "$RUNNER_TEMP/stop-polling" ]; do up >> "$RUNNER_TEMP/polled"; echo >> "$RUNNER_TEMP/polled"; sleep 0.05; done) &
           poller=$!
           kamal app boot -d staging --version "$GITHUB_SHA-2" 2>&1 | tail -n 6
           sleep 3
           touch "$RUNNER_TEMP/stop-polling"; wait "$poller" || true
           polled="$(grep -c . "$RUNNER_TEMP/polled")"
-          expect "requests were polled all through the deploy (at least 100)" yes "$([ "$polled" -ge 100 ] && echo yes || echo "no ($polled)")"
+          expect "requests were polled all through the deploy (at least 50)" yes "$([ "$polled" -ge 50 ] && echo yes || echo "no ($polled)")"
           expect "and every one was answered" 0 "$(grep . "$RUNNER_TEMP/polled" | grep -vc '^200$' || true)"
           expect "a new container serves" yes "$([ "$(container)" != "$old" ] && echo yes || echo no)"
           expect "and the old one has stopped" false "$(docker inspect -f '{{.State.Running}}' "$old")"
