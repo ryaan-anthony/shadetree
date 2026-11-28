@@ -351,7 +351,7 @@ jobs:
           echo "== recover a lost server, in the runbook's order"
           echo "-- 1. the VM and PostgreSQL come back: the four databases, empty"
           kamal app stop -d staging
-          kamal app remove -d staging -y
+          kamal app remove -d staging
           docker volume rm "${APP}_storage" > /dev/null
           for db in shadetree_staging shadetree_staging_cache shadetree_staging_queue shadetree_staging_cable; do
             dbs "DROP DATABASE $db WITH (FORCE)" > /dev/null
