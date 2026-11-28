@@ -7,7 +7,9 @@
 # Cloudflare Origin CA certificate for the tunnel, sends requests to it once /up answers, then
 # drains the old one. A release that doesn't boot or answer never receives traffic and the old one
 # keeps serving. Settings come from the GitHub environment; secrets reach the VM only through
-# Kamal, which writes them to a mode-0600 env file there, never on a command line.
+# Kamal, which writes them to a mode-0600 env file there, never on a command line (except this
+# run's own short-lived registry token, in `docker login` on the VM). Kamal's log shows the
+# non-secret settings' values.
 #
 #   staging     main's newest commit, once CI and Deploy CI have passed on it (workflow_run); or Run
 #               workflow on main
@@ -171,20 +173,8 @@ jobs:
       APP_MEMORY: ${{ vars.APP_MEMORY || '1g' }}
       MIN_FREE_MB: ${{ vars.MIN_FREE_MB || '3072' }}
       TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
-      # The app's settings: Kamal (config/deploy.yml, .kamal/secrets-common) reads them from here and
-      # writes the secrets to a mode-0600 env file on the VM. Unset optional ones are left out.
-      SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
-      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-      TLS_CERT: ${{ secrets.TLS_CERT }}
-      TLS_KEY: ${{ secrets.TLS_KEY }}
-      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
-      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-      STRIPE_CONNECT_WEBHOOK_SECRET: ${{ secrets.STRIPE_CONNECT_WEBHOOK_SECRET }}
-      INBOUND_EMAIL_SECRET: ${{ secrets.INBOUND_EMAIL_SECRET }}
-      EMAIL_EVENTS_SECRET: ${{ secrets.EMAIL_EVENTS_SECRET }}
-      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      # The app's settings: Kamal (config/deploy.yml) reads them from here. The secrets are not here:
+      # only the steps that need them get them (the certificate check, the deploy). Unset optional ones are left out.
       APP_HOST: ${{ vars.APP_HOST }}
       PGHOST: ${{ vars.DB_HOST || 'postgres' }}
       DATABASE_NAME: ${{ vars.DB_NAME || format('shadetree_{0}', needs.gate.outputs.environment) }}
@@ -332,11 +322,14 @@ jobs:
             echo "::warning::DEPLOY_KNOWN_HOSTS is not set, so this deploy trusts whatever host key $DEPLOY_HOST presents"
             ssh-keyscan -H -T 10 "$DEPLOY_HOST" > "$dir/known_hosts" 2> /dev/null
           fi
-          printf 'Host server %s\n  HostName %s\n  User %s\n  IdentityFile %s/key\n  IdentitiesOnly yes\n  UserKnownHostsFile %s/known_hosts\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
+          printf 'Host server %s\n  HostName %s\n  User %s\n  IdentityFile %s/key\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n  UserKnownHostsFile %s/known_hosts\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
             "$DEPLOY_HOST" "$DEPLOY_HOST" "$DEPLOY_USER" "$dir" "$dir" > "$dir/config"
           echo "SSH_CONFIG=$dir/config" >> "$GITHUB_ENV"
 
       - name: Check the origin certificate
+        env:
+          TLS_CERT: ${{ secrets.TLS_CERT }}
+          TLS_KEY: ${{ secrets.TLS_KEY }}
         run: |
           # The tunnel checks the certificate against ORIGIN_HOST; one not from Cloudflare's Origin CA,
           # not covering it, not matching its key, or expired would take the site down, so it stops here.
@@ -361,6 +354,9 @@ jobs:
 
       - name: Ship the ops scripts
         run: |
+          # Kamal keeps the Origin CA private key under ~/.kamal and uploads it world-readable (0644):
+          # the directory is closed to other users (the proxy container reads it as root).
+          ssh -F "$SSH_CONFIG" server "mkdir -p ~/.kamal && chmod 0700 ~/.kamal"
           # Only the scripts (hold.sh, the backup): the image itself comes from the registry.
           tar -cf - ops | ssh -F "$SSH_CONFIG" server \
             "rm -rf '$DEPLOY_DIR/ops-$DEPLOY_SHA' && mkdir -p '$DEPLOY_DIR/ops-$DEPLOY_SHA' && tar -xf - -C '$DEPLOY_DIR/ops-$DEPLOY_SHA'"
@@ -380,6 +376,17 @@ jobs:
           ssh -F "$SSH_CONFIG" server "bash '$DEPLOY_DIR/ops-$DEPLOY_SHA/ops/backup/install.sh' '$ENVIRONMENT'"
 
       - name: Deploy with Kamal, holding the backup lock
+        env:
+          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_CONNECT_WEBHOOK_SECRET: ${{ secrets.STRIPE_CONNECT_WEBHOOK_SECRET }}
+          INBOUND_EMAIL_SECRET: ${{ secrets.INBOUND_EMAIL_SECRET }}
+          EMAIL_EVENTS_SECRET: ${{ secrets.EMAIL_EVENTS_SECRET }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           # The lock is held by hold.sh on the VM for as long as this connection stays open, so it can't
           # outlive the deploy; it waits for a running backup first and refuses during a restore.
@@ -394,16 +401,28 @@ jobs:
           trap release EXIT
 
           # The first Kamal deploy replaces the container the earlier deploy script ran: it holds the
-          # published port that kamal-proxy takes over. It goes now, once; its storage volume stays.
-          legacy="shadetree-$ENVIRONMENT"
+          # published port that kamal-proxy takes over. It is stopped and set aside now, once (its
+          # storage volume stays), and put back running if the deploy fails; removed once it succeeds.
+          legacy="shadetree-$ENVIRONMENT" retired=""
           if ssh -F "$SSH_CONFIG" server "docker inspect -f '{{index .Config.Labels \"service\"}}' '$legacy' 2> /dev/null | grep -qx shadetree"; then
             echo "$legacy is a Kamal container already"
           elif ssh -F "$SSH_CONFIG" server "docker inspect '$legacy' > /dev/null 2>&1"; then
-            echo "::notice::retiring the container the previous deploy script ran ($legacy): the first Kamal deploy takes over its port, with a short outage"
-            ssh -F "$SSH_CONFIG" server "docker stop -t 30 '$legacy' && docker rm '$legacy'; docker rm -f '$legacy-previous' > /dev/null 2>&1 || true; rm -f '$DEPLOY_DIR/shadetree-$ENVIRONMENT.env'"
+            echo "::notice::setting aside the container the previous deploy script ran ($legacy): the first Kamal deploy takes over its port, with a short outage"
+            retired="$legacy-retired"
+            ssh -F "$SSH_CONFIG" server "docker rm -f '$retired' '$legacy-previous' > /dev/null 2>&1 || true; docker stop -t 30 '$legacy' && docker rename '$legacy' '$retired'"
           fi
 
-          kamal deploy -d "$ENVIRONMENT" --skip-push --version "$DEPLOY_SHA"
+          if ! kamal deploy -d "$ENVIRONMENT" --skip-push --version "$DEPLOY_SHA"; then
+            if [ -n "$retired" ]; then
+              echo "::warning::the first Kamal deploy failed: starting $legacy again"
+              ssh -F "$SSH_CONFIG" server "docker rm -f kamal-proxy > /dev/null 2>&1 || true; docker rename '$retired' '$legacy' && docker start '$legacy'" \
+                || echo "::error::could not start $legacy again: start it on the VM (docker rename $retired $legacy && docker start $legacy)"
+            fi
+            exit 1
+          fi
+          if [ -n "$retired" ]; then
+            ssh -F "$SSH_CONFIG" server "docker rm '$retired' > /dev/null 2>&1 || true; rm -f '$DEPLOY_DIR/shadetree-$ENVIRONMENT.env'"
+          fi
 
       - name: Take the first backup
         run: |

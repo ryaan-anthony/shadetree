@@ -37,10 +37,10 @@ itself; no forwarded host header is trusted.
 
 Follow **fleet-cmdb's pattern**, with two GitHub environments and one VM each:
 
-- **Deploys** (`.github/workflows/deploy.yml`, `ops/deploy/deploy.sh`): `staging` after CI
+- **Deploys** (`.github/workflows/deploy.yml`, `ops/deploy/deploy.sh`, since replaced by Kamal, ADR 0029): `staging` after CI
   passes on a push to `main`; `production` on a pushed tag `vX.Y.Z` (or a manual run on one)
   whose commit is on `main` and passed CI. A hosted job checks that, then the self-hosted
-  runner deploys. Rollback re-runs an earlier deploy. The container is `shadetree-<environment>`.
+  runner deploys. Rollback re-runs an earlier deploy. The container was `shadetree-<environment>` (now `shadetree-web-<environment>-<sha>`, ADR 0029).
 - **Database:** the owner's PostgreSQL container on each VM, reached on its Docker network: the
   role `shadetree` (with `CREATEDB`, for the restore drill) owning `shadetree_<environment>` and
   its `_cache`, `_queue` and `_cable` databases.

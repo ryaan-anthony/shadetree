@@ -154,13 +154,15 @@ jobs:
         run: |
           version="$(awk '/^    kamal \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)"
           gem install kamal --version "$version" --no-document
-          # The image the workflow's build job pushes (with the label Kamal checks), kept on this host
-          # instead of a registry (REGISTRY_SERVER=localhost: Kamal skips the login): kamal proxy boot and kamal app boot start it without a pull.
+          # The image the workflow's build job pushes (with the label Kamal checks), pushed to a registry on this host below.
           docker build --label service=shadetree -t "localhost:5000/ryaan-anthony/shadetree:$GITHUB_SHA" . 2>&1 | grep -E '^#[0-9]+ (\[|DONE|ERROR|CACHED)|^ERROR|error:' || true
           docker image inspect "localhost:5000/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
+          # A registry on this host, as the VM has GHCR: the deploy below is the workflow's own command.
+          docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2 > /dev/null
+          for _ in $(seq 1 30); do curl -fs http://localhost:5000/v2/ > /dev/null && break; sleep 1; done
+          docker push -q "localhost:5000/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
           kamal config -d staging --version "$GITHUB_SHA" > /dev/null
-          kamal proxy boot -d staging
-          kamal app boot -d staging --version "$GITHUB_SHA"
+          kamal deploy -d staging --skip-push --version "$GITHUB_SHA"
           kamal app details -d staging --version "$GITHUB_SHA"
 
       - name: Check HTTPS, hosts, visitor addresses, headers, hardening, jobs and the mail sandbox
@@ -336,6 +338,9 @@ jobs:
           expect "no scratch database is left" 0 "$(dbs "SELECT count(*) FROM pg_database WHERE datname LIKE 'shadetree_restore_drill%'")"
           expect "no scratch volume is left" "" "$(docker volume ls -q --filter name="$APP-drill")"
 
+          echo "== a deploy takes the lock when nothing else holds it (hold.sh)"
+          contains "hold.sh says locked, then releases when its input closes" locked \
+            "$( (sleep 2) | timeout 60 bash ops/deploy/hold.sh staging "$GITHUB_SHA" kamal 2>&1 || true)"
           echo "== one lock: a restore holds it against backups, drills and deploys"
           # shellcheck disable=SC2016 # expanded by sh
           flock "$lock" sh -c 'echo "restore of a set (Deploy CI)" > "$1"; sleep 30' sh "$lock" & holder=$!
@@ -361,8 +366,8 @@ jobs:
           # Removing the app removed its image too; a real deploy pulls it from the registry again, here it
           # is rebuilt (from Docker's layer cache) under the same name.
           docker build -q --label service=shadetree -t "localhost:5000/ryaan-anthony/shadetree:$GITHUB_SHA" . > /dev/null
-          kamal proxy boot -d staging
-          kamal app boot -d staging --version "$GITHUB_SHA"
+          docker push -q "localhost:5000/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
+          kamal deploy -d staging --skip-push --version "$GITHUB_SHA"
           expect "the new app is empty" 0 "$(rails 'print Business.count')"
           echo "-- 3. the nightly backup refuses the empty database, so the good set stays the newest"
           systemctl --user start "$unit" && rc=0 || rc=1

@@ -104,7 +104,7 @@ Docker recreates the chain when it starts, so keep such a rule with a unit that 
 
 **VM size.** The VMs are small (1 vCPU, 2 GB RAM, 20 GB disk). That runs staging, but production
 is better at **4 GB**: the app (Puma, Solid Queue and, for PDFs, Chrome) is capped at `APP_MEMORY`
-(1 GB) next to PostgreSQL, and a build on the VM needs headroom. Add swap on each VM, which keeps a
+(1 GB) next to PostgreSQL, and during a deploy the new and the old container run together for about 30 seconds, so plan for two of them (`APP_MEMORY` each) plus kamal-proxy. Add swap on each VM, which keeps a
 build or a PDF spike from the out-of-memory killer:
 
 ```sh
@@ -113,8 +113,8 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
 
 The deploy and the backup check free disk first (`MIN_FREE_MB`, 3 GB; `BACKUP_MIN_FREE_MB`,
-1 GB) and stop with a message rather than fill it. Each deploy keeps the last three images and
-prunes build cache older than a week; `docker system df` shows what's used.
+1 GB) and stop with a message rather than fill it. Kamal keeps the last five containers and their
+images and prunes the rest; `docker system df` shows what's used.
 
 ### Cloudflare
 
@@ -238,7 +238,7 @@ The deploy stops with a message when a required value is missing or malformed, w
 must be secret is set as a variable, when staging has a live Stripe key (production with test keys
 only warns), when `TRUSTED_PROXIES` is too broad, or when the certificate isn't Cloudflare's,
 doesn't cover `ORIGIN_HOST`, doesn't match its key or has expired; in each case before anything
-is deployed. Only names are printed, never values. Kamal writes the secrets to a mode-0600 env file
+is deployed. Secrets are never printed; the values of the non-secret settings (addresses, hosts) are, in Kamal's output in the run's log, which anyone who can read the repository's Actions can read. Kamal writes the secrets to a mode-0600 env file
 on the VM, `~/.kamal/apps/shadetree-<env>/env/roles/web.env`, for `docker run --env-file`; Docker
 keeps them in the container's configuration, readable only by the `docker` group. The image is
 pulled with the run's own short-lived token (`GITHUB_TOKEN`), and the VM is logged out of the
@@ -291,10 +291,21 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   tag on that commit (`git tag v1.4.1 <good sha>`), which rebuilds it.
 - **Staging:** revert on `main`. Staging always runs `main`'s newest commit.
 - **By hand**, when GitHub isn't available: from a checkout with Kamal installed (`gem install kamal`
-  at the version in `Gemfile.lock`) and the environment's settings exported under the names in the
-  table above (the secrets from wherever you keep them), `kamal rollback <sha> -d production` starts
-  the kept container of that release, if the VM still has it (the last five are kept: `kamal app
-  containers -d production`), and points kamal-proxy at it.
+  at the version in `Gemfile.lock`), export what the Deploy workflow's job gives Kamal: the
+  environment's variables and secrets under the names in the table above, plus `DEPLOY_SHA` (the
+  release), `DEPLOY_HOST`, `DEPLOY_USER`, `SSH_CONFIG` (an ssh config with `Host server <DEPLOY_HOST>`),
+  `REGISTRY_USERNAME`, `KAMAL_REGISTRY_PASSWORD` (a token that can read the package),
+  `TLS_CERT_FILE` and `TLS_KEY_FILE` (files holding the certificate and key). Then
+  `kamal deploy -d production --skip-push --version <sha>`. **Every setting must match the
+  workflow's**: Kamal starts a new container from the release's image with exactly what you
+  export (a wrong `TRUSTED_PROXIES` or `APP_HOST` changes the running site). Stop and start the app
+  with `kamal app stop|start -d production`.
+- **The first deploy of an environment** stops the container the earlier script ran and sets it aside
+  (`shadetree-<env>-retired`). If the Kamal deploy fails, the workflow starts it again; if that fails
+  too, `docker rename shadetree-<env>-retired shadetree-<env> && docker start shadetree-<env>`. After
+  a success it is removed.
+- The Origin CA key sits on the VM in `~/.kamal/proxy/apps-config/shadetree-<env>/tls/web/key.pem`,
+  uploaded by Kamal world-readable inside `~/.kamal`, which the deploy closes to other users (0700).
 - A rollback doesn't undo migrations: restore (below) or write a follow-up migration.
 
 ## Backups

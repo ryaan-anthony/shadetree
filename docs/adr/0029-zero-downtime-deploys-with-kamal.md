@@ -36,5 +36,5 @@ it with fleet-cmdb's pattern, which stops the container and starts the new one.
   limits who can reach it.
 - kamal-proxy's request log holds paths, including client-link tokens ([0016](0016-client-links.md)); it stays on
   the VM (runbook, personal-data inventory). Port 80 now answers, with a redirect only.
-- The first Kamal deploy of each environment retires the old container and so has a short outage, once.
+- The first Kamal deploy of each environment stops the old container and sets it aside, so it has a short outage, once; if that deploy fails the workflow starts the old container again.
 - Not tried on a real VM when written: Deploy CI is the test, and may need iteration.

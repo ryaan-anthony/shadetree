@@ -107,6 +107,11 @@ proxy:
     http_port: <%= ENV.fetch("PUBLISH_HTTP_PORT", "80") %>
     https_port: <%= ENV.fetch("PUBLISH_PORT", "443") %>
     version: v0.9.2
+    # It holds the origin key and faces the LAN: only the capability to bind ports 80 and 443.
+    options:
+      cap-drop: ALL
+      cap-add: NET_BIND_SERVICE
+      security-opt: no-new-privileges
 
 logging:
   driver: json-file
