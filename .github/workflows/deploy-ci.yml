@@ -136,7 +136,7 @@ jobs:
           # job sets for staging, with the optional mail sandbox turned on (kept for the recovery below).
           {
             echo "DEPLOY_SHA=$GITHUB_SHA"; echo "KAMAL_DESTINATION=staging"; echo "IMAGE=ryaan-anthony/shadetree"
-            echo "REGISTRY_SERVER=localhost:5000"; echo "KAMAL_REGISTRY_PASSWORD=not-used-here"
+            echo "REGISTRY_SERVER=localhost:5000"; echo "ORIGIN_HOST=$ORIGIN"; echo "KAMAL_REGISTRY_PASSWORD=not-used-here"
             echo "SECRET_KEY_BASE=$(openssl rand -hex 64)"; echo "DATABASE_PASSWORD=$DB_PASSWORD"
             echo "APP_HOST=$APP_HOST"; echo "TRUSTED_PROXIES=172.30.5.0/24"; echo "PGHOST=postgres"
             echo "DATABASE_NAME=shadetree_staging"; echo "DATABASE_USER=shadetree"; echo "MAIL_SANDBOX=true"; echo "MAIL_ALLOWLIST=@example.com"
@@ -181,7 +181,7 @@ jobs:
             "$(get -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $APP_HOST" "$url/admin")"
           expect "a forged X-Forwarded-Host is ignored" "302 https://$APP_HOST/users/sign_in" \
             "$(get -o /dev/null -w '%{http_code} %{redirect_url}' -H "Host: $APP_HOST" -H "X-Forwarded-Host: evil.example" "$url/admin")"
-          expect "another host is refused by kamal-proxy, which routes APP_HOST only" 404 "$(code "$url/")"
+          expect "another host is refused by kamal-proxy, which routes APP_HOST only" 404 "$(code -H "Host: other.example" "$url/")"
           in_app() { docker exec "$APP_C" curl -s -o /dev/null -w '%{http_code}' -H "Host: other.example" "http://localhost:3000$1"; }
           expect "the app's health checks answer on any host" "200 200" "$(in_app /up) $(in_app /up/jobs)"
           expect "/up/backup is 503 until a backup exists" 503 "$(code -H "Host: $APP_HOST" "$url/up/backup")"

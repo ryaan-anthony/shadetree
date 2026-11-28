@@ -80,8 +80,12 @@ servers:
       memory: <%= ENV.fetch("APP_MEMORY", "1g") %>
 
 proxy:
+  # kamal-proxy serves its certificate, and routes, only for the names it knows: the public host
+  # and the tunnel's origin (the connector's TLS server name, ORIGIN_HOST); any other Host gets 404.
   hosts:
-    - <%= required.("APP_HOST") %>
+<% [required.("APP_HOST"), ENV.fetch("ORIGIN_HOST", required.("DEPLOY_HOST"))].uniq.each do |host| %>
+    - <%= host %>
+<% end %>
   app_port: 3000
   ssl:
     certificate_pem: TLS_CERT
