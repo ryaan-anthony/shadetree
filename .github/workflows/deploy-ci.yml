@@ -136,7 +136,7 @@ jobs:
           # job sets for staging, with the optional mail sandbox turned on (kept for the recovery below).
           {
             echo "DEPLOY_SHA=$GITHUB_SHA"; echo "KAMAL_DESTINATION=staging"; echo "IMAGE=ryaan-anthony/shadetree"
-            echo "REGISTRY_USERNAME=ci"; echo "KAMAL_REGISTRY_PASSWORD=not-used-here"
+            echo "REGISTRY_SERVER=localhost:5000"; echo "KAMAL_REGISTRY_PASSWORD=not-used-here"
             echo "SECRET_KEY_BASE=$(openssl rand -hex 64)"; echo "DATABASE_PASSWORD=$DB_PASSWORD"
             echo "APP_HOST=$APP_HOST"; echo "TRUSTED_PROXIES=172.30.5.0/24"; echo "PGHOST=postgres"
             echo "DATABASE_NAME=shadetree_staging"; echo "DATABASE_USER=shadetree"; echo "MAIL_SANDBOX=true"; echo "MAIL_ALLOWLIST=@example.com"
@@ -155,9 +155,9 @@ jobs:
           version="$(awk '/^    kamal \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)"
           gem install kamal --version "$version" --no-document
           # The image the workflow's build job pushes (with the label Kamal checks), kept on this host
-          # instead of a registry: kamal proxy boot and kamal app boot start it without a pull.
-          docker build --label service=shadetree -t "ghcr.io/ryaan-anthony/shadetree:$GITHUB_SHA" . 2>&1 | grep -E '^#[0-9]+ (\[|DONE|ERROR|CACHED)|^ERROR|error:' || true
-          docker image inspect "ghcr.io/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
+          # instead of a registry (REGISTRY_SERVER=localhost: Kamal skips the login): kamal proxy boot and kamal app boot start it without a pull.
+          docker build --label service=shadetree -t "localhost:5000/ryaan-anthony/shadetree:$GITHUB_SHA" . 2>&1 | grep -E '^#[0-9]+ (\[|DONE|ERROR|CACHED)|^ERROR|error:' || true
+          docker image inspect "localhost:5000/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
           kamal config -d staging --version "$GITHUB_SHA" > /dev/null
           kamal proxy boot -d staging
           kamal app boot -d staging --version "$GITHUB_SHA"
@@ -233,7 +233,7 @@ jobs:
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }
           container() { docker ps --filter label=service=shadetree --filter label=destination=staging --filter label=role=web --format '{{.Names}}' | head -n 1; }
           up() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 --cacert "$TLS_DIR/ca.pem" --resolve "$ORIGIN:8443:127.0.0.1" -H "Host: $APP_HOST" "https://$ORIGIN:8443/up"; }
-          image="ghcr.io/ryaan-anthony/shadetree"
+          image="localhost:5000/ryaan-anthony/shadetree"
           old="$(container)"
           id="$(docker inspect -f '{{.Id}}' "$old")"
 
