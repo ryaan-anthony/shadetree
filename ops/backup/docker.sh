@@ -98,11 +98,21 @@ check_free_space() {
   done
 }
 
+# The app's container. Kamal names each release's container shadetree-web-<environment>-<version>
+# (ADR 0029), so it is found by the labels Kamal puts on it: the running one, or else the newest.
+app_container() {
+  local filters=(--filter "label=service=shadetree" --filter "label=destination=$environment" --filter "label=role=web") name
+  name="$(docker ps "${filters[@]}" --format '{{.Names}}' | head -n 1)"
+  [ -n "$name" ] || name="$(docker ps -a "${filters[@]}" --format '{{.Names}}' | head -n 1)"
+  printf '%s' "$name"
+}
+
 # The database connection and the app's image, from the app container (running or stopped).
 app_settings() {
-  local env_lines line
-  env_lines="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$app" 2> /dev/null)" \
-    || die "there is no $app container: deploy the app first (the backup reads the database settings from it)"
+  local env_lines line container
+  container="$(app_container)"
+  [ -n "$container" ] || die "there is no $app container: deploy the app first (the backup reads the database settings from it)"
+  env_lines="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$container")"
   PGHOST=postgres PGUSER=shadetree PGPASSWORD="" db=shadetree_production
   while IFS= read -r line; do
     case "$line" in
@@ -112,9 +122,9 @@ app_settings() {
       DATABASE_NAME=*) db="${line#DATABASE_NAME=}" ;;
     esac
   done <<< "$env_lines"
-  [ -n "$PGPASSWORD" ] || die "the $app container has no DATABASE_PASSWORD setting"
+  [ -n "$PGPASSWORD" ] || die "the $container container has no DATABASE_PASSWORD setting"
   export PGHOST PGUSER PGPASSWORD
-  app_image="$(docker inspect -f '{{.Config.Image}}' "$app")"
+  app_image="$(docker inspect -f '{{.Config.Image}}' "$container")"
 }
 
 # docker run of the PostgreSQL image on the database network, as uid 1000 with no capabilities,
@@ -219,7 +229,7 @@ cmd_restore_drill() {
   # The app's settings, read from its container into a mode-0600 file removed on exit, pointed at
   # the scratch databases (DATABASE_NAME: all four names follow it) and the scratch volume. It only
   # reads, enqueues nothing and opens no cable.
-  (umask 077 && docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$app" \
+  (umask 077 && docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$(app_container)" \
     | grep -v -E '^(PGHOST|DATABASE_NAME|DATABASE_URL|COUNTS|SOLID_QUEUE_IN_PUMA)=' > "$tmp/app.env")
   log "restore drill: checking the restored data with $app_image"
   docker run --rm --init --network "$DB_NETWORK" --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges \
@@ -244,7 +254,8 @@ cmd_restore() {
   wait_for_docker
   check_network
   check_backup_dir
-  [ "$(docker inspect -f '{{.State.Running}}' "$app" 2> /dev/null || true)" != true ] || die "the $app container is running: stop it first (docker stop $app)"
+  [ -z "$(docker ps -q --filter "label=service=shadetree" --filter "label=destination=$environment")" ] \
+    || die "the $app container is running: stop it first (kamal app stop -d $environment, docs/runbooks/operations.md)"
   take_lock "restore of $1" 0
   app_settings
   set="$(resolve_set "$1")"
@@ -275,7 +286,7 @@ cmd_restore() {
   # been restored on purpose): it becomes the newest set, and /up/backup turns ok.
   log "restored. Backing up the restored state"
   do_backup 1
-  log "done. Start the app: docker start $app (or run the Deploy workflow); the next nightly run drills the new set"
+  log "done. Start the app: kamal app start -d $environment (or run the Deploy workflow); the next nightly run drills the new set"
 }
 
 cmd_list() {

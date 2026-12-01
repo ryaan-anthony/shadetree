@@ -1,0 +1,3 @@
+# Kamal destination: staging (main's newest commit). Differences from config/deploy.yml: none yet; the
+# environment's settings come from its GitHub environment. The file exists so `-d staging` is valid.
+x-environment: staging

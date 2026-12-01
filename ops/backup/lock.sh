@@ -3,7 +3,7 @@
 # restore and delete take it the same way: one file per environment,
 # ~/.local/state/shadetree-<environment>/backup.lock, held with an exclusive flock on file
 # descriptor 9 for the life of the script, and a holder line written once it is held.
-# ops/deploy/deploy.sh and install.sh follow the same rules. The caller sets app, and defines log and die.
+# ops/deploy/hold.sh and install.sh follow the same rules. The caller sets app, and defines log and die.
 : "${app:?lock.sh needs app}"
 lock_file="$HOME/.local/state/$app/backup.lock"
 restore_marker="$HOME/.local/state/$app/restore-incomplete"

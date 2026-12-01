@@ -51,3 +51,4 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0026](0026-cloud-config-in-this-repository.md) | Shadetree's own cloud config (SES, Email Routing, the support Worker) lives in `infra/`, run by hand | Accepted |
 | [0027](0027-sentry-error-tracking.md) | Errors and job alerts go to Sentry's free plan, scrubbed in the app | Accepted |
 | [0028](0028-generic-bounce-event-endpoint.md) | Late bounces arrive at one generic, signed bounce-event endpoint | Accepted |
+| [0029](0029-zero-downtime-deploys-with-kamal.md) | Deploys use Kamal and kamal-proxy for zero downtime, images from the GitHub Container Registry | Accepted |

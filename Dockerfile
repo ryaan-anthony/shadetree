@@ -2,7 +2,8 @@
 # check=error=true
 
 # This Dockerfile is designed for production, not development. The Deploy workflow
-# (.github/workflows/deploy.yml, ops/deploy/deploy.sh) builds and runs it on each environment's VM;
+# (.github/workflows/deploy.yml) builds it, pushes it to the GitHub Container Registry and has Kamal
+# (config/deploy.yml) run it on each environment's VM;
 # Deploy CI (.github/workflows/deploy-ci.yml) builds and checks it on every relevant PR. Build by hand:
 # docker build -t shadetree .
 
@@ -74,9 +75,8 @@ USER 1000:1000
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
-# Puma directly (ADR 0023): it serves HTTPS on 3443 with the Cloudflare Origin CA certificate for
-# the tunnel when TLS_CERT_BASE64 and TLS_KEY_BASE64 are set (config/puma.rb); 3000 is plain HTTP
-# for health checks inside the container and is never published.
+# Puma directly (ADR 0029): plain HTTP on 3000, where kamal-proxy sends requests and checks /up. It
+# terminates TLS (the Cloudflare Origin CA certificate) in front, so 3000 is never published.
 ENV PORT="3000"
-EXPOSE 3000 3443
+EXPOSE 3000
 CMD ["bundle", "exec", "puma", "-C", "config/puma.rb"]

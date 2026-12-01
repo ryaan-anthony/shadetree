@@ -1,10 +1,15 @@
-# Deploy (PLT-09, ADR 0023, docs/runbooks/operations.md): builds and runs Shadetree on the VM of
-# the environment it deploys to. A self-hosted runner on the owner's LAN connects to the VM over
-# SSH, ships the commit (tar), builds the image there and replaces the shadetree-<environment>
-# container, which joins the existing PostgreSQL container's Docker network, keeps uploads in a
-# Docker volume and publishes HTTPS (the Cloudflare Origin CA certificate) for the Cloudflare
-# tunnel. Settings come from the GitHub environment; secret values travel only on SSH standard
-# input into a mode-0600 env file for `docker run --env-file`, never on a command line.
+# Deploy (PLT-09, ADR 0029, docs/runbooks/operations.md): zero-downtime deploys with Kamal. A
+# GitHub-hosted job builds the image once per commit and pushes it to the GitHub Container Registry
+# (a rollback re-run finds it there and builds nothing). A self-hosted runner on the owner's LAN then
+# connects to the VM of the environment over SSH and runs `kamal deploy`: the VM pulls the image
+# (with this run's short-lived token, logged out again at the end), starts the new container on the
+# kamal Docker network beside the existing PostgreSQL container, and kamal-proxy, which serves the
+# Cloudflare Origin CA certificate for the tunnel, sends requests to it once /up answers, then
+# drains the old one. A release that doesn't boot or answer never receives traffic and the old one
+# keeps serving. Settings come from the GitHub environment; secrets reach the VM only through
+# Kamal, which writes them to a mode-0600 env file there, never on a command line (except this
+# run's own short-lived registry token, in `docker login` on the VM). Kamal's log shows the
+# non-secret settings' values.
 #
 #   staging     main's newest commit, once CI and Deploy CI have passed on it (workflow_run); or Run
 #               workflow on main
@@ -12,11 +17,9 @@
 #               on that tag. The repository's tag ruleset and the environment's required reviewer are
 #               what really protect it (docs/runbooks/operations.md); this gate is defence in depth.
 #
-# Rollback: production, re-run an earlier Deploy run (its image is still on the VM, so no build);
-# staging, revert on main. Before the app is replaced, the nightly backup is installed on the VM
-# (ops/backup/install.sh); ops/deploy/deploy.sh waits for a running backup, runs a pre-flight and
-# the migrations with the old release serving, and starts the old release again if the new one
-# doesn't answer. Jobs run inside Puma.
+# Rollback: re-run an earlier Deploy run of the environment (its image is in the registry; Kamal
+# keeps the last containers on the VM). The backup lock is held around the deploy (ops/deploy/hold.sh),
+# and the nightly backup is installed on the VM first (ops/backup/install.sh). Jobs run inside Puma.
 #
 # This runs on a self-hosted runner, so it never runs for pull requests: only for pushes to main
 # (through CI's and Deploy CI's completed runs, checked to be pushes to this repository), tags and
@@ -95,28 +98,71 @@ jobs:
           echo "Deploying $sha to $environment" | tee -a "$GITHUB_STEP_SUMMARY"
           { echo "environment=$environment"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
 
-  deploy:
-    name: Deploy to ${{ needs.gate.outputs.environment }}
+  build:
+    name: Build the image
     needs: gate
     if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write # pushes the image to ghcr.io/<repository>
+    env:
+      SHA: ${{ needs.gate.outputs.sha }}
+      REGISTRY_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+
+      - name: Build and push the image, unless the registry already holds this commit's
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker buildx imagetools inspect "$image:$SHA" > /dev/null 2>&1; then
+            echo "$image:$SHA is already in the registry: reusing it (a rollback re-run builds nothing)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          docker buildx create --name deploy --driver docker-container --use > /dev/null
+          # The service label is what Kamal checks an image for; the registry cache keeps later builds quick.
+          docker buildx build --push --pull --provenance=false --tag "$image:$SHA" \
+            --label service=shadetree \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$SHA" \
+            --cache-from "type=registry,ref=$image:build-cache" --cache-to "type=registry,ref=$image:build-cache,mode=max" .
+          echo "Built and pushed $image:$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy to ${{ needs.gate.outputs.environment }}
+    needs: [ gate, build ]
+    if: needs.gate.outputs.skip != 'true'
     runs-on: self-hosted
+    permissions:
+      contents: read
+      packages: read # the VM pulls the image with this run's token
     environment:
       name: ${{ needs.gate.outputs.environment }}
       url: https://${{ vars.APP_HOST }}
     concurrency:
       group: deploy-${{ needs.gate.outputs.environment }}
       cancel-in-progress: false
-    # Above deploy.sh's 20-minute wait for a running backup plus the build (slow on a 1-vCPU VM).
+    # Above hold.sh's 20-minute wait for a running backup plus the deploy.
     timeout-minutes: 60
     env:
       ENVIRONMENT: ${{ needs.gate.outputs.environment }}
+      KAMAL_DESTINATION: ${{ needs.gate.outputs.environment }}
       DEPLOY_SHA: ${{ needs.gate.outputs.sha }}
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_USER: ${{ vars.DEPLOY_USER }}
       DEPLOY_DIR: ${{ vars.DEPLOY_DIR || 'shadetree' }}
       ORIGIN_HOST: ${{ vars.ORIGIN_HOST || vars.DEPLOY_HOST }}
       PUBLISH_PORT: ${{ vars.PUBLISH_PORT || '443' }}
-      DB_NETWORK: ${{ vars.DB_NETWORK }}
+      PUBLISH_HTTP_PORT: ${{ vars.PUBLISH_HTTP_PORT || '80' }}
+      DB_NETWORK: kamal # where Kamal runs the app; PostgreSQL joins it (docs/runbooks/operations.md)
+      IMAGE: ${{ github.repository }}
+      REGISTRY_USERNAME: ${{ github.actor }}
+      KAMAL_REGISTRY_PASSWORD: ${{ github.token }}
       BACKUP_DIR: ${{ vars.BACKUP_DIR }}
       BACKUP_ALLOW_LOCAL: ${{ vars.BACKUP_ALLOW_LOCAL || 'false' }}
       BACKUP_RETENTION_DAYS: ${{ vars.BACKUP_RETENTION_DAYS }}
@@ -127,6 +173,40 @@ jobs:
       APP_MEMORY: ${{ vars.APP_MEMORY || '1g' }}
       MIN_FREE_MB: ${{ vars.MIN_FREE_MB || '3072' }}
       TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
+      # The app's settings: Kamal (config/deploy.yml) reads them from here. The secrets are not here:
+      # only the steps that need them get them (the certificate check, the deploy). Unset optional ones are left out.
+      APP_HOST: ${{ vars.APP_HOST }}
+      PGHOST: ${{ vars.DB_HOST || 'postgres' }}
+      DATABASE_NAME: ${{ vars.DB_NAME || format('shadetree_{0}', needs.gate.outputs.environment) }}
+      DATABASE_USER: ${{ vars.DB_USER || 'shadetree' }}
+      MAIL_FROM: ${{ vars.MAIL_FROM }}
+      SMTP_ADDRESS: ${{ vars.SMTP_ADDRESS }}
+      SMTP_PORT: ${{ vars.SMTP_PORT }}
+      MAIL_ALLOWLIST: ${{ vars.MAIL_ALLOWLIST }}
+      MAIL_SANDBOX_TO: ${{ vars.MAIL_SANDBOX_TO }}
+      MAIL_SANDBOX: ${{ vars.MAIL_SANDBOX }}
+      SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+      ANALYTICS_HOST: ${{ vars.ANALYTICS_HOST }}
+      ANALYTICS_DOMAIN: ${{ vars.ANALYTICS_DOMAIN }}
+      STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
+      STRIPE_CONNECT_CLIENT_ID: ${{ vars.STRIPE_CONNECT_CLIENT_ID }}
+      INBOUND_EMAIL_ENABLED: ${{ vars.INBOUND_EMAIL_ENABLED }}
+      STRIPE_AUTOMATIC_TAX: ${{ vars.STRIPE_AUTOMATIC_TAX }}
+      TRIAL_DAYS: ${{ vars.TRIAL_DAYS }}
+      TRIAL_PLAN: ${{ vars.TRIAL_PLAN }}
+      BILLING_GRACE_DAYS: ${{ vars.BILLING_GRACE_DAYS }}
+      STRUCTURED_LOGS: ${{ vars.STRUCTURED_LOGS }}
+      SLOW_REQUEST_MS: ${{ vars.SLOW_REQUEST_MS }}
+      SLOW_QUERY_MS: ${{ vars.SLOW_QUERY_MS }}
+      JOB_BACKLOG_THRESHOLD: ${{ vars.JOB_BACKLOG_THRESHOLD }}
+      JOB_WAIT_THRESHOLD: ${{ vars.JOB_WAIT_THRESHOLD }}
+      JOB_FAILED_THRESHOLD: ${{ vars.JOB_FAILED_THRESHOLD }}
+      JOB_ALERT_REPEAT_MINUTES: ${{ vars.JOB_ALERT_REPEAT_MINUTES }}
+      SENTRY_ENVIRONMENT: ${{ vars.SENTRY_ENVIRONMENT }}
+      JOB_CONCURRENCY: ${{ vars.JOB_CONCURRENCY }}
+      BACKUP_MAX_AGE_HOURS: ${{ vars.BACKUP_MAX_AGE_HOURS }}
+      RAILS_LOG_LEVEL: ${{ vars.RAILS_LOG_LEVEL }}
+      EXTRA_SETTINGS: ${{ vars.EXTRA_SETTINGS }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -144,13 +224,13 @@ jobs:
           VISIBLE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
           HIDDEN_APP_HOST: ${{ secrets.APP_HOST }}
           HIDDEN_DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          HIDDEN_DB_NETWORK: ${{ secrets.DB_NETWORK }}
+          LEGACY_DB_NETWORK: ${{ vars.DB_NETWORK }}
         run: |
           for name in SECRET_KEY_BASE DATABASE_PASSWORD TLS_KEY SMTP_PASSWORD STRIPE_SECRET_KEY SENTRY_DSN; do
             visible="VISIBLE_$name"
             [ -z "${!visible}" ] || { echo "::error::$name is set as a variable, which anyone with read access can see: delete it, rotate it, and set it as a secret of the $ENVIRONMENT environment"; exit 1; }
           done
-          for name in APP_HOST DEPLOY_HOST DB_NETWORK; do
+          for name in APP_HOST DEPLOY_HOST; do
             hidden="HIDDEN_$name"
             [ -z "${!hidden}" ] || echo "::warning::$name is set as a secret, which the deploy does not read: set it as a variable of the $ENVIRONMENT environment"
           done
@@ -158,8 +238,10 @@ jobs:
           [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "::error::set the variable DEPLOY_USER"; exit 1; }
           [[ "$DEPLOY_DIR" =~ ^[A-Za-z0-9._/-]+$ && "$DEPLOY_DIR" != *..* ]] || { echo "::error::DEPLOY_DIR is not a plain path"; exit 1; }
           [[ "$ORIGIN_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || { echo "::error::ORIGIN_HOST is not a host name"; exit 1; }
-          [[ "$PUBLISH_PORT" =~ ^[0-9]{1,5}$ ]] || { echo "::error::PUBLISH_PORT must be a port number"; exit 1; }
-          [[ "$DB_NETWORK" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "::error::set the variable DB_NETWORK"; exit 1; }
+          [[ "$PUBLISH_PORT" =~ ^[0-9]{1,5}$ && "$PUBLISH_HTTP_PORT" =~ ^[0-9]{1,5}$ ]] || { echo "::error::PUBLISH_PORT and PUBLISH_HTTP_PORT must be port numbers"; exit 1; }
+          [ -z "$LEGACY_DB_NETWORK" ] || [ "$LEGACY_DB_NETWORK" = kamal ] \
+            || echo "::warning::DB_NETWORK is set to $LEGACY_DB_NETWORK, which the deploy no longer reads: the app and PostgreSQL share the kamal Docker network (docs/runbooks/operations.md, Kamal). Delete the variable."
+          [[ "$IMAGE" == "${IMAGE,,}" ]] || { echo "::error::the repository name must be lowercase to be an image name"; exit 1; }
           BACKUP_DIR="${BACKUP_DIR:-/var/backups/shadetree-$ENVIRONMENT}"
           [[ "$BACKUP_DIR" =~ ^/[A-Za-z0-9._/-]+$ && "$BACKUP_DIR" != *..* ]] || { echo "::error::BACKUP_DIR must be an absolute plain path"; exit 1; }
           [[ "$BACKUP_ALLOW_LOCAL" =~ ^(true|false)$ ]] || { echo "::error::BACKUP_ALLOW_LOCAL must be true, false, or unset"; exit 1; }
@@ -175,96 +257,7 @@ jobs:
           fi
           out="$(bash ops/deploy/check.sh proxies "$TRUSTED_PROXIES" 2>&1)" || { echo "::error::$out"; exit 1; }
           { echo "BACKUP_DIR=$BACKUP_DIR"; echo "BACKUP_RETENTION_DAYS=$BACKUP_RETENTION_DAYS"; echo "BACKUP_KEEP_MONTHLY=$BACKUP_KEEP_MONTHLY"; } >> "$GITHUB_ENV"
-          echo "Deploying $DEPLOY_SHA to $ENVIRONMENT on $DEPLOY_HOST"
-
-      - name: Configure SSH
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          # In this job's temporary directory, removed at the end; never in the runner user's ~/.ssh.
-          [ -n "$SSH_PRIVATE_KEY" ] || { echo "::error::set the secret SSH_PRIVATE_KEY in the $ENVIRONMENT environment"; exit 1; }
-          dir="$RUNNER_TEMP/deploy-ssh"
-          rm -rf "$dir" && (umask 077 && mkdir "$dir" && printf '%s\n' "$SSH_PRIVATE_KEY" > "$dir/key")
-          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
-          elif [ "$ENVIRONMENT" = production ]; then
-            echo "::error::set the variable DEPLOY_KNOWN_HOSTS in the production environment (the VM's checked ssh-keyscan -H lines)"; exit 1
-          else
-            echo "::warning::DEPLOY_KNOWN_HOSTS is not set, so this deploy trusts whatever host key $DEPLOY_HOST presents"
-            ssh-keyscan -H -T 10 "$DEPLOY_HOST" > "$dir/known_hosts" 2> /dev/null
-          fi
-          printf 'Host server\n  HostName %s\n  User %s\n  IdentityFile %s/key\n  IdentitiesOnly yes\n  UserKnownHostsFile %s/known_hosts\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
-            "$DEPLOY_HOST" "$DEPLOY_USER" "$dir" "$dir" > "$dir/config"
-          echo "SSH_CONFIG=$dir/config" >> "$GITHUB_ENV"
-
-      - name: Check the origin certificate
-        env:
-          TLS_CERT: ${{ secrets.TLS_CERT }}
-          TLS_KEY: ${{ secrets.TLS_KEY }}
-        run: |
-          # The tunnel checks the certificate against ORIGIN_HOST; one not from Cloudflare's Origin CA,
-          # not covering it, not matching its key, or expired would take the site down, so it stops here.
-          for name in TLS_CERT TLS_KEY; do [ -n "${!name}" ] || { echo "::error::set the secret $name in the $ENVIRONMENT environment (the Cloudflare Origin CA certificate and its key, PEM)"; exit 1; }; done
-          dir="$RUNNER_TEMP/tls" && rm -rf "$dir" && (umask 077 && mkdir "$dir" && printf '%s\n' "$TLS_CERT" > "$dir/cert.pem" && printf '%s\n' "$TLS_KEY" > "$dir/key.pem")
-          trap 'rm -rf "$dir"' EXIT
-          bash ops/deploy/check.sh cert "$ENVIRONMENT" "$dir/cert.pem" "$dir/key.pem" "$ORIGIN_HOST" || { echo "::error::the origin certificate check failed (above)"; exit 1; }
-
-      - name: Ship the code
-        run: |
-          tar --exclude=./.git -cf - . | ssh -F "$SSH_CONFIG" server \
-            "rm -rf '$DEPLOY_DIR/build-$DEPLOY_SHA' && mkdir -p '$DEPLOY_DIR/build-$DEPLOY_SHA' && tar -xf - -C '$DEPLOY_DIR/build-$DEPLOY_SHA'"
-
-      - name: Write the app's env file on the server
-        env:
-          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
-          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-          TLS_CERT: ${{ secrets.TLS_CERT }}
-          TLS_KEY: ${{ secrets.TLS_KEY }}
-          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-          STRIPE_CONNECT_WEBHOOK_SECRET: ${{ secrets.STRIPE_CONNECT_WEBHOOK_SECRET }}
-          INBOUND_EMAIL_SECRET: ${{ secrets.INBOUND_EMAIL_SECRET }}
-          EMAIL_EVENTS_SECRET: ${{ secrets.EMAIL_EVENTS_SECRET }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          APP_HOST: ${{ vars.APP_HOST }}
-          PGHOST: ${{ vars.DB_HOST || 'postgres' }}
-          DATABASE_NAME: ${{ vars.DB_NAME }}
-          DATABASE_USER: ${{ vars.DB_USER || 'shadetree' }}
-          MAIL_FROM: ${{ vars.MAIL_FROM }}
-          SMTP_ADDRESS: ${{ vars.SMTP_ADDRESS }}
-          SMTP_PORT: ${{ vars.SMTP_PORT }}
-          MAIL_ALLOWLIST: ${{ vars.MAIL_ALLOWLIST }}
-          MAIL_SANDBOX_TO: ${{ vars.MAIL_SANDBOX_TO }}
-          MAIL_SANDBOX: ${{ vars.MAIL_SANDBOX }}
-          SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
-          ANALYTICS_HOST: ${{ vars.ANALYTICS_HOST }}
-          ANALYTICS_DOMAIN: ${{ vars.ANALYTICS_DOMAIN }}
-          STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
-          STRIPE_CONNECT_CLIENT_ID: ${{ vars.STRIPE_CONNECT_CLIENT_ID }}
-          INBOUND_EMAIL_ENABLED: ${{ vars.INBOUND_EMAIL_ENABLED }}
-          STRIPE_AUTOMATIC_TAX: ${{ vars.STRIPE_AUTOMATIC_TAX }}
-          TRIAL_DAYS: ${{ vars.TRIAL_DAYS }}
-          TRIAL_PLAN: ${{ vars.TRIAL_PLAN }}
-          BILLING_GRACE_DAYS: ${{ vars.BILLING_GRACE_DAYS }}
-          STRUCTURED_LOGS: ${{ vars.STRUCTURED_LOGS }}
-          SLOW_REQUEST_MS: ${{ vars.SLOW_REQUEST_MS }}
-          SLOW_QUERY_MS: ${{ vars.SLOW_QUERY_MS }}
-          JOB_BACKLOG_THRESHOLD: ${{ vars.JOB_BACKLOG_THRESHOLD }}
-          JOB_WAIT_THRESHOLD: ${{ vars.JOB_WAIT_THRESHOLD }}
-          JOB_FAILED_THRESHOLD: ${{ vars.JOB_FAILED_THRESHOLD }}
-          JOB_ALERT_REPEAT_MINUTES: ${{ vars.JOB_ALERT_REPEAT_MINUTES }}
-          SENTRY_ENVIRONMENT: ${{ vars.SENTRY_ENVIRONMENT }}
-          JOB_CONCURRENCY: ${{ vars.JOB_CONCURRENCY }}
-          BACKUP_MAX_AGE_HOURS: ${{ vars.BACKUP_MAX_AGE_HOURS }}
-          RAILS_LOG_LEVEL: ${{ vars.RAILS_LOG_LEVEL }}
-          EXTRA_SETTINGS: ${{ vars.EXTRA_SETTINGS }}
-        run: |
-          # One NAME=value per line (docker takes the value literally). Unset optional settings are
-          # left out, so the app's defaults apply. Only names are ever printed.
-          DATABASE_NAME="${DATABASE_NAME:-shadetree_$ENVIRONMENT}"
-          lines=(SOLID_QUEUE_IN_PUMA=1 "APP_ENVIRONMENT=$ENVIRONMENT" "APP_REVISION=$DEPLOY_SHA")
+          # The app's settings (the checks the env file step made before Kamal).
           for name in SECRET_KEY_BASE DATABASE_PASSWORD APP_HOST TRUSTED_PROXIES; do
             [ -n "${!name}" ] || { echo "::error::set $name in the $ENVIRONMENT environment (docs/runbooks/operations.md)"; exit 1; }
           done
@@ -294,30 +287,79 @@ jobs:
           for name in SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD JOB_FAILED_THRESHOLD JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS SMTP_PORT; do
             [[ "${!name}" =~ ^([0-9]+)?$ ]] || { echo "::error::$name must be a whole number, or unset"; exit 1; }
           done
-          settings=(SECRET_KEY_BASE DATABASE_PASSWORD SMTP_USERNAME SMTP_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
-                    STRIPE_CONNECT_WEBHOOK_SECRET INBOUND_EMAIL_SECRET EMAIL_EVENTS_SECRET SENTRY_DSN SENTRY_ENVIRONMENT APP_HOST TRUSTED_PROXIES PGHOST DATABASE_NAME DATABASE_USER
-                    MAIL_FROM SMTP_ADDRESS SMTP_PORT MAIL_SANDBOX MAIL_ALLOWLIST MAIL_SANDBOX_TO SUPPORT_EMAIL ANALYTICS_HOST ANALYTICS_DOMAIN
-                    STRIPE_PUBLISHABLE_KEY STRIPE_CONNECT_CLIENT_ID INBOUND_EMAIL_ENABLED STRIPE_AUTOMATIC_TAX TRIAL_DAYS
-                    TRIAL_PLAN BILLING_GRACE_DAYS STRUCTURED_LOGS SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD
-                    JOB_FAILED_THRESHOLD JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS RAILS_LOG_LEVEL)
-          written=("${settings[@]}" SOLID_QUEUE_IN_PUMA APP_ENVIRONMENT APP_REVISION TLS_CERT_BASE64 TLS_KEY_BASE64)
-          for name in "${settings[@]}"; do
-            [[ "${!name}" != *$'\n'* ]] || { echo "::error::$name holds a line break"; exit 1; }
-            if [ -n "${!name}" ]; then lines+=("$name=${!name}"); fi
-          done
-          # The certificate and key are PEM, with line breaks; docker takes one line per value.
-          lines+=("TLS_CERT_BASE64=$(printf '%s\n' "$TLS_CERT" | base64 -w0)" "TLS_KEY_BASE64=$(printf '%s\n' "$TLS_KEY" | base64 -w0)")
+          written=(SOLID_QUEUE_IN_PUMA APP_ENVIRONMENT APP_REVISION DEPLOY_SHA DEPLOY_HOST DEPLOY_USER SSH_CONFIG IMAGE REGISTRY_SERVER REGISTRY_USERNAME KAMAL_REGISTRY_PASSWORD
+                   TLS_CERT TLS_KEY TLS_CERT_FILE TLS_KEY_FILE PUBLISH_PORT PUBLISH_HTTP_PORT APP_MEMORY KAMAL_DESTINATION
+                   SECRET_KEY_BASE DATABASE_PASSWORD SMTP_USERNAME SMTP_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
+                   STRIPE_CONNECT_WEBHOOK_SECRET INBOUND_EMAIL_SECRET EMAIL_EVENTS_SECRET SENTRY_DSN SENTRY_ENVIRONMENT APP_HOST TRUSTED_PROXIES PGHOST DATABASE_NAME DATABASE_USER
+                   MAIL_FROM SMTP_ADDRESS SMTP_PORT MAIL_SANDBOX MAIL_ALLOWLIST MAIL_SANDBOX_TO SUPPORT_EMAIL ANALYTICS_HOST ANALYTICS_DOMAIN
+                   STRIPE_PUBLISHABLE_KEY STRIPE_CONNECT_CLIENT_ID INBOUND_EMAIL_ENABLED STRIPE_AUTOMATIC_TAX TRIAL_DAYS
+                   TRIAL_PLAN BILLING_GRACE_DAYS STRUCTURED_LOGS SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD
+                   JOB_FAILED_THRESHOLD JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS RAILS_LOG_LEVEL)
           while IFS= read -r line; do # EXTRA_SETTINGS: further non-secret settings, NAME=value per line
             [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
             [[ "$line" =~ ^[A-Z][A-Z0-9_]*= ]] || { echo "::error::EXTRA_SETTINGS: a line is not NAME=value"; exit 1; }
             name="${line%%=*}"
             # Nothing the deploy writes itself, and no secret or connection setting, can be set or overridden here.
-            if [[ " ${written[*]} " == *" $name "* || "$name" =~ ^(STRIPE_|PG|TLS_|DATABASE_|SMTP_|MAIL_|SENTRY_|SECRET_KEY_BASE|RAILS_MASTER_KEY|INBOUND_EMAIL_|EMAIL_EVENTS_) ]]; then
+            if [[ " ${written[*]} " == *" $name "* || "$name" =~ ^(STRIPE_|PG|TLS_|DATABASE_|SMTP_|MAIL_|SENTRY_|KAMAL_|REGISTRY_|DEPLOY_|SSH_|SECRET_KEY_BASE|RAILS_MASTER_KEY|INBOUND_EMAIL_|EMAIL_EVENTS_) ]]; then
               echo "::error::EXTRA_SETTINGS may not set $name: use its own variable or secret"; exit 1
             fi
-            lines+=("$line")
           done <<< "$EXTRA_SETTINGS"
-          printf '%s\n' "${lines[@]}" | ssh -F "$SSH_CONFIG" server "umask 077 && cat > '$DEPLOY_DIR/shadetree-$ENVIRONMENT.env'"
+          echo "Deploying $DEPLOY_SHA to $ENVIRONMENT on $DEPLOY_HOST"
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          # In this job's temporary directory, removed at the end; never in the runner user's ~/.ssh.
+          [ -n "$SSH_PRIVATE_KEY" ] || { echo "::error::set the secret SSH_PRIVATE_KEY in the $ENVIRONMENT environment"; exit 1; }
+          dir="$RUNNER_TEMP/deploy-ssh"
+          rm -rf "$dir" && (umask 077 && mkdir "$dir" && printf '%s\n' "$SSH_PRIVATE_KEY" > "$dir/key")
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
+          elif [ "$ENVIRONMENT" = production ]; then
+            echo "::error::set the variable DEPLOY_KNOWN_HOSTS in the production environment (the VM's checked ssh-keyscan -H lines)"; exit 1
+          else
+            echo "::warning::DEPLOY_KNOWN_HOSTS is not set, so this deploy trusts whatever host key $DEPLOY_HOST presents"
+            ssh-keyscan -H -T 10 "$DEPLOY_HOST" > "$dir/known_hosts" 2> /dev/null
+          fi
+          printf 'Host server %s\n  HostName %s\n  User %s\n  IdentityFile %s/key\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n  UserKnownHostsFile %s/known_hosts\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
+            "$DEPLOY_HOST" "$DEPLOY_HOST" "$DEPLOY_USER" "$dir" "$dir" > "$dir/config"
+          echo "SSH_CONFIG=$dir/config" >> "$GITHUB_ENV"
+
+      - name: Check the origin certificate
+        env:
+          TLS_CERT: ${{ secrets.TLS_CERT }}
+          TLS_KEY: ${{ secrets.TLS_KEY }}
+        run: |
+          # The tunnel checks the certificate against ORIGIN_HOST; one not from Cloudflare's Origin CA,
+          # not covering it, not matching its key, or expired would take the site down, so it stops here.
+          for name in TLS_CERT TLS_KEY; do [ -n "${!name}" ] || { echo "::error::set the secret $name in the $ENVIRONMENT environment (the Cloudflare Origin CA certificate and its key, PEM)"; exit 1; }; done
+          dir="$RUNNER_TEMP/tls" && rm -rf "$dir" && (umask 077 && mkdir "$dir" && printf '%s\n' "$TLS_CERT" > "$dir/cert.pem" && printf '%s\n' "$TLS_KEY" > "$dir/key.pem")
+          # Kamal reads the certificate and key from these files (.kamal/secrets-common); the clean-up step deletes them.
+          { echo "TLS_CERT_FILE=$dir/cert.pem"; echo "TLS_KEY_FILE=$dir/key.pem"; } >> "$GITHUB_ENV"
+          bash ops/deploy/check.sh cert "$ENVIRONMENT" "$dir/cert.pem" "$dir/key.pem" "$ORIGIN_HOST" || { echo "::error::the origin certificate check failed (above)"; exit 1; }
+
+      - name: Set up Ruby and Kamal
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+
+      - name: Install Kamal
+        run: |
+          # The version the repository pins (Gemfile.lock), without installing the app's own gems.
+          version="$(awk '/^    kamal \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::could not read Kamal's version from Gemfile.lock"; exit 1; }
+          gem install kamal --version "$version" --no-document
+          kamal version
+
+      - name: Ship the ops scripts
+        run: |
+          # Kamal keeps the Origin CA private key under ~/.kamal and uploads it world-readable (0644):
+          # the directory is closed to other users (the proxy container reads it as root).
+          ssh -F "$SSH_CONFIG" server "mkdir -p ~/.kamal && chmod 0700 ~/.kamal"
+          # Only the scripts (hold.sh, the backup): the image itself comes from the registry.
+          tar -cf - ops | ssh -F "$SSH_CONFIG" server \
+            "rm -rf '$DEPLOY_DIR/ops-$DEPLOY_SHA' && mkdir -p '$DEPLOY_DIR/ops-$DEPLOY_SHA' && tar -xf - -C '$DEPLOY_DIR/ops-$DEPLOY_SHA'"
 
       - name: Set up backups on the server
         # Before the app is replaced, so a missing one-time step (lingering) stops the deploy with the old app running.
@@ -331,11 +373,56 @@ jobs:
           if [ -n "$BACKUP_MIN_FREE_MB" ]; then lines+=("BACKUP_MIN_FREE_MB=$BACKUP_MIN_FREE_MB"); fi
           printf '%s\n' "${lines[@]}" | ssh -F "$SSH_CONFIG" server \
             "umask 077 && mkdir -p ~/.config/shadetree-$ENVIRONMENT && cat > ~/.config/shadetree-$ENVIRONMENT/backup.env && chmod 0600 ~/.config/shadetree-$ENVIRONMENT/backup.env"
-          ssh -F "$SSH_CONFIG" server "bash '$DEPLOY_DIR/build-$DEPLOY_SHA/ops/backup/install.sh' '$ENVIRONMENT'"
+          ssh -F "$SSH_CONFIG" server "bash '$DEPLOY_DIR/ops-$DEPLOY_SHA/ops/backup/install.sh' '$ENVIRONMENT'"
 
-      - name: Build and run on the server
+      - name: Deploy with Kamal, holding the backup lock
+        env:
+          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_CONNECT_WEBHOOK_SECRET: ${{ secrets.STRIPE_CONNECT_WEBHOOK_SECRET }}
+          INBOUND_EMAIL_SECRET: ${{ secrets.INBOUND_EMAIL_SECRET }}
+          EMAIL_EVENTS_SECRET: ${{ secrets.EMAIL_EVENTS_SECRET }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
-          ssh -F "$SSH_CONFIG" server "APP_MEMORY='$APP_MEMORY' MIN_FREE_MB='$MIN_FREE_MB' bash '$DEPLOY_DIR/build-$DEPLOY_SHA/ops/deploy/deploy.sh' '$ENVIRONMENT' '$DEPLOY_DIR' '$DEPLOY_SHA' '$DB_NETWORK' '$PUBLISH_PORT'"
+          # The lock is held by hold.sh on the VM for as long as this connection stays open, so it can't
+          # outlive the deploy; it waits for a running backup first and refuses during a restore.
+          coproc LOCK { ssh -F "$SSH_CONFIG" server "MIN_FREE_MB='$MIN_FREE_MB' bash '$DEPLOY_DIR/ops-$DEPLOY_SHA/ops/deploy/hold.sh' '$ENVIRONMENT' '$DEPLOY_SHA' '$DB_NETWORK'" 2>&1; }
+          lock_out="${LOCK[0]}" lock_in="${LOCK[1]}" locked=no
+          while IFS= read -r -u "$lock_out" line; do
+            echo "$line"
+            if [ "$line" = locked ]; then locked=yes; break; fi
+          done
+          [ "$locked" = yes ] || { echo "::error::the deploy was refused before anything changed (above); the site is as it was"; exit 1; }
+          release() { eval "exec ${lock_in}>&-"; wait "$LOCK_PID" 2> /dev/null || true; }
+          trap release EXIT
+
+          # The first Kamal deploy replaces the container the earlier deploy script ran: it holds the
+          # published port that kamal-proxy takes over. It is stopped and set aside now, once (its
+          # storage volume stays), and put back running if the deploy fails; removed once it succeeds.
+          legacy="shadetree-$ENVIRONMENT" retired=""
+          if ssh -F "$SSH_CONFIG" server "docker inspect -f '{{index .Config.Labels \"service\"}}' '$legacy' 2> /dev/null | grep -qx shadetree"; then
+            echo "$legacy is a Kamal container already"
+          elif ssh -F "$SSH_CONFIG" server "docker inspect '$legacy' > /dev/null 2>&1"; then
+            echo "::notice::setting aside the container the previous deploy script ran ($legacy): the first Kamal deploy takes over its port, with a short outage"
+            retired="$legacy-retired"
+            ssh -F "$SSH_CONFIG" server "docker rm -f '$retired' '$legacy-previous' > /dev/null 2>&1 || true; docker stop -t 30 '$legacy' && docker rename '$legacy' '$retired'"
+          fi
+
+          if ! kamal deploy -d "$ENVIRONMENT" --skip-push --version "$DEPLOY_SHA"; then
+            if [ -n "$retired" ]; then
+              echo "::warning::the first Kamal deploy failed: starting $legacy again"
+              ssh -F "$SSH_CONFIG" server "docker rm -f kamal-proxy > /dev/null 2>&1 || true; docker rename '$retired' '$legacy' && docker start '$legacy'" \
+                || echo "::error::could not start $legacy again: start it on the VM (docker rename $retired $legacy && docker start $legacy)"
+            fi
+            exit 1
+          fi
+          if [ -n "$retired" ]; then
+            ssh -F "$SSH_CONFIG" server "docker rm '$retired' > /dev/null 2>&1 || true; rm -f '$DEPLOY_DIR/shadetree-$ENVIRONMENT.env'"
+          fi
 
       - name: Take the first backup
         run: |
@@ -347,6 +434,8 @@ jobs:
         if: always()
         run: |
           if [ -n "${SSH_CONFIG:-}" ]; then
-            ssh -F "$SSH_CONFIG" server "rm -rf '$DEPLOY_DIR/build-$DEPLOY_SHA' '$DEPLOY_DIR/shadetree-$ENVIRONMENT.env'" || true
+            # The registry token is this run's own and expires with it; log the VM out of the registry anyway.
+            kamal registry logout -d "$ENVIRONMENT" --skip-local || true
+            ssh -F "$SSH_CONFIG" server "rm -rf '$DEPLOY_DIR/ops-$DEPLOY_SHA'" || true
           fi
           rm -rf "$RUNNER_TEMP/deploy-ssh" "$RUNNER_TEMP/tls"

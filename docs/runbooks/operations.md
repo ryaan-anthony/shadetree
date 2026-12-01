@@ -1,22 +1,28 @@
 # Operations runbook
 
 How Shadetree runs in staging and production: set up, deploy, roll back, back up, restore, and
-rotate secrets. It follows the owner's fleet-cmdb deployment ([ADR 0023](../adr/0023-homelab-vms-and-cloudflare-tunnel.md));
+rotate secrets. It follows the owner's homelab deployment ([ADR 0023](../adr/0023-homelab-vms-and-cloudflare-tunnel.md)),
+deployed with Kamal for zero downtime ([ADR 0029](../adr/0029-zero-downtime-deploys-with-kamal.md));
 spec [PLT-09](../specs/platform/PLT-09-environments-deploy.md).
 
 ```
  Visitor ──HTTPS──> Cloudflare ──tunnel──> cloudflared (op-works) ──HTTPS, Origin CA cert──> VM:443
                                                                                             │
- GitHub ──> self-hosted runner (LAN) ──SSH: code, env file──> VM      shadetree-<env> container (:3443)
-                                                                     │ Docker network     │ volume
-                                                                     postgres container   shadetree-<env>_storage
+ GitHub ──> GitHub Container Registry <── image                                      kamal-proxy (:80, :443)
+    │                                                                                       │ kamal Docker network
+    └─> self-hosted runner (LAN) ──SSH: kamal deploy──> VM        shadetree-web-<env>-<sha> container (:3000)
+                                                                     │                       │ volume
+                                                                     postgres container      shadetree-<env>_storage
 ```
 
-Each environment is one VM with Docker. The Deploy workflow (`.github/workflows/deploy.yml`) runs
-on a self-hosted runner on the LAN: it ships the commit to the VM over SSH, builds the image there
-and replaces the container `shadetree-<env>`, which joins the PostgreSQL container's Docker
-network. Background jobs and recurring tasks run inside Puma (Solid Queue). Every night a systemd
-timer of the deploy user backs up the databases and uploads, then restore-drills that backup.
+Each environment is one VM with Docker. The Deploy workflow (`.github/workflows/deploy.yml`) builds
+the image on a GitHub runner and pushes it to the GitHub Container Registry; then a self-hosted
+runner on the LAN runs `kamal deploy` over SSH ([`config/deploy.yml`](../../config/deploy.yml)). The VM
+pulls the image, starts the new container beside the old one on the `kamal` Docker network (where
+the PostgreSQL container also lives), and **kamal-proxy**, which serves the Origin CA certificate
+for the tunnel, switches to it once `/up` answers and drains the old one: no request is dropped.
+Background jobs and recurring tasks run inside Puma (Solid Queue). Every night a systemd timer of
+the deploy user backs up the databases and uploads, then restore-drills that backup.
 
 ## Environments
 
@@ -24,7 +30,7 @@ timer of the deploy user backs up the databases and uploads, then restore-drills
 | --- | --- | --- |
 | Deploys | Every push to `main`, once CI has passed on it | A pushed tag `vX.Y.Z` on a commit of `main` whose CI passed |
 | Public hostname (`APP_HOST`) | `staging.getshadetree.com` | `getshadetree.com` |
-| VM, container | `stg-shadetree-vm.hostilecity.net`, `shadetree-staging` | `shadetree-vm.hostilecity.net`, `shadetree-production` |
+| VM, container | `stg-shadetree-vm.hostilecity.net`, `shadetree-web-staging-<sha>` | `shadetree-vm.hostilecity.net`, `shadetree-web-production-<sha>` |
 | Databases | `shadetree_staging` (+ `_cache`, `_queue`, `_cable`) | `shadetree_production` (+ the same three) |
 | Uploads | volume `shadetree-staging_storage` | volume `shadetree-production_storage` |
 | Email | Real delivery, with its own SMTP credentials; staging only emails known people. Optional sandbox: `MAIL_SANDBOX=true` | Real delivery |
@@ -38,13 +44,13 @@ timer of the deploy user backs up the databases and uploads, then restore-drills
 
 | What | Check |
 | --- | --- |
-| Linux with Docker; port 443 free | `docker version`; `ss -ltn 'sport = :443'` prints only the header |
+| Linux with Docker; ports 80 and 443 free (kamal-proxy takes them) | `docker version`; `ss -ltn 'sport = :443 or sport = :80'` prints only the header |
 | The deploy user `engineer` in the `docker` group (equivalent to root on the VM), with the runner's SSH key | from the runner: `ssh engineer@<vm> docker ps` |
 | Lingering for the deploy user, so its backup timer runs without a login: `loginctl enable-linger engineer` | `loginctl show-user engineer -p Linger` prints `Linger=yes` |
-| The PostgreSQL container (17), on a Docker network (`DB_NETWORK`), reachable there as `postgres` (or `DB_HOST`) | `docker run --rm --network postgres_postgres_net postgres:17 pg_isready -h postgres` |
+| The Docker network `kamal`, created with a subnet of its own (a /24, which is `TRUSTED_PROXIES`), and the PostgreSQL container (17) joined to it, reachable there as `postgres` (or `DB_HOST`) | `docker network inspect kamal -f '{{(index .IPAM.Config 0).Subnet}}'`; `docker run --rm --network kamal postgres:17 pg_isready -h postgres` |
 | The role `shadetree`, `LOGIN CREATEDB` (the restore drill creates scratch databases), owning `shadetree_<env>`, `shadetree_<env>_cache`, `_queue` and `_cable` | `psql -U postgres -Atc "SELECT rolcreatedb FROM pg_roles WHERE rolname = 'shadetree'"` prints `t` |
 | An off-machine backup location mounted at `/var/backups/shadetree-<env>` (or `BACKUP_DIR`), owned by uid 1000, mode 0700 (uid 1000 is the app's user in its containers) | `mountpoint /var/backups/shadetree-production` |
-| A firewall rule: the app's port only from the tunnel connector, and 22 from the runner (below) | from another LAN host, `curl -k https://<vm>/up` times out |
+| The network's access control (OPNsense): ports 80 and 443 reachable from the tunnel connector, 22 from the runner (below) | from a LAN host that shouldn't reach it, `curl -k https://<vm>/up` times out |
 | Swap, on a small VM (below) | `swapon --show` |
 
 In op-works (Ansible, `remote_user: engineer`): add both VMs to the inventory
@@ -65,43 +71,40 @@ and the same for staging with `shadetree_staging…` and its own password. The p
 `loginctl enable-linger engineer` and `install -d -m 0700 -o 1000 -g 1000 /var/backups/shadetree-<env>`
 (before mounting the backup location there).
 
-The database needs no published port: the app and the backups reach it on its Docker network. If
+**The `kamal` network (op-works).** Kamal runs the app on a Docker network called `kamal`, so the
+PostgreSQL container has to be on it too (the app reaches it as `postgres`, and the backups run
+their `postgres` client there). Create it yourself, with a subnet, before the first deploy, and join
+the container:
+
+```sh
+docker network create --subnet 172.30.5.0/24 kamal   # any free private /24
+docker network connect kamal postgres                # also in op-works, so it survives a rebuild
+```
+
+Set the environment's `TRUSTED_PROXIES` to that subnet: the app's only peer is kamal-proxy on this
+network, which passes on the tunnel connector's `X-Forwarded-For`. Any host that can reach port 443
+on the VM can send one too, so keep access to the VM's 80/443 to the tunnel connector (OPNsense).
+
+The database needs no published port: the app and the backups reach it on the `kamal` network. If
 the deploy user joined `docker` after lingering started its systemd instance, restart it once:
 `systemctl restart user@$(id -u engineer).service`.
 
-**Firewall.** `ufw` and similar don't see Docker's published ports: Docker's own NAT rules forward
-them first. Filter in the `DOCKER-USER` chain, which Docker leaves to you and runs first. After
-NAT the destination is the container's port, 3443. With `192.0.2.20` standing for the tunnel
-connector and `ens192` for the VM's LAN interface:
+**Firewall.** Which hosts may reach the VM's ports 80 and 443 (the tunnel connector) and 22 (the
+runner) is decided on the network, in OPNsense ([ADR 0029](../adr/0029-zero-downtime-deploys-with-kamal.md)
+accepts that a LAN host that can reach port 443 could name a visitor's address, so that rule is
+what keeps rate limits honest). A host rule is optional. `ufw` and similar don't see Docker's
+published ports, so it would go in the `DOCKER-USER` chain, where the destination port after NAT is
+kamal-proxy's own, 443 (and 80, which only redirects):
 
 ```sh
-iptables -I DOCKER-USER -i ens192 -p tcp --dport 3443 ! -s 192.0.2.20 -j DROP
+iptables -I DOCKER-USER -i ens192 -p tcp -m multiport --dport 80,443 ! -s 192.0.2.20 -j DROP
 ```
 
-Docker recreates the chain when it starts, so keep the rule with a unit that runs after Docker
-(an `iptables-persistent` save would also restore Docker's own rules and fight it), e.g.
-`/etc/systemd/system/shadetree-firewall.service`:
-
-```ini
-[Unit]
-Description=Only the tunnel connector reaches Shadetree's HTTPS port
-After=docker.service
-Requires=docker.service
-
-[Service]
-Type=oneshot
-ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -i ens192 -p tcp --dport 3443 ! -s 192.0.2.20 -j DROP 2>/dev/null || iptables -I DOCKER-USER -i ens192 -p tcp --dport 3443 ! -s 192.0.2.20 -j DROP'
-RemainAfterExit=yes
-
-[Install]
-WantedBy=multi-user.target
-```
-
-`systemctl enable --now shadetree-firewall`. Both belong in op-works' Ansible.
+Docker recreates the chain when it starts, so keep such a rule with a unit that runs after Docker.
 
 **VM size.** The VMs are small (1 vCPU, 2 GB RAM, 20 GB disk). That runs staging, but production
 is better at **4 GB**: the app (Puma, Solid Queue and, for PDFs, Chrome) is capped at `APP_MEMORY`
-(1 GB) next to PostgreSQL, and a build on the VM needs headroom. Add swap on each VM, which keeps a
+(1 GB) next to PostgreSQL, and during a deploy the new and the old container run together for about 30 seconds, so plan for two of them (`APP_MEMORY` each) plus kamal-proxy. Add swap on each VM, which keeps a
 build or a PDF spike from the out-of-memory killer:
 
 ```sh
@@ -110,8 +113,8 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
 
 The deploy and the backup check free disk first (`MIN_FREE_MB`, 3 GB; `BACKUP_MIN_FREE_MB`,
-1 GB) and stop with a message rather than fill it. Each deploy keeps the last three images and
-prunes build cache older than a week; `docker system df` shows what's used.
+1 GB) and stop with a message rather than fill it. Kamal keeps the last five containers and their
+images and prunes the rest; `docker system df` shows what's used.
 
 ### Cloudflare
 
@@ -183,12 +186,11 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `DEPLOY_DIR` | var, optional | `shadetree` | `shadetree` | Working directory under the deploy user's home |
 | `SSH_PRIVATE_KEY` | secret | | | The runner's key for the deploy user |
 | `ORIGIN_HOST` | var, optional | (`DEPLOY_HOST`) | (`DEPLOY_HOST`) | The tunnel's origin; the certificate must cover it. Default `DEPLOY_HOST` |
-| `PUBLISH_PORT` | var, optional | `443` | `443` | The VM port the tunnel connects to |
+| `PUBLISH_PORT`, `PUBLISH_HTTP_PORT` | vars, optional | `443`, `80` | `443`, `80` | The VM ports kamal-proxy serves HTTPS (the tunnel connects here) and the redirect on |
 | `TLS_CERT`, `TLS_KEY` | secrets | | | The Origin CA certificate and key, PEM. The deploy checks it's signed by Cloudflare's Origin CA (`ops/tls/`) |
 | `APP_HOST` | var | `staging.getshadetree.com` | `getshadetree.com` | Host for host authorization and links in email |
-| `TRUSTED_PROXIES` | var | connector address | connector address | Comma-separated IPs or CIDRs allowed to set `X-Forwarded-For`; none broader than /24 (IPv4) or /64 (IPv6) |
-| `DB_NETWORK` | var | `postgres_postgres_net` | `postgres_postgres_net` | The PostgreSQL container's Docker network (op-works: compose project `postgres`, network `postgres_net`) |
-| `DB_HOST` | var, optional | `postgres` | `postgres` | The PostgreSQL container's name on it |
+| `TRUSTED_PROXIES` | var | the `kamal` network's subnet | the same | Comma-separated IPs or CIDRs allowed to set `X-Forwarded-For`: kamal-proxy's network, e.g. `172.30.5.0/24`; none broader than /24 (IPv4) or /64 (IPv6) |
+| `DB_HOST` | var, optional | `postgres` | `postgres` | The PostgreSQL container's name on the `kamal` network |
 | `DB_NAME` | var, optional | `shadetree_staging` | `shadetree_production` | The primary database; the others add `_cache`, `_queue`, `_cable` |
 | `DB_USER` | var, optional | `shadetree` | `shadetree` | |
 | `DATABASE_PASSWORD` | secret | | | The role's password |
@@ -236,9 +238,12 @@ The deploy stops with a message when a required value is missing or malformed, w
 must be secret is set as a variable, when staging has a live Stripe key (production with test keys
 only warns), when `TRUSTED_PROXIES` is too broad, or when the certificate isn't Cloudflare's,
 doesn't cover `ORIGIN_HOST`, doesn't match its key or has expired; in each case before anything
-is shipped. Only names are printed, never values. Secrets reach the VM on SSH standard input, into a
-mode-0600 env file for `docker run --env-file`, deleted once the container has started; Docker
-keeps them in the container's configuration, readable only by the `docker` group.
+is deployed. Secrets are never printed; the values of the non-secret settings (addresses, hosts) are, in Kamal's output in the run's log, which anyone who can read the repository's Actions can read. Kamal writes the secrets to a mode-0600 env file
+on the VM, `~/.kamal/apps/shadetree-<env>/env/roles/web.env`, for `docker run --env-file`; Docker
+keeps them in the container's configuration, readable only by the `docker` group. The image is
+pulled with the run's own short-lived token (`GITHUB_TOKEN`), and the VM is logged out of the
+registry when the run ends: no registry secret is stored. The old `DB_NETWORK` variable is no
+longer read (the app and PostgreSQL share `kamal`); delete it.
 
 ## Deploy
 
@@ -249,44 +254,58 @@ keeps them in the container's configuration, readable only by the `docker` group
   `git tag v1.4.0 <sha> && git push origin v1.4.0`, then approve the run. By hand: Run workflow,
   "Use workflow from" the tag. A tag on a commit that isn't on `main`, or whose checks haven't
   passed, is refused.
-- What `ops/deploy/deploy.sh` does on the VM, in order: waits for a running backup; checks free
-  disk; builds the image (or reuses it, if this commit was built before); runs a **pre-flight** in
-  a one-off container (the app boots with the new settings and reaches the database) and then the
-  **migrations**, both while the old release keeps serving; then stops the old container, keeps it
-  aside, and starts the new one. If the new one doesn't answer `/up` and HTTPS within two minutes,
-  the old one is started again. Every failure says whether **the site is UP or DOWN** and what to
-  do next. The old container's log is saved to `~/.local/state/shadetree-<env>/logs/` (last five).
-- **Downtime:** a deploy isn't zero-downtime. Between the old container stopping and the new one
-  answering, visitors get about **30–90 seconds of 502s** from Cloudflare. Deploy production when
-  it's quiet.
-- Migrations run before the swap, so the old release briefly runs against the new schema. Keep
+- What the workflow does, in order: a hosted job builds the image and pushes it to
+  `ghcr.io/ryaan-anthony/shadetree:<sha>` (or finds it there already, as in a rollback); the
+  runner checks the settings and the certificate, ships `ops/` to the VM, installs the backup, and
+  holds the **backup lock** on the VM (`ops/deploy/hold.sh`: waits for a running backup, checks free
+  disk and the `kamal` network) while it runs `kamal deploy --skip-push`. Kamal pulls the image,
+  starts the new container (its entrypoint runs `db:prepare`, so the **migrations** run there, with
+  the old release still serving), waits for `/up`, points kamal-proxy at it, drains the old one for
+  30 seconds and stops it. A release that doesn't boot, migrate or answer within five minutes never
+  gets traffic, and the old release keeps serving: the run fails and says why.
+- **No downtime:** requests are handed to the new container once it answers, and requests in flight
+  on the old one finish first. Deploy CI polls the site through a deploy and fails if one request
+  is dropped. A migration that locks a table for long can still make requests wait.
+- Migrations run while the old release serves, so it briefly runs against the new schema. Keep
   them backward-compatible with the previous release (add, backfill, then remove in a later
   release); rollback relies on the same rule.
+- **The first Kamal deploy of an environment** replaces the container the earlier deploy script
+  ran (`shadetree-<env>`, which holds port 443), so it stops it, with a short outage, once. Its
+  storage volume `shadetree-<env>_storage` carries over. Before it: create the `kamal` network and
+  join PostgreSQL to it (above), and set `TRUSTED_PROXIES` to its subnet.
+- A Kamal lock on the VM (`kamal lock release -d <env>`) left by a run that was killed makes the
+  next deploy say so.
 - A deploy waits up to 20 minutes for a running backup or drill, and refuses during a restore.
 - The container runs as uid 1000 with a read-only file system, no capabilities, `APP_MEMORY`
-  of memory and a capped log (10 MB × 5).
+  of memory and a capped log (10 MB × 5), as `servers.web.options` in `config/deploy.yml` says.
+- kamal-proxy answers `404` to any host but `APP_HOST`, redirects port 80 to HTTPS, and refuses
+  bodies over 26 MiB. **Its request log** (`docker logs kamal-proxy`) holds request paths, which
+  include client-link tokens (ADR 0016) that the app redacts in its own log; it rotates at 10 MB
+  and holds the last few days at most. Treat it as sensitive, and don't ship it anywhere.
 
 ## Roll back
 
 - **Production:** re-run the Deploy run of the last good tag (Actions → Deploy → the run → Re-run
-  all jobs). The VM keeps the last three images, so there's no build. GitHub only re-runs runs
-  from the last **30 days**; for an older release, push a new tag on that commit
-  (`git tag v1.4.1 <good sha>`), which rebuilds it.
+  all jobs). Its image is in the registry, so nothing is built, and the roll-back is as gapless as
+  a deploy. GitHub only re-runs runs from the last **30 days**; for an older release, push a new
+  tag on that commit (`git tag v1.4.1 <good sha>`), which rebuilds it.
 - **Staging:** revert on `main`. Staging always runs `main`'s newest commit.
-- **By hand, on the VM**, when GitHub isn't available: `docker images shadetree-production` lists
-  the kept images (tagged with their commit). Run one with the current container's settings:
-
-  ```sh
-  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' shadetree-production > /tmp/st.env  # mode 0600, delete after
-  docker stop shadetree-production && docker rename shadetree-production shadetree-production-old
-  docker run -d --name shadetree-production -p 443:3443 --network postgres_postgres_net --restart unless-stopped \
-    --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp --tmpfs /rails/tmp:uid=1000,gid=1000 \
-    --tmpfs /rails/log:uid=1000,gid=1000 --tmpfs /home/rails:uid=1000,gid=1000 --memory 1g \
-    -v shadetree-production_storage:/rails/storage --env-file /tmp/st.env shadetree-production:<sha>
-  rm /tmp/st.env   # then, once it answers: docker rm shadetree-production-old
-  ```
-
-  Its `APP_REVISION` still names the newer commit until the next deploy.
+- **By hand**, when GitHub isn't available: from a checkout with Kamal installed (`gem install kamal`
+  at the version in `Gemfile.lock`), export what the Deploy workflow's job gives Kamal: the
+  environment's variables and secrets under the names in the table above, plus `DEPLOY_SHA` (the
+  release), `DEPLOY_HOST`, `DEPLOY_USER`, `SSH_CONFIG` (an ssh config with `Host server <DEPLOY_HOST>`),
+  `REGISTRY_USERNAME`, `KAMAL_REGISTRY_PASSWORD` (a token that can read the package),
+  `TLS_CERT_FILE` and `TLS_KEY_FILE` (files holding the certificate and key). Then
+  `kamal deploy -d production --skip-push --version <sha>`. **Every setting must match the
+  workflow's**: Kamal starts a new container from the release's image with exactly what you
+  export (a wrong `TRUSTED_PROXIES` or `APP_HOST` changes the running site). Stop and start the app
+  with `kamal app stop|start -d production`.
+- **The first deploy of an environment** stops the container the earlier script ran and sets it aside
+  (`shadetree-<env>-retired`). If the Kamal deploy fails, the workflow starts it again; if that fails
+  too, `docker rename shadetree-<env>-retired shadetree-<env> && docker start shadetree-<env>`. After
+  a success it is removed.
+- The Origin CA key sits on the VM in `~/.kamal/proxy/apps-config/shadetree-<env>/tls/web/key.pem`,
+  uploaded by Kamal world-readable inside `~/.kamal`, which the deploy closes to other users (0700).
 - A rollback doesn't undo migrations: restore (below) or write a follow-up migration.
 
 ## Backups
@@ -338,14 +357,15 @@ To recover a lost server or database (production shown; staging is the same with
 2. In op-works, bring back the VM, PostgreSQL (role and four empty databases) and the backup
    mount. Then enable the workflow and re-run the last production deploy: the app comes up empty.
    Its nightly backup refuses the empty database, so the good sets stay newest.
-3. On the VM: `docker stop shadetree-production`, then drop the two databases the restore
+3. On the VM: stop the app (`kamal app stop -d production`, from a checkout with the settings
+   exported, or `docker stop` the running `shadetree-web-production-…` container), then drop the two databases the restore
    fills: `docker exec postgres dropdb -U postgres shadetree_production` and
    `docker exec postgres dropdb -U postgres shadetree_production_queue`.
 4. `$B production list`, then `$B production restore shadetree-production-<time>`. It refuses a
    running app, databases that hold data, a non-empty volume and a damaged set, before changing
    anything. A restore that fails part-way leaves a marker that makes backups and deploys refuse;
    its text says what to drop before trying again.
-5. `docker start shadetree-production`, check sign-in and a client link, and
+5. Start the app again (`kamal app start -d production`, or `docker start` the container), check sign-in and a client link, and
    `$B production restore-drill` (or wait for the night): `/up/backup` is `untested` until then.
 6. Record it below.
 
@@ -397,7 +417,7 @@ the personal-data inventory (`docs/security/personal-data-inventory.md`, PLT-10 
 
 Staging and production write every log line as one JSON object to stdout (`STRUCTURED_LOGS=true`
 is the production default), which Docker keeps for the container: on the VM,
-`docker logs shadetree-production` (or `shadetree-staging`). Lines the app didn't write itself look
+`docker logs $(docker ps -qf label=destination=production -f label=service=shadetree)` (or `staging`). Lines the app didn't write itself look
 like `{"time":…,"level":…,"tags":[…],"message":…}`; ours add an `event`:
 
 | `event` | When | Fields |
@@ -410,28 +430,22 @@ like `{"time":…,"level":…,"tags":[…],"message":…}`; ours add an `event`:
 | `error` | Any exception reported to `Rails.error` (unhandled ones at `error`) | error_class, message (scrubbed, no database row details), location, backtrace (10 app frames), handled, source, release (`APP_REVISION`, the deployed commit), environment (`APP_ENVIRONMENT`: staging or production), request or job fields, business_id |
 | `alert` | An operational problem (below), at `warn` | message, counts |
 
-Find things: `docker logs shadetree-production 2>&1 | grep '"event":"alert"'`, or grep for a
+Find things: `docker logs <container> 2>&1 | grep '"event":"alert"'`, or grep for a
 request id (the `X-Request-Id` response header) to get a request's line and its error. Add
 `--since 1h` to narrow it. Abuse lines (`[abuse] …`: rate limits, bot checks) carry the IP
 address on purpose. The health checks (`/up`, `/up/jobs`, `/up/backup`) are not logged.
 
-**Where logs are kept.** The container keeps Docker's `json-file` log, capped at 10 MB × 5 files
-(`--log-opt`, set by the deploy), so roughly the last 50 MB. A deploy replaces the container,
-which would lose its log, so before removing the old container (or a new one that failed and was
-rolled back) `ops/deploy/deploy.sh` saves its log to
-`~/.local/state/shadetree-<env>/logs/shadetree-<env>-<commit>-<UTC time>.log` on the VM and keeps
-the newest five. To search across a deploy:
+**Where logs are kept.** Each container keeps Docker's `json-file` log, capped at 10 MB × 5 files
+(`logging` in `config/deploy.yml`), so roughly the last 50 MB. A deploy stops the old container
+but Kamal keeps the last five stopped ones, and their logs with them, so a log survives a deploy
+as long as its container does: `docker ps -a --filter label=service=shadetree` lists them, and
+`docker logs <name>` reads one. To search across a deploy:
 
 ```sh
-grep -h '"event":"error"' ~/.local/state/shadetree-production/logs/*.log
-docker logs shadetree-production 2>&1 | grep '"event":"error"'
+for c in $(docker ps -aq --filter label=service=shadetree --filter label=destination=production); do
+  docker logs "$c" 2>&1 | grep '"event":"error"'
+done
 ```
-
-Why files rather than the journald driver: the deploy user can read them without root or the
-`systemd-journal` group, they survive the container exactly as long as we keep them, and the cap
-is explicit. The journal would make `journalctl CONTAINER_NAME=…` work across containers, at the
-cost of the host's journal settings deciding retention; switch with `--log-driver journald` in
-`deploy.sh` if you prefer that.
 
 Tuning (environment variables in the GitHub environment, all optional): `SLOW_REQUEST_MS` (1000),
 `SLOW_QUERY_MS` (250), `JOB_BACKLOG_THRESHOLD` (100 jobs waiting), `JOB_WAIT_THRESHOLD` (600
@@ -451,8 +465,8 @@ PDF (100–200 MB). On the 2 GB VMs keep it at 1; raise `APP_MEMORY` with it.
 | `error` (unhandled) | A request or job failed | A bug, or a dependency down | Find the request or job id in the logs; fix, or retry the job |
 | `Background jobs failed` | `JobHealthCheckJob`, every 10 minutes, at most every `JOB_ALERT_REPEAT_MINUTES` | At least `JOB_FAILED_THRESHOLD` jobs failed for good since the last alert (counted and their classes listed; each failure also arrived as its own `error`) | See "Failed jobs" below |
 | `Job queue backlog over threshold` | Same, at most every `JOB_ALERT_REPEAT_MINUTES` | Too many jobs waiting, or the oldest due job has waited too long | Check Solid Queue's supervisor in the logs, then load: raise `JOB_CONCURRENCY` |
-| `job-health` monitor failed or missed | Sentry Cron (production's check checks in every run; staging doesn't) | Failed: a backlog or a backup problem (failed jobs don't fail it). Missed: the check didn't run, so workers or dispatcher are down | As above; for a missed one, `docker restart shadetree-production` |
-| Jobs stalled | The missed `job-health` check-in above (`/up/jobs` answers 503 too; not polled yet) | The oldest due job has waited over `JOB_WAIT_THRESHOLD`: workers or dispatcher down | `docker restart shadetree-production`; if it persists, re-run the last deploy |
+| `job-health` monitor failed or missed | Sentry Cron (production's check checks in every run; staging doesn't) | Failed: a backlog or a backup problem (failed jobs don't fail it). Missed: the check didn't run, so workers or dispatcher are down | As above; for a missed one, `docker restart` the app container (`docker ps --filter label=destination=production`) |
+| Jobs stalled | The missed `job-health` check-in above (`/up/jobs` answers 503 too; not polled yet) | The oldest due job has waited over `JOB_WAIT_THRESHOLD`: workers or dispatcher down | `docker restart` the app container; if it persists, re-run the last deploy |
 | `Backups stale or untested` | `JobHealthCheckJob`, at most every `JOB_ALERT_REPEAT_MINUTES`; fails the `job-health` check-in (owner, 2026-11-22) | `/up/backup`'s rule: no backup in `BACKUP_MAX_AGE_HOURS`, or its nightly restore drill failed (`state` says which) | `journalctl --user -u shadetree-backup@production` on the VM ("Backups" above) |
 | Site down | Sentry uptime monitor on production `/up` | Three checks in a row failed (no answer, or not 2xx) | Check the VM, the container (`docker ps`) and the tunnel; roll back the last deploy if it's the cause |
 
@@ -481,7 +495,7 @@ Copy the DSN (Project settings → Client keys) into the `SENTRY_DSN` secret of 
 environments, then re-run the last deploy of each. Never put the DSN in the code, an issue or a
 chat: anyone holding it can send events and spend the month's quota (if one leaks, revoke that key
 in Client keys and make a new one). To check it works, run `bin/rails sentry:test` in the app
-container (`docker exec shadetree-production bin/rails sentry:test`, or `shadetree-staging`): a
+container (`docker exec <container> bin/rails sentry:test`; the container is the running `shadetree-web-<env>-…` one): a
 test ZeroDivisionError and a "Sentry test message" alert should appear in Issues, tagged with the
 environment.
 
@@ -535,7 +549,7 @@ be recorded and could notify a business. Unlike the health checks, it's logged (
 ### Failed jobs
 
 Failed jobs stay in Solid Queue until retried or discarded. From a console on the VM
-(`docker exec -it shadetree-production bin/rails console`):
+(`docker exec -it <container> bin/rails console`, the running `shadetree-web-production-…` container):
 
 ```ruby
 SolidQueue::FailedExecution.includes(:job).last(20).map { [_1.id, _1.job.class_name, _1.error["exception_class"]] }

@@ -96,8 +96,9 @@ blanked in logs.
 - **Tests:** `StructuredLogsTest` signs in and creates a client with distinctive details and
   fails if any of them, or a link token, reaches the log; `ObservabilityTest` checks error
   reports and slow queries the same way, and `SentryTrackerTest` the events Sentry would get.
-- **Known gaps:** development logs are verbose by design (local data only). There is no proxy
-  log on the VMs (ADR 0023: Puma serves the tunnel directly). Cloudflare sees request paths,
+- **Known gaps:** development logs are verbose by design (local data only). kamal-proxy's
+  request log on the VMs (`docker logs kamal-proxy`, ADR 0029) holds request paths, client-link
+  tokens included, which the app's own log redacts: keep it on the VM, don't ship it. Cloudflare sees request paths,
   client-link tokens included, at its edge; keep Cloudflare logging features that store full
   URLs off. An exception message the app builds from a client's free text (a name) can't be
   recognised by the scrubber: don't build one.

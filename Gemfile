@@ -88,3 +88,5 @@ gem "sentry-rails", "~> 7.3"
 
 # Help articles (OPS-06): GitHub-flavoured Markdown with raw HTML off; MIT, precompiled for our platforms.
 gem "commonmarker", "~> 2.10"
+
+gem "kamal", "~> 2.12", group: :development, require: false

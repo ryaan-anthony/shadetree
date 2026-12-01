@@ -1,0 +1,3 @@
+# Kamal destination: production (a tag vX.Y.Z). Differences from config/deploy.yml: none yet; the
+# environment's settings come from its GitHub environment. The file exists so `-d production` is valid.
+x-environment: production
