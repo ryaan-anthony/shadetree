@@ -232,6 +232,7 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `BACKUP_MIN_FREE_MB` | var, optional | `1024` | `1024` | Free disk a backup or drill needs |
 | `BACKUP_PG_IMAGE` | var, optional | `postgres:17` | `postgres:17` | Must be the server's major version or newer; may be pinned by digest |
 | `BACKUP_MAX_AGE_HOURS` | var, optional | `26` | `26` | When `/up/backup` turns 503 |
+| `SSH_LOG_LEVEL` | var, optional | `fatal` | `fatal` | `debug` while chasing an SSH or host key error in a deploy (the SSH library's log appears in Kamal's output); delete it afterwards |
 | `EXTRA_SETTINGS` | var, optional | | | Any other non-secret setting, `NAME=value` per line (e.g. `FORMS_LOCKDOWN=true`). It can't set anything above, nor `STRIPE_*`, `PG*`, `DATABASE_*`, `TLS_*`, `SMTP_*`, `MAIL_*`, `SENTRY_*`, `INBOUND_EMAIL_*` or `SECRET_KEY_BASE` |
 
 The deploy stops with a message when a required value is missing or malformed, when a value that

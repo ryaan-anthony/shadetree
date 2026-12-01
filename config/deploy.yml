@@ -59,6 +59,8 @@ builder:
 ssh:
   user: <%= required.("DEPLOY_USER") %>
   config: <%= required.("SSH_CONFIG") %>
+  # SSH_LOG_LEVEL (debug, info, warn, error or fatal) shows the SSH library's own log, for connection and host key problems.
+  log_level: <%= ENV["SSH_LOG_LEVEL"].to_s == "" ? "fatal" : ENV["SSH_LOG_LEVEL"] %>
 
 servers:
   web:
