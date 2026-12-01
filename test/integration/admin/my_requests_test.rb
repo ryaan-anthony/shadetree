@@ -50,7 +50,7 @@ class Admin::MyRequestsTest < ActionDispatch::IntegrationTest
     assert_select "#quote-hint", "Finished the site visit? Mark it done, then Create quote."
     get admin_quotes_path
     assert_response :forbidden
-    assert_select "p", /Your quotes start from a request on My day: open it, press Mark site visit done, then Create quote/
+    assert_select "p", /Your quotes start from a request on My day: open it, mark the site visit or call done, then press Create quote/
     assert_select "a[href=?]", admin_my_day_path, "Go to My day"
     get admin_clients_path
     assert_select "p", /Ask an owner or admin/

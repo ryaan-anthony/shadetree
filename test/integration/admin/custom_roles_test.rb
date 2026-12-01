@@ -55,7 +55,13 @@ class Admin::CustomRolesTest < ActionDispatch::IntegrationTest
     assert_permission_matrix(owner: true, admin: true, technician: false) { get admin_roles_path }
     assert_permission_matrix(owner: true, admin: true, technician: false) { get edit_admin_role_path(role) }
     assert_permission_matrix(owner: true, admin: false, technician: false) { get new_admin_role_path }
+    assert_permission_matrix(owner: true, admin: false, technician: false) { get new_admin_role_path(from: role.uid) }
+    assert_permission_matrix(admin: false, technician: false, owner: true) do
+      post admin_roles_path, params: { role: { name: "Lead #{SecureRandom.hex(2)}", permissions: [ "", "schedule" ] } }
+    end
     assert_permission_matrix(owner: true, admin: false, technician: false) { get delete_admin_role_path(role) }
+    assert_permission_matrix(admin: false, technician: false, owner: true) { delete admin_role_path(role) } # the Owner last: it deletes
+    assert_not as_business(@business) { Role.exists?(role.id) }
   end
 
   test "an Admin finds Roles on Team and reads it, with nothing to change" do
@@ -71,11 +77,29 @@ class Admin::CustomRolesTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", delete_admin_role_path(role), count: 0
     assert_select "a[href=?]", edit_admin_role_path(role), text: "View"
     get edit_admin_role_path(role)
-    assert_select "fieldset[disabled]"
-    assert_select "input[type=submit]", count: 0
+    assert_select "header p, p", /Only an Owner can change roles or make new ones/
+    assert_select "p", text: /Changes apply to everyone/, count: 0
+    assert_select "form[action=?]", admin_role_path(role), count: 0
+    assert_select "input[type=checkbox]", count: 0
+    assert_select "#role-permissions li", /Book and move visits.*\(yes\)/m, "said in words, not a disabled box"
+    assert_select "#role-permissions li", /See and manage all clients.*\(no\)/m
+    assert_select "li", /Created with 2 permissions/, "the history stays"
     patch admin_role_path(role), params: { role: { name: "Changed", permissions: [ "", "office" ] } }
     assert_response :forbidden
     assert_equal "Dispatcher", role.reload.name
+  end
+
+  test "Quotes points a quoting role to My day only if it can open My day" do
+    as_member(member_with_custom_role(create_role(name: "Field quoter", permissions: %w[field_work quote_requests])))
+    get admin_quotes_path
+    assert_response :forbidden
+    assert_select "a[href=?]", admin_my_day_path, "Go to My day"
+    as_member(@owner)
+    as_member(member_with_custom_role(create_role(name: "Quoter", permissions: %w[quote_requests])))
+    get admin_quotes_path
+    assert_response :forbidden
+    assert_select "p", /Ask an owner or admin/
+    assert_select "a[href=?]", admin_my_day_path, count: 0
   end
 
   test "the schedule permission says that making a job needs office access" do
@@ -296,6 +320,9 @@ class Admin::CustomRolesTest < ActionDispatch::IntegrationTest
 
     get admin_roles_path
     assert_select ".banner", /keep working/
+    get edit_admin_role_path(role)
+    assert_select "p", /part of a paid plan\. This one keeps working, but can't be changed/
+    assert_select "input[type=checkbox]", count: 0
     get new_admin_role_path
     assert_redirected_to admin_roles_path
     patch admin_role_path(role), params: { role: { name: "Changed", permissions: [ "", "office" ] } }

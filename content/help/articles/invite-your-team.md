@@ -27,8 +27,8 @@ They get an email with a link to join. Until they do, the invitation is listed u
 
 ## Roles
 
-The **Roles** button on **Team** lists what each role allows. Owners and Admins can read it; only
-Owners can change roles or make new ones.
+The **Roles** button on **Team** lists what each role allows. Owners, Admins and anyone who can manage
+the team can read it; only Owners can change roles or make new ones.
 
 ![The Technician role on Roles: read what it can do before you give it to someone](roles-page)
 
@@ -37,7 +37,8 @@ Owners can change roles or make new ones.
   change Settings and download the business's data.
 - **Technician** works their own visits from their phone, and drafts quotes for the requests given
   to them for the office to check and send. There's no Quotes page for them: on the request from
-  **My day**, they press **Mark site visit done**, then **Create quote**.
+  **My day**, they mark the site visit or call done (**Mark site visit done** or **Mark call done**),
+  then press **Create quote**.
 
 On plans that include custom roles you can make roles of your own, like a dispatcher: press
 **New role**, name it, tick what people with it can do, and press **Create role**. Billing and the plan, deleting the

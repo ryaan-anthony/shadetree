@@ -43,4 +43,5 @@ What a person can do depends on their role, set in **Team**. Technicians can quo
 assigned to them; sending their own quotes is a separate permission that's off for technicians.
 
 Technicians can't open **Quotes**: their quotes start from the request. On **My day** they open
-it, press **Mark site visit done**, then **Create quote**.
+it, mark the site visit or call done (**Mark site visit done** or **Mark call done**), then press
+**Create quote**.
