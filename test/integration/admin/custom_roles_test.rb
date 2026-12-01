@@ -89,6 +89,17 @@ class Admin::CustomRolesTest < ActionDispatch::IntegrationTest
     assert_equal "Dispatcher", role.reload.name
   end
 
+  test "the invite form's role link shows to everyone who can open Roles, not only Owners" do
+    lead = member_with_custom_role(create_role(name: "Team lead", permissions: %w[manage_team]))
+    [ @owner, member_with_role(:admin), lead ].each do |user|
+      as_member(user)
+      get admin_team_path
+      assert_select "form[action=?] a[href=?]", admin_invitations_path, admin_roles_path, { text: "See what each role can do" }, user.email
+      get admin_roles_path
+      assert_response :success
+    end
+  end
+
   test "Quotes points a quoting role to My day only if it can open My day" do
     as_member(member_with_custom_role(create_role(name: "Field quoter", permissions: %w[field_work quote_requests])))
     get admin_quotes_path

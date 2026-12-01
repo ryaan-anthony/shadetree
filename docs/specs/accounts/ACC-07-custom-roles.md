@@ -81,6 +81,8 @@ Let Owners create custom roles from a fixed catalog of permissions, alongside th
   duplicate, and delete, which asks for a replacement when anyone (or a pending invitation) has
   the role. `RoleEvent` records created / changed (name, permissions added and removed) /
   assigned / deleted, shown as the role's history.
+- The Team page's Roles button and the invite form's "See what each role can do" link show to
+  everyone who can open Roles (`manage_team`), not only Owners (owner, 2026-12-01).
 - Plan gating: without the feature, roles are read-only (still deletable), can't be given to
   anyone new (a pending invitation with one becomes Technician on acceptance), and keep
   working; members who have one can still be deactivated and reactivated.
