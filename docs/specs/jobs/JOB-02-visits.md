@@ -41,6 +41,8 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
       available; feature works without it).
       *Through NTF-02: put on a visit, moved or updated, taken off, cancelled. Several days booked at once are one notification.*
 - [x] Times are entered and shown in the business time zone (PLT-08).
+      *A time zone change keeps booked visits' clock times on the same date (owner, 2026-12-01):
+      10 pm stays 10 pm in the new zone, for the business and for each location (CAT-07).*
 - [x] Scheduling a visit is possible directly from the job page and from the "unscheduled" list.
 - [x] Tests cover windows, warnings, DST, reassignment, roles and tenancy.
 
@@ -57,13 +59,12 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
 
 ## Implementation notes
 
-- When a business or location changes time zone, existing visits keep their moment, not their
-  clock time (neither this spec nor CAT-07 says otherwise; CAT-07's "keeps its visits' clock
-  times" is about moving a job to another location). So nothing moves on its own: a 10 pm visit
-  booked in Honolulu shows as 3 am the next day after a switch to New York, still under its
-  booked date. A save that leaves the day, timing and clock times as they were (a crew or
-  instructions change, starting or finishing it) keeps the stored times exactly; changing the
-  day or a time reads the clock times on that day in the new zone.
+- Owner, 2026-12-01: a business's or location's new time zone rewrites the stored times of open
+  visits and request follow-ups (any date: a past one not yet completed or cancelled is still to be
+  done or recorded) from their date and clock times; completed and cancelled ones keep the moment
+  they happened. Nothing is recorded and no one is emailed; what the client was told stays current,
+  so JOB-05's reminder still goes. Separately, a save that leaves the day, timing and clock times as
+  they were keeps the stored times exactly, as a safety net (`ArrivalTiming#times_unchanged?`).
 - #289: when exactly one active member works visits (`Business#sole_member_who_can`), "Who's
   going" starts with them ticked and says why. An owner plus an office admin who both can work
   visits pre-ticks nobody, until default assignees arrive (#284). The date stays the browser's own

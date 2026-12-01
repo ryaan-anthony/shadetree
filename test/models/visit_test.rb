@@ -42,26 +42,6 @@ class VisitTest < ActiveSupport::TestCase
     assert_equal "09:00", before.start_time
   end
 
-  test "after the business changes time zone, a save that doesn't change the time keeps the stored moment" do
-    @business.update!(timezone: "Pacific/Honolulu")
-    late = visit(scheduled_on: Date.new(2026, 12, 5), timing: "exact", start_time: "22:00")
-    window = visit(scheduled_on: Date.new(2026, 12, 5), start_time: "20:00", window_end_time: "22:00")
-    stored = [ late, window ].map { [ _1.starts_at, _1.window_ends_at ] }
-    assert_equal [ [ Time.utc(2026, 12, 6, 8), nil ], [ Time.utc(2026, 12, 6, 6), Time.utc(2026, 12, 6, 8) ] ], stored
-    @business.update!(timezone: "America/New_York") # 10 pm in Honolulu is 3 am the next day here
-    as_business(@business) do
-      late, window = [ late, window ].map { Visit.find(_1.id) }
-      late.reschedule!({ assignee_ids: [ @tech.id ] }, by: @owner)
-      window.reschedule!(window.move_attributes(on: window.scheduled_on, to: @tech.id), by: @owner) # the same day, from the calendar
-      assert_equal stored, [ late, window ].map { [ _1.reload.starts_at, _1.window_ends_at ] }
-      assert_equal %w[scheduled reassigned], late.events.map(&:kind), "not recorded as moved"
-      late.start!(by: @owner)
-      assert_equal Time.utc(2026, 12, 6, 8), late.reload.starts_at
-      window.reschedule!({ scheduled_on: Date.new(2026, 12, 8) }, by: @owner)
-      assert_equal Time.utc(2026, 12, 8, 6), window.starts_at, "a real move reads the clock (1 am) on the new day here"
-    end
-  end
-
   test "times and durations are checked" do
     as_business(@business) do
       assert_includes @job.visits.new(scheduled_on: Date.new(2026, 11, 24), timing: "window", start_time: "10:00", window_end_time: "09:00").tap(&:validate)

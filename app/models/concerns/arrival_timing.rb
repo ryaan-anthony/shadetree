@@ -86,6 +86,35 @@ module ArrivalTiming
       "starts_at" => starts_at&.utc&.iso8601, "window_ends_at" => window_ends_at&.utc&.iso8601 }
   end
 
+  # Whether the day, timing and clock times asked for are those saved, on the record's own clock
+  # (never for a new record). A changed zone reads the same clock times into other moments, which
+  # isn't a change of time, so such a save keeps the stored times (and warnings, JOB-02, don't count it).
+  def times_unchanged?
+    return false if new_record? || (changes.keys & %w[scheduled_on timing starts_at window_ends_at]).any?
+
+    same = ->(value, stored) { value.to_s.strip.first(5) == clock(stored).to_s }
+    anytime? || (same.(start_time, starts_at) && (!window? || same.(window_end_time, window_ends_at)))
+  end
+
+  # Owner, 2026-12-01: after its place's time zone changed (from `from`), it keeps the clock times
+  # it was booked at, on its own date, in the new zone (as a job moved to another location's zone
+  # does, CAT-07). Writes the columns only: nothing is recorded and nobody is told.
+  def keep_clock_times!(from)
+    return if anytime? || starts_at.nil?
+
+    read = ->(time) { time && place.local_time(scheduled_on, time.in_time_zone(from).strftime("%H:%M")) }
+    update_columns(starts_at: read.(starts_at), window_ends_at: read.(window_ends_at))
+  end
+
+  # Whether it's on the business's clock: the main location's, or a location left on "same as the business".
+  def on_business_clock? = place.is_a?(Business) || place.timezone.blank?
+
+  # The open records in `scopes` (those the block picks, if given) keep their clock times after a
+  # zone change from `from`.
+  def self.keep_clock_times(from, *scopes)
+    scopes.each { |scope| scope.find_each { |record| record.keep_clock_times!(from) if !block_given? || yield(record) } }
+  end
+
   # Its own time zone, and its start on another clock (the calendar's, CAT-07).
   def time_zone = place.time_zone
   def start_time_in(zone) = starts_at&.in_time_zone(zone)&.strftime("%H:%M")
@@ -102,9 +131,8 @@ module ArrivalTiming
 
   # The form's wall-clock times on the record's date, in the place's zone (so moving it to
   # another day keeps its clock time). A time that can't be read leaves none, and validation says so.
-  # A save that leaves the day, timing and clock times as they were keeps the stored times: after
-  # the place's zone changes, re-reading them could land on another day (a 10 pm Honolulu visit is
-  # 3 am the next day in New York).
+  # A save that leaves the day, timing and clock times as they were keeps the stored times exactly
+  # (a safety net: a zone change already moved them, #keep_clock_times!).
   def place_times
     return unless scheduled_on && business
     return if times_unchanged?
@@ -112,13 +140,6 @@ module ArrivalTiming
     read = ->(value) { CLOCK.match?(value.to_s.strip) ? place.local_time(scheduled_on, value.to_s.strip.first(5)) : nil }
     self.starts_at = anytime? ? nil : read.(start_time)
     self.window_ends_at = window? ? read.(window_end_time) : nil
-  end
-
-  def times_unchanged?
-    return false if new_record? || (changes.keys & %w[scheduled_on timing starts_at window_ends_at]).any?
-
-    same = ->(value, stored) { value.to_s.strip.first(5) == clock(stored).to_s }
-    anytime? || (same.(start_time, starts_at) && (!window? || same.(window_end_time, window_ends_at)))
   end
 
   def times_make_sense

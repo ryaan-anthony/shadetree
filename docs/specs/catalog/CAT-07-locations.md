@@ -61,6 +61,9 @@ businesses never see any of it.
   the business's clock, names a visit's zone when it differs, and converts drops to the visit's
   clock. Moving a job to a location in another zone keeps its visits' clock times.
 - A location's time zone left as "same as the business" follows later changes to it.
+- A location's or the business's time zone change keeps the clock times of visits and request
+  follow-ups booked on that clock, on the same date (owner, 2026-12-01); a location with its own
+  zone isn't affected by the business's.
 - NTF-04's deferred "location" condition is added to automations.
 
 ## Implementation notes
