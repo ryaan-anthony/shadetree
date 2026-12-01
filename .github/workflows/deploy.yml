@@ -242,6 +242,7 @@ jobs:
       BACKUP_MAX_AGE_HOURS: ${{ vars.BACKUP_MAX_AGE_HOURS }}
       RAILS_LOG_LEVEL: ${{ vars.RAILS_LOG_LEVEL }}
       EXTRA_SETTINGS: ${{ vars.EXTRA_SETTINGS }}
+      SSH_LOG_LEVEL: ${{ vars.SSH_LOG_LEVEL }}
     steps:
       - uses: actions/checkout@v7
         with:
