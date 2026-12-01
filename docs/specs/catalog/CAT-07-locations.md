@@ -62,6 +62,11 @@ businesses never see any of it.
   clock. Moving a job to a location in another zone keeps its visits' clock times.
 - A location's time zone left as "same as the business" follows later changes to it.
 - NTF-04's deferred "location" condition is added to automations.
+- Scope after QA (owner, 2026-12-01, #515): clients keep no location (they can be served by
+  several); the data export stays one file with a Location column on document tables; only
+  accepted members can be placed at a location (an invitation carrying one waits for owners to
+  ask); the Team page shows each person's locations, read-only; branding and numbering stay
+  business-wide.
 
 ## Implementation notes
 

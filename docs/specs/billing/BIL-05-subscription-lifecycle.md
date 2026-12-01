@@ -55,11 +55,10 @@ nobody loses data because a card expired.
   `TRIAL_PLAN`, `BILLING_GRACE_DAYS`.
 - Every new business starts the trial; a trialing business counts toward the three free
   businesses per owner.
-
-## Open questions
-
-- Should one person get a trial on every business they create, or only their first?
-  (Today: every new business; the free-business cap limits it to three at a time.)
+- Every new business gets the trial, even when one person signs up again with another address:
+  nothing more is done about repeat trials for now; operators watch trial sign-ups in the business
+  directory and act if a pattern appears (owner, 2026-12-01, #517). The loss is small, and every
+  measure risks getting in a real new owner's way.
 
 ## Implementation notes
 

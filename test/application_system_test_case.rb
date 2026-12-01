@@ -30,6 +30,34 @@ module ClearCookiesForWildcardOrigin
 end
 Selenium::WebDriver::DriverExtensions::HasCDP.prepend(ClearCookiesForWildcardOrigin)
 
+# Headless Chrome answers a window resize before the page's viewport has taken the new size, so
+# a page opened (or a control used) straight after can still lay out, and match media queries,
+# at the old width: on CI the phone drawer tests saw a desktop-width page (no inert drawer, the
+# drawer reset by a late "back to desktop" change). Every resize, from current_window.resize_to
+# or manage.window.resize_to, now waits until the viewport has the new width, asking again once.
+module ResizeWaitsForViewport
+  def resize_to(width, height)
+    super
+    return if viewport_width_becomes?(width)
+
+    super
+    warn "[system test] the viewport didn't take the #{width}px width" unless viewport_width_becomes?(width)
+  end
+
+  private
+
+  def viewport_width_becomes?(width, seconds: 5)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+    loop do
+      return true if @bridge.execute_script("return window.innerWidth") == width
+      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.05
+    end
+  end
+end
+Selenium::WebDriver::Window.prepend(ResizeWaitsForViewport)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
     options.add_option("goog:loggingPrefs", { browser: "ALL" }) # so a failure can show the console
@@ -124,6 +152,16 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
       sleep 0.1
+    end
+  end
+
+  # Presses a confirm dialog's button (e.g. "Move anyway") until the page shows `outcome`. On CI
+  # a click on the dialog was sometimes lost: the dialog stayed open and nothing was sent. Pressing
+  # closes the dialog, so a second press only happens when the first one never arrived.
+  def press_in_dialog_until(button, outcome)
+    page.document.synchronize(15) do
+      within("dialog[open]") { click_on button } if page.has_css?("dialog[open]", wait: 0)
+      raise Capybara::ExpectationNotMet, "#{button} didn't go through" unless page.has_text?(outcome, wait: 4)
     end
   end
 

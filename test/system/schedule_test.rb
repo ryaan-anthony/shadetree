@@ -48,11 +48,8 @@ class ScheduleTest < ApplicationSystemTestCase
       fill_in "Day", with: @monday + 6
       click_on "Move visit"
     end
-    within("dialog[open]") do
-      assert_text "You're closed on Sundays."
-      click_on "Move anyway"
-    end
-    assert_text "Moved: Maria Lopez"
+    within("dialog[open]") { assert_text "You're closed on Sundays." }
+    press_in_dialog_until "Move anyway", "Moved: Maria Lopez"
     assert_equal @monday + 6, moved.scheduled_on
   end
 
