@@ -50,7 +50,7 @@ class ClientSearchTest < ActiveSupport::TestCase
 
   test "one transaction rebuilds the digest once" do
     queries = []
-    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("search_text = lower") }
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("SET search_text = ") }
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
       client("Maria Lopez", email: "maria@example.com", address: "12 Elm Street")
     end
@@ -76,6 +76,30 @@ class ClientSearchTest < ActiveSupport::TestCase
     assert_equal [ "100% Clean Co" ], search("100%")
     assert_empty search("_aria")
     assert_equal 3, search("").size
+  end
+
+  test "accents are ignored both ways (#494)" do
+    client("Ana Núñez", address: "3 Rue François")
+    client("Jose Nunez")
+    client("Zoë Ødegård", company: "Straße Bau")
+    assert_equal [ "Ana Núñez", "Jose Nunez" ], search("nunez")
+    assert_equal [ "Ana Núñez", "Jose Nunez" ], search("NÚÑEZ")
+    assert_equal [ "Jose Nunez" ], search("josé")
+    assert_equal [ "Ana Núñez" ], search("francois")
+    assert_equal [ "Ana Núñez" ], search("franc\u0327ois") # typed with a combining cedilla
+    assert_equal [ "Zoë Ødegård" ], search("zoe odegard")
+    assert_equal [ "Zoë Ødegård" ], search("strasse")
+  end
+
+  test "the migration rebuilds existing digests without accents" do
+    require Rails.root.join("db/migrate/20261201049400_fold_accents_in_client_search.rb").to_s
+    ana = client("Ana Núñez")
+    as_business(@business) { ana.update_columns(search_text: "ana núñez 5550100100") } # as stored before #494
+    assert_empty search("nunez")
+
+    ActiveRecord::Migration.suppress_messages { FoldAccentsInClientSearch.new.up }
+    assert_equal [ "Ana Núñez" ], search("nunez")
+    assert_equal [ "Ana Núñez" ], search("núñez")
   end
 
   test "search text follows edits to contacts and properties" do

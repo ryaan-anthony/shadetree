@@ -132,6 +132,8 @@ class JobTest < ActiveSupport::TestCase
       assert_equal [ c ], Job.search("ortiz").to_a
       assert_equal [ b ], Job.search("hedg").to_a
       assert_equal [ a ], Job.search(a.number).to_a
+      b.update!(title: "Haies taillées")
+      assert_equal [ b ], Job.search("taillees").to_a # accents ignored (#494)
     end
   end
 

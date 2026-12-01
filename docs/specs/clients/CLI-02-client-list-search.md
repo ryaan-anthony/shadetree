@@ -26,6 +26,11 @@ twenty clients or five thousand, and from a phone in a truck as easily as a desk
       outstanding balance and last activity.
 - [x] Search matches partial name, company, email, phone (ignoring formatting) and address,
       returning results as the user types without full page reloads.
+- [x] Search ignores accents both ways: "nunez" finds "Núñez" and "núñez" finds "Nunez" (#494).
+      The stored search text and the typed words are folded the same way (lower case, accents
+      removed, with Postgres's built-in `translate`, no extension needed); existing clients are
+      re-indexed by a migration. The lists that search their own text too (job titles, request
+      descriptions, catalog services) fold the same way; quote, invoice and job numbers don't.
 - [x] Filters: tag, archived vs active. Sort: name, recently added, recent activity.
 - [x] The list paginates and stays responsive at 10,000 clients per business (seed a large
       business in tests or a benchmark to prove it).

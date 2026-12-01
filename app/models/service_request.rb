@@ -58,12 +58,13 @@ class ServiceRequest < ApplicationRecord
   def status_label = LABELS.fetch(status)
 
   # PLT-19 (owner, 2026-11-23): the request list's search, by client (name, phone, email or
-  # address, as CLI-02 searches) or by what they asked for.
+  # address, as CLI-02 searches) or by what they asked for, accents ignored (#494).
   def self.search(query)
     query = query.to_s.strip
     return all if query.empty?
 
-    where("service_requests.description ILIKE ?", "%#{sanitize_sql_like(query)}%").or(where(client_id: Client.search(query).select(:id)))
+    where("#{SearchFolding.sql("service_requests.description")} LIKE ?", "%#{sanitize_sql_like(SearchFolding.fold(query))}%")
+      .or(where(client_id: Client.search(query).select(:id)))
   end
   def source_label = SOURCE_LABELS.fetch(source)
   def open? = OPEN_STATUSES.include?(status)

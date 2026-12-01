@@ -97,6 +97,16 @@ class CatalogItemTest < ActiveSupport::TestCase
     end
   end
 
+  test "search ignores accents both ways (#494)" do
+    as_business(@business) do
+      item(name: "Pâté de jardin", description: "Façade wash")
+      item(name: "Cafe hedge")
+      assert_equal [ "Pâté de jardin" ], CatalogItem.search("pate").map(&:name)
+      assert_equal [ "Pâté de jardin" ], CatalogItem.search("FACADE").map(&:name)
+      assert_equal [ "Cafe hedge" ], CatalogItem.search("café").map(&:name)
+    end
+  end
+
   test "items and categories belong to one business" do
     mine = item
     as_business(businesses(:two)) do

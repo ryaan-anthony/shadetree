@@ -1,0 +1,28 @@
+# CLI-02 (#494): accent-blind search. Search text and the words typed are both folded to
+# lower-case letters without accents, so "nunez" finds "Núñez" and "núñez" finds "Nunez".
+# Done with Postgres's built-in translate() rather than the unaccent extension, so it needs
+# nothing installed and gives the same result in Ruby (`fold`) and in SQL (`sql`).
+module SearchFolding
+  # Latin letters with accents (Latin-1 and Latin Extended-A), each to its plain letter, plus a
+  # few that don't decompose (ø, đ, ł, ı). Upper case is listed too and mapped before lower-casing,
+  # so the fold doesn't depend on the database's collation (or on "İ" lower-casing to two marks).
+  SINGLE = (0xC0..0x17F).each_with_object({}) do |code, map|
+    char = code.chr(Encoding::UTF_8)
+    plain = char.unicode_normalize(:nfd).gsub(/\p{Mn}/, "").downcase
+    map[char] = plain if plain.match?(/\A[a-z]\z/)
+  end.merge("Ø" => "o", "ø" => "o", "Đ" => "d", "đ" => "d", "Ł" => "l", "ł" => "l", "ı" => "i").freeze
+  FROM = SINGLE.keys.join.freeze
+  TO = SINGLE.values.join.freeze
+  # Letters that become two.
+  DOUBLE = { "ß" => "ss", "ẞ" => "ss", "æ" => "ae", "Æ" => "ae", "œ" => "oe", "Œ" => "oe" }.freeze
+
+  def self.fold(text)
+    DOUBLE.reduce(text.to_s.unicode_normalize(:nfc).tr(FROM, TO).downcase) { |folded, (from, to)| folded.gsub(from, to) }
+  end
+
+  # The SQL for `fold` applied to the expression `sql`.
+  def self.sql(sql)
+    folded = "lower(translate(normalize(#{sql}, NFC), '#{FROM}', '#{TO}'))"
+    DOUBLE.reduce(folded) { |expression, (from, to)| "replace(#{expression}, '#{from}', '#{to}')" }
+  end
+end
