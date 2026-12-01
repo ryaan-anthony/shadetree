@@ -86,9 +86,14 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
   test "starter services come without prices, so the step asks for them next" do
     as_business(@business) { CatalogItem.create!(name: "Mowing") }
     get admin_root_path
-    assert_select "#setup-services a[href=?]", admin_catalog_items_path, "Set your prices"
+    assert_select "#setup-services a[href=?]", admin_catalog_prices_path(from: "setup"), "Set your prices" # #483: one page for them all
     assert_select "#setup-services", /Give at least one service a price/ # #483: why it's still open
-    as_business(@business) { CatalogItem.first.update!(unit_price: "40") }
+
+    # The prices page keeps from=setup, so saving comes back Home.
+    get admin_catalog_prices_path(from: "setup")
+    assert_select "#set-prices input[name=from][value=setup]"
+    patch admin_catalog_prices_path, params: { from: "setup", prices: { as_business(@business) { CatalogItem.first.uid } => "40" } }
+    assert_redirected_to admin_root_path
     get admin_root_path
     assert_select "#setup-services .sr-only", "Done:"
   end
