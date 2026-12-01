@@ -63,7 +63,7 @@ class ServiceRequest < ApplicationRecord
     query = query.to_s.strip
     return all if query.empty?
 
-    where("#{SearchFolding.sql("service_requests.description")} LIKE ?", "%#{sanitize_sql_like(SearchFolding.fold(query))}%")
+    where(SearchFolding.matches(arel_table[:description], query))
       .or(where(client_id: Client.search(query).select(:id)))
   end
   def source_label = SOURCE_LABELS.fetch(source)

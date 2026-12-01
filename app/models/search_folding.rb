@@ -20,7 +20,21 @@ module SearchFolding
     DOUBLE.reduce(text.to_s.unicode_normalize(:nfc).tr(FROM, TO).downcase) { |folded, (from, to)| folded.gsub(from, to) }
   end
 
-  # The SQL for `fold` applied to the expression `sql`.
+  # A condition: the column, folded, contains the folded query (LIKE, wildcards in it literal).
+  def self.matches(column, query)
+    arel(column).matches("%#{ActiveRecord::Base.sanitize_sql_like(fold(query))}%", nil, true)
+  end
+
+  # `fold` as an Arel node over `node` (a column), for queries built from typed words.
+  def self.arel(node)
+    call = ->(name, *args) { Arel::Nodes::NamedFunction.new(name, args) }
+    quoted = Arel::Nodes.method(:build_quoted)
+    folded = call.("lower", call.("translate", call.("normalize", node, Arel.sql("NFC")), quoted.(FROM), quoted.(TO)))
+    DOUBLE.reduce(folded) { |expression, (from, to)| call.("replace", expression, quoted.(from), quoted.(to)) }
+  end
+
+  # The same as SQL text over a fixed SQL expression (the stored client digest), with no
+  # connection needed to build it; only this file's constants are written into it.
   def self.sql(sql)
     folded = "lower(translate(normalize(#{sql}, NFC), '#{FROM}', '#{TO}'))"
     DOUBLE.reduce(folded) { |expression, (from, to)| "replace(#{expression}, '#{from}', '#{to}')" }

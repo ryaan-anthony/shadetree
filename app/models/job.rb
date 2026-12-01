@@ -111,8 +111,8 @@ class Job < ApplicationRecord
     query = query.to_s.strip
     return all if query.empty?
 
-    where("jobs.number ILIKE :like OR #{SearchFolding.sql("jobs.title")} LIKE :folded",
-          like: "%#{sanitize_sql_like(query)}%", folded: "%#{sanitize_sql_like(SearchFolding.fold(query))}%")
+    where("jobs.number ILIKE ?", "%#{sanitize_sql_like(query)}%")
+      .or(where(SearchFolding.matches(arel_table[:title], query)))
       .or(where(client_id: Client.search(query).select(:id)))
   end
 

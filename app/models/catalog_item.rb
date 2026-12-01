@@ -52,8 +52,8 @@ class CatalogItem < ApplicationRecord
   scope :search, ->(query) {
     next all if query.blank?
 
-    term = "%#{sanitize_sql_like(SearchFolding.fold(query.strip))}%"
-    where("#{SearchFolding.sql("catalog_items.name")} LIKE :term OR #{SearchFolding.sql("catalog_items.description")} LIKE :term", term:)
+    query = query.strip
+    where(SearchFolding.matches(arel_table[:name], query).or(SearchFolding.matches(arel_table[:description], query)))
   }
 
   before_create { self.position = (self.class.where(category_id:).maximum(:position) || -1) + 1 }
