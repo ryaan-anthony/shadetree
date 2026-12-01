@@ -41,7 +41,7 @@
   <% end %>
 
   <% if @editable %>
-    <% installed = @rules.map(&:recipe).compact %>
+    <% installed = @rules.select(&:recipe).index_by(&:recipe) %>
     <%= card title: "Ready-made automations", subtitle: "Turn one on in a click, then change its wording or timing if you like.", flush: true do %>
       <ul class="list">
         <% AutomationRecipe::ALL.each_value do |recipe| %>
@@ -50,8 +50,8 @@
               <p class="font-semibold text-ink"><%= recipe.name %></p>
               <p class="text-sm2 text-muted"><%= recipe.description %><%= " Adds the email “#{recipe.template[:name]}” to your templates." if recipe.template && !templates.values.any? { _1.name.casecmp?(recipe.template[:name]) } %></p>
             </div>
-            <% if installed.include?(recipe.key) %>
-              <%= badge "Added", tone: :neutral, dot: false %>
+            <% if (rule = installed[recipe.key]) %><%# #501: whether it's on, and a way to it %>
+              <%= link_to edit_admin_automation_path(rule), class: "shrink-0", "aria-label": "#{recipe.name} is #{rule.enabled? ? "on" : "off"}: open it" do %><%= status_badge(:automation, rule.enabled? ? "on" : "off") %><% end %>
             <% else %>
               <%= button_to "Turn on", recipe_admin_automations_path(key: recipe.key), class: button_classes(:secondary, :sm), form: { class: "shrink-0" },
                             "aria-label": "Turn on #{recipe.name}" %>

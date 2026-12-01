@@ -39,6 +39,12 @@ Press **Save visit emails**. You can still skip the email for one change from th
 Templates you add under **Your own templates** show up in the send form for quotes and invoices:
 a follow-up, a seasonal offer, a thank-you.
 
+Placeholders like {{client_name}} are filled in for each client. Write each one with two curly
+brackets on each side, or it can't be saved. {{client_first_name}} is the first word of the
+client's name, so a company called "Green Valley Dental" gets "Hi Green,". For clients like that,
+use {{client_name}} or write the greeting yourself. If a placeholder is empty, like a quote with no
+title, the subject leaves it out neatly.
+
 ## Let automations follow up
 
 **Automations**, in the same group, sends things for you when something happens, like thanking a
@@ -48,6 +54,12 @@ client when a job is done.
 
 1. Under **Ready-made automations**, press **Turn on** beside one.
 2. Change its wording or timing if you like.
+
+Once you've added one, **On** or **Off** shows beside it. Press it to open that automation.
+
+To build your own, press **New automation** and choose when it should run. **A visit is booked**
+counts from the booking: for a reminder the day before a visit, use **Reminder the day before**
+under **Visit emails** instead.
 
 **Recent activity** shows what your automations did, and what they skipped and why. Automations
 come with some plans.
