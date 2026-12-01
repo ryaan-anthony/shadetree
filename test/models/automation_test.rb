@@ -135,6 +135,18 @@ class AutomationTest < ActiveSupport::TestCase
     assert_includes AutomationRun.where(subject: job).sole.log.to_s, "Created #{invoice.number} as a draft: it comes to $0.00."
   end
 
+  test "#519: with no phone or email on the business, a completed job gets a draft invoice, not an email" do
+    @business.update!(phone: nil, email: nil)
+    rule(trigger: "job_completed", delay: 0, conditions: {}, actions: [ { "type" => "invoice_job" } ], name: "Invoice it")
+    job = Job.create!(client: @maria, title: "Fence", line_items_attributes: [ { name: "Fence", quantity: 1, unit_price: 400 } ])
+    now { job.complete!(by: @owner) }
+    invoice = job.invoices.sole
+    assert_equal "draft", invoice.status
+    assert_not EmailMessage.exists?(related: invoice)
+    assert_includes AutomationRun.where(subject: job).sole.log.to_s,
+                    "Created #{invoice.number} as a draft. #{AutomationActions::NEEDS_CONTACT}"
+  end
+
   test "PAY-06: invoice the job skips a job with nothing left to bill, saying so" do
     rule(trigger: "job_completed", delay: 0, conditions: {}, actions: [ { "type" => "invoice_job" } ], name: "Invoice it")
     job = Job.create!(client: @maria, title: "Fence", line_items_attributes: [ { name: "Fence", quantity: 1, unit_price: 400 } ])

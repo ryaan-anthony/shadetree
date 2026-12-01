@@ -50,6 +50,17 @@ class Client::InvoicePageTest < ActionDispatch::IntegrationTest
     assert_nil @link.expires_at, "an unpaid invoice's link doesn't run out"
   end
 
+  test "#519: the contact card has the Call and Email buttons, or says who to contact; it's never empty" do
+    get client_link_path(@link.token)
+    assert_select ".client-card #contact-business a[href='tel:+15553800000']"
+    assert_select ".client-card #contact-business a[href='mailto:office@example.com']"
+
+    @business.update!(phone: nil, email: nil)
+    get client_link_path(@link.token)
+    assert_select ".client-card #contact-business", "Questions? Contact #{@business.name}."
+    assert_select "#contact-business a", false
+  end
+
   test "terms in the staff's words on the page and the PDF, for invoices already sent too (owner, 2026-11-22)" do
     set_invoice(payment_terms: "net_15", issued_on: @business.today, due_on: @business.today + 15)
     with_fake_pdf_renderer do |calls|

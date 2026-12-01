@@ -21,13 +21,13 @@ business-details:
   digest: 2f55dbebab904f74747f345919236ad6bcb4a0548eb823b2490232d0821a0624
   captured_on: '2026-12-01'
 client-invoice-page:
-  digest: 355e5314fbd05a855966c10f3b4f87f8ca92ea7a04d50693b617fbbdda69b825
+  digest: 564b9be97f1da02ea24ce05dde9b80e54d5246a7dab0e195072bbfdc282445b1
   captured_on: '2026-12-01'
 client-page:
   digest: 69b0daae8df73a54b76705cfbe7cfd21f128e0faac5720d3fe78b9d47e21ad34
   captured_on: '2026-12-01'
 client-quote-page:
-  digest: c51f43811d9f3419bc067a732fb95405a519c67153abfad58bf11dc8b697f1f3
+  digest: 6e317fdc5b986988c83d35f80e800504792b3588035a16ef9f2764a32518c835
   captured_on: '2026-12-01'
 email-settings:
   digest: 9157fca59691add56268f62e6c6f41d50b0cb8bd475f28e4027038d2be6806cf

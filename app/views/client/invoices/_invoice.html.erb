@@ -11,11 +11,11 @@
     <span class="empty-icon"><%= icon "edit-3" %></span>
     <h1 class="text-lg font-bold text-ink"><%= @business.name %> is updating this invoice</h1>
     <p class="mx-auto mt-2 max-w-sm text-sm text-subtle">Invoice <%= invoice.number %> is being corrected. You'll get the new version soon, at this same link.</p>
-    <%= render "client_links/business_contact" %>
+    <%= render "client/documents/contact", document: invoice %>
   </div>
 <% else %>
   <% if invoice.void? %>
-    <div class="banner banner-info mb-4" role="status"><%= icon "x-circle" %><p>This invoice was cancelled, so nothing is due on it. Questions? Contact <%= @business.name %> below.</p></div>
+    <div class="banner banner-info mb-4" role="status"><%= icon "x-circle" %><p>This invoice was cancelled, so nothing is due on it.<%= " Questions? Contact #{@business.name} below." if invoice.contact_reachable? %></p></div>
   <% elsif invoice.paid? %>
     <div class="banner banner-success mb-4" role="status"><%= icon "check-circle" %><p class="font-semibold">Paid in full. Thank you!</p></div>
   <% else %>
@@ -49,5 +49,5 @@
   <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
     <%= link_to (preview ? pdf_admin_invoice_path(invoice) : client_invoice_pdf_path(client_link.token)), class: button_classes(:secondary), data: { turbo: false } do %><%= icon "download" %> Download PDF<% end %>
   </div>
-  <div class="client-card mt-4 p-5 sm:p-6"><%= render "client_links/business_contact" %></div>
+  <div class="client-card mt-4 p-5 sm:p-6"><%= render "client/documents/contact", document: invoice %></div>
 <% end %>

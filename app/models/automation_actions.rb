@@ -49,6 +49,7 @@ module AutomationActions
   # request confirmations); otherwise the step is skipped and says why.
   def sender_blocked?(run) = !run.business.owner&.can_send_to_clients?
   SENDER_BLOCKED = "Emails to clients wait until the owner confirms their email address.".freeze
+  NEEDS_CONTACT = "Quotes and invoices wait until the business has a phone or email in Settings.".freeze
 
   def send_template(action, subject, run)
     return [ "skipped", SENDER_BLOCKED ] if sender_blocked?(run)
@@ -94,6 +95,8 @@ module AutomationActions
     email = job.client.primary_email&.value
     return [ "done", "Created #{invoice.number} as a draft: the client has no email address." ] unless email && invoice.sendable?
     return [ "done", "Created #{invoice.number} as a draft. #{SENDER_BLOCKED}" ] if sender_blocked?(run)
+    # #519: a client must be able to reach the business before anything is sent.
+    return [ "done", "Created #{invoice.number} as a draft. #{NEEDS_CONTACT}" ] unless invoice.contact_reachable?
     # #289: nothing to pay (or a credit) waits for someone to look, as the send page asks.
     return [ "done", "Created #{invoice.number} as a draft: it comes to #{invoice.totals.total.format}." ] unless invoice.sendable_total?
 

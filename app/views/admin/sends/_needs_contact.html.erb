@@ -1,0 +1,14 @@
+<%# locals: (document:) -%>
+<%# #519: a quote or invoice goes out only once the client has a way to reach the business (a phone
+    or an email), as an unconfirmed email waits (ACC-01). Send stays disabled until then. %>
+<% unless document.contact_reachable? %>
+  <div class="banner banner-warning mb-4" id="needs-contact"><%= icon "alert-triangle" %>
+    <p class="flex-1">Add your business phone or email before sending, so your client can reach you.
+      <% if can?(:business_settings) %>
+        <%= link_to "Add them in Settings", edit_admin_business_path, class: "font-semibold underline-offset-2 hover:underline" %>
+      <% else %>
+        Ask <%= current_business.owner.first_name.presence || "the owner" %> to add them in Settings.
+      <% end %>
+    </p>
+  </div>
+<% end %>

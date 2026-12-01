@@ -145,6 +145,35 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_equal 0, usage_count
   end
 
+  test "#519: with no phone or email on the business, the page says so and nothing can be sent" do
+    @business.update!(phone: nil, email: nil)
+    get new_admin_quote_send_path(@quote)
+    assert_select "#needs-contact", /Add your business phone or email/ do
+      assert_select "a[href=?]", edit_admin_business_path, text: "Add them in Settings"
+    end
+    assert_select "input[type=submit][disabled][value=?]", "Send quote"
+    assert_select "button[disabled]", /Get the link/
+    send_email
+    assert_match "Add your business phone or email in Settings", flash[:alert]
+    post admin_quote_send_path(@quote), params: { channel: "link" }
+    assert_equal "draft", fresh.status
+    assert_equal 0, usage_count
+
+    @business.update!(phone: "555-0100") # a phone alone is enough
+    get new_admin_quote_send_path(@quote)
+    assert_select "#needs-contact", false
+    post admin_quote_send_path(@quote), params: { channel: "link" }
+    assert_equal "sent", fresh.status
+  end
+
+  test "#519: a sent quote can't be sent again once the business has no phone or email" do
+    post admin_quote_send_path(@quote), params: { channel: "link" }
+    @business.update!(phone: nil, email: nil)
+    send_email
+    assert_match "Add your business phone or email", flash[:alert]
+    assert_equal 1, as_business(@business) { @quote.sends.count }
+  end
+
   test "technicians can't send the office's quotes (QTE-08: only their own drafts); other businesses' quotes aren't found" do
     sign_out :user
     assert_permission_matrix(owner: true, admin: true) { get new_admin_quote_send_path(@quote) }

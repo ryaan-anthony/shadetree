@@ -50,6 +50,8 @@ connected — lets the client pay.
 - Client link expiry for invoices: no expiry until paid, then a year after payment (PLT-12).
   Links are issued without an end; recording the payment that settles an invoice (PAY-04/PAY-05)
   gives its active links their end.
+- Sending needs a phone or an email on the business, as for quotes (owner, 2026-12-01; QTE-04,
+  #519).
 
 ## Implementation notes
 
