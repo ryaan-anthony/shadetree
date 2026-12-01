@@ -45,6 +45,17 @@ class Admin::MyRequestsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", admin_client_path(@maria), 0
   end
 
+  test "before it's done, the page says how the quote starts; Quotes points back to it (#500)" do
+    get admin_my_request_path(@request_record)
+    assert_select "#quote-hint", "Finished the site visit? Mark it done, then Create quote."
+    get admin_quotes_path
+    assert_response :forbidden
+    assert_select "p", /Your quotes start from a request on My day: open it, press Mark site visit done, then Create quote/
+    assert_select "a[href=?]", admin_my_day_path, "Go to My day"
+    get admin_clients_path
+    assert_select "p", /Ask an owner or admin/
+  end
+
   test "Done tells whoever assigned it and keeps the request in progress; then it can be passed back with a note" do
     patch done_admin_my_request_path(@request_record)
     assert_redirected_to admin_my_request_path(@request_record)

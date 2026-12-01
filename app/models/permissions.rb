@@ -31,7 +31,7 @@ module Permissions
   GROUPS = {
     "Work" => {
       office: "See and manage all clients, requests, quotes, jobs, invoices and payments",
-      schedule: "Schedule visits and assign them to people",
+      schedule: "Book and move visits, and assign them to people (making a new job needs the clients-and-work permission above)",
       field_work: "Work their own assigned visits: see the client and property, add notes and photos, complete them",
       quote_requests: "Quote the requests given to them: draft the quote, with your services and prices, and edit it until it's sent " \
                       "(with the visits permission above, so the requests reach them)",

@@ -73,5 +73,8 @@ assigned to them, without seeing anything else in the office.
   kept as built; owner to confirm (owner, 2026-11-22).
 - Someone sending their own quote sends to the client's emails on file, and can't send a copy
   of an approved one; anything else goes through the office.
+- Quotes start from the request, not from Quotes (#500): the request page says "Finished the
+  site visit? Mark it done, then Create quote.", and Quotes, which they can't open, says where
+  their quotes start. Team and Roles describe the Technician the same way.
 - Drafts someone made from requests while they were office staff stay theirs if their role
   later becomes quote-only (accepted for now).

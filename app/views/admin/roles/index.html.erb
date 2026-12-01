@@ -4,7 +4,9 @@
   <% if @editable %><%= link_to new_admin_role_path, class: button_classes do %><%= icon "plus" %> New role<% end %><% end %>
 <% end %>
 
-<% unless @editable %>
+<% if !can?(:manage_owners) %><%# ACC-07: Admins read, Owners change (owner, 2026-12-01) %>
+  <p class="mb-4 text-sm2 text-muted" id="roles-read-only">Only an Owner can change roles or make new ones.</p>
+<% elsif !@editable %>
   <div class="banner banner-info mb-4"><%= icon "info" %>
     <p>Roles of your own are part of a paid plan. <%= link_to "See plans", admin_plan_path, class: "font-semibold underline" %><%= ". The ones you have keep working, but can't be changed or given to anyone new." if @roles.any? %></p>
   </div>
@@ -12,7 +14,8 @@
 
 <div class="grid gap-4 md:grid-cols-2">
   <% { "owner" => "Runs the business. There's always at least one.", "admin" => "Runs the office: clients, quotes, the schedule, invoices and the team.",
-       "technician" => "Works their own visits from their phone, and drafts quotes for the requests given to them for the office to check and send." }.each do |key, lede| %>
+       "technician" => "Works their own visits from their phone, and drafts quotes for the requests given to them " \
+                         "(on the request: Mark site visit done, then Create quote) for the office to check and send." }.each do |key, lede| %>
     <%= card title: key.humanize, subtitle: lede, id: "role-#{key}",
              actions: (link_to("Duplicate", new_admin_role_path(from: key), class: button_classes(:tertiary, :sm), "aria-label": "Duplicate: #{key.humanize}") if @editable && key != "owner") do %>
       <%= render "permissions", granted: Permissions::ROLES.fetch(key), owner: key == "owner" %>
@@ -28,7 +31,7 @@
       <% end %>
       <div class="mt-4 flex gap-2">
         <% if @editable %><%= link_to "Duplicate", new_admin_role_path(from: role.uid), class: button_classes(:tertiary, :sm), "aria-label": "Duplicate: #{role.name}" %><% end %>
-        <%= link_to "Delete", delete_admin_role_path(role), class: button_classes(:destructive, :sm), "aria-label": "Delete: #{role.name}" %>
+        <% if can?(:manage_owners) %><%= link_to "Delete", delete_admin_role_path(role), class: button_classes(:destructive, :sm), "aria-label": "Delete: #{role.name}" %><% end %>
       </div>
     <% end %>
   <% end %>

@@ -1,5 +1,5 @@
 <%= page_header "Team", lede: "Who can use #{current_business.name}, and what they can do." do %>
-  <% if can?(:manage_owners) %><%= link_to admin_roles_path, class: button_classes(:secondary) do %><%= icon "shield" %> Roles<% end %><% end %>
+  <%= link_to admin_roles_path, class: button_classes(:secondary) do %><%= icon "shield" %> Roles<% end %><%# ACC-07: Admins read it (owner, 2026-12-01) %>
 <% end %>
 
 <%# ACC-09: whether clients see team profiles; the switch is in Settings → Messages. %>
@@ -106,7 +106,7 @@
       <%= form_with model: @invitation, url: admin_invitations_path do |f| %>
         <%= f.field :email, as: :email, required: true, placeholder: "name@example.com" %>
         <%= f.field :role, as: :select, choices: role_options(BusinessUser.new(business: current_business, role: BusinessUser::CUSTOM), @custom_roles, built_in: BusinessUser::ROLES.reverse),
-                    help: safe_join([ "Technicians see their own visits and draft quotes for the office to send. Admins run the office. Owners also handle billing. ",
+                    help: safe_join([ "Technicians work their own visits and draft quotes for the office to send: on a request, Mark site visit done, then Create quote. Admins run the office. Owners also handle billing. ",
                                       (link_to("See what each role can do", admin_roles_path, class: "underline") if can?(:manage_owners)) ].compact) %>
         <%= f.submit_button "Send invitation", class: "mt-4 w-full" %>
       <% end %>

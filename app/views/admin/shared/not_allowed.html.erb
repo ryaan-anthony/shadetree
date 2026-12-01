@@ -1,8 +1,14 @@
 <% content_for :title, "Not available" %>
+<%# #500: someone who quotes their own requests looks for Quotes; say where their quotes start. %>
+<% own_quotes = controller_path == "admin/quotes" && can?(:quote_requests) %>
 <div class="card form-split">
   <%= empty_state level: 1, title: "This isn't available with your role",
-                  text: "Ask an owner or admin of #{current_business&.name || "this business"} if you need access.",
+                  text: own_quotes ? "Your quotes start from a request on My day: open it, press Mark site visit done, then Create quote. Drafts you've started are under Your quotes on My day." : "Ask an owner or admin of #{current_business&.name || "this business"} if you need access.",
                   icon: "lock" do %>
-    <%= link_to "Go to home", admin_root_path, class: button_classes(:secondary) %>
+    <% if own_quotes %>
+      <%= link_to "Go to My day", admin_my_day_path, class: button_classes(:secondary) %>
+    <% else %>
+      <%= link_to "Go to home", admin_root_path, class: button_classes(:secondary) %>
+    <% end %>
   <% end %>
 </div>
