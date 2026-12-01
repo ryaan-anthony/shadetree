@@ -19,8 +19,9 @@ export default class extends Controller {
     this.form = this.element.closest("form")
     this.guard = (event) => this.checkChosen(event)
     this.form?.addEventListener("submit", this.guard, true)
-    // Typed before this controller loaded (slow phone, cold cache): search now.
-    if (document.activeElement === this.inputTarget && this.inputTarget.value.trim() !== "") this.search()
+    // Focused before this controller loaded (slow phone, cold cache): search what's typed, or
+    // show recent clients for an empty box.
+    if (document.activeElement === this.inputTarget) this.search()
   }
 
   disconnect() {
@@ -67,12 +68,21 @@ export default class extends Controller {
     this.renderedQuery = query
     this.active = -1
     this.listTarget.replaceChildren()
+    // Recent clients sit in a labelled group, so screen readers say what the list is.
+    let parent = this.listTarget
     if (query === "" && clients.length) {
-      const heading = document.createElement("li")
+      const group = document.createElement("li")
+      group.setAttribute("role", "group")
+      group.setAttribute("aria-labelledby", `${this.listTarget.id}-recent`)
+      const heading = document.createElement("div")
+      heading.id = `${this.listTarget.id}-recent`
       heading.className = "px-3 pb-1 pt-2 text-sm2 text-muted"
-      heading.setAttribute("role", "presentation")
       heading.textContent = "Recent clients"
-      this.listTarget.append(heading)
+      const options = document.createElement("ul")
+      options.setAttribute("role", "none")
+      group.append(heading, options)
+      this.listTarget.append(group)
+      parent = options
     }
     clients.forEach((client, index) => {
       const option = document.createElement("li")
@@ -88,7 +98,7 @@ export default class extends Controller {
       detail.className = "text-sm2 text-muted"
       detail.textContent = [client.contact, client.property].filter(Boolean).join(" · ")
       option.append(name, detail)
-      this.listTarget.append(option)
+      parent.append(option)
     })
     if (!clients.length) {
       const empty = document.createElement("li")

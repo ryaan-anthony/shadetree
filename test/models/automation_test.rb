@@ -69,6 +69,22 @@ class AutomationTest < ActiveSupport::TestCase
     assert_no_emails { perform_enqueued_jobs(only: ClientMailDeliveryJob) }
   end
 
+  # #495: staff can mark a declined quote approved; a "declined" email still waiting doesn't go.
+  test "a delayed quote_declined run is skipped once staff mark the quote approved" do
+    rule(trigger: "quote_declined", delay: 60.minutes, conditions: {}, name: "Sorry to miss you")
+    q = quote
+    q.mark_sent!(by: @owner, channel: "link")
+    q.reload.record_response!(:decline)
+    run = AutomationRun.find_by!(subject: q)
+    q.reload.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Called back")
+    travel 61.minutes do
+      perform_enqueued_jobs(only: [ AutomationRunJob ])
+      assert_no_emails { perform_enqueued_jobs(only: ClientMailDeliveryJob) }
+    end
+    assert_equal "skipped", run.reload.status
+    assert_equal "The quote isn't declined any more.", run.log.first["detail"]
+  end
+
   test "total and tag conditions" do
     rule(delay: 0, conditions: { "total_at_least" => "500" })
     small = quote(total: "100")

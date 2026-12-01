@@ -52,6 +52,3 @@ per-location pricing, bundles or pricing rules.
 
 - #289: shown to owners as "Services & prices" (sidebar, page title, "Add a service" in the
   builders); routes and code keep "catalog".
-- #495: the item picker lists names starting with the search first, then names containing it,
-  then items matched only by their description. A custom unit shows as "something else" in the
-  unit list.

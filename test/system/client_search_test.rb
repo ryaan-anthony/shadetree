@@ -86,7 +86,8 @@ class ClientSearchSystemTest < ApplicationSystemTestCase
       input = find("input[type=search]")
       input.click
       # #495: opening it lists recent clients (active ones only), most recent first.
-      assert_selector "[role=presentation]", text: "Recent clients"
+      group = find("[role=listbox] [role=group]", text: "Recent clients")
+      assert_equal "Recent clients", find_by_id(group["aria-labelledby"]).text
       assert_equal [ "Sam Okafor", "Maria Lopez" ], all("[role=option] span.font-semibold").map(&:text).first(2)
       assert_no_selector "[role=option]", text: "Old Okafor"
       input.fill_in(with: "maria")

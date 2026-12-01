@@ -64,7 +64,9 @@ response is recorded with strong evidence and the business is told immediately.
 ## Decisions
 
 - Staff can Mark approved a declined quote (the client changed their mind on the phone),
-  recorded with who did it; the decline stays in the record (owner, 2026-12-01; #495).
+  recorded with who did it; the decline stays in the record (owner, 2026-12-01; #495). An
+  archived one comes back to the lists, under Approved, and a delayed "A quote is declined"
+  automation that hasn't run yet is skipped.
 
 ## Open questions
 

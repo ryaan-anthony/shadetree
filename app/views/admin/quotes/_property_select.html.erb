@@ -6,7 +6,7 @@
 <% optional = false if choose %>
 <div class="field">
   <label class="label" for="quote_property_select">Property<% if optional %> <span class="label-optional">(optional)</span><% end %></label>
-  <select id="quote_property_select" name="<%= name %>" class="select" <%= "disabled" if client.nil? %>>
+  <select id="quote_property_select" name="<%= name %>" class="select" <%= "disabled" if client.nil? %> <%= 'aria-describedby="quote-property-choose"'.html_safe if choose && selected.blank? %>>
     <% if optional || (choose && selected.blank?) %><option value=""><%= choose ? "Choose a property" : "No property" %></option><% end %>
     <% client&.properties&.each do |property| %>
       <option value="<%= property.uid %>" <%= "selected" if property.uid == selected %>><%= property.label ? "#{property.label}: #{property.one_line}" : property.one_line %></option>

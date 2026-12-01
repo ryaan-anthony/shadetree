@@ -228,7 +228,14 @@ class Quote < ApplicationRecord
       # Only the status changes; the quote's content was frozen when it was sent, so its
       # validations aren't re-run (a rule added since mustn't block the client's answer).
       self.status = kind
+      # #495: an archived quote staff mark approved (a declined one, archived as the help suggests)
+      # comes back to the lists, under Approved.
+      if staff_approval && archived?
+        self.archived_at = nil
+        unarchived = true
+      end
       save!(validate: false)
+      QuoteEvent.record!(self, :unarchived, by:) if unarchived
       ClientEvent.record!(client, "quote_#{kind}", subject: self, by:, revision:, via: link && !by ? "client" : "staff") # CLI-05
       response
     end.tap { create_job_after_approval(by) if kind == "approved" }
@@ -272,6 +279,7 @@ class Quote < ApplicationRecord
       lock!
       raise ArgumentError, "a #{status} quote can't be sent" unless draft? || sent? || copy_sendable?
       raise ArgumentError, "the client's details were erased" if client.erased? # INS-02
+      raise ArgumentError, "choose the quote's property first" if needs_property? # #495
 
       copy = approved? # #289: a copy of what was approved: not usage, not a first quote, no automations
       # QTE-07: sent, so no longer waiting for review (the quote's history keeps who marked it).
@@ -298,6 +306,11 @@ class Quote < ApplicationRecord
   # Whether it can go out: it needs something to quote, and a valid-until date that hasn't
   # passed (an expired quote is renewed with a revision, QTE-06).
   def sendable? = (draft? || sent?) && line_items.any? && !past_expiry? && !client.erased? && !needs_property?
+
+  # #495: a draft with no property whose client now has exactly one takes it.
+  def fill_only_property!
+    update!(property: client.properties.first) if draft? && property_id.nil? && client.properties.one?
+  end
 
   # #495: a draft for a client with several properties goes out once one is chosen.
   def needs_property? = draft? && property_id.nil? && client.properties.many?

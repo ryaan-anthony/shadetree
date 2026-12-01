@@ -29,7 +29,7 @@ class Admin::ClientsController < Admin::BaseController
       end
       format.json do
         # #495: an empty search (the picker just opened) lists the most recently active clients.
-        clients = search_query.empty? ? Client.active.order(last_activity_at: :desc, id: :desc) : Client.active.search(search_query).alphabetical
+        clients = search_query.empty? ? Client.active.where(erased_at: nil).order(last_activity_at: :desc, id: :desc) : Client.active.search(search_query).alphabetical
         clients = clients.includes(:contact_methods, :properties).limit(PICKER_LIMIT)
         render json: { clients: clients.map { helpers.client_picker_json(_1) } }
       end

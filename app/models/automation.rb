@@ -124,6 +124,8 @@ module Automation
     return "The automation now starts on something else." if run.trigger != rule.trigger
     return "The record no longer exists." unless run.subject
     return "The client's details were erased." if AutomationActions.client_erased?(run.subject)
+    # #495: staff can mark a declined quote approved; a delayed "declined" run no longer applies.
+    return "The quote isn't declined any more." if run.trigger == "quote_declined" && run.subject.is_a?(Quote) && run.subject.status != "declined"
 
     AutomationConditions.failing(rule.conditions, run.subject)
   end

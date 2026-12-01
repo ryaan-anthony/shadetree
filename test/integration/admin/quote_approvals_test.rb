@@ -81,6 +81,19 @@ class Admin::QuoteApprovalsTest < ActionDispatch::IntegrationTest
     assert_select "li[id^=response-]", /Approved.*recorded by #{users(:one).full_name}.*Called back and said yes/m
   end
 
+  # #495: the help suggests archiving a declined quote; approving it brings it back to the lists.
+  test "marking an archived declined quote approved unarchives it" do
+    as_business(@business) do
+      @quote.record_response!(:decline)
+      @quote.archive!(by: users(:one))
+    end
+    sign_in_owner
+    mark_approved
+    assert_redirected_to admin_quote_path(@quote)
+    assert_equal [ "approved", nil ], as_business(@business) { [ @quote.reload.status, @quote.archived_at ] }
+    assert_includes as_business(@business) { Quote.filtered("approved", today: @business.today).pluck(:id) }, @quote.id
+  end
+
   test "an approved quote is locked from editing" do
     sign_in_owner
     mark_approved

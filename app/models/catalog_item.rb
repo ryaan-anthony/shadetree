@@ -54,14 +54,6 @@ class CatalogItem < ApplicationRecord
     term = "%#{sanitize_sql_like(query.strip)}%"
     where("catalog_items.name ILIKE :term OR catalog_items.description ILIKE :term", term:)
   }
-  # #495: the picker lists names starting with the words first, then names containing them,
-  # then items matched only by their description.
-  scope :best_match_first, ->(query) {
-    term = sanitize_sql_like(query.to_s.strip)
-    next all if term.empty?
-
-    order(Arel.sql(sanitize_sql_array([ "CASE WHEN catalog_items.name ILIKE ? THEN 0 WHEN catalog_items.name ILIKE ? THEN 1 ELSE 2 END", "#{term}%", "%#{term}%" ])))
-  }
 
   before_create { self.position = (self.class.where(category_id:).maximum(:position) || -1) + 1 }
 
