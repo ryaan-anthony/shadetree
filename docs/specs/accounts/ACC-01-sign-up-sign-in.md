@@ -64,8 +64,10 @@ clear states for unconfirmed accounts.
 - **Fixing a mistyped address** (owner, 2026-12-01, #485): a "Wrong address? Change it" link on
   the banner, and a "Did you mean …?" check at sign-up for common mail domains.
 - **A confirmation link never signs anyone in** (owner, 2026-12-01): it confirms the address
-  and opens sign-in (email filled in), so whoever holds a mistyped address can't get into the
-  business. Signed in as that person already: unchanged. Someone else signed in: the #512 notice.
+  and opens sign-in (email filled in), so opening the link alone doesn't get anyone in. Signed in
+  as that person already: unchanged. Someone else signed in: the #512 notice.
+- **Password reset to a never-confirmed address stays as is** (owner, 2026-12-01); the banner's
+  "Wrong address? Change it" is the owner's fix.
 
 ## Implementation notes
 

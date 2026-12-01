@@ -28,9 +28,9 @@ class Users::ConfirmationsController < Devise::ConfirmationsController
 
   protected
 
-  # The link confirms but never signs anyone in (owner, 2026-12-01): whoever holds a mistyped
-  # address could otherwise get into the business. Signed out: sign in, with the email filled in
-  # (kept in the session, not the URL; Users::SessionsController#new). Someone else signed in on
+  # The link confirms but never signs anyone in (owner, 2026-12-01): opening the link alone
+  # doesn't get anyone in. Signed out: sign in, with the email filled in (kept in the session,
+  # not the URL, and dropped once read or at any sign-in; Users::SessionsController). Someone else signed in on
   # this browser (#512) stays signed in, and is told whose address was confirmed, with a way to
   # sign out (flash[:sign_out], see components/flash).
   def after_confirmation_path_for(_resource_name, resource)

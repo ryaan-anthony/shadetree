@@ -40,7 +40,6 @@ class Users::AccountTest < ActionDispatch::IntegrationTest
     assert_match users(:unconfirmed).email, flash[:notice]
   end
 
-
   test "sign out of all other devices keeps this session and kills the others" do
     user = users(:one)
     other = open_session

@@ -23,6 +23,7 @@ class Users::SessionsController < Devise::SessionsController
   protected
 
   def after_sign_in_path_for(resource)
+    session.delete(:confirmed_email) # never carried into anyone's session
     stored_location_for(resource) || (resource.has_business? ? admin_root_path : new_admin_business_path)
   end
 end

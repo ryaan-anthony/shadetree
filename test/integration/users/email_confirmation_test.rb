@@ -84,7 +84,8 @@ class Users::EmailConfirmationTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
     assert_equal "Your email is confirmed. Sign in to continue.", flash[:notice]
     follow_redirect!
-    assert_select "input#user_email[value='unconfirmed@example.com']"
+    assert_select "input#user_email[value='unconfirmed@example.com']:not([autofocus])"
+    assert_select "input#user_password[autofocus]"
     get admin_root_path
     assert_redirected_to new_user_session_path, "still signed out"
     get new_user_session_path
@@ -92,6 +93,15 @@ class Users::EmailConfirmationTest < ActionDispatch::IntegrationTest
 
     post user_session_path, params: { user: { email: @user.email, password: "password123" } }
     assert_redirected_to admin_root_path
+  end
+
+  test "the filled-in email doesn't outlive a sign-in" do
+    raw = "confirm-#{SecureRandom.hex(8)}"
+    @user.update_columns(confirmation_token: raw, confirmation_sent_at: Time.current)
+    get user_confirmation_path(confirmation_token: raw) # the redirect isn't followed
+    assert_equal @user.email, session[:confirmed_email]
+    post user_session_path, params: { user: { email: users(:one).email, password: "password123" } }
+    assert_nil session[:confirmed_email]
   end
 
   test "confirming while someone else is signed in names the address and offers to sign out (#512)" do

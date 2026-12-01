@@ -17,9 +17,9 @@ see on visit messages if the business turns that on.
 
 When you create your account we email you a link. Open it to confirm your email. If you're not
 signed in on that device, it takes you to the sign-in page: sign in to carry on. Until you
-confirm, you can set everything up, but nothing goes to clients or teammates yet: no quotes, invoices, team
-invitations or automations. A yellow bar at the top of each page reminds you; press **Resend
-link** for a new one.
+confirm, you can set everything up, but nothing goes to clients or teammates yet: no quotes,
+invoices, team invitations or automations. A yellow bar at the top of each page reminds you;
+press **Resend link** for a new one.
 
 - If your email looks like a typo of a common one (like gmial.com), sign-up asks **Did you mean
   …?** Press **Use it** to take the suggestion, or **keep mine** if what you typed is right.
