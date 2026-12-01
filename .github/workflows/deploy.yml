@@ -354,15 +354,23 @@ jobs:
           [ -n "$SSH_PRIVATE_KEY" ] || { echo "::error::set the secret SSH_PRIVATE_KEY in the $ENVIRONMENT environment"; exit 1; }
           dir="$RUNNER_TEMP/deploy-ssh"
           rm -rf "$dir" && (umask 077 && mkdir "$dir" && printf '%s\n' "$SSH_PRIVATE_KEY" > "$dir/key")
-          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/given_hosts"
           elif [ "$ENVIRONMENT" = production ]; then
             echo "::error::set the variable DEPLOY_KNOWN_HOSTS in the production environment (the VM's checked ssh-keyscan -H lines)"; exit 1
           else
             echo "::warning::DEPLOY_KNOWN_HOSTS is not set, so this deploy trusts whatever host key $DEPLOY_HOST presents"
-            ssh-keyscan -H -T 10 "$DEPLOY_HOST" > "$dir/known_hosts" 2> /dev/null
+            ssh-keyscan -H -T 10 "$DEPLOY_HOST" > "$dir/given_hosts" 2> /dev/null
           fi
-          printf 'Host server %s\n  HostName %s\n  User %s\n  IdentityFile %s/key\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n  UserKnownHostsFile %s/known_hosts\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
-            "$DEPLOY_HOST" "$DEPLOY_HOST" "$DEPLOY_USER" "$dir" "$dir" > "$dir/config"
+          # Kamal's SSH layer (SSHKit) reads only the first hashed line that matches a host, so with
+          # ssh-keyscan -H lines it knows one key type and refuses the others (HostKeyMismatch). Keep the
+          # keys whose line matches DEPLOY_HOST, as plain lines for that name, and have every client look
+          # keys up by that name alone (HostKeyAlias), not by "name,IP".
+          ! grep -q '^[[:space:]]*@' "$dir/given_hosts" || { echo "::error::DEPLOY_KNOWN_HOSTS has a @cert-authority or @revoked line, which the deploy does not support: use plain ssh-keyscan -H lines"; exit 1; }
+          { ssh-keygen -F "$DEPLOY_HOST" -f "$dir/given_hosts" || true; } | awk -v host="$DEPLOY_HOST" '!/^#/ && NF >= 3 { print host, $2, $3 }' > "$dir/known_hosts"
+          rm -f "$dir/given_hosts"
+          [ -s "$dir/known_hosts" ] || { echo "::error::no host key for $DEPLOY_HOST in DEPLOY_KNOWN_HOSTS (or from ssh-keyscan)"; exit 1; }
+          printf 'Host server %s\n  HostName %s\n  User %s\n  IdentityFile %s/key\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n  ServerAliveCountMax 6\n  UserKnownHostsFile %s/known_hosts\n  HostKeyAlias %s\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
+            "$DEPLOY_HOST" "$DEPLOY_HOST" "$DEPLOY_USER" "$dir" "$dir" "$DEPLOY_HOST" > "$dir/config"
           echo "SSH_CONFIG=$dir/config" >> "$GITHUB_ENV"
 
       - name: Check the origin certificate
@@ -397,25 +405,6 @@ jobs:
           echo "GEM_HOME=$gems" >> "$GITHUB_ENV"
           echo "$gems/bin" >> "$GITHUB_PATH"
           GEM_HOME="$gems" "$gems/bin/kamal" version
-
-      - name: Show what Kamal's SSH library trusts (only when SSH_LOG_LEVEL is debug)
-        if: ${{ vars.SSH_LOG_LEVEL == 'debug' }}
-        run: |
-          # The same lookup net-ssh makes before it accepts a host key, run with Kamal's own gems and SSH config.
-          ruby -rnet/ssh -rsocket -ropenssl -rbase64 -e '
-            host = ENV.fetch("DEPLOY_HOST")
-            cfg = Net::SSH::Config.for(host, [ENV.fetch("SSH_CONFIG")])
-            puts "config: user_known_hosts_file=#{cfg[:user_known_hosts_file].inspect} verify_host_key=#{cfg[:verify_host_key].inspect}"
-            puts "files consulted: #{Net::SSH::KnownHosts.hostfiles(cfg).inspect}"
-            ips = Addrinfo.getaddrinfo(host, 22, nil, :STREAM).map(&:ip_address).uniq
-            puts "#{host} resolves to #{ips.inspect}"
-            ips.each do |ip|
-              keys = Net::SSH::KnownHosts.search_for("#{host},#{ip}", cfg)
-              puts "keys found for #{host},#{ip}:"
-              keys.each { |k| puts "  #{k.ssh_type} SHA256:#{Base64.strict_encode64(OpenSSL::Digest::SHA256.digest(k.to_blob)).delete("=")}" }
-            end
-          '
-          echo "trust file:"; ssh-keygen -lf "$(dirname "$SSH_CONFIG")/known_hosts"
 
       - name: Ship the ops scripts
         run: |
