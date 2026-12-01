@@ -52,3 +52,4 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0027](0027-sentry-error-tracking.md) | Errors and job alerts go to Sentry's free plan, scrubbed in the app | Accepted |
 | [0028](0028-generic-bounce-event-endpoint.md) | Late bounces arrive at one generic, signed bounce-event endpoint | Accepted |
 | [0029](0029-zero-downtime-deploys-with-kamal.md) | Deploys use Kamal and kamal-proxy for zero downtime, images from the GitHub Container Registry | Accepted |
+| [0030](0030-admin-restyle-scoped-to-the-staff-app.md) | Scope the admin restyle to the staff app | Accepted |
