@@ -219,9 +219,9 @@ jobs:
             "$(docker exec "$APP_C" bin/rails runner 'print PdfRenderer.render("<p>Deploy CI</p>").to_s.start_with?("%PDF")' | tail -n 1)"
           # Emoji and Arabic, Hebrew, Devanagari and Thai text, in the PDF stylesheet's fonts, are drawn, not boxes (#489).
           # A render that fails is a failed check, not the end of the step: the checks below and the logs still run.
+          # shellcheck disable=SC2016 # the runner's argument is Ruby, not shell
           {
             gem install pdf-reader --version "$(awk '/^    pdf-reader \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)" --no-document > /dev/null &&
-              # shellcheck disable=SC2016 # Ruby, not shell
               script/ci/pdf_glyphs html | docker exec -i "$APP_C" bin/rails runner \
                 'print Base64.strict_encode64(PdfRenderer.render(%(<!DOCTYPE html><html><head><meta charset="utf-8"><style>#{PdfDocument.stylesheet}</style></head><body class="pdf">#{$stdin.read}</body></html>)))' |
               tail -n 1 | base64 -d > "$RUNNER_TEMP/glyphs.pdf" &&
