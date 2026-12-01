@@ -41,7 +41,8 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
       years away (ago). Check the year." Only when a visit is booked or its day or clock times change,
       so changing who went on a past visit doesn't warn, even after a time zone change. Until hours
       are set, the form says "Your hours aren't set, so closed days can't be checked." with **Set
-      hours** for people who can change settings, else "Ask an owner or admin to set them."*
+      hours** for people who can change settings, else "Ask an owner or admin to set them." The
+      staging email-log check for "visit booked" emails (#502 item 3) was waived (owner, 2026-12-01).*
 - [x] Visits have statuses Scheduled, In progress, Completed, Cancelled; job status updates
       accordingly (JOB-01).
       *A job with a visit under way, or work done and more to come, is In progress; visits booked and none done is Scheduled; nothing booked is Unscheduled. Completing a job finishes a visit under way and cancels ones not started; cancelling a job cancels its open visits.*
