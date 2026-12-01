@@ -45,11 +45,11 @@
               <span class="text-sm2 text-muted">to</span>
               <label class="sr-only" for="hours_<%= wday %>_closes"><%= name %> closing time</label>
               <%= time_field_tag "hours[#{wday}][closes]", open ? closes : "17:00", id: "hours_#{wday}_closes", class: "input w-32", step: 300, "aria-invalid": invalid, data: { hours_copy_target: "closes" } %>
-              <% if wday == WeeklyHours::DAYS.first %><%# SH-060: Monday's times on every day, until saved %>
-                <button type="button" class="<%= button_classes(:tertiary, :sm) %>" data-action="hours-copy#copy" data-hours-copy-target="button" hidden>Copy to every day</button>
-              <% end %>
             </div>
             <span class="text-sm2 text-muted group-has-checked:hidden">Closed</span>
+            <% if wday == WeeklyHours::DAYS.first %><%# SH-060: Monday's times (8 am–5 pm if it's closed) on every day, until saved %>
+              <button type="button" class="<%= button_classes(:tertiary, :sm) %>" data-action="hours-copy#copy" data-hours-copy-target="button" hidden>Copy to every day</button>
+            <% end %>
           </div><% if wday == WeeklyHours::DAYS.first %><p class="text-sm2 text-subtle" role="status" data-hours-copy-target="status"></p><% end %></li>
         <% end %>
       </ul>

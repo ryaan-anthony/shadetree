@@ -42,4 +42,15 @@ class DetailPagesOverflowTest < ApplicationSystemTestCase
   ensure
     page.current_window.resize_to(1400, 1400) # the browser is shared: later tests expect desktop width
   end
+
+  test "the public request form's intro wraps a long unbroken run at 390 px (SH-052)" do
+    @business.update!(request_form_enabled: true, request_form_intro: NOTE)
+    page.current_window.resize_to(390, 844)
+    visit public_request_path(@business.handle)
+    assert_text "x" * 20
+    width, viewport = evaluate_script("[document.documentElement.scrollWidth, window.innerWidth]")
+    assert_operator width, :<=, viewport, "the request form is #{width} px wide in a #{viewport} px window"
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
 end

@@ -96,5 +96,7 @@ class ComponentsHelperTest < ActionView::TestCase
     assert_equal "SR", Nokogiri::HTML.fragment(avatar("Sam 👍 Rivera")).text
     assert_equal "ÉO", Nokogiri::HTML.fragment(avatar("élodie (O'Brien)")).text
     assert_equal "", Nokogiri::HTML.fragment(avatar("🌿")).text
+    assert_equal "PC", Nokogiri::HTML.fragment(avatar("1️⃣ Pizza Co")).text
+    assert_equal "12", Nokogiri::HTML.fragment(avatar("1st 2nd")).text
   end
 end

@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 // CAT-06 (SH-060): "Copy to every day" on the hours form. Puts Monday's opening and closing
-// times on every day and ticks each one open; nothing is saved until "Save hours".
+// times on every day and ticks each one open; nothing is saved until "Save hours". While Monday
+// is closed its hidden fields hold 8 am to 5 pm, so a new business gets that week.
 //
 //   <form data-controller="hours-copy">
 //     <input type="checkbox" data-hours-copy-target="open"> <input data-hours-copy-target="opens"> …
@@ -21,6 +22,9 @@ export default class extends Controller {
     this.openTargets.forEach((box) => { box.checked = true })
     this.opensTargets.forEach((field) => { field.value = opens })
     this.closesTargets.forEach((field) => { field.value = closes })
-    if (this.hasStatusTarget) this.statusTarget.textContent = "Copied to every day. Untick the days you're closed, then save."
+    if (!this.hasStatusTarget) return
+    // Cleared first, so pressing it again is announced again.
+    this.statusTarget.textContent = ""
+    setTimeout(() => { this.statusTarget.textContent = "Copied to every day. Untick the days you're closed, then save." }, 100)
   }
 }
