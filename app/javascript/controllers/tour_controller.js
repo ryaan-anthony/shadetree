@@ -183,7 +183,8 @@ export default class extends Controller {
   }
 
   // F6: from the tour to what it points at, and back. In a container (the checklist) that's its
-  // first link, else its first button; never a control marked data-tour-skip (like Hide, which
+  // first link or button in page order (a step's control may be either: services is a button when
+  // a preset can add them in one go); never a control marked data-tour-skip (like Hide, which
   // would do something mid-tour), else the container itself.
   toggleFocus() {
     if (!this.dialogTarget.contains(document.activeElement)) return this.dialogTarget.focus({ preventScroll: true })
@@ -196,7 +197,7 @@ export default class extends Controller {
   }
 
   firstControl(container) {
-    return container.querySelector("a[href]:not([data-tour-skip])") || container.querySelector("button:not([data-tour-skip]):not([disabled])")
+    return container.querySelector("a[href]:not([data-tour-skip]), button:not([data-tour-skip]):not([disabled])")
   }
 
   show(index, { quietly = false } = {}) {

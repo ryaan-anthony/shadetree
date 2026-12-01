@@ -90,6 +90,8 @@ other.
 - **R27** Money, dates, phones and quantities each have one format, used on every staff page.
 - **R28** Tabs, segmented controls, search, empty states, toasts, banners, menus and file
   upload each have one kit pattern.
+- **R29** The staff admin has one calm, professional look on Shadetree's tokens: a light shell,
+  ringed cards and figure strips. Other surfaces keep theirs until restyled on purpose.
 
 ## Constraints
 
@@ -133,6 +135,7 @@ other.
 | [PLT-20](../specs/platform/PLT-20-each-fact-once.md) | Design system: each fact once on detail pages | M6 | PLT-14, PLT-15 |
 | [PLT-21](../specs/platform/PLT-21-empty-states-feedback.md) | Design system: empty states, notifications, toasts and banners | M6 | PLT-14, PLT-17 |
 | [PLT-22](../specs/platform/PLT-22-logo-upload-brand-note.md) | Design system: logo upload and where the brand colour applies | M6 | PLT-05 |
+| [PLT-23](../specs/platform/PLT-23-admin-restyle.md) | Design system: admin restyle | M6 | PLT-14, PLT-15, PLT-16, PLT-17, PLT-19, PLT-21 |
 
 ## Backlog (M6, not yet specified)
 

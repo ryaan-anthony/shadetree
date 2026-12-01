@@ -57,6 +57,9 @@ class GuidedTourBrowserTest < ApplicationSystemTestCase
   end
 
   test "keyboard only: take the tour from the offer, through every stop, to the first checklist step" do
+    # With the industry's preset, the services step's control is a button, after the Hide button
+    # and before the next step's link: F6 still lands on it (it took the first link, wherever).
+    IndustryPreset.for("landscaping") || IndustryPreset.create!(industry: "landscaping", items: [ { "name" => "Lawn mowing", "unit" => "visit" } ])
     sign_in_as users(:one)
     visit admin_root_path
     tab_to "Take a 2-minute tour"
