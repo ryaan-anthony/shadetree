@@ -95,6 +95,14 @@
                 <% end %>
               </select>
             </div>
+          <% when "invoice_job" %>
+            <div class="ml-6 mt-2" data-option-details>
+              <select name="automation_rule[actions][invoice_job][mode]" class="select h-8 max-w-xs py-0 text-sm2" aria-label="Then the invoice">
+                <% AutomationRule::INVOICE_MODES.each do |key, label| %>
+                  <option value="<%= key %>" <%= "selected" if action&.dig("mode") == key %>><%= label %></option>
+                <% end %>
+              </select>
+            </div>
           <% when "tag_client" %>
             <div class="ml-6 mt-2" data-option-details>
               <input type="text" name="automation_rule[actions][tag_client][tag]" value="<%= action&.dig("tag") %>" maxlength="40" class="input h-8 !w-48" aria-label="Tag to add" placeholder="e.g. repeat client">

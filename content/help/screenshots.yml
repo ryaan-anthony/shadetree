@@ -12,7 +12,7 @@ assign-follow-up:
   digest: dff48bc84b31162aeb577c789eedcd9ecb7d400288150e7eae8129c3a93637fc
   captured_on: '2026-12-01'
 automations:
-  digest: 39af2eacd6e0b3508c077829c416eecd8e942879a2b93712c3fba3f5b7afe495
+  digest: 5697a79ea96ca81d9de28e68222443a42b77c6121e9f5338852b4f87f89d2546
   captured_on: '2026-12-01'
 branding:
   digest: 6a07aa14e55f5a6d09ea2262cb1bf7f4a4dacc7e302ffe0bcdca5e83b17ecf77
@@ -21,7 +21,7 @@ business-details:
   digest: 2f55dbebab904f74747f345919236ad6bcb4a0548eb823b2490232d0821a0624
   captured_on: '2026-12-01'
 client-invoice-page:
-  digest: 355e5314fbd05a855966c10f3b4f87f8ca92ea7a04d50693b617fbbdda69b825
+  digest: 18552b6f66bd72dcd0884064eb8fb56145c9a5c49457d24164c68ba8ad2cf1d1
   captured_on: '2026-12-01'
 client-page:
   digest: 69b0daae8df73a54b76705cfbe7cfd21f128e0faac5720d3fe78b9d47e21ad34
@@ -39,7 +39,7 @@ erase-client:
   digest: 3c71650897c537bd8f1a0788ed94c2c9ba243dc2024c95af5ff27137b580a5e5
   captured_on: '2026-12-01'
 final-invoice-credit:
-  digest: 763209a1e670f6a1fbb8e210627e2bf577f1da10e54e5b1c8a6b2dc05735467e
+  digest: 242e78372bc81055b6736dcde50d5d5f6f26c67feb79ff2ca3cec7bc3478591e
   captured_on: '2026-12-01'
 home-get-set-up:
   digest: 7f0ff6569e30ccd709ee230908af5de64a56dd14af3922db3ff1566ef5b677c6
@@ -51,13 +51,13 @@ import-clients:
   digest: '06175547913c4119e13f88e7e265bc7c88e10eb5558573256a6de01006a1945f'
   captured_on: '2026-12-01'
 invoice-draft:
-  digest: 8ad6d1565684539bc22943d96f673568be07bcf0a5abf16a8051c3a12c243033
+  digest: 8168f61d7fc2e4cb4e84194ba3ca84ac81aee7e6c5503eca21690bbb924a7df4
   captured_on: '2026-12-01'
 invoice-payments:
   digest: 6392bcf83191f66053ecf1f40796b54fb4f554d6bb12c1edcf6e3ae3b0207341
   captured_on: '2026-12-01'
 invoice-sent:
-  digest: ce5557a1d0dc2e525607f18b9b75db774486d3a415ee1f6acf604e4375516234
+  digest: 9f4a126c63b86e64cd5efdd498deefda24b88e1420c619d2d100a1153b5c5f26
   captured_on: '2026-12-01'
 job-page:
   digest: 8b148bd6488426bf86d5174564a5f32927cbead43895f7122f3c52d56c7c0e89

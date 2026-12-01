@@ -153,4 +153,19 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     get admin_automations_path
     assert_response :forbidden
   end
+
+  test "#509: invoice the job can keep the invoice as a draft to check instead of emailing it (owner, 2026-12-01)" do
+    post admin_automations_path, params: { automation_rule: rule_params(name: "Invoice it", trigger: "job_completed", delay_amount: "0", conditions: {},
+                                                                         actions: { invoice_job: { on: "1", mode: "draft" } }) }
+    rule = rules.last
+    assert_equal [ { "type" => "invoice_job", "mode" => "draft" } ], rule.actions
+    get admin_automations_path
+    assert_select "li", /create the invoice as a draft to check/
+    get edit_admin_automation_path(rule)
+    assert_select "select[name='automation_rule[actions][invoice_job][mode]'] option[selected]", "Keep it as a draft for me to check"
+    patch admin_automation_path(rule), params: { automation_rule: rule_params(name: "Invoice it", trigger: "job_completed", delay_amount: "0", conditions: {},
+                                                                               actions: { invoice_job: { on: "1", mode: "later" } }) }
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /need a choice of what happens to the invoice/
+  end
 end

@@ -49,5 +49,9 @@ client when a job is done.
 1. Under **Ready-made automations**, press **Turn on** beside one.
 2. Change its wording or timing if you like.
 
+**Invoice when the job is done** emails the invoice as soon as you complete a job. To look it
+over first, edit the automation and under **Create an invoice for the completed job** choose
+**Keep it as a draft for me to check**. The draft waits under **Invoices** for you to send.
+
 **Recent activity** shows what your automations did, and what they skipped and why. Automations
 come with some plans.

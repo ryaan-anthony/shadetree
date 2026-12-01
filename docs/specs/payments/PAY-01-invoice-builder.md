@@ -78,6 +78,9 @@ and tax behavior, carry payment terms and a due date, and track their status thr
   "14 days after it's issued") instead of "Net 15", invoices already sent included (owner, 2026-11-22).
 - #289 A: a $0.00 invoice can be sent by hand after the confirm step; automations leave it as a
   draft (PAY-02, NTF-04). Built as is (owner, 2026-11-22).
+- #509: the business's usual days to pay are their own choice of terms ("Within 14 days", stored
+  as `net_14`) when they aren't one of the listed ones, so a new invoice starts on them rather
+  than on "A date you choose" (owner, 2026-12-01).
 
 ## Out of scope
 

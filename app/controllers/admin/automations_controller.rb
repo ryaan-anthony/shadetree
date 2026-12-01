@@ -88,7 +88,7 @@ class Admin::AutomationsController < Admin::BaseController
     actions = (form[:actions]&.to_h || {}).filter_map do |type, fields|
       next unless AutomationRule::ACTIONS.key?(type) && fields.is_a?(Hash) && fields["on"] == "1"
 
-      { "type" => type }.merge(fields.slice("template", "team", "tag").select { _2.is_a?(String) }.compact_blank)
+      { "type" => type }.merge(fields.slice("template", "team", "tag", "mode").select { _2.is_a?(String) }.compact_blank)
     end
     { name: form[:name], trigger: form[:trigger], delay_minutes: delay, conditions:, actions: }
   end

@@ -53,6 +53,7 @@ build custom rules from a fixed list of triggers, conditions and actions.
 
 ## Decisions
 
+- #509 (b): invoicing a completed job can keep a draft to check, not email it (owner, 2026-12-01).
 - **Four recipes at launch** (recommendation accepted): quote follow-up, overdue invoice
   reminder, auto-invoice on completion, review request after payment.
 - **Auto-create job on approval becomes a recipe** (accepted), beside the four. The JOB-01
