@@ -26,6 +26,8 @@ the visits they're on in **My day** on their phone.
 - **Color by** colors visits by **Person** or by **Status**: **Scheduled**, **In progress** or
   **Completed**.
 - Days you're closed are shaded, from **Settings**, **Hours**.
+- When more than three visits are at the same time, you see three and a **+2 more** block. Press
+  it to open that day (or that person's day), where they all fit.
 
 ## Book a visit
 

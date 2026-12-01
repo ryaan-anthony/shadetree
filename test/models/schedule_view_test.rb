@@ -56,6 +56,25 @@ class ScheduleViewTest < ActiveSupport::TestCase
     assert_equal [ 0, 1, 22 ], placed[d].to_h.values_at(:column, :columns, :height), "on its own, and tall enough to read"
   end
 
+  test "more than three at once in a narrow column: three, and the rest as one More (#518)" do
+    monday = Date.new(2026, 11, 23)
+    visits = 5.times.map { book(monday, "08:00", 120) }
+    later = book(monday, "09:30", 30)
+    placed = ScheduleView.new(@business, date: monday).placed_in(ScheduleView::Column.new(monday, nil))
+    more = placed.find { _1.visit.is_a?(ScheduleView::More) }
+    shown = placed.map(&:visit) - [ more.visit ]
+    assert_equal 3, shown.size
+    assert_equal [ [ 0, 1, 2 ], [ 3 ], [ true ] ], [ placed.reject { _1 == more }.map(&:column).sort.uniq, [ more.column ], placed.map(&:squeezed).uniq ]
+    assert_equal 6, more.visit.count + shown.size, "all six (the 9:30 one too) are either drawn or counted"
+    assert_equal visits.first.starts_at, more.visit.starts_at
+    assert_includes visits + [ later ], more.visit.items.first
+
+    one_column = ScheduleView.new(@business, view: "day", date: monday, member: "unassigned").placed_in(ScheduleView::Column.new(monday, nil))
+    assert_equal [ 6, 0 ], [ one_column.size, one_column.count { _1.visit.is_a?(ScheduleView::More) } ], "a day in one column has the room"
+    three = ScheduleView.new(@business, date: monday + 7).tap { 3.times { book(monday + 7, "08:00", 60) } }
+    assert_equal [ false ], three.placed_in(ScheduleView::Column.new(monday + 7, nil)).map(&:squeezed).uniq, "three fit"
+  end
+
   test "a day when the clocks change still lines visits up with the hour labels" do
     sunday = Date.new(2026, 11, 1) # clocks go back at 2 am
     book(sunday, "10:00", 60)

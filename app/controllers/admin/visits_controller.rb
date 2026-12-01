@@ -70,6 +70,21 @@ class Admin::VisitsController < Admin::BaseController
   def restore = transition { @visit.restore!(by: current_user, notify_client: notify_client?) && "Visit on #{@visit.when_label} restored." }
   def complete = transition { @visit.complete!(by: current_user) && "Visit on #{@visit.when_label} marked done." }
 
+  # #518: the visits ticked on the job page, marked done in one go (each as Mark completed does).
+  # One finished meanwhile is skipped.
+  def complete_ticked
+    ticked = @job.visits.open.where(uid: Array(params[:visit_ids]).grep(String)).in_order.to_a
+    return redirect_to(after_visit_path(anchor: "visits"), alert: "Tick the visits to mark done.") if ticked.empty?
+
+    done = ticked.count do |visit|
+      visit.complete!(by: current_user)
+      true
+    rescue Visit::NotOpen
+      false
+    end
+    redirect_to after_visit_path(anchor: "visits"), notice: "#{done == 1 ? "1 visit" : "#{done} visits"} marked done."
+  end
+
   private
 
   # Back to the job, or to the schedule for someone who schedules but can't open jobs (ACC-07).
@@ -88,6 +103,13 @@ class Admin::VisitsController < Admin::BaseController
     # #289: a one-person crew is going; nobody has to remember to tick themselves.
     @sole_crew = current_business.sole_member_who_can(:field_work)
     @visit.assignee_ids = [ @sole_crew.user_id ] if @visit.assignee_ids.empty? && @sole_crew
+  end
+
+  # #518: invitations still waiting for people who'd work visits (they're offered once they accept).
+  helper_method def invited_crew_count
+    Invitation.pending.includes(:custom_role).count do |invitation|
+      invitation.custom_role ? invitation.custom_role.grants?(:field_work) : Permissions::ROLES.fetch(invitation.role, []).include?(:field_work)
+    end
   end
 
   helper_method def from_schedule? = params[:from] == "schedule"

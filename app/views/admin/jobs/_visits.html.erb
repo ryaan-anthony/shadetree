@@ -2,6 +2,7 @@
 <%# JOB-02: the job's visits, in date order, with what changed and who changed it. %>
 <% visits = job.visits.includes(:assignees, events: :user, notes: :user, photos_attachments: :blob).in_order.to_a %>
 <% can_schedule = can?(:schedule) %>
+<% tick = can_schedule && visits.count(&:open?) > 1 %><%# #518: tick several open visits, then Mark done once %>
 <%= card title: "Visits", flush: true, id: "visits",
          actions: (link_to(new_admin_job_visit_path(job), class: button_classes(:secondary, :sm)) { icon("plus") + " Schedule visit" } if can_schedule && job.open?) do %>
   <% if visits.empty? %>
@@ -10,6 +11,7 @@
     <ul class="list">
       <% visits.each do |visit| %>
         <li id="visit-<%= visit.uid %>" class="items-start <%= "bg-sunken/50" unless visit.open? %>">
+          <% if tick %><span class="check mt-1 w-4 shrink-0"><% if visit.open? %><%= check_box_tag "visit_ids[]", visit.uid, false, id: "tick-#{visit.uid}", form: "visits-done", "aria-label": "Tick the visit on #{visit.when_label}" %><% end %></span><% end %>
           <div class="w-12 shrink-0 text-center">
             <p class="text-sm2 font-semibold uppercase text-muted"><%= visit.scheduled_on.strftime("%b") %></p>
             <p class="figure leading-tight text-ink"><%= visit.scheduled_on.day %></p>
@@ -57,25 +59,18 @@
                 <%= button_to restore_admin_job_visit_path(job, visit), method: :patch, class: "menu-item", form: { class: "contents" }, "aria-label": "Restore the visit on #{visit.when_label}" do %><%= icon "rotate-ccw" %> Restore<% end %>
               <% end %>
             <% end %>
-            <% if visit.open? %>
-              <%= modal id: "visit-cancel-#{visit.uid}", title: "Cancel the visit on #{visit.when_label}?", description: "It stays in the job's history. You can restore it while the job is open." do %>
-                <%= form_with url: cancel_admin_job_visit_path(job, visit), method: :patch, class: "space-y-4" do %>
-                  <div class="field">
-                    <label class="label" for="reason-<%= visit.uid %>">Reason <span class="label-optional">(optional)</span></label>
-                    <%= text_field_tag :reason, nil, id: "reason-#{visit.uid}", class: "input", maxlength: 200, placeholder: "Rain" %>
-                  </div>
-                  <%= render "admin/visits/notify_client", job:, kind: "cancelled", id: "notify-client-#{visit.uid}" %>
-                  <div class="flex justify-end gap-2">
-                    <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Keep visit</button>
-                    <%= submit_tag "Cancel visit", class: button_classes(:destructive_solid), name: nil %>
-                  </div>
-                <% end %>
-              <% end %>
-            <% end %>
+            <% if visit.open? %><%= render "admin/visits/cancel", job:, visit: %><% end %>
             </div>
           <% end %>
         </li>
       <% end %>
     </ul>
+    <% if tick %>
+      <%= form_with url: complete_ticked_admin_job_visits_path(job), method: :patch, id: "visits-done", class: "flex flex-wrap items-center justify-end gap-3 border-t border-line-2 px-5 py-3",
+                    data: { turbo_confirm: "Mark the ticked visits done?", turbo_confirm_button: "Mark done" } do %>
+        <p class="text-sm2 text-muted">Tick the visits that are finished, then mark them done together.</p>
+        <%= button_tag type: "submit", class: button_classes(:secondary, :sm), name: nil do %><%= icon "check" %> Mark done<% end %>
+      <% end %>
+    <% end %>
   <% end %>
 <% end %>

@@ -72,7 +72,9 @@
             </label>
           <% end %>
         </div>
-        <% if visit.new_record? && @sole_crew && visit.assignee_ids == [ @sole_crew.user_id ] %><%# #289 %>
+        <% if (waiting = invited_crew_count).positive? %><%# #518: people invited aren't offered until they accept %>
+          <p class="help" id="invited-crew-hint"><%= waiting == 1 ? "1 invitation is" : "#{waiting} invitations are" %> waiting. They can be booked once they accept.</p>
+        <% elsif visit.new_record? && @sole_crew && visit.assignee_ids == [ @sole_crew.user_id ] %><%# #289 %>
           <p class="help" id="sole-crew-hint"><%= @sole_crew.user_id == current_user.id ? "You're" : "#{@sole_crew.user.full_name} is" %> the only one on the team who works visits.</p>
         <% end %>
       </fieldset>

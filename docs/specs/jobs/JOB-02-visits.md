@@ -30,7 +30,11 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
       *Arrival is a window, a start time, or anytime; the duration starts from the job's catalog services, else the industry default, else an hour.*
 - [x] Visits can be rescheduled, reassigned and cancelled (with optional reason); each change is
       recorded with who/when.
-      *Shown as each visit's history on the job page; cancelled visits can be restored.*
+      *Shown as each visit's history on the job page; cancelled visits can be restored. Change visit has
+      **Cancel this visit**, the same box as the job page's menu (#518).*
+- [x] Several of a job's open visits can be marked done at once (#518).
+      *With two or more open, each has a tick box and the list ends with **Mark done** (one confirm);
+      each is completed as **Mark completed** does, and one finished meanwhile is skipped.*
 - [x] Non-blocking warnings appear when a visit is outside business hours, on a closure
       (CAT-06), or overlaps another visit for an assigned member.
       *Shown on the form before booking or moving a visit, with "Schedule anyway". A visit runs from its start to its latest arrival plus the duration; "anytime" visits are checked against the day.*
@@ -62,3 +66,11 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
   visits pre-ticks nobody, until default assignees arrive (#284). The date stays the browser's own
   field: typed dates work and its picker is reachable (a system test checks both, in the
   browser's locale), so no custom date control was added.
+- #518: people invited but not yet joined can't be put on a visit (a visit's crew are accounts).
+  While invitations for people who'd work visits are waiting, "Who's going" says so instead: "2
+  invitations are waiting. They can be booked once they accept."
+
+## Decisions
+
+- #518: several visits are finished with tick boxes on the job's visit list and one **Mark done**
+  (owner, 2026-12-01).

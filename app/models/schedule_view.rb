@@ -15,7 +15,16 @@ class ScheduleView
   DEFAULT_HOURS = 7..19
   COLORS = %w[sky violet amber rose teal lime indigo orange].freeze # tones in components.css (.cal-<color>)
 
-  Placed = Data.define(:visit, :top, :height, :column, :columns)
+  # `squeezed`: its group has more at once than MAX_LANES, so a narrow "+N more" lane sits beside it.
+  Placed = Data.define(:visit, :top, :height, :column, :columns, :squeezed) do
+    def initialize(squeezed: false, **) = super
+  end
+  # #518: what doesn't fit when more than MAX_LANES overlap in a narrow column: "+2 more", opening
+  # that day (or that person's day). `starts_at` is when the first of them starts.
+  More = Data.define(:items, :starts_at) do
+    def count = items.size
+  end
+  MAX_LANES = 3
   # One column of the grid: a day (week view), or one person's day (day view for everyone).
   # `member` is a user, :none for "Not assigned", or nil for everyone.
   Column = Data.define(:date, :member) do
@@ -193,7 +202,8 @@ class ScheduleView
   end
 
   # The timed visits of a day, with their place on the grid. Visits that overlap share the
-  # column's width side by side.
+  # column's width side by side. #518: where columns sit side by side (a week, a day by person),
+  # at most MAX_LANES of them; the rest are a More beside them.
   def placed_in(column)
     date = column.date
     timed = visits_in(column).reject(&:anytime?).sort_by { [ _1.starts_at, -_1.duration_minutes ] }
@@ -208,11 +218,19 @@ class ScheduleView
     end
     groups.flat_map do |group|
       lanes = []
-      group[:visits].map do |visit|
+      in_lanes = group[:visits].map do |visit|
         lane = lanes.index { _1 <= visit.starts_at } || lanes.size
         lanes[lane] = drawn_end.(visit)
         [ visit, lane ]
-      end.map { |visit, lane| Placed.new(visit:, top: px_for(visit.starts_at, date), height: [ px_between(visit.starts_at, visit.ends_at, date), MIN_PX ].max, column: lane, columns: lanes.size) }
+      end
+      block = ->(visit, to = visit.ends_at) { { top: px_for(visit.starts_at, date), height: [ px_between(visit.starts_at, to, date), MIN_PX ].max } }
+      next in_lanes.map { |visit, lane| Placed.new(visit:, **block.(visit), column: lane, columns: lanes.size) } if lanes.size <= MAX_LANES || columns.one?
+
+      shown, hidden = in_lanes.partition { |_, lane| lane < MAX_LANES }
+      hidden = hidden.map(&:first)
+      first = hidden.min_by(&:starts_at)
+      [ *shown.map { |visit, lane| Placed.new(visit:, **block.(visit), column: lane, columns: MAX_LANES, squeezed: true) },
+        Placed.new(visit: More.new(items: hidden, starts_at: first.starts_at), **block.(first, hidden.map(&drawn_end).max), column: MAX_LANES, columns: MAX_LANES, squeezed: true) ]
     end
   end
 

@@ -1,0 +1,16 @@
+<%# locals: (job:, visit:, label: visit.when_label) -%>
+<%# JOB-02: the cancel box (reason, and whether to email the client), opened from the visit's menu
+    on the job page or from Change visit (#518). Inside a data-controller="modal" wrapper. %>
+<%= modal id: "visit-cancel-#{visit.uid}", title: "Cancel the visit on #{label}?", description: "It stays in the job's history. You can restore it while the job is open." do %>
+  <%= form_with url: cancel_admin_job_visit_path(job, visit), method: :patch, class: "space-y-4" do %>
+    <div class="field">
+      <label class="label" for="reason-<%= visit.uid %>">Reason <span class="label-optional">(optional)</span></label>
+      <%= text_field_tag :reason, nil, id: "reason-#{visit.uid}", class: "input", maxlength: 200, placeholder: "Rain" %>
+    </div>
+    <%= render "admin/visits/notify_client", job:, kind: "cancelled", id: "notify-client-#{visit.uid}" %>
+    <div class="flex justify-end gap-2">
+      <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Keep visit</button>
+      <%= submit_tag "Cancel visit", class: button_classes(:destructive_solid), name: nil %>
+    </div>
+  <% end %>
+<% end %>
