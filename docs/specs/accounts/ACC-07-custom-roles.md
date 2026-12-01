@@ -59,7 +59,8 @@ Let Owners create custom roles from a fixed catalog of permissions, alongside th
   invites people with roles within its own. It can still deactivate and reactivate existing
   Technicians: removing access isn't granting it (owner, 2026-11-22).
 - Admins can read Team → Roles and each custom role, but not change, add or delete them
-  (owner, 2026-12-01). The schedule permission says that making a new job needs the
+  (owner, 2026-12-01). So can any role that can manage the team, not just built-in Admins
+  (owner, 2026-12-01, as built in #550). The schedule permission says that making a new job needs the
   clients-and-work permission (#500).
 - **Owner-only, never in a custom role:** `billing` (plan, deleting the business, the payment
   account) and `manage_owners`.

@@ -46,6 +46,7 @@ leave — without losing the history of what those people did.
 - One email per invitation every few minutes (5), counted from the last send: pressing Resend
   sooner sends nothing and says it was sent a moment ago, with Copy link as the other way. The
   limit of 30 invitations or resends per hour per person stays (owner, 2026-12-01, #510).
+- The 5-minute resend wait is fine as built (owner, 2026-12-01, #553).
 
 ## Out of scope
 
