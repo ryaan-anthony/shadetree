@@ -17,6 +17,7 @@
           <tbody>
             <% @active.each do |member| %>
               <tr id="member-<%= member.uid %>">
+                <% works_at = "Works at: #{@member_locations.fetch(member.user_id, []).to_sentence.presence || "no location yet"}" if @member_locations %><%# CAT-07 (#515) %>
                 <td class="primary min-w-0">
                   <div class="flex items-start gap-3">
                     <%= member_avatar member, size: :md %><%# ACC-09 %>
@@ -34,10 +35,13 @@
                   <% else %>
                     <%= badge member.role_name, dot: false %>
                   <% end %>
-                  <% if @member_locations %><%# CAT-07 (#515): where they work, read-only %>
-                    <span class="mt-1 block text-sm2 text-muted" id="<%= dom_id(member, :locations) %>"><%= icon "map-pin", class: "mr-1 inline size-3.5 align-[-0.1em]" %><span class="sr-only">Works at: </span><%= @member_locations[member.user_id].to_sentence.presence || "Not assigned" %></span>
+                  <% if works_at %><%# beside their role, read-only %>
+                    <span class="mt-1 hidden text-sm2 text-muted sm:block" id="<%= dom_id(member, :locations) %>"><%= icon "map-pin", class: "mr-1 inline size-3.5 align-[-0.1em]" %><%= works_at %></span>
                   <% end %>
                 </td>
+                <% if works_at %><%# on phones, a full-width line under the name, so it doesn't squeeze it %>
+                  <td class="col-span-2 pl-12 text-sm2 text-muted sm:hidden"><%= icon "map-pin", class: "mr-1 inline size-3.5 align-[-0.1em]" %><%= works_at %></td>
+                <% end %>
                 <td class="text-muted"><%= member.last_active_at ? local_date_ago(member.last_active_at) : "Not yet" %></td>
                 <td class="text-right">
                   <% if member != current_membership && current_membership.can_change_access?(member) %>

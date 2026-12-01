@@ -32,6 +32,8 @@ app.
 
 - Money is a plain number in the document's currency, like 1240.00.
 - Dates are written YYYY-MM-DD; times are in your business's time zone.
+- Requests, quotes, jobs and invoices have a **Location** column, and the **Locations** list
+  has each of your locations. To see one location's work, filter by that column.
 - Columns stay the same over time, and new ones are added at the end, so a spreadsheet you build on
   them keeps working.
 - Spreadsheet apps drop the leading zero from postal codes like 02134. Import that column as text

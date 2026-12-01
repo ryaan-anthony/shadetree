@@ -14,7 +14,7 @@ class Admin::TeamLocationsTest < ActionDispatch::IntegrationTest
     get admin_team_path
     assert_response :success
     assert_select "#locations_business_user_#{@owner.id}", 0
-    assert_no_match "Not assigned", response.body
+    assert_no_match "Works at", response.body
   end
 
   test "each person's active locations show beside their role" do
@@ -29,6 +29,17 @@ class Admin::TeamLocationsTest < ActionDispatch::IntegrationTest
 
     get admin_team_path
     assert_select "#member-#{tech.uid} #locations_business_user_#{tech.id}", text: "Works at: #{@business.primary_location.name} and North yard"
-    assert_select "#member-#{@owner.uid} #locations_business_user_#{@owner.id}", text: "Works at: Not assigned"
+    assert_select "#member-#{@owner.uid} #locations_business_user_#{@owner.id}", text: "Works at: no location yet"
+  end
+
+  test "someone ticked nowhere shows their default location while it's active" do
+    north = as_business(@business) { Location.create!(name: "North yard") }
+    @owner.update!(default_location: north)
+    get admin_team_path
+    assert_select "#locations_business_user_#{@owner.id}", text: "Works at: North yard"
+
+    as_business(@business) { north.update!(archived_at: Time.current) }
+    get admin_team_path
+    assert_select "#locations_business_user_#{@owner.id}", text: "Works at: no location yet"
   end
 end

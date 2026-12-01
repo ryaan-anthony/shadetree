@@ -20,10 +20,14 @@ class Admin::TeamController < Admin::BaseController
   private
 
   # CAT-07 (#515): { user_id => names of the active locations they work at }, in the locations'
-  # order, shown read-only beside each role. Locations are changed on Settings → Locations.
+  # order, shown read-only beside each role; someone ticked nowhere shows their default location,
+  # if it's active. Locations are changed on Settings → Locations.
   def member_locations
-    Location.active.ordered.includes(:location_members).each_with_object(Hash.new { _1[_2] = [] }) do |location, names|
-      location.location_members.each { names[_1.user_id] << location.name }
-    end
+    locations = Location.active.ordered.includes(:location_members).to_a
+    names = {}
+    locations.each { |location| location.location_members.each { (names[_1.user_id] ||= []) << location.name } }
+    by_id = locations.index_by(&:id)
+    @active.each { |member| names[member.user_id] ||= [ by_id[member.default_location_id]&.name ].compact }
+    names
   end
 end
