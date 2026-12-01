@@ -4,15 +4,15 @@
   <div class="side-top">
     <% if current_business %>
       <%# The kit menu (PLT-19) with its own trigger: the business you're in. %>
-      <div class="relative" data-controller="menu" data-action="keydown->menu#keydown focusout->menu#focusout">
+      <div class="relative min-w-0 flex-1" data-controller="menu" data-action="keydown->menu#keydown focusout->menu#focusout">
         <button type="button" class="biz-switch" data-menu-target="button" data-action="menu#toggle"
                 aria-expanded="false" aria-controls="business-menu">
           <%= business_mark(current_business) %>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-sm font-semibold leading-tight"><%= current_business.name %></span>
-            <span class="block text-sm2 text-side-text"><%= current_role_label %></span>
+            <span class="block text-sm2 text-subtle"><%= current_role_label %></span>
           </span>
-          <%= icon "selector", class: "size-4 text-side-text" %>
+          <%= icon "selector", class: "size-4 text-muted" %>
         </button>
         <div class="menu left-0 right-0 top-full mt-1 w-auto" id="business-menu" data-menu-target="menu" hidden>
           <p class="menu-label">Switch business</p>
@@ -29,8 +29,14 @@
         </div>
       </div>
     <% else %>
-      <%= brand_logo(on: :dark, href: root_path, class: "px-2 py-1.5") %>
+      <%= brand_logo(href: root_path, class: "min-w-0 flex-1 px-2 py-1.5") %>
     <% end %>
+    <%# PLT-23: hides the menu on desktop (remembered in a cookie, so the page renders it hidden);
+        the top bar's menu button brings it back. On a phone it closes the drawer. %>
+    <button type="button" class="side-collapse" data-drawer-target="collapse" data-action="drawer#collapse"
+            aria-controls="app-sidebar" aria-expanded="true" aria-label="Collapse menu" title="Collapse menu">
+      <%= icon "sidebar" %>
+    </button>
   </div>
 
   <nav class="side-nav" aria-label="Primary">
@@ -70,19 +76,19 @@
 
   <% if current_business && !current_business.suspended? && (can?(:office) || can?(:business_settings)) %><%= render "layouts/app/quota_meter" %><% end %><%# BIL-06: not on a suspended business's refusal page %>
   <footer class="side-foot">
-    <div class="flex items-center gap-2.5 px-1 text-sm2 text-side-bright">
+    <div class="flex items-center gap-2.5 px-1 text-sm2 text-body">
       <%= Current.membership ? member_avatar(Current.membership) : avatar(current_user.full_name.presence || current_user.email) %>
-      <%= link_to edit_user_registration_path, class: "min-w-0 flex-1 rounded-md hover:text-white", title: "Your account" do %>
+      <%= link_to edit_user_registration_path, class: "min-w-0 flex-1 rounded-md hover:text-ink", title: "Your account" do %>
         <p class="truncate font-medium"><%= current_user.full_name.presence || current_user.email %></p>
-        <p class="truncate text-sm2 text-side-text"><%= current_user.email %></p>
+        <p class="truncate text-sm2 text-muted"><%= current_user.email %></p>
       <% end %>
-      <%= button_to destroy_user_session_path, method: :delete, class: button_classes(:tertiary, :sm, :icon, extra: "text-side-text hover:bg-side-2 hover:text-white"), form: { class: "contents", data: { turbo: false, controller: "forget-tour", action: "submit->forget-tour#clear" } }, "aria-label": "Sign out", title: "Sign out" do %>
+      <%= button_to destroy_user_session_path, method: :delete, class: button_classes(:tertiary, :sm, :icon, extra: "text-muted hover:text-ink"), form: { class: "contents", data: { turbo: false, controller: "forget-tour", action: "submit->forget-tour#clear" } }, "aria-label": "Sign out", title: "Sign out" do %>
         <%= icon "log-out" %>
       <% end %>
     </div>
     <% if Current.membership %><%# ACC-09 %>
-      <%= link_to edit_admin_profile_path, class: "mt-2 flex items-center gap-1.5 rounded-md px-1 text-sm2 text-side-text hover:text-white" do %><%= icon "user", class: "size-3.5" %> Your profile in <%= current_business.name %><% end %>
+      <%= link_to edit_admin_profile_path, class: "mt-2 flex items-center gap-1.5 rounded-md px-1 text-sm2 text-muted hover:text-ink" do %><%= icon "user", class: "size-3.5" %> Your profile in <%= current_business.name %><% end %>
     <% end %>
-    <p class="mt-2 px-1 text-sm2 text-side-text"><%= link_to "Terms", terms_path, class: "hover:text-white" %> · <%= link_to "Privacy", privacy_path, class: "hover:text-white" %> · <%= link_to "Legal", legal_path, class: "hover:text-white" %></p>
+    <p class="mt-2 px-1 text-sm2 text-muted"><%= link_to "Terms", terms_path, class: "hover:text-ink" %> · <%= link_to "Privacy", privacy_path, class: "hover:text-ink" %> · <%= link_to "Legal", legal_path, class: "hover:text-ink" %></p>
   </footer>
 </div>

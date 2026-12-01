@@ -1,6 +1,6 @@
 # Shadetree's own brand (owner decision, 2026-11-21; MKT-01 and the styleguide): the name is
 # "Shadetree", one word, and the wordmark is "Shade" in green (#059669) and "tree" in ink on light
-# backgrounds or white on dark ones (the marketing footer, the app sidebar). Every place the name
+# backgrounds or white on dark ones (the marketing footer). Every place the name
 # is shown as a logo uses these helpers; in running text it's just "Shadetree".
 #
 #   brand_logo(href: root_path)                 # mark and wordmark, on a light background

@@ -175,6 +175,27 @@ class GuidedTourBrowserTest < ApplicationSystemTestCase
     assert_current_path new_admin_client_path(from: "setup")
   end
 
+  # PLT-23: with the menu collapsed, a stop in it shows the menu for the stop, and the member's
+  # Collapse menu choice is kept: the menu hides again when the tour moves on or ends.
+  test "a collapsed menu is shown for a stop in it and hidden again, keeping the choice" do
+    sign_in_as users(:one)
+    visit admin_root_path
+    click_on "Collapse menu"
+    assert_selector ".shell[data-collapsed='true']"
+    start_from_help
+    assert_stop "Stop 1 of 6", "Start here"
+    assert_selector ".shell[data-collapsed='true']" # the checklist isn't in the menu
+    click_on "Next"
+    assert_stop "Stop 2 of 6", "Requests"
+    assert_no_selector ".shell[data-collapsed]"
+    assert_selector "#app-sidebar a.tour-target", text: "Requests"
+    page.send_keys(:escape)
+    assert_no_selector "#tour", visible: true
+    assert_selector ".shell[data-collapsed='true']"
+    visit admin_root_path
+    assert_selector ".shell[data-collapsed='true']" # still remembered
+  end
+
   # Owner decision of 2026-11-22: an existing business's Owner, its checklist unfinished.
   test "an existing business's Owner is offered it on their next visit to Home, and the run counts as a creator's" do
     @membership.update!(tour_status: nil, tour_offered_at: nil)

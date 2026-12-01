@@ -280,10 +280,15 @@ export default class extends Controller {
   }
 
   useDrawer(inMenu) {
-    if (!window.matchMedia(NARROW).matches) return
     const element = document.querySelector("[data-controller~=drawer]")
     const drawer = element && this.application.getControllerForElementAndIdentifier(element, "drawer")
     if (!drawer) return
+    // PLT-23: on desktop a stop in the menu shows a collapsed menu for the stop, as the drawer
+    // opens on a phone; the member's Collapse menu choice stays as it was.
+    if (!window.matchMedia(NARROW).matches) {
+      drawer.peek(inMenu)
+      return
+    }
     if (inMenu && drawer.panelTarget.dataset.open !== "true") drawer.open()
     if (!inMenu) drawer.close()
   }
