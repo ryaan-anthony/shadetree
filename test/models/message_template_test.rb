@@ -44,7 +44,10 @@ class MessageTemplateTest < ActiveSupport::TestCase
       "{{n}} [{{t}}] for {{b}}" => "SUM-Q-0001 for Oakline",
       "({{t}}, {{n}})" => "(SUM-Q-0001)",
       "Hi {{t}}, thanks" => "Hi, thanks",
-      "Save (-5%) {{t}}" => "Save (-5%)"
+      "Save (-5%) {{t}}" => "Save (-5%)",
+      "-5% off your next visit {{t}}" => "-5% off your next visit",
+      "| Spring offer for {{b}}" => "| Spring offer for Oakline",
+      "{{t}} {{t}} | {{n}}" => "SUM-Q-0001"
     }.each { |text, subject| assert_equal subject, MessageTemplate.render_subject(text, values), text }
     assert_equal "SUM-Q-0001: Fence ($129.00)", MessageTemplate.render_subject("{{n}}: {{t}} ({{total}})", values.merge("t" => "Fence"))
   end

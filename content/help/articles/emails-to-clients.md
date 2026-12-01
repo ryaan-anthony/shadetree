@@ -43,7 +43,8 @@ Placeholders like {{client_name}} are filled in for each client. Write each one 
 brackets on each side, or it can't be saved. {{client_first_name}} is the first word of the
 client's name, so a company called "Green Valley Dental" gets "Hi Green,". For clients like that,
 use {{client_name}} or write the greeting yourself. If a placeholder is empty, like a quote with no
-title, the subject leaves it out neatly.
+title, the subject leaves it out, with a colon or dash just before it and any brackets around
+it. Check the preview for anything else.
 
 ## Let automations follow up
 

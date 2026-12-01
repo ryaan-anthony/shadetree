@@ -128,8 +128,9 @@ class MessageTemplate < ApplicationRecord
   # "Q-1 ($129.00)", not "Q-1: ($129.00)" (#501).
   def self.render_subject(text, values)
     text.to_s.gsub(PLACEHOLDER) { values[Regexp.last_match(1)].to_s.delete(EMPTY).presence || EMPTY }
-        .gsub(/#{SEPARATOR}*[(\[]\s*#{EMPTY}\s*[)\]]/o, "").gsub(/([(\[])\s*#{EMPTY}#{SEPARATOR}*/o, '\1').gsub(/#{SEPARATOR}*#{EMPTY}/o, "")
-        .squish.sub(/\A#{SEPARATOR}+/o, "").sub(/#{SEPARATOR}+\z/o, "")
+        .gsub(/#{SEPARATOR}*[(\[]\s*#{EMPTY}\s*[)\]]/o, "").gsub(/([(\[])\s*#{EMPTY}#{SEPARATOR}*/o, '\1')
+        .sub(/\A(?:#{SEPARATOR}|#{EMPTY})*#{EMPTY}#{SEPARATOR}*/o, "").gsub(/#{SEPARATOR}*#{EMPTY}/o, "") # "-5% off" stays
+        .squish.sub(/#{SEPARATOR}+\z/o, "")
   end
 
   def custom? = kind.nil?

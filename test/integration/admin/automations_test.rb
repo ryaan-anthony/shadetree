@@ -52,6 +52,9 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     post admin_automations_path, params: { automation_rule: rule_params(trigger: "") }
     assert_response :unprocessable_content
     assert_select "[role=alert]", "Choose when it should run."
+    post admin_automations_path, params: { automation_rule: rule_params(trigger: "", name: "") }
+    assert_select "[role=alert] li", [ "Name can't be blank.", "Choose when it should run." ].then { |items| { count: 2, text: Regexp.union(items) } }
+    assert_select "[role=alert] li:last-child", "Choose when it should run."
     post admin_automations_path, params: { automation_rule: rule_params }
     assert_redirected_to admin_automations_path
     rule = rules.last

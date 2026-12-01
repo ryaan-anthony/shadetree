@@ -28,8 +28,23 @@ class AutomationFormSystemTest < ApplicationSystemTestCase
     check "Email the client a template"
     assert_text "You don't have any templates yet."
     template = as_business(@business) { MessageTemplate.create!(name: "Thanks for having us", subject: "Thanks", body: "Hi {{client_first_name}}") }
-    page.execute_script("document.dispatchEvent(new Event('visibilitychange'))") # back from the other tab
+    back_to_this_tab = -> { page.execute_script("document.dispatchEvent(new Event('visibilitychange'))") }
+    back_to_this_tab.call
+    assert_text "You don't have any templates yet." # only fetched again after "New template" was opened
+    other_tab = window_opened_by { click_link "New template" }
+    other_tab.close
+    back_to_this_tab.call
+    assert_selector "turbo-frame#automation-templates[complete]:not([busy])"
     select "Thanks for having us", from: "Template to email"
+    as_business(@business) { MessageTemplate.create!(name: "A second one", subject: "Hello", body: "Hi") }
+    back_to_this_tab.call # fetched again: the new one shows, and the choice stays
+    assert_select "Template to email", options: [ "Choose a template", "A second one", "Thanks for having us" ], selected: "Thanks for having us"
+    @business.update!(plan_overrides: { "features" => { "automations" => false } }) # the page now redirects: no list in it
+    back_to_this_tab.call
+    assert_no_selector "turbo-frame#automation-templates[busy]"
+    assert_no_text "Content missing"
+    assert_select "Template to email", selected: "Thanks for having us"
+    @business.update!(plan_overrides: { "features" => { "automations" => true, "message_templates" => true } })
     assert_field "Name", with: "Day-after thanks"
     click_on "Turn on automation"
 
