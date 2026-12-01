@@ -34,10 +34,10 @@ class Admin::LocationsTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{new_admin_location_path}']", 0
     get new_admin_location_path
     assert_redirected_to edit_admin_business_path
-    # #513: the Locations address says why, like Add location; the plan page explains the feature
+    # #513: the Locations address says why; the plan page explains the feature
     get admin_locations_path
     assert_redirected_to edit_admin_business_path
-    assert_equal Location.plan_message, flash[:alert]
+    assert_equal "More than one location isn't included in your plan.", flash[:alert]
     get admin_plan_path
     assert_select "#locations-explained", /A second base with its own address, hours, team and prices/
     assert_select "#locations-explained a[href='#{admin_help_article_path("locations-and-prices")}']", /Learn more/

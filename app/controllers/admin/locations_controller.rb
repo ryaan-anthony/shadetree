@@ -9,8 +9,8 @@ class Admin::LocationsController < Admin::BaseController
 
   def index
     unless current_business.multiple_locations?
-      # #513: without the plan's locations, the same message as Add location, not a silent redirect.
-      return redirect_to(edit_admin_business_path, alert: (Location.plan_message unless current_business.entitlements.feature?(:locations)))
+      # #513: without the plan's locations, say so rather than redirect silently (never had a second one).
+      return redirect_to(edit_admin_business_path, alert: ("More than one location isn't included in your plan." unless current_business.entitlements.feature?(:locations)))
     end
 
     locations = Location.ordered.includes(:members).to_a

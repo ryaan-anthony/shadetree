@@ -4,11 +4,11 @@
   <% if business.billing_status == "trialing" %>
     <% days = ((business.trial_ends_at - Time.current) / 1.day).ceil %>
     <p class="text-ink" id="trial-status"><strong class="font-semibold"><%= business.trial_plan.name %> trial: <%= pluralize(days, "day") %> left.</strong>
-      It ends on <%= local_date(business.trial_ends_at) %>; choose a plan to keep <%= business.trial_plan.name %>. If you do nothing, you move to <%= Plan.default!.name %> that day by itself: no card needed, nothing to pay.
+      It ends on <%= local_date(business.trial_ends_at) %>; choose a plan to keep <%= business.trial_plan.name %>. If you do nothing, you move to <%= free_plan.name %> that day by itself: no card needed, nothing to pay.
       <% if (kept = Billing::Checkout.trial_kept_until(business)) %>If you subscribe now, you're on the plan you choose straight away and your first payment is on <%= local_date(kept) %>, when the trial would have ended.<% else %>If you subscribe now, the trial ends and billing starts straight away.<% end %></p>
     <%# #484: what changes on Free, with the owner's own numbers for quotes and team (owner, 2026-12-01). %>
     <div class="mt-3" id="trial-on-free">
-      <p class="font-semibold text-ink">On <%= Plan.default!.name %>:</p>
+      <p class="font-semibold text-ink">On <%= free_plan.name %>:</p>
       <ul class="mt-1 list-disc space-y-1 pl-5 text-subtle">
         <% trial_free_changes(business).each do |line| %><li><%= line %></li><% end %>
       </ul>

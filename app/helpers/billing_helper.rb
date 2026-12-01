@@ -11,23 +11,40 @@ module BillingHelper
     end
   end
 
+  # The plan a business moves to when nothing else applies (BIL-05), looked up once a request.
+  def free_plan = @free_plan ||= Plan.default!
+
   # #484: what changes when a trial ends on Free, in the owner's own numbers for quotes and team
-  # (owner, 2026-12-01), and a general sentence for the rest. A trial counts quotes by calendar
+  # (owner, 2026-12-01), and a general sentence for the rest. Free's limits and features with the
+  # business's overrides on top, as Entitlements resolves them. A trial counts quotes by calendar
   # month, as Free does.
   def trial_free_changes(business)
-    free = Plan.default!
+    free = free_plan
+    overrides = business.plan_overrides
+    free_limit = ->(key) { overrides.fetch("limits", {}).fetch(key) { free.limits[key] } }
+    free_feature = ->(key) { overrides.fetch("features", {}).fetch(key) { free.features[key] == true } }
     entitlements = business.entitlements
     lines = []
-    if (limit = free.limits["quotes_sent"])
+    if (limit = free_limit.call("quotes_sent"))
       sent = entitlements.used(:quotes_sent)
-      lines << "Quotes: you've sent #{sent} this month, and #{free.name} allows #{limit} a month.#{" New quotes wait for next month." if sent >= limit}"
+      lines << if entitlements.period.range.cover?(business.trial_ends_at)
+        "Quotes: you've sent #{sent} this month, and #{free.name} allows #{limit} a month.#{" New quotes wait for next month." if sent >= limit}"
+      else
+        "Quotes: you've sent #{sent} this month. #{free.name} allows #{limit} a month, counted from the 1st."
+      end
     end
-    if (limit = free.limits["team_members"])
+    if (limit = free_limit.call("team_members"))
       people = entitlements.used(:team_members)
-      lines << "Team: #{pluralize(people, "person")}, counting you and pending invitations, and #{free.name} allows #{limit}.#{" Nobody is removed, but you can't invite more." if people >= limit}"
+      lines << if people == 1 then "Team: just you so far; #{free.name} allows #{limit}."
+      else "Team: #{pluralize(people, "person")}, counting you and pending invitations, and #{free.name} allows #{limit}.#{" Nobody is removed, but you can't invite more." if people >= limit}"
+      end
     end
-    lost = Plan::FEATURES.keys.select { entitlements.feature?(_1) && !free.features[_1] }
-    lines << "Features #{free.name} doesn't include, like automations and editing message templates, turn off. Your automations pause, and edited messages still send." if lost.any?
+    lost = Plan::FEATURES.keys.select { entitlements.feature?(_1) && !free_feature.call(_1) }
+    if lost.any?
+      lines << [ "These turn off: #{lost.map { Plan::FEATURES[_1].downcase_first }.join("; ")}.",
+                 ("Your automations stop running until you choose a plan with them. Nothing scheduled meanwhile is sent later." if lost.include?("automations")),
+                 ("Messages you've already edited still send." if lost.include?("message_templates")) ].compact.join(" ")
+    end
     lines << "Your clients, quotes, jobs and invoices all stay. Nothing is deleted."
   end
 
