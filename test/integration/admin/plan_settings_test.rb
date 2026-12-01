@@ -47,6 +47,35 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_match "Invitation sent", flash[:notice]
   end
 
+  test "the Team page shows the places used, warns at one left, and at the limit offers plans or revoking (#499)" do
+    @business.update!(plan_overrides: { "limits" => { "team_members" => 3 } })
+    get admin_team_path
+    assert_select "#team-places", "1 of 3 people on your plan."
+    assert_select ".card-subtitle", "1 person"
+    post admin_invitations_path, params: { invitation: { email: "first@example.com", role: "technician" } }
+    get admin_team_path
+    assert_select "#team-places", /2 of 3 people on your plan \(1 invited, not yet joined\)\. 1 place left\./
+    assert_select ".card-subtitle", "1 person, 1 invited"
+    assert_select "#team-limit", 0
+    post admin_invitations_path, params: { invitation: { email: "second@example.com", role: "technician" } }
+    get admin_team_path
+    assert_select "#team-places", "3 of 3 people on your plan (2 invited, not yet joined)."
+    assert_select "#team-places-left", 0
+    assert_select "#team-limit", /includes 3 people, counting you and pending invitations\. Revoking an invitation that hasn't been accepted frees a place\./
+    assert_select "a#team-limit-plans[href='#{admin_plan_path(anchor: "compare-plans")}']", "See bigger plans"
+
+    sign_out :user
+    admin = member_with_role(:admin)
+    sign_in admin
+    post switch_admin_business_path, params: { business: @business.uid }
+    get admin_team_path
+    assert_select "#team-limit", /Ask #{@owner.first_name} about a bigger plan\./
+    assert_select "#team-limit-plans", 0
+    @business.update!(plan_overrides: { "limits" => { "team_members" => nil } })
+    get admin_team_path
+    assert_select "#team-places", 0, "no count without a limit"
+  end
+
   test "one person may own three businesses on the free plan" do
     2.times { |i| Business.create!(owner: @owner, name: "Shop #{i}", industry: "landscaping", timezone: "America/New_York") }
     post admin_business_path, params: { business: { name: "Fourth", industry: "landscaping", timezone: "America/New_York" } }

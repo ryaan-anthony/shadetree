@@ -59,7 +59,12 @@ the work they did. **Reactivate** gives it back.
 ## How many people
 
 Your plan sets how many people can be on your team, counting you and invitations not yet
-accepted. See [Your plan and its limits](your-plan).
+accepted. **Invite someone** shows how many places you've used, like "7 of 10 people on your
+plan (2 invited, not yet joined)", and says when one place is left.
+
+When the plan is full, revoking an invitation that hasn't been accepted frees a place. Owners
+can press **See bigger plans** to add more. Nobody is ever removed automatically. See
+[Your plan and its limits](your-plan).
 
 ## If an invitation doesn't arrive
 

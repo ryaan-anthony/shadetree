@@ -10,7 +10,8 @@
 
 <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="space-y-4">
-    <%= card title: "Members", subtitle: pluralize(@active.size, "person"), flush: true do %>
+    <% pending_count = @invitations.count(&:pending?) %>
+    <%= card title: "Members", subtitle: team_members_summary(@active.size, pending_count), flush: true do %>
       <div class="table-wrap">
         <table class="data-table data-table-stack">
           <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Last active</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
@@ -100,7 +101,7 @@
     <% end %>
   </div>
 
-  <%= card title: "Invite someone" do %>
+  <%= card title: "Invite someone", subtitle: team_places(current_business.entitlements, invited: pending_count) do %><%# #499 %>
     <% entitlements = current_business.entitlements %>
     <% if entitlements.within?(:team_members) %>
       <% unless current_user.can_send_to_clients? %><%# #516: said before anything is typed, like the quote send page %>
@@ -117,10 +118,12 @@
       <% end %>
     <% else %>
       <%# BIL-03: at the plan's team size (the same words as the invitation error); nobody is removed. %>
+      <%# #499: the upgrade step for whoever can change the plan, and that revoking an invitation frees a place. %>
+      <% pending = pending_count.positive? %>
       <p class="text-sm text-subtle" id="team-limit"><%= entitlements.team_limit_message.delete_suffix(" See Settings → Plan.").delete_suffix(" Revoke an invitation to make room, or see Settings → Plan.") %>
-        <% pending = Invitation.pending.exists? %>
-        <% if current_membership.can?(:billing) %><%= link_to "See plans", admin_plan_path, class: "font-semibold text-ink underline-offset-2 hover:underline" %> to add more<%= ", or revoke an invitation" if pending %>.
-        <% else %>Ask <%= current_business.owner.first_name.presence || "the owner" %> about a bigger plan<%= ", or revoke an invitation" if pending %>.<% end %></p>
+        <%= "Revoking an invitation that hasn't been accepted frees a place." if pending %>
+        <% unless current_membership.can?(:billing) %>Ask <%= current_business.owner.first_name.presence || "the owner" %> about a bigger plan.<% end %></p>
+      <% if current_membership.can?(:billing) %><%= link_to "See bigger plans", admin_plan_path(anchor: "compare-plans"), class: "#{button_classes(:primary)} mt-4 w-full", id: "team-limit-plans" %><% end %>
     <% end %>
   <% end %>
 </div>

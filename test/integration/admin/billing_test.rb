@@ -237,6 +237,7 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
     Billing::PlanResolver.apply!(@business)
     get admin_plan_path
     assert_select "#trial-status", /Business trial: 5 days left/
+    assert_select "#trial-status", /If you do nothing, you move to Free that day by itself: no card needed, nothing to pay/
     assert_select "#billing-banner", 0
     @business.update_columns(trial_ends_at: 2.days.from_now)
     get admin_root_path
@@ -248,6 +249,37 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
     @business.update_columns(trial_ends_at: 47.hours.from_now)
     get admin_plan_path
     assert_select "#trial-status", /the trial ends and billing starts straight away/
+  end
+
+  test "a trial says what changes on Free, in this business's own numbers and overrides (#484)" do
+    plans(:business).update!(features: plans(:business).features.merge("automations" => true, "message_templates" => true, "custom_roles" => true))
+    travel_to Time.utc(2026, 11, 10, 15) do
+      @business.update_columns(trial_plan_id: plans(:business).id, trial_ends_at: 5.days.from_now)
+      Billing::PlanResolver.apply!(@business)
+      get admin_plan_path
+      assert_select "#trial-on-free li", "Quotes: you've sent 0 this month, and Free allows 5 a month."
+      assert_select "#trial-on-free li", "Team: just you so far; Free allows 2."
+      assert_select "#trial-on-free li", /\AThese turn off: no “Powered by Shadetree” on client pages and emails; editable message templates; automations; custom roles; more than one location\. Your automations stop running until you choose a plan with them\. Nothing scheduled meanwhile is sent later\. Messages you've already edited still send\.\z/
+      assert_select "#trial-on-free li", /Nothing is deleted/
+      assert_select "#choose-free form", 0, "Free starts by itself; there's no way to leave the trial early (owner, 2026-12-01)"
+
+      as_business(@business) { 2.times { |i| Invitation.create!(email: "crew#{i}@example.com", role: "technician", invited_by: users(:one)) } }
+      as_business(@business) { UsageEvent.insert_all(Array.new(5) { |i| { business_id: @business.id, kind: "quote_sent", subject_type: "Quote", subject_id: i + 1, occurred_at: Time.current, created_at: Time.current, updated_at: Time.current } }) }
+      get admin_plan_path
+      assert_select "#trial-on-free li", "Quotes: you've sent 5 this month, and Free allows 5 a month. New quotes wait for next month."
+      assert_select "#trial-on-free li", "Team: 3 people, counting you and pending invitations, and Free allows 2. Nobody is removed, but you can't invite more."
+
+      # a trial ending next month: Free's count starts afresh then
+      @business.update_columns(trial_ends_at: 25.days.from_now)
+      get admin_plan_path
+      assert_select "#trial-on-free li", "Quotes: you've sent 5 this month. Free allows 5 a month, counted from the 1st."
+
+      # overrides apply on Free too, as Entitlements resolves them
+      @business.update!(plan_overrides: { "limits" => { "team_members" => 5 }, "features" => { "automations" => true } })
+      get admin_plan_path
+      assert_select "#trial-on-free li", "Team: 3 people, counting you and pending invitations, and Free allows 5."
+      assert_select "#trial-on-free li", { text: /automations/, count: 0 }
+    end
   end
 
   test "a failing renewal shows a banner on every page for Owners, with a way to update the card" do
