@@ -8,6 +8,15 @@ class Admin::BusinessSettingsTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
   end
 
+  test "the prefix help shows numbers with one dash, even for a prefix saved with its own (#493)" do
+    @business.update_columns(quote_number_prefix: "OLD-", invoice_number_prefix: "BILL-")
+    get edit_admin_business_path(tab: "documents")
+    assert_match "Quotes are numbered OLD-0001, -0002", response.body
+    assert_match "Invoices are numbered BILL-0001", response.body
+    get admin_sample_quote_path
+    assert_select ".quote-doc-kicker", "Quote OLD-SAMPLE"
+  end
+
   test "owners and admins can open settings; technicians can't" do
     sign_out :user
     assert_permission_matrix(owner: true, admin: true, technician: false) { get edit_admin_business_path(tab: "documents") }

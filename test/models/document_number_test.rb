@@ -31,6 +31,14 @@ class DocumentNumberTest < ActiveSupport::TestCase
     assert_equal "SUM-Q--0001", issued.reload.number
   end
 
+  test "trailing dashes and the spaces among them are trimmed from a prefix (#493)" do
+    assert_equal "ABC-Q", DocumentNumber.trim_prefix(" ABC-Q - ")
+    assert_equal "ABC-Q-0007", DocumentNumber.format(:quote, 7, prefix: "ABC-Q -")
+    business = businesses(:one)
+    business.update!(quote_number_prefix: "abc-q -")
+    assert_equal "ABC-Q", business.quote_number_prefix
+  end
+
   test "unknown kinds raise" do
     assert_raises(DocumentNumber::UnknownKind) { businesses(:one).next_document_number(:receipt) }
   end

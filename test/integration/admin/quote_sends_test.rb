@@ -148,6 +148,13 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#line-b .error-text", /Give this line a name before sending/
     assert_select "#line-a .error-text", false
+
+    # Named, the next autosave clears the note; a line still nameless keeps it.
+    lines = { "0" => { key: "a", name: "", quantity: "1", unit_price: "180" }, "1" => { key: "b", name: "Hedges", quantity: "1", unit_price: "40" } }
+    patch admin_quote_path(@quote), params: { quote: { lock_version: fresh.lock_version, lines_present: "1", lines: } }, as: :turbo_stream
+    assert_response :ok
+    assert_select "turbo-stream[action=update][target=line-name-note-b]", 1
+    assert_select "turbo-stream[target=line-name-note-a]", 0
   end
 
   test "an unconfirmed account can see the page but can't send" do

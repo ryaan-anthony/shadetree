@@ -4,6 +4,7 @@
   <%= turbo_stream.replace "quote_totals" do %><%= render "totals", quote: @quote, totals: %><% end %>
   <% @quote.current_line_items.each_with_index do |line, index| %>
     <%= turbo_stream.update "line-total-#{line.key}", money(totals.lines[index].subtotal) %>
+    <%= turbo_stream.update "line-name-note-#{line.key}", "" if line.name.present? %><%# #493: named now %>
   <% end %>
   <%= turbo_stream.replace "discount_note" do %><%= render "admin/quotes/discount_note", document: @quote, totals: %><% end %>
 <% end %>

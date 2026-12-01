@@ -11,7 +11,7 @@ class SampleQuote
 
   def build
     rows = lines
-    quote = Quote.new(business:, number: "#{business.quote_number_prefix.presence || "Q"}-SAMPLE", status: "sent", currency: business.currency_code,
+    quote = Quote.new(business:, number: "#{DocumentNumber.trim_prefix(business.quote_number_prefix).presence || "Q"}-SAMPLE", status: "sent", currency: business.currency_code,
                       title: rows.first["name"], terms: business.quote_terms, sent_at: Time.current,
                       expires_on: business.today + business.quote_expiry_days.to_i.clamp(1, 365),
                       message: "Thanks for having us out. Here's what we talked about; any questions, just reply.")

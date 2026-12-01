@@ -164,6 +164,9 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
 
     patch admin_quote_path(quote), params: builder_params(fresh(quote, &:itself), lines:, discount_kind: "amount", discount_value: "100"), as: :turbo_stream
     assert_select "turbo-stream[target=discount_note] template .error-text", 0
+
+    patch admin_quote_path(quote), params: builder_params(fresh(quote, &:itself), lines: [], discount_kind: "amount", discount_value: "100"), as: :turbo_stream
+    assert_select "turbo-stream[target=discount_note] template", /nothing to take it off yet/
   end
 
   test "a failed save keeps nothing from the request: not the lines, not a good file sent with a bad one" do

@@ -4,6 +4,8 @@
 <% amount = document.discount_amount if document.discount_kind == "amount" %>
 <div id="discount_note" aria-live="polite">
   <% if amount && amount > totals.subtotal %>
-    <p class="error-text"><%= icon "alert-circle" %>That's more than the subtotal, so only <%= money([ totals.subtotal, Money.zero(document.currency) ].max) %> comes off.</p>
+    <p class="error-text"><%= icon "alert-circle" %>
+      <% if totals.subtotal.positive? %>That's more than the subtotal, so only <%= money(totals.subtotal) %> comes off.
+      <% else %>There's nothing to take it off yet. Add lines with prices first.<% end %></p>
   <% end %>
 </div>
