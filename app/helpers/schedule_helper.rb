@@ -99,9 +99,15 @@ module ScheduleHelper
     more = placed.visit
     target = column.member ? { member: column.member == :none ? "unassigned" : column.member.id } : { view: "day", date: column.date.iso8601 }
     time = more.starts_at.in_time_zone(schedule.place.time_zone)
-    spoken = "#{more.count} more from #{time.strftime(time.min.zero? ? "%-l %P" : "%-l:%M %P")}, #{schedule_column_label(column)}. " \
-             "Open #{column.member.respond_to?(:full_name) ? "#{column.member.full_name}'s day" : "the day"}"
-    link_to admin_schedule_path(schedule_link_params(schedule, **target)), class: "cal-more #{schedule_block_style(placed)}", title: spoken do
+    opens = case column.member
+    when nil then "the day"
+    when :none then "Not assigned for the day"
+    else "#{column.member.full_name}'s day"
+    end
+    spoken = "#{more.count} more from #{time.strftime(time.min.zero? ? "%-l %P" : "%-l:%M %P")}, #{schedule_column_label(column)}. Open #{opens}"
+    # Focus coming back to a visit it hides (a booking from a slot under it) lands here.
+    link_to admin_schedule_path(schedule_link_params(schedule, **target)), class: "cal-more #{schedule_block_style(placed)}",
+                                                                          data: { schedule_focus: more.items.grep(Visit).map(&:uid).join(" ") } do
       tag.span("+#{more.count}", class: "block font-semibold", aria: { hidden: true }) + tag.span("more", class: "block", aria: { hidden: true }) + tag.span(spoken, class: "sr-only")
     end
   end

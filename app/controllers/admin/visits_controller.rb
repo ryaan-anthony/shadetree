@@ -70,19 +70,20 @@ class Admin::VisitsController < Admin::BaseController
   def restore = transition { @visit.restore!(by: current_user, notify_client: notify_client?) && "Visit on #{@visit.when_label} restored." }
   def complete = transition { @visit.complete!(by: current_user) && "Visit on #{@visit.when_label} marked done." }
 
-  # #518: the visits ticked on the job page, marked done in one go (each as Mark completed does).
-  # One finished meanwhile is skipped.
+  # #518: the visits ticked on the job page, marked done in one go (each as Mark completed does),
+  # all or none. One finished meanwhile is skipped and said so.
   def complete_ticked
-    ticked = @job.visits.open.where(uid: Array(params[:visit_ids]).grep(String)).in_order.to_a
+    ticked = @job.visits.where(uid: Array(params[:visit_ids]).grep(String).compact_blank).in_order.to_a
     return redirect_to(after_visit_path(anchor: "visits"), alert: "Tick the visits to mark done.") if ticked.empty?
 
-    done = ticked.count do |visit|
-      visit.complete!(by: current_user)
-      true
-    rescue Visit::NotOpen
-      false
-    end
-    redirect_to after_visit_path(anchor: "visits"), notice: "#{done == 1 ? "1 visit" : "#{done} visits"} marked done."
+    done = Visit.transaction { ticked.select(&:open?).count { mark_done(_1) } }
+    left = ticked.size - done
+    return redirect_to(after_visit_path(anchor: "visits"), alert: "Nothing to mark: #{left == 1 ? "that visit is" : "those visits are"} already done or cancelled.") if done.zero?
+
+    skipped = " #{left} #{left == 1 ? "was" : "were"} already done or cancelled." if left.positive?
+    redirect_to after_visit_path(anchor: "visits"), notice: "#{done == 1 ? "1 visit" : "#{done} visits"} marked done.#{skipped}"
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to after_visit_path(anchor: "visits"), alert: "Nothing was marked done: #{error.message.delete_prefix("Validation failed: ")}"
   end
 
   private
@@ -108,7 +109,7 @@ class Admin::VisitsController < Admin::BaseController
   # #518: invitations still waiting for people who'd work visits (they're offered once they accept).
   helper_method def invited_crew_count
     Invitation.pending.includes(:custom_role).count do |invitation|
-      invitation.custom_role ? invitation.custom_role.grants?(:field_work) : Permissions::ROLES.fetch(invitation.role, []).include?(:field_work)
+      invitation.custom_role ? invitation.custom_role.grants?(:field_work) : Permissions.granted?(invitation.role, :field_work)
     end
   end
 
@@ -139,6 +140,13 @@ class Admin::VisitsController < Admin::BaseController
   def set_visit
     @visit = @job.visits.includes(:assignees).find_by_param!(params[:id])
     @visit_label = @visit.when_label # before any change, for the page title
+  end
+
+  def mark_done(visit)
+    visit.complete!(by: current_user)
+    true
+  rescue Visit::NotOpen # finished meanwhile
+    false
   end
 
   def transition

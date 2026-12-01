@@ -20,7 +20,12 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
   test "open visits can be ticked and marked done together" do
     get admin_job_path(@job)
     assert_select "form#visits-done[data-turbo-confirm=?] button", "Mark the ticked visits done?", /Mark done/
-    @visits.each { assert_select "#visit-#{_1.uid} input[type=checkbox][name='visit_ids[]'][form=visits-done][value=?]", _1.uid }
+    assert_select "[data-controller=check-all] form#visits-done button[data-check-all-target=submit]", 1, "Mark done waits for a tick"
+    @visits.each do |visit|
+      assert_select "#visit-#{visit.uid} label.check[for=?]", "tick-#{visit.uid}", text: "Select the visit on #{visit.when_label}" do
+        assert_select "input[type=checkbox][name='visit_ids[]'][form=visits-done][data-check-all-target=box][value=?]", visit.uid
+      end
+    end
 
     patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: @visits.first(2).map(&:uid) }
     assert_redirected_to admin_job_path(@job, anchor: "visits")
@@ -33,15 +38,30 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
     assert_select "input[name='visit_ids[]']", 0
   end
 
-  test "ticking nothing, or visits already done, marks nothing" do
+  test "ticking nothing, or visits already done, marks nothing, and says which" do
     patch complete_ticked_admin_job_visits_path(@job)
-    assert_equal "Tick the visits to mark done.", flash[:alert]
-    as_business(@business) { @visits.first.complete!(by: @owner) }
-    patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: [ @visits.first.uid ] }
     assert_equal "Tick the visits to mark done.", flash[:alert]
     patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: { "x" => @visits.last.uid } }
     assert_equal "Tick the visits to mark done.", flash[:alert], "only a list of visits"
-    assert_equal "scheduled", @visits.last.reload.status
+
+    as_business(@business) { @visits.first.complete!(by: @owner) }
+    patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: [ @visits.first.uid ] }
+    assert_equal "Nothing to mark: that visit is already done or cancelled.", flash[:alert]
+    patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: @visits.map(&:uid) }
+    assert_equal "2 visits marked done. 1 was already done or cancelled.", flash[:notice]
+    assert_equal %w[completed], @visits.map { _1.reload.status }.uniq
+  end
+
+  test "a visit that can't be saved marks none of them done" do
+    Visit.class_eval { alias_method :__complete!, :complete! }
+    calls = 0
+    Visit.define_method(:complete!) { |**kw| (calls += 1) == 2 ? raise(ActiveRecord::RecordInvalid, self) : __complete!(**kw) }
+    patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: @visits.map(&:uid) }
+    assert_redirected_to admin_job_path(@job, anchor: "visits")
+    assert_match "Nothing was marked done", flash[:alert]
+    assert_equal %w[scheduled], @visits.map { _1.reload.status }.uniq, "all or none"
+  ensure
+    Visit.class_eval { alias_method :complete!, :__complete!; remove_method :__complete! }
   end
 
   test "only people who schedule mark visits done together, and only this business's visits" do
@@ -63,6 +83,7 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
     visit = @visits.first
     get edit_admin_job_visit_path(@job, visit)
     assert_select "button[data-action='modal#open']", "Cancel this visit"
+    assert_select "a[href=?]", admin_job_path(@job), text: "Back to the job"
     assert_select "#visit-cancel-#{visit.uid} form[action=?]", cancel_admin_job_visit_path(@job, visit) do
       assert_select "input[name=reason]"
       assert_select "input[type=submit][value='Cancel visit']"
@@ -81,16 +102,18 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
       Invitation.create!(email: "gone@example.com", role: "technician", invited_by: @owner).update!(revoked_at: Time.current)
     end
     get new_admin_job_visit_path(@job)
-    assert_select "#invited-crew-hint", "2 invitations are waiting. They can be booked once they accept."
+    assert_select "fieldset[aria-describedby=crew-hints] #crew-hints #invited-crew-hint", "2 people you invited haven't joined yet. You can book them once they accept."
     get edit_admin_job_visit_path(@job, @visits.first)
-    assert_select "#invited-crew-hint", /2 invitations are waiting/
+    assert_select "#invited-crew-hint", /2 people you invited/
   end
 
-  test "with one person who works visits and an invitation waiting, the invitation is named instead" do
+  test "with one person who works visits and an invitation waiting, both are said" do
     as_business(@business) { BusinessUser.find_by!(user: @tech).deactivate! }
     as_business(@business) { Invitation.create!(email: "casey@example.com", role: "technician", invited_by: @owner) }
     get new_admin_job_visit_path(@job)
-    assert_select "#invited-crew-hint", "1 invitation is waiting. They can be booked once they accept."
-    assert_select "#sole-crew-hint", 0
+    assert_select "#crew-hints" do
+      assert_select "#sole-crew-hint", "You're the only one on the team who works visits."
+      assert_select "#invited-crew-hint", "1 person you invited hasn't joined yet. You can book them once they accept."
+    end
   end
 end

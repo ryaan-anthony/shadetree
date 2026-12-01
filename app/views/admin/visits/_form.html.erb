@@ -61,7 +61,9 @@
         <% if (error = visit.errors.full_messages_for(:duration_minutes).first) %><p class="error-text"><%= icon "alert-circle" %><%= error.sub("Duration minutes", "Duration") %></p><% end %>
       </div>
 
-      <fieldset>
+      <% waiting = invited_crew_count %><%# #518: people invited aren't offered until they accept %>
+      <% sole = visit.new_record? && @sole_crew && visit.assignee_ids == [ @sole_crew.user_id ] %><%# #289 %>
+      <fieldset <%= "aria-describedby=crew-hints" if waiting.positive? || sole %>>
         <legend class="label">Who's going <span class="label-optional">(optional)</span></legend>
         <%= hidden_field_tag "visit[assignee_ids][]", "", id: nil %>
         <div class="grid gap-2 sm:grid-cols-2">
@@ -72,10 +74,11 @@
             </label>
           <% end %>
         </div>
-        <% if (waiting = invited_crew_count).positive? %><%# #518: people invited aren't offered until they accept %>
-          <p class="help" id="invited-crew-hint"><%= waiting == 1 ? "1 invitation is" : "#{waiting} invitations are" %> waiting. They can be booked once they accept.</p>
-        <% elsif visit.new_record? && @sole_crew && visit.assignee_ids == [ @sole_crew.user_id ] %><%# #289 %>
-          <p class="help" id="sole-crew-hint"><%= @sole_crew.user_id == current_user.id ? "You're" : "#{@sole_crew.user.full_name} is" %> the only one on the team who works visits.</p>
+        <% if waiting.positive? || sole %>
+          <p class="help" id="crew-hints">
+            <% if sole %><span id="sole-crew-hint"><%= @sole_crew.user_id == current_user.id ? "You're" : "#{@sole_crew.user.full_name} is" %> the only one on the team who works visits.</span><% end %>
+            <% if waiting.positive? %><span id="invited-crew-hint"><%= waiting == 1 ? "1 person you invited hasn't" : "#{waiting} people you invited haven't" %> joined yet. You can book them once they accept.</span><% end %>
+          </p>
         <% end %>
       </fieldset>
 
@@ -87,7 +90,8 @@
   <% end %>
   <%= render "admin/visits/notify_client", job: @job, kind: visit.new_record? ? "scheduled" : "changed", id: "notify-client" %>
   <div class="flex items-center justify-end gap-2">
-    <%= link_to "Cancel", (from_schedule? ? back_to_schedule(date: visit.scheduled_on) : admin_job_path(@job)), class: button_classes(:tertiary) %>
+    <%# #518: on Change visit, not to be taken for Cancel this visit %>
+    <%= link_to (visit.persisted? && !from_schedule? ? "Back to the job" : "Cancel"), (from_schedule? ? back_to_schedule(date: visit.scheduled_on) : admin_job_path(@job)), class: button_classes(:tertiary) %>
     <%= f.submit_button "#{visit.new_record? ? "Schedule" : "Save"} #{@warnings.present? ? "anyway" : "visit"}" %>
   </div>
 <% end %>

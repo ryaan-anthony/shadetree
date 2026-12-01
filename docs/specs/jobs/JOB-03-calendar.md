@@ -69,8 +69,10 @@ or one person — spot gaps, and move work around quickly, on a desktop or a pho
   duration), the same span the JOB-02 overlap warnings use.
 - Visits that overlap share their day's width side by side; a short visit is drawn at least
   22 px tall so its text can be read. Where columns sit side by side (a week, a day split by
-  person), at most three share it; the rest are one narrow "+2 more" block that opens that day
-  (from a week) or that person's day (from a day by person), where there's room (#518).
+  person), at most three share it; the rest are a narrow "+2 more" block (one for each run of
+  hidden visits that overlap) that opens that day (from a week) or that person's day (from a day
+  by person), where there's room (#518). Someone who has left the team can't be filtered to, so
+  their column isn't squeezed. Focus coming back to a hidden visit lands on its "+2 more".
 - The grid's hours come from the weekly hours, so a closure at the start or end of a day is
   shaded on it. Short visits are drawn at least 22 px tall, and blocks that would touch sit side by side.
 - Someone no longer on the team isn't a filter, and their visits are drawn in the neutral color.

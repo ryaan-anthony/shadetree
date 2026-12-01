@@ -8,10 +8,15 @@
   <% if visits.empty? %>
     <p class="px-5 py-4 text-sm2 text-muted"><%= job.open? ? "Nothing booked yet. Schedule a visit to put this job on the calendar." : "No visits." %></p>
   <% else %>
+    <div data-controller="<%= "check-all" if tick %>"><%# Mark done waits for a tick %>
     <ul class="list">
       <% visits.each do |visit| %>
         <li id="visit-<%= visit.uid %>" class="items-start <%= "bg-sunken/50" unless visit.open? %>">
-          <% if tick %><span class="check mt-1 w-4 shrink-0"><% if visit.open? %><%= check_box_tag "visit_ids[]", visit.uid, false, id: "tick-#{visit.uid}", form: "visits-done", "aria-label": "Tick the visit on #{visit.when_label}" %><% end %></span><% end %>
+          <% if tick %><%# a 24 px target at least (WCAG 2.5.8) %>
+            <% if visit.open? %><label class="check -m-1 size-6 shrink-0 items-center justify-center p-1" for="tick-<%= visit.uid %>">
+              <%= check_box_tag "visit_ids[]", visit.uid, false, id: "tick-#{visit.uid}", form: "visits-done", data: { check_all_target: "box" } %><span class="sr-only">Select the visit on <%= visit.when_label %></span></label>
+            <% else %><span class="size-4 shrink-0"></span><% end %>
+          <% end %>
           <div class="w-12 shrink-0 text-center">
             <p class="text-sm2 font-semibold uppercase text-muted"><%= visit.scheduled_on.strftime("%b") %></p>
             <p class="figure leading-tight text-ink"><%= visit.scheduled_on.day %></p>
@@ -69,8 +74,9 @@
       <%= form_with url: complete_ticked_admin_job_visits_path(job), method: :patch, id: "visits-done", class: "flex flex-wrap items-center justify-end gap-3 border-t border-line-2 px-5 py-3",
                     data: { turbo_confirm: "Mark the ticked visits done?", turbo_confirm_button: "Mark done" } do %>
         <p class="text-sm2 text-muted">Tick the visits that are finished, then mark them done together.</p>
-        <%= button_tag type: "submit", class: button_classes(:secondary, :sm), name: nil do %><%= icon "check" %> Mark done<% end %>
+        <%= button_tag type: "submit", class: button_classes(:secondary, :sm), name: nil, data: { check_all_target: "submit" } do %><%= icon "check" %> Mark done<% end %>
       <% end %>
     <% end %>
+    </div>
   <% end %>
 <% end %>

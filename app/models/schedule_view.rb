@@ -207,16 +207,18 @@ class ScheduleView
   def placed_in(column)
     date = column.date
     timed = visits_in(column).reject(&:anytime?).sort_by { [ _1.starts_at, -_1.duration_minutes ] }
-    groups = []
     # Where each visit's drawn block ends: a short one is drawn MIN_PX tall, so it can cover the next.
     drawn_end = ->(visit) { [ visit.ends_at, visit.starts_at + (MIN_PX * 60.0 / HOUR_PX).ceil.minutes ].max }
-    timed.each do |visit|
-      group = groups.last if groups.last && groups.last[:until] > visit.starts_at
-      group ||= { visits: [], until: visit.starts_at }.tap { groups << _1 }
-      group[:visits] << visit
-      group[:until] = [ group[:until], drawn_end.(visit) ].max
+    # Visits (in start order) in runs whose drawn blocks overlap, each with where it ends.
+    chain = lambda do |visits|
+      visits.each_with_object([]) do |visit, runs|
+        run = runs.last if runs.last && runs.last[:until] > visit.starts_at
+        run ||= { visits: [], until: visit.starts_at }.tap { runs << _1 }
+        run[:visits] << visit
+        run[:until] = [ run[:until], drawn_end.(visit) ].max
+      end
     end
-    groups.flat_map do |group|
+    chain.(timed).flat_map do |group|
       lanes = []
       in_lanes = group[:visits].map do |visit|
         lane = lanes.index { _1 <= visit.starts_at } || lanes.size
@@ -224,15 +226,21 @@ class ScheduleView
         [ visit, lane ]
       end
       block = ->(visit, to = visit.ends_at) { { top: px_for(visit.starts_at, date), height: [ px_between(visit.starts_at, to, date), MIN_PX ].max } }
-      next in_lanes.map { |visit, lane| Placed.new(visit:, **block.(visit), column: lane, columns: lanes.size) } if lanes.size <= MAX_LANES || columns.one?
+      next in_lanes.map { |visit, lane| Placed.new(visit:, **block.(visit), column: lane, columns: lanes.size) } if lanes.size <= MAX_LANES || !squeezable?(column)
 
       shown, hidden = in_lanes.partition { |_, lane| lane < MAX_LANES }
-      hidden = hidden.map(&:first)
-      first = hidden.min_by(&:starts_at)
+      # One More per run of hidden visits that overlap each other, so a long visit beside two
+      # busy hours gives two, each with its own time and count.
+      runs = chain.(hidden.map(&:first)) # already in start order
       [ *shown.map { |visit, lane| Placed.new(visit:, **block.(visit), column: lane, columns: MAX_LANES, squeezed: true) },
-        Placed.new(visit: More.new(items: hidden, starts_at: first.starts_at), **block.(first, hidden.map(&drawn_end).max), column: MAX_LANES, columns: MAX_LANES, squeezed: true) ]
+        *runs.map { |run| Placed.new(visit: More.new(items: run[:visits], starts_at: run[:visits].first.starts_at), **block.(run[:visits].first, run[:until]), column: MAX_LANES, columns: MAX_LANES, squeezed: true) } ]
     end
   end
+
+  # #518: whether a column gives way to "+N more": only where columns sit side by side, and not
+  # for someone who has left the team (the calendar can't be filtered to them, so there'd be
+  # nowhere to show the rest).
+  def squeezable?(column) = columns.size > 1 && (column.member.nil? || column.member == :none || members.include?(column.member))
 
   # The hours the grid shows: the business's opening hours (or 7 am–7 pm), stretched to fit
   # visits. From the weekly hours, not what's left after closures, so a closure is shaded on the

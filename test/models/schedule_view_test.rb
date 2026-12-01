@@ -2,6 +2,7 @@ require "test_helper"
 
 # JOB-03: where visits sit on the calendar's grid.
 class ScheduleViewTest < ActiveSupport::TestCase
+  include PermissionHelpers
   setup do
     @business = businesses(:one)
     @business.update!(timezone: "America/New_York", weekly_hours: WeeklyHours::WEEKDAYS_8_TO_5)
@@ -73,6 +74,27 @@ class ScheduleViewTest < ActiveSupport::TestCase
     assert_equal [ 6, 0 ], [ one_column.size, one_column.count { _1.visit.is_a?(ScheduleView::More) } ], "a day in one column has the room"
     three = ScheduleView.new(@business, date: monday + 7).tap { 3.times { book(monday + 7, "08:00", 60) } }
     assert_equal [ false ], three.placed_in(ScheduleView::Column.new(monday + 7, nil)).map(&:squeezed).uniq, "three fit"
+  end
+
+  test "a long visit beside two busy hours: a More for each hour, with its own time and count (#518)" do
+    monday = Date.new(2026, 11, 23)
+    book(monday, "08:00", 600) # to 6 pm
+    morning = 3.times.map { book(monday, "08:00", 60) }
+    afternoon = 3.times.map { book(monday, "15:00", 60) }
+    mores = ScheduleView.new(@business, date: monday).placed_in(ScheduleView::Column.new(monday, nil)).select { _1.visit.is_a?(ScheduleView::More) }
+    hour = ScheduleView::HOUR_PX
+    assert_equal [ [ 1, 0, hour ], [ 1, 7 * hour, hour ] ], mores.map { [ _1.visit.count, _1.top, _1.height ] }, "8 to 9 am, and 3 to 4 pm"
+    assert_equal [ morning.last, afternoon.last ], mores.map { _1.visit.items.sole }
+  end
+
+  test "someone who has left the team: their column isn't squeezed, as the calendar can't show their day alone (#518)" do
+    monday = Date.new(2026, 11, 23)
+    gone = member_with_role(:technician)
+    5.times { @job.visits.new(scheduled_on: monday, timing: "exact", start_time: "08:00", duration_minutes: 60, assignee_ids: [ gone.id ]).schedule!(by: @owner) }
+    BusinessUser.find_by!(user: gone).deactivate!
+    day = ScheduleView.new(@business, view: "day", date: monday)
+    column = day.columns.find { _1.member == gone }
+    assert_equal [ 5, false ], [ day.placed_in(column).size, day.placed_in(column).any?(&:squeezed) ]
   end
 
   test "a day when the clocks change still lines visits up with the hour labels" do
