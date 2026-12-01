@@ -46,7 +46,8 @@ On the draft, untick **Taxed** on the lines that shouldn't have tax, or untick t
 ## Send it
 
 Press **Send invoice**. As with a quote, you can **Email it** (your message, a button to the
-invoice and the PDF) or **Get the link** to send yourself. The due date comes from **Days to pay,
+invoice and the PDF) or **Get the link** to send yourself. The message starts with the invoice's
+**Message to client**, if it has one. The due date comes from **Days to pay,
 after it's issued** in **Settings**; change it for one invoice under **Payment terms** on the
 draft. As with quotes, your business phone or email needs to be in **Settings** first.
 

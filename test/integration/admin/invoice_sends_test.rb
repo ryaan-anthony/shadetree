@@ -37,6 +37,36 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", admin_invoice_send_path(@invoice), /Get the link/
   end
 
+  test "the invoice's message to the client starts the email, above the usual or the business's own wording (#488)" do
+    as_business(@business) { @invoice.update!(message: "Thanks for your business!") }
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "textarea[name='invoice_send[message]']", text: /\AThanks for your business!\n\nHi Maria,\n\nThanks for your business. Your invoice is ready/
+
+    as_business(@business) { MessageTemplate.create!(kind: "invoice_sent", subject: "Invoice {{invoice_number}}", body: "Hello {{client_first_name}}.") }
+    with_fake_pdf_renderer do
+      2.times do # sending again starts from the note once, not twice
+        get new_admin_invoice_send_path(@invoice)
+        assert_select "textarea[name='invoice_send[message]']", text: "Thanks for your business!\n\nHello Maria."
+        send_email(message: "Thanks for your business!\n\nHello Maria.")
+      end
+      perform_enqueued_jobs
+      assert_match "Thanks for your business!", ActionMailer::Base.deliveries.last.text_part.body.to_s
+    end
+  end
+
+  test "the longest note above the longest template still fits the message and sends (#488)" do
+    as_business(@business) do
+      @invoice.update!(message: "n" * 5_000)
+      MessageTemplate.create!(kind: "invoice_sent", subject: "Invoice {{invoice_number}}", body: "t" * 5_000)
+    end
+    get new_admin_invoice_send_path(@invoice)
+    message = css_select("textarea[name='invoice_send[message]']").first.text
+    assert_equal 10_002, message.length
+    with_fake_pdf_renderer { send_email(message:) }
+    assert_redirected_to admin_invoice_path(@invoice)
+    assert_equal "sent", fresh.status
+  end
+
   test "sending by email marks it sent, records the send and emails the client the link and the PDF" do
     with_fake_pdf_renderer do
       send_email(cc: "partner@example.com")

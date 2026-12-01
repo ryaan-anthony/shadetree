@@ -52,6 +52,8 @@ connected — lets the client pay.
   gives its active links their end.
 - Sending needs a phone or an email on the business, as for quotes (owner, 2026-12-01; QTE-04,
   #519).
+- #488 (owner, 2026-12-01): as on quotes (QTE-04), the invoice's "Message to client" starts the
+  email's message on the send page, above the usual wording or a template, editable there.
 
 ## Implementation notes
 
