@@ -12,7 +12,7 @@
     <%# #498: once it's on, the link to share it %>
     <div class="w-full pl-9 sm:w-auto sm:pl-0" data-controller="clipboard">
       <input type="hidden" value="<%= public_request_url(current_business.handle) %>" data-clipboard-target="source">
-      <button type="button" class="<%= button_classes(:secondary, :sm) %>" data-action="clipboard#copy" data-clipboard-target="button"><%= icon "link" %> Copy link</button>
+      <button type="button" class="<%= button_classes(:secondary, :sm) %>" data-action="clipboard#copy" data-clipboard-target="button" aria-label="Copy your request form link"><%= icon "link" %> Copy link</button>
     </div>
   <% elsif !step.done %>
     <div class="w-full pl-9 sm:w-auto sm:pl-0">

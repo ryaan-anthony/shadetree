@@ -44,6 +44,9 @@ class Admin::BusinessesController < Admin::BaseController
     if @business.update(attributes)
       # #498: the checklist's one-click "Turn it on" says what happened.
       notice = attributes.keys == [ "request_form_enabled" ] && @business.request_form_enabled? ? "Your request form is on." : "Settings saved."
+      # #498: the Requests list's "Turn it on" goes back to Requests, where the link is.
+      return redirect_to(admin_service_requests_path, notice:) if params[:from] == "requests"
+
       redirect_after_setup_step edit_admin_business_path(tab: (@tab unless @tab == "business")), notice:
     else
       render :edit, status: :unprocessable_content

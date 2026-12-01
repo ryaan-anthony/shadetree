@@ -29,8 +29,8 @@ to your first quote sent.
    number or email yet, this step says **Add your phone or email** first. See
    [Build a quote](build-a-quote) and [Send a quote, and what your client sees](send-a-quote).
 
-Under **Optional, when you're ready** are steps you can do any time. They don't hold up the
-checklist:
+Under **Optional, when you're ready** are steps you can do any time. Once the first three are
+done, **You're set up** keeps just these until you've done them or pressed **Hide**:
 
 - **Get paid online**, where card payments are available: see
   [Take card payments online](take-card-payments).

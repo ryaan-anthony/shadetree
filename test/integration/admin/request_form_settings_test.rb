@@ -51,6 +51,9 @@ class Admin::RequestFormSettingsTest < ActionDispatch::IntegrationTest
     # #498: apostrophes go rather than becoming dashes; a handle already given is left alone.
     assert_equal "big-sals-junk-hauling", Business.create!(name: "Big Sal's Junk Hauling", owner: users(:one), plan: plans(:starter)).handle
     assert_equal "big-sals-junk-hauling-2", Business.create!(name: "Big Sal’s Junk Hauling", owner: users(:one), plan: plans(:starter)).handle
+    assert_equal "big-sals-yard", Business.create!(name: "Big Sal‘s Yard", owner: users(:one), plan: plans(:starter)).handle
+    assert_equal "big-sals-yard-2", Business.create!(name: "Big Sal`s Yard", owner: users(:one), plan: plans(:starter)).handle
+    assert_equal "big-sals-yard-3", Business.create!(name: "Big Sal´s Yard", owner: users(:one), plan: plans(:starter)).handle
     business.update!(name: "Test's Business")
     assert_equal "test-business-one", business.reload.handle
   end

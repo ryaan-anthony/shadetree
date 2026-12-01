@@ -39,8 +39,12 @@ class SetupChecklist
   def done_count = required.count(&:done)
   def complete? = required.all?(&:done)
 
+  # Required steps done: the card shows only the optional ones until they're done too, or hidden.
+  def extras_only? = complete?
+
   # Shown on the dashboard until it's finished (businesses.onboarded_at, stamped the first time
-  # it's complete) or this member hid it for themselves.
+  # every step, optional ones too, is done) or this member hid it for themselves. A business
+  # stamped before the optional steps existed stays finished: no card comes back for it.
   def visible? = business.onboarded_at.nil? && membership&.setup_hidden_at.nil? && !finish!
   def hidden_by_member? = business.onboarded_at.nil? && membership&.setup_hidden_at.present?
 
@@ -64,10 +68,10 @@ class SetupChecklist
 
   attr_reader :business, :membership
 
-  # Remembers the first time every required step is done, so the checklist stays gone even if
-  # a detail is cleared later (and the dashboard stops checking).
+  # Remembers the first time every step is done, so the checklist stays gone even if a detail is
+  # cleared later (and the dashboard stops checking).
   def finish!
-    return false unless complete?
+    return false unless steps.all?(&:done)
 
     business.update_columns(onboarded_at: Time.current)
     true

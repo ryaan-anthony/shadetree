@@ -73,16 +73,19 @@ starter services, optional branding, and their first quote — with every step s
 - #483: while services have no price, the services step says why it's open: "Give at least one
   service a price" (owner, 2026-12-01).
 - Optional steps sit under "Optional, when you're ready", apart from the required three; they
-  aren't counted in "N of 3 done" and never hold "setup complete", so the card goes once the first
-  quote is sent (with services and a client).
+  aren't counted in "N of 3 done" and never hold "setup complete" (the tour and the ops summary).
+  Once the three are done the card shows only the optional steps ("You're set up. A few more
+  things, when you're ready.") with **Hide**, and goes when they're all done or hidden, so a new
+  owner still hears about the request form once (coordinator, 2026-12-01). `onboarded_at` is now
+  stamped when every step is done; businesses stamped earlier keep it and see no card again.
 - #289 D: My day stays out of the menu for office staff; they reach it from Home's "Your day"
   (JOB-04). Built as is (owner, 2026-11-22).
 
 ## Implementation notes
 
 - #289: why staging showed no checklist: it's remembered as finished (`onboarded_at`) once its
-  required steps are done, and that business had already sent a quote. Optional steps
-  (`Step#optional`) never delay that. `/admin/setup` (a guessed address) goes to it on Home.
+  steps are done, and that business had already sent a quote. `SetupChecklist#complete?` means
+  the required ones; `#extras_only?` switches the card to the optional ones. `/admin/setup` (a guessed address) goes to it on Home.
 - It has a progress bar, "Hide" per member, and ticks from real data. ACC-08's tour relies on
   `data-tour="checklist"` on the card and `id="setup-<key>"` on each step: keep both.
 - Without the platform's Stripe key the optional payments step is left out; its

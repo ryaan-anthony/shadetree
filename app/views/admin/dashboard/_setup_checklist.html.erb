@@ -5,9 +5,20 @@
     focus to Hide (data-tour-skip). %>
 <% latest_draft = checklist.latest_draft %>
 <% done, total = checklist.done_count, checklist.required.size %>
-<%= card title: "Get set up", subtitle: tag.span("#{done} of #{total} done", id: "setup-progress-text"),
-         actions: button_to("Hide", admin_dismiss_setup_path, method: :patch, class: button_classes(:tertiary, :sm),
-                            form: { class: "contents" }, "aria-label": "Hide the setup checklist", data: { tour_skip: true }),
+<% hide = button_to("Hide", admin_dismiss_setup_path, method: :patch, class: button_classes(:tertiary, :sm),
+                    form: { class: "contents" }, "aria-label": "Hide the setup checklist", data: { tour_skip: true }) %>
+<% if checklist.extras_only? %>
+  <%# The required steps are done: only the optional ones stay, until they're done or hidden. %>
+  <%= card title: "You're set up", subtitle: "A few more things, when you're ready.", actions: hide,
+           flush: true, id: "setup-checklist", tabindex: "-1", data: { tour: "checklist" } do %>
+    <ul class="list">
+      <% checklist.optional.each do |step| %>
+        <%= render "setup_step", step:, checklist:, latest_draft: %>
+      <% end %>
+    </ul>
+  <% end %>
+<% else %>
+<%= card title: "Get set up", subtitle: tag.span("#{done} of #{total} done", id: "setup-progress-text"), actions: hide,
          flush: true, id: "setup-checklist", tabindex: "-1", data: { tour: "checklist" } do %>
   <div class="px-5 pb-1 pt-3">
     <progress class="meter" max="<%= total %>" value="<%= done %>" aria-labelledby="setup-progress-text"></progress>
@@ -17,7 +28,7 @@
       <%= render "setup_step", step:, checklist:, latest_draft: %>
     <% end %>
   </ol>
-  <%# #482, #498, #502: optional steps, apart and out of the count; they never hold setup open. %>
+  <%# #482, #498, #502: optional steps, apart and out of the count. %>
   <% if checklist.optional.any? %>
     <p class="border-t border-line px-5 pb-1 pt-3 text-sm2 font-semibold text-muted" id="setup-optional">Optional, when you're ready</p>
     <ul class="list" aria-labelledby="setup-optional">
@@ -30,4 +41,5 @@
     <span class="text-muted">Want to see what clients get first?</span>
     <%= link_to admin_sample_quote_path, class: "font-semibold text-ink underline-offset-2 hover:underline" do %><%= icon "eye", class: "mr-1 inline size-4" %>Preview a sample quote<% end %>
   </div>
+<% end %>
 <% end %>

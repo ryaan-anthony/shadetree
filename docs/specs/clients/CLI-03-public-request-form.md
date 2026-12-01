@@ -41,6 +41,7 @@ threads. Each submission becomes a client (or matches one) and a request in the 
       *The acknowledgment repeats nothing the person typed, and counts toward the hourly limit.*
 - [x] Owners/Admins can turn the form on/off and set intro text; when off, the page shows contact
       details instead.
+      *#498: off by default; one click turns it on from setup or the empty Requests list.*
 - [x] Settings show the link with copy and a QR code download.
 - [x] Spam protection is invisible to normal users; excessive submissions are rate limited.
       *Hidden field, minimum 3 s on the page, 5 per IP per 10 minutes, 60 per business per hour.*

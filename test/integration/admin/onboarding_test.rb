@@ -66,9 +66,19 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_in_delta 2.hours.to_i, @business.reload.seconds_to_first_quote, 1
     get admin_root_path
     assert_select "h2", { text: /Get set up/, count: 0 }, "getting paid online, requests and hours are optional (#482)"
+    # The optional steps stay, on their own, until they're done too.
+    assert_select "#setup-checklist h2", "You're set up"
+    assert_select "#setup-checklist", /A few more things, when you're ready/
+    assert_select "#setup-quote", 0
+    assert_select "#setup-requests"
+    assert_nil @business.reload.onboarded_at
+    as_business(@business) { PaymentAccount.create!(account_id: "acct_test1", details_submitted: true, charges_enabled: true, payouts_enabled: true) }
+    @business.update!(request_form_enabled: true, weekly_hours: WeeklyHours::WEEKDAYS_8_TO_5)
+    get admin_root_path
+    assert_select "#setup-checklist", 0
     # Finished is remembered: clearing a detail later doesn't bring it back.
     assert @business.reload.onboarded_at
-    @business.update!(phone: nil)
+    @business.update!(phone: nil, weekly_hours: nil)
     get admin_root_path
     assert_select "h2", { text: /Get set up/, count: 0 }
   end
@@ -159,7 +169,26 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     get admin_root_path
     assert_select "#setup-requests .sr-only", "Done:"
     assert_select "#setup-requests input[data-clipboard-target=source][value=?]", public_request_url(@business.handle)
-    assert_select "#setup-requests button", /Copy link/
+    assert_select "#setup-requests button[aria-label=?]", "Copy your request form link"
+  end
+
+  test "a business that finished setup before the optional steps existed isn't shown them" do
+    @business.update!(onboarded_at: 1.month.ago, request_form_enabled: false, weekly_hours: nil)
+    get admin_root_path
+    assert_select "#setup-checklist", 0
+  end
+
+  test "hiding works while only the optional steps are left" do
+    @business.update!(first_quote_sent_at: 1.day.ago)
+    as_business(@business) do
+      CatalogItem.create!(name: "Mowing", unit_price: "40")
+      Client.create!(display_name: "Maria", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
+    end
+    get admin_root_path
+    assert_select "#setup-checklist button[aria-label=?]", "Hide the setup checklist"
+    patch admin_dismiss_setup_path
+    get admin_root_path
+    assert_select "#setup-checklist", 0
   end
 
   test "#502: Set your hours opens the hours page and comes back once they're set" do
@@ -168,6 +197,10 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "#setup-hours a[href=?]", admin_hours_path(from: "setup"), "Set your hours"
     get admin_hours_path(from: "setup")
     assert_select "#weekly-hours input[name=from][value=setup]"
+    @business.update!(plan_overrides: { "features" => { "locations" => true } })
+    north = as_business(@business) { Location.create!(name: "North yard") }
+    get admin_hours_path(from: "setup")
+    assert_select "a[href=?]", admin_hours_path(location: north, from: "setup") # switching location keeps it
     patch admin_hours_path, params: { preset: "weekdays", from: "setup" }
     assert_redirected_to admin_root_path
     get admin_root_path

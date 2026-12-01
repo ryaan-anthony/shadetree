@@ -42,6 +42,24 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
     get admin_service_requests_path
     assert_select ".page-lede", "New work from phone calls, emails and visits you log."
     assert_select "button", { text: /Copy form link/, count: 0 }
+    as_business(@business) { ServiceRequest.delete_all }
+    get admin_service_requests_path
+    assert_select "form[action=?] button", admin_business_path, "Turn it on"
+    patch admin_business_path, params: { tab: "request_form", from: "requests", business: { request_form_enabled: "1" } }
+    assert_redirected_to admin_service_requests_path
+    assert_equal "Your request form is on.", flash[:notice]
+    @business.update!(request_form_enabled: false)
+    # Office staff who can't change settings don't get the button.
+    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil } })
+    role = as_business(@business) { Role.create!(name: "Office", permissions: %w[office]) }
+    clerk = User.create!(email: "clerk@example.com", password: "password123", first_name: "Cleo", confirmed_at: Time.current)
+    BusinessUser.create!(user: clerk, business: @business, role: "custom", role_id: role.id)
+    sign_in clerk
+    post switch_admin_business_path, params: { business: @business.uid }
+    get admin_service_requests_path
+    assert_select "button", { text: "Turn it on", count: 0 }
+    sign_in users(:one)
+    post switch_admin_business_path, params: { business: @business.uid }
     @business.update!(request_form_enabled: true)
     get admin_service_requests_path
     assert_select ".page-lede", "New work from your request form and phone calls."
