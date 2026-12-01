@@ -1,8 +1,8 @@
 <%# locals: (client:, selected: nil, name: "quote[property]") -%>
 <%# A job (JOB-01) needs a property once its client has one; quotes and requests may have none. %>
 <% optional = name != "job[property]" || client.nil? || client.properties.empty? %>
-<%# #495: a quote for a client with several properties isn't sent until one is chosen. %>
-<% choose = name == "quote[property]" && client && client.properties.many? %>
+<%# #495: a quote for a client with several properties isn't sent, and a job isn't saved, until one is chosen. %>
+<% choose = name.in?(%w[quote[property] job[property]]) && client && client.properties.many? %>
 <% optional = false if choose %>
 <div class="field">
   <label class="label" for="quote_property_select">Property<% if optional %> <span class="label-optional">(optional)</span><% end %></label>
@@ -13,5 +13,5 @@
     <% end %>
   </select>
   <% if client && client.properties.empty? %><p class="help">This client has no properties yet.</p><% end %>
-  <% if choose && selected.blank? %><p class="help" id="quote-property-choose">This client has <%= client.properties.size %> properties. Choose the one this quote is for.</p><% end %>
+  <% if choose && selected.blank? %><p class="help" id="quote-property-choose">This client has <%= client.properties.size %> properties. Choose the one this <%= name == "job[property]" ? "job" : "quote" %> is for.</p><% end %>
 </div>

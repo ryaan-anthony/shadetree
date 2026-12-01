@@ -109,6 +109,43 @@ class Admin::JobsTest < ActionDispatch::IntegrationTest
     assert_match "Reopen it to make changes", flash[:alert]
   end
 
+  # #495 (owner, 2026-12-01): with several properties a new job asks; it isn't saved without one.
+  test "a job from scratch for a client with several properties starts on none and needs one" do
+    lake = as_business(@business) { @maria.properties.create!(address_line1: "77 Lake Rd") }
+    get new_admin_job_path(client: @maria.uid)
+    assert_select "select[name='job[property]'][aria-describedby=quote-property-choose] option[selected]", false
+    assert_select "select[name='job[property]'] option[value='']", "Choose a property"
+    assert_select "#quote-property-choose", /2 properties\. Choose the one this job is for\./
+    get property_options_admin_quotes_path(client: @maria.uid, name: "job[property]")
+    assert_select "select[name='job[property]'] option[selected]", false
+
+    post admin_jobs_path, params: { job: { client: @maria.uid, property: "", title: "Hedges" } }
+    assert_response :unprocessable_content
+    assert_select ".banner-danger", /choose where the work happens/
+
+    post admin_jobs_path, params: { job: { client: @maria.uid, property: lake.uid, title: "Hedges" } }
+    assert_equal lake, as_business(@business) { Job.order(:id).last.property }
+  end
+
+  # #495: a job from a quote keeps the quote's property; if it has none, it asks instead of guessing.
+  test "a job from a quote: the quote's property, else the picker asks when the client has several" do
+    with_property = approved_quote
+    bare = approved_quote # sent while the client had one property; it lost it after (or predates #495)
+    lake = as_business(@business) { @maria.properties.create!(address_line1: "77 Lake Rd") }
+    as_business(@business) { with_property.update_columns(property_id: lake.id) && bare.update_columns(property_id: nil) }
+    post admin_quote_job_path(with_property), params: { picks: { a: { take: "1", quantity: "1" } }, picker_token: "a" }
+    assert_equal lake, as_business(@business) { with_property.jobs.sole.property }
+
+    assert_raises(Job::NeedsProperty) { as_business(@business) { Job.from_quote!(bare) } } # automations and approval skip, saying so
+    get new_admin_quote_job_path(bare)
+    assert_select "#job-picker select[name='job[property]'] option[value='']", "Choose a property"
+    post admin_quote_job_path(bare), params: { picks: { a: { take: "1", quantity: "1" } }, picker_token: "b" }
+    assert_redirected_to new_admin_quote_job_path(bare)
+    assert_match "has more than one. Choose where the work happens.", flash[:alert]
+    post admin_quote_job_path(bare), params: { picks: { a: { take: "1", quantity: "1" } }, picker_token: "c", job: { property: lake.uid } }
+    assert_equal lake, as_business(@business) { bare.jobs.sole.property }
+  end
+
   test "an archived client's quote says to restore them" do
     quote = approved_quote
     as_business(@business) { @maria.archive! }

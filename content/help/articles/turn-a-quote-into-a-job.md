@@ -24,6 +24,9 @@ approved it and when. If **Make a job when a quote is approved** is on in **Sett
 **Quotes, jobs & invoices**, the job is made for you, and it takes all the work on the quote. If it's off, open the quote
 and press **Create job**.
 
+The job is at the quote's property. If the quote has none and the client has more than one, no job
+is made for you: press **Create job** and choose the **Property** first.
+
 ## They said yes by phone?
 
 Open the quote and press **Mark approved**. It's there even if they asked for changes or

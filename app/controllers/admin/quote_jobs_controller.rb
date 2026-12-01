@@ -18,7 +18,8 @@ class Admin::QuoteJobsController < Admin::BaseController
   end
 
   def create
-    job = Job.from_quote!(@quote, by: current_user, picks: QuoteWork.picks_from(@quote, params[:picks]), token: params[:picker_token].to_s.first(64))
+    property = @quote.client.properties.find_by(uid: params.dig(:job, :property).to_s) if params.dig(:job, :property).present?
+    job = Job.from_quote!(@quote, by: current_user, picks: QuoteWork.picks_from(@quote, params[:picks]), token: params[:picker_token].to_s.first(64), property:)
     redirect_to admin_job_path(job), notice: (job.previously_new_record? ? "Job #{job.number} created from quote #{@quote.number}." : nil)
   rescue Job::NotOpen, QuoteWork::Refused, ActiveRecord::RecordInvalid => error
     reason = @quote.client.archived? ? "#{@quote.client.display_name} is archived. Restore them first." : error.message.delete_prefix("Validation failed: ")

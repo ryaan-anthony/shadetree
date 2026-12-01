@@ -4,6 +4,9 @@
 <% held = JobClaim.live.where(quote_line_item_id: lines.map(&:id)).where.not(job_id: nil).includes(:job).order(:job_id).group_by(&:quote_line_item_id) %>
 <%= form_with url:, method: :post, id: "job-picker" do %>
   <%= hidden_field_tag :picker_token, token, id: nil if token %>
+  <% if token && quote.property.nil? && quote.client.properties.many? %><%# #495: the quote names no property, so the new job asks %>
+    <%= card class: "mb-4" do %><%= render "admin/quotes/property_select", client: quote.client, name: "job[property]" %><% end %>
+  <% end %>
   <%= card flush: true do %>
     <ul class="list" aria-label="Services on quote <%= quote.number %>">
       <% lines.each do |line| %>

@@ -111,6 +111,20 @@ class AutomationTest < ActiveSupport::TestCase
     assert_match "already got", AutomationRun.where(subject: q).order(:id).last.log.first["detail"]
   end
 
+  # #495 (owner, 2026-12-01): no property is guessed for a job; the run is skipped, saying why.
+  test "make a job is skipped when the quote has no property and the client has several" do
+    @business.update!(auto_create_jobs: false)
+    rule(trigger: "quote_approved", delay: 0, conditions: {}, actions: [ { "type" => "create_job" } ], name: "Job on approval")
+    q = quote
+    q.mark_sent!(by: @owner, channel: "link")
+    2.times { |i| @maria.properties.create!(address_line1: "#{i + 1} Elm St") }
+    now { q.reload.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Phone") }
+    run = AutomationRun.find_by!(subject: q)
+    assert_equal [ "skipped", "Quote #{q.number} has no property and Maria Lopez has more than one. Choose where the work happens." ],
+                 run.log.first.values_at("result", "detail")
+    assert_empty q.jobs.reload
+  end
+
   test "an automation's own effects don't trigger other automations" do
     rule(trigger: "quote_approved", delay: 0, conditions: {}, actions: [ { "type" => "create_job" } ], name: "Job on approval")
     rule(trigger: "quote_sent", delay: 0, conditions: {}, name: "Echo")
