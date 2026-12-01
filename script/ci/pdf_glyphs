@@ -26,31 +26,44 @@ module PdfGlyphs
 
   def self.text(pdf) = reader(pdf).pages.map(&:text).join("\n")
 
-  # How many boxes (glyph 0) each font draws, by font name. Chrome writes fonts as Type0 with
-  # two-byte glyph ids, or as Type3 whose codes name glyphs "g<hex id>".
+  # How many boxes (glyph 0) each font draws, by font name, on the pages and in the form XObjects
+  # they hold (Chrome draws text on the page itself, but a form would hide boxes from a page-only
+  # walk). Chrome writes fonts as Type0 with two-byte glyph ids, or as Type3 whose codes name glyphs
+  # "g<hex id>".
   def self.boxes(pdf)
-    reader(pdf).pages.each_with_object(Hash.new(0)) do |page, counts|
-      fonts = page.fonts.transform_values { page.objects.deref(_1) }
-      font = nil
-      count = lambda do |string|
-        next unless font
+    counts = Hash.new(0)
+    reader(pdf).pages.each { |page| count_boxes(page, page, counts, []) }
+    counts.select { |_, n| n.positive? }
+  end
 
-        ids = if font[:Subtype] == :Type0 then string.unpack("n*")
-        else
-          names = type3_names(page.objects, font)
-          string.bytes.map { names[_1].to_s.delete_prefix("g").to_i(16) }
-        end
-        name = (font[:BaseFont] || page.objects.deref(font[:FontDescriptor])&.dig(:FontName)).to_s
-        counts[name.sub(/\A[A-Z]{6}\+/, "")] += ids.count(0)
+  def self.count_boxes(page, content, counts, seen)
+    objects = page.objects
+    fonts = content.fonts.transform_values { objects.deref(_1) }
+    font = nil
+    count = lambda do |string|
+      next unless font
+
+      ids = if font[:Subtype] == :Type0 then string.unpack("n*")
+      else
+        names = type3_names(objects, font)
+        string.bytes.map { names[_1].to_s.delete_prefix("g").to_i(16) }
       end
-      receiver = Object.new
-      receiver.define_singleton_method(:set_text_font_and_size) { |label, _| font = fonts[label] }
-      receiver.define_singleton_method(:show_text) { |string| count.(string) }
-      receiver.define_singleton_method(:move_to_next_line_and_show_text) { |string| count.(string) }
-      receiver.define_singleton_method(:set_spacing_next_line_show_text) { |_, _, string| count.(string) }
-      receiver.define_singleton_method(:show_text_with_positioning) { |array| array.grep(String).each { count.(_1) } }
-      page.walk(receiver)
-    end.select { |_, n| n.positive? }
+      name = (font[:BaseFont] || objects.deref(font[:FontDescriptor])&.dig(:FontName)).to_s
+      counts[name.sub(/\A[A-Z]{6}\+/, "")] += ids.count(0)
+    end
+    receiver = Object.new
+    receiver.define_singleton_method(:set_text_font_and_size) { |label, _| font = fonts[label] }
+    receiver.define_singleton_method(:show_text) { |string| count.(string) }
+    receiver.define_singleton_method(:move_to_next_line_and_show_text) { |string| count.(string) }
+    receiver.define_singleton_method(:set_spacing_next_line_show_text) { |_, _, string| count.(string) }
+    receiver.define_singleton_method(:show_text_with_positioning) { |array| array.grep(String).each { count.(_1) } }
+    content.walk(receiver)
+    content.xobjects.each_value do |stream|
+      next if stream.hash[:Subtype] != :Form || seen.any? { _1.equal?(stream) }
+
+      seen << stream
+      count_boxes(page, PDF::Reader::FormXObject.new(page, stream), counts, seen)
+    end
   end
 
   def self.type3_names(objects, font)
