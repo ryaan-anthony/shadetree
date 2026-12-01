@@ -18,7 +18,7 @@ branding:
   digest: 6a07aa14e55f5a6d09ea2262cb1bf7f4a4dacc7e302ffe0bcdca5e83b17ecf77
   captured_on: '2026-12-01'
 business-details:
-  digest: 2f55dbebab904f74747f345919236ad6bcb4a0548eb823b2490232d0821a0624
+  digest: 66cd145df6799d7d0af676b88c1134453206cbf571b9a8e224dfdc0b5d648715
   captured_on: '2026-12-01'
 client-invoice-page:
   digest: 564b9be97f1da02ea24ce05dde9b80e54d5246a7dab0e195072bbfdc282445b1
@@ -42,7 +42,7 @@ final-invoice-credit:
   digest: 763209a1e670f6a1fbb8e210627e2bf577f1da10e54e5b1c8a6b2dc05735467e
   captured_on: '2026-12-01'
 home-get-set-up:
-  digest: 7f0ff6569e30ccd709ee230908af5de64a56dd14af3922db3ff1566ef5b677c6
+  digest: d00098f324a58d8e1618b8089938ea0ec6615c5c5a0c5712f92fb8fc9aa5d8b1
   captured_on: '2026-12-01'
 hours-page:
   digest: 4a3a9ca5ca736768a8b7abc8109bd3743daa6b4af7acf4e111d83921f7975440

@@ -6,8 +6,15 @@
       <% if @query.present? %>
         <%= empty_state title: "No requests match", text: "Try part of the client's name, phone or address, or what they asked for.", icon: "search" %>
       <% elsif @status == "new" && @assignee.nil? %>
-        <%= empty_state title: "You're all caught up", text: current_business.request_form_enabled? ? "New requests from your form and the ones you log show up here." : "Turn on your request form in Settings to take requests online, or log one from a call.", icon: "inbox" do %>
-          <%= link_to new_admin_service_request_path, class: button_classes do %><%= icon "plus" %> Log a request<% end %>
+        <%= empty_state title: "You're all caught up", text: current_business.request_form_enabled? ? "New requests from your form and the ones you log show up here." : "Turn on your request form to take requests online, or log one from a call.", icon: "inbox" do %>
+          <%# #498: one click turns the form on, for those who can change settings (one action: Log a
+              request is in the header) %>
+          <% if !current_business.request_form_enabled? && can?(:business_settings) %>
+            <%= button_to "Turn it on", admin_business_path, method: :patch, params: { tab: "request_form", from: "requests", business: { request_form_enabled: "1" } },
+                          class: button_classes, form: { class: "contents" } %>
+          <% else %>
+            <%= link_to new_admin_service_request_path, class: button_classes do %><%= icon "plus" %> Log a request<% end %>
+          <% end %>
         <% end %>
       <% else %>
         <%= empty_state title: "Nothing here", text: "No requests#{" with that filter" if @assignee} are #{ServiceRequest::LABELS.fetch(@status).downcase} right now.", icon: "inbox" %>

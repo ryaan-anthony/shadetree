@@ -28,7 +28,7 @@ starter services, optional branding, and their first quote — with every step s
 - [x] After creating a business, the owner sees a setup checklist: business details, add starter
       services (from industry preset), branding (optional), add a client, create and send a
       first quote. Completed steps tick automatically based on real data.
-      *#289: now services, a client, the first quote and online payments (see Decisions).*
+      *#289: now services, a client and the first quote, with optional steps below (see Decisions).*
 - [x] Each step deep-links into the real feature (no duplicate onboarding-only forms) and
       returns to the checklist. *Sending by link stays on the page with the link to copy.*
 - [x] The checklist is visible on the dashboard until complete or dismissed; progress persists.
@@ -58,16 +58,36 @@ starter services, optional branding, and their first quote — with every step s
   send your first quote, get paid online (Stripe). The business details a quote needs open first
   from the quote step; branding moved out of the checklist (it's in Settings, and ACC-08's tour
   shows it). It stays until all four are done or the member hides it.
+- #482: the quote step needs only a phone **or** an email on the business (address and time zone
+  no longer gate it), and names what's missing: "Add your phone number or business email first",
+  with **Add your phone or email** opening Settings at Contact details. Settings no longer marks
+  phone and email "(optional)"; the card says to add one or both so clients can reach you
+  (owner, 2026-12-01). The send-time check is QTE-04's (#519).
+- #482: **Get paid online** is optional: it no longer holds setup open for owners paid by check,
+  cash or bank transfer (owner, 2026-12-01).
+- #498: an optional step **Take requests online**: **Turn it on** switches the request form on in
+  one click; once on, it offers **Copy link**. The form stays off by default (owner, 2026-12-01),
+  and the Requests list's header line mentions the form only while it's on.
+- #502: an optional step **Set your hours**, opening the hours page (from=setup returns to Home);
+  done once weekly hours are set (owner, 2026-12-01).
+- #483: while services have no price, the services step says why it's open: "Give at least one
+  service a price" (owner, 2026-12-01).
+- Optional steps sit under "Optional, when you're ready", apart from the required three; they
+  aren't counted in "N of 3 done" and never hold "setup complete" (the tour and the ops summary).
+  Once the three are done the card shows only the optional steps ("You're set up. A few more
+  things, when you're ready.") with **Hide**, and goes when they're all done or hidden, so a new
+  owner still hears about the request form once (coordinator, 2026-12-01). `onboarded_at` is now
+  stamped when every step is done; businesses stamped earlier keep it and see no card again.
 - #289 D: My day stays out of the menu for office staff; they reach it from Home's "Your day"
   (JOB-04). Built as is (owner, 2026-11-22).
 
 ## Implementation notes
 
 - #289: why staging showed no checklist: it's remembered as finished (`onboarded_at`) once its
-  steps are done, and that business had already sent a quote. With the payments step, a new
-  business keeps it until Stripe is set up. `/admin/setup` (a guessed address) goes to it on Home.
+  steps are done, and that business had already sent a quote. `SetupChecklist#complete?` means
+  the required ones; `#extras_only?` switches the card to the optional ones. `/admin/setup` (a guessed address) goes to it on Home.
 - It has a progress bar, "Hide" per member, and ticks from real data. ACC-08's tour relies on
   `data-tour="checklist"` on the card and `id="setup-<key>"` on each step: keep both.
-- Without the platform's Stripe key the payments step is left out (so it can still finish); its
+- Without the platform's Stripe key the optional payments step is left out; its
   action follows the account ("Finish setting up" while Stripe needs details). An `onboarded_at`
   stamped before #289 means the old five steps were done; operators see it as Complete.
