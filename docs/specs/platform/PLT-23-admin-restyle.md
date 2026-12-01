@@ -31,7 +31,8 @@ stand in for it. The operator console, marketing site and client pages don't cha
       Content sits in a raised frame with the dialog radius (14px), padded 32/40px from the
       mockups' 1440px width (24px sides below it, so wide tables fit). The Team page's Members
       table fits beside "Invite someone" at 1280px with the menu open: a role's Save goes under its
-      picker when the column is short, and a long name or email wraps.
+      picker when the column is short, and a long name or email wraps. Below 1280px "Invite
+      someone" moves under the lists, so the table has the full width (owner, 2026-12-01).
 - [ ] **Collapse menu** hides the sidebar on desktop; phones keep the drawer, with 44px rows.
 - [ ] **Top bar** keeps today's look and controls (Help, Notifications), with no logo.
 - [ ] **Cards:** white, 10px corners, a 1px ring and a faint shadow in place of borders, a 15px

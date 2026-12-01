@@ -8,12 +8,14 @@
   <% if can?(:business_settings) %><%= link_to "Change in Settings → Messages", admin_message_templates_path(anchor: "team-profiles"), class: "text-action" %><% end %>
 </p>
 
-<div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+<%# "Invite someone" sits beside the lists from 1280px and below them under it, where the Members
+    table needs the whole width (owner, 2026-12-01). %>
+<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="space-y-4">
     <% pending_count = @invitations.count(&:pending?) %>
     <%= card title: "Members", subtitle: team_members_summary(@active.size, pending_count), flush: true do %>
       <div class="table-wrap">
-        <table class="data-table data-table-stack">
+        <table class="data-table data-table-stack members-table">
           <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Last active</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>
             <% @active.each do |member| %>
@@ -108,7 +110,7 @@
     <% end %>
   </div>
 
-  <%= card title: "Invite someone", subtitle: team_places(current_business.entitlements, invited: pending_count) do %><%# #499 %>
+  <%= card title: "Invite someone", subtitle: team_places(current_business.entitlements, invited: pending_count), id: "invite-someone" do %><%# #499 %>
     <% entitlements = current_business.entitlements %>
     <% if entitlements.within?(:team_members) %>
       <% unless current_user.can_send_to_clients? %><%# #516: said before anything is typed, like the quote send page %>
