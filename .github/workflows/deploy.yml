@@ -261,9 +261,11 @@ jobs:
           HIDDEN_APP_HOST: ${{ secrets.APP_HOST }}
           HIDDEN_DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           LEGACY_DB_NETWORK: ${{ vars.DB_NETWORK }}
-          # Read by the last check below (the Kamal step gets its own copies).
+          # Secrets the checks below read (the Kamal step gets its own copies).
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
           DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           for name in SECRET_KEY_BASE DATABASE_PASSWORD TLS_KEY SMTP_PASSWORD STRIPE_SECRET_KEY SENTRY_DSN; do
             visible="VISIBLE_$name"
