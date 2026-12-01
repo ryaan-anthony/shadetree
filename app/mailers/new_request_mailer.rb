@@ -9,6 +9,6 @@ class NewRequestMailer < TeamMailer
       @request = ServiceRequest.includes(:client, :property).find(params[:request_id])
       @url = admin_client_url(@request.client)
     end
-    mail to: user.email, subject: "New request from #{@request.contact_name}"
+    mail to: user.email, subject: @request.alert_title
   end
 end

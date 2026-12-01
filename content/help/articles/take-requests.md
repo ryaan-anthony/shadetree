@@ -40,7 +40,9 @@ Put it on your website, in your email signature or in a text. Turn the form on o
 
 ## Work through a request
 
-Open a request to see what they need, their photos and the client's details.
+Open a request to see what they need, their photos and the client's details. A request they
+need **As soon as possible** has a badge saying so, here and in the list, and the alert
+you get for it says so too.
 
 ![A request: read what they need, add internal notes, then press Create quote](request-page)
 
@@ -52,7 +54,8 @@ Open a request to see what they need, their photos and the client's details.
 ## Turn it into a quote
 
 Press **Create quote**. A draft quote opens with the client, their property and the services they
-asked for already filled in, at today's prices. The request moves to **Quoted**. Nothing reaches
+asked for already filled in, at today's prices. What they wrote is copied into the quote's
+**Internal notes**, which only your team sees. The request moves to **Quoted**. Nothing reaches
 your client until you send the quote.
 
 A request has one draft quote at a time. If someone already started one, **Create quote** opens

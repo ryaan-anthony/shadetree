@@ -35,6 +35,21 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
     assert_select "nav.tabs a[aria-current=page]", /New\s*1/
     assert_select "#request-#{@service_request.uid}", /Maria Lopez.*Weekly mowing.*Front and back.*Request form.*1 photo.*9 Oak Ave/m
     assert_select "#request-#{@service_request.uid} .sr-only", /Not opened by you/
+    assert_select "#request-#{@service_request.uid} .badge-warning", "As soon as possible" # #497
+  end
+
+  test "only an as-soon-as-possible request is badged, in the list and on the request (#497)" do
+    get admin_service_request_path(@service_request)
+    assert_select ".card .badge-warning", "As soon as possible"
+    as_business(@business) { @service_request.update!(timing: "ASAP") }
+    assert as_business(@business) { @service_request.asap? }, "staff may type it short"
+    [ "In the next few weeks", "I'm flexible", nil ].each do |timing|
+      as_business(@business) { @service_request.update!(timing:) }
+      get admin_service_requests_path
+      assert_select "#request-#{@service_request.uid} .badge", false
+      get admin_service_request_path(@service_request)
+      assert_select ".badge-warning", { text: "As soon as possible", count: 0 }
+    end
   end
 
   test "opening a request shows everything and records who saw it" do
@@ -73,8 +88,10 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
       assert_equal [ "12 Elm St" ], @maria.properties.map(&:address_line1)
       assert_equal [ [ "Weekly mowing", "Mow and trim", 4_500 ] ], quote.line_items.map { [ _1.name, _1.description, _1.unit_price_cents ] }
       assert_equal 1, quote.attachments.count
+      assert_equal "Front and back", quote.internal_notes, "what they wrote is kept for the team (#497)"
     end
     follow_redirect!
+    assert_select "textarea[name='quote[internal_notes]']", "Front and back"
     assert_select "a[href=?]", admin_service_request_path(@service_request), /'s request of / # #289: no R- code for owners
     assert_no_match(/R-\w{8}/, response.body)
     assert_select "p", /They asked about.*9 Oak Ave, Austin.*isn't one of/m

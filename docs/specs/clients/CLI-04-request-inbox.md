@@ -27,6 +27,8 @@ archive what isn't going anywhere.
       Quoted when a quote is created from it, and can be changed manually otherwise.
 - [x] The inbox lists requests newest first with client, property, requested services, age and
       status; filters by status; a badge in navigation shows the New count.
+      *A request for "As soon as possible" (the form's choice, or "ASAP" typed by staff) has a
+      badge in its row and at the top of the request; other timings stay quiet (#497).*
 - [x] Opening a request marks who viewed it and shows all submitted details and photos.
 - [x] Owners/Admins can create a request manually (client picker/inline create, property,
       services, notes, source such as phone/email/walk-in). *Any catalog service, not only the
@@ -34,7 +36,8 @@ archive what isn't going anywhere.
 - [x] "Create quote" opens the quote builder pre-filled with client, property, requested
       services as line items, and request photos available as attachments; the request links to
       every quote created from it. *A typed address that isn't one of the client's properties is
-      shown in the builder for staff to add; nothing is added to the client automatically.*
+      shown in the builder for staff to add; nothing is added to the client automatically.
+      What they wrote is copied to the quote's internal notes (#497).*
 - [x] While a quote from the request is still an unsent draft, "Create quote" opens that draft
       instead of making another; once it's been sent, more quotes can be made.
       *A sent quote being revised, or an archived draft, doesn't hold it; a draft whose client
@@ -57,6 +60,10 @@ archive what isn't going anywhere.
 - The inbox refuses a second draft quote from a request while one is still open, and opens the
   existing draft; more quotes are allowed once the earlier one has been sent (owner, 2026-11-22).
 - A sent quote being revised, or an archived unsent draft, doesn't hold the request (coordinator).
+- The request's text goes into the new quote's internal notes, where the client never sees it
+  (owner, 2026-12-01).
+- No "as soon as possible" visit time on the follow-up form; ASAP shows on the request, the
+  list and the new-request alert instead (owner, 2026-12-01).
 
 ## Implementation notes
 

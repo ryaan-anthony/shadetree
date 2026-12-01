@@ -1,4 +1,4 @@
-New request from <%= @request.contact_name %>
+<%= @request.alert_title %>
 
 <% [ [ "Email", @request.contact_email ], [ "Phone", phone_number(@request.contact_phone) ],
      [ "Address", @request.address_line ], [ "Services", @request.service_names.join(", ").presence ],
