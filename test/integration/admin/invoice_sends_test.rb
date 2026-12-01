@@ -157,6 +157,33 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     assert_equal "draft", fresh.status
   end
 
+  test "#519: with no phone or email on the business, the page says so and nothing can be sent" do
+    @business.update!(phone: nil, email: nil)
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "#needs-contact", /Add your business phone or email/
+    assert_select "input[type=submit][disabled][value=?]", "Send invoice"
+    assert_select "button[disabled]", /Get the link/
+    assert_select "p", "Add your phone or email in Settings to get the link."
+    send_email
+    assert_redirected_to new_admin_invoice_send_path(@invoice)
+    post admin_invoice_send_path(@invoice), params: { channel: "link" }
+    assert_equal "draft", fresh.status
+  end
+
+  test "#519: an invoice from another location names it, and its own phone is enough" do
+    @business.update!(phone: nil, email: nil, plan_overrides: { "features" => { "locations" => true } })
+    north = as_business(@business) { Location.create!(name: "North yard").tap { @invoice.update!(location: _1) } }
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "#needs-contact", /Add a phone or email for North yard, or your business's/ do
+      assert_select "a[href=?]", admin_locations_path, text: "Locations"
+    end
+    as_business(@business) { north.update!(phone: "555-0199") }
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "#needs-contact", false
+    post admin_invoice_send_path(@invoice), params: { channel: "link" }
+    assert_equal "sent", fresh.status
+  end
+
   test "technicians can't send; other businesses' invoices aren't found" do
     sign_out :user
     assert_permission_matrix(owner: true, admin: true, technician: false) { get new_admin_invoice_send_path(@invoice) }

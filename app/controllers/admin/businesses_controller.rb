@@ -42,6 +42,8 @@ class Admin::BusinessesController < Admin::BaseController
     attributes = attributes.except(:request_form_indexable) if attributes.key?(:request_form_indexable) && !ActiveModel::Type::Boolean.new.cast(attributes.fetch(:request_form_enabled, @business.request_form_enabled))
 
     if @business.update(attributes)
+      return redirect_to(back_path, notice: "Settings saved.") if back_path # #519: back to sending
+
       redirect_after_setup_step edit_admin_business_path(tab: (@tab unless @tab == "business")), notice: "Settings saved."
     else
       render :edit, status: :unprocessable_content
@@ -111,6 +113,10 @@ class Admin::BusinessesController < Admin::BaseController
       redirect_to admin_message_templates_path, alert: "Not saved: #{@business.errors.full_messages.to_sentence}"
     end
   end
+
+  # #519: a send page that sent the owner here to add a phone or email; only those paths.
+  BACK_PATHS = %r{\A/admin/(quotes|invoices)/[A-Za-z0-9_-]+/(send/new|edit)\z}
+  helper_method def back_path = (params[:back] if params[:back].is_a?(String) && params[:back].match?(BACK_PATHS))
 
   def branding_params
     params.require(:business).permit(:logo, :remove_logo, :brand_color)

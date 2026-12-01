@@ -31,6 +31,8 @@
     <p class="flex-1">Confirm your email address before sending anything to clients. Check your inbox for the link.</p>
   </div>
 <% end %>
+<%= render "admin/sends/needs_contact", document: @quote unless blocked %>
+<% can_send = current_user.can_send_to_clients? && @quote.contact_reachable? %>
 
 <% if blocked %>
   <%# BIL-03: at or over the limit, the explanation (above) replaces the send options. %>
@@ -54,7 +56,7 @@
         <%= f.field :subject, required: true, data: { template_picker_target: "subject" } %>
         <%= f.field :message, as: :textarea, optional: true, rows: 8, data: { template_picker_target: "message" } %>
       </div>
-      <%= f.submit_button(@quote.draft? ? "Send quote" : (@quote.approved? ? "Send a copy" : "Send again"), class: "mt-4 w-full sm:w-auto", disabled: !current_user.can_send_to_clients?) %>
+      <%= f.submit_button(@quote.draft? ? "Send quote" : (@quote.approved? ? "Send a copy" : "Send again"), class: "mt-4 w-full sm:w-auto", disabled: !can_send) %>
     <% end %>
   <% end %>
 
@@ -67,9 +69,12 @@
         </div>
       <% else %>
         <%= button_to admin_quote_send_path(@quote), params: { channel: "link", zero_total: (ZeroTotalGuard::CONFIRMED if zero_total_confirmed?) }.compact, class: button_classes(:secondary, extra: "w-full"),
-                      disabled: !current_user.can_send_to_clients? do %><%= icon "link" %> Get the link<% end %>
+                      disabled: !can_send do %><%= icon "link" %> Get the link<% end %>
         <% unless @quote.draft? || current_user.can_send_to_clients? %>
           <p class="mt-2 text-sm2 text-muted">Confirm your email address to see the link.</p>
+        <% end %>
+        <% unless @quote.contact_reachable? %><%# #519 %>
+          <p class="mt-2 text-sm2 text-muted">Add your phone or email in Settings to get the link.</p>
         <% end %>
       <% end %>
     <% end %>

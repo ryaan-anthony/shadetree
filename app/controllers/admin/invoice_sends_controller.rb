@@ -17,6 +17,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
   before_action :set_invoice
   before_action :require_sendable
   before_action :require_confirmed_sender, only: :create
+  before_action -> { require_reachable_business(@invoice, new_admin_invoice_send_path(@invoice)) }, only: :create # #519
   zero_total_guard :@invoice, path: :new_admin_invoice_send_path
 
   def new

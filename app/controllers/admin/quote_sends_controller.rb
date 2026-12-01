@@ -21,6 +21,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   before_action :require_sendable
   before_action :require_without_review, if: -> { without_review? && @quote.draft? }
   before_action :require_confirmed_sender, only: :create
+  before_action -> { require_reachable_business(@quote, new_admin_quote_send_path(@quote)) }, only: :create # #519
   before_action :require_quote_allowance, only: :create
   zero_total_guard :@quote, path: :new_admin_quote_send_path
 
