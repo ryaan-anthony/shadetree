@@ -37,6 +37,18 @@ class StyleguideControllerTest < ActionDispatch::IntegrationTest
     assert_match(/\.form-split:has\(> \.form-split-aside\) \{ max-width: none; grid-template-columns: minmax\(0, 42rem\) 20rem; \}/, kit)
   end
 
+  # PLT-23: the samples show the staff app's look (ADR 0030), with the figure strip among them.
+  test "PLT-23: the kit is shown as the staff app has it, with a figure strip" do
+    get styleguide_path
+    assert_select ".staff section#cards .card dl.figures > div", 3 do |figures|
+      figures.each { assert_select _1, "dt", 1 }
+    end
+    assert_select ".staff dl.figures dd.figure", 3
+    assert_select ".staff dl.figures dd.figure-note", 1
+    kit = Rails.root.join("app/assets/tailwind/components.css").read
+    assert_match(/\.staff \.card \{ border-color: transparent; box-shadow: var\(--shadow-ring\); \}/, kit)
+  end
+
   test "renders flash as a toast" do
     get styleguide_path(toast: 1)
     assert_select "#flash .toast", /Quote sent/
