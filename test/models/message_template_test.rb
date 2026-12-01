@@ -35,6 +35,32 @@ class MessageTemplateTest < ActiveSupport::TestCase
     assert_equal "Thanks Next steps here", MessageTemplate.render_subject("Thanks {{s}}", { "s" => "Next\nsteps here" })
   end
 
+  # #501: an empty field in the middle takes its separator and brackets with it.
+  test "an empty placeholder anywhere in a subject leaves no stray separator or brackets" do
+    values = { "n" => "SUM-Q-0001", "total" => "$129.00", "b" => "Oakline" }
+    {
+      "{{n}}: {{t}} ({{total}})" => "SUM-Q-0001 ($129.00)",
+      "{{t}} - {{n}}" => "SUM-Q-0001",
+      "{{n}} [{{t}}] for {{b}}" => "SUM-Q-0001 for Oakline",
+      "({{t}}, {{n}})" => "(SUM-Q-0001)",
+      "Hi {{t}}, thanks" => "Hi, thanks",
+      "Save (-5%) {{t}}" => "Save (-5%)",
+      "-5% off your next visit {{t}}" => "-5% off your next visit",
+      "| Spring offer for {{b}}" => "| Spring offer for Oakline",
+      "{{t}} {{t}} | {{n}}" => "SUM-Q-0001"
+    }.each { |text, subject| assert_equal subject, MessageTemplate.render_subject(text, values), text }
+    assert_equal "SUM-Q-0001: Fence ($129.00)", MessageTemplate.render_subject("{{n}}: {{t}} ({{total}})", values.merge("t" => "Fence"))
+  end
+
+  test "#501: an unclosed or stray placeholder bracket is refused in plain words" do
+    [ { body: "Hi {{client_first_name" }, { body: "Hi client_first_name}}" }, { subject: "Quote {{ Quote_Number }}" } ].each do |attributes|
+      record = template(**attributes)
+      assert_not record.valid?, attributes.inspect
+      assert_includes record.errors[:base], "Check the curly brackets: each placeholder needs two on each side, like {{client_first_name}}."
+    end
+    assert template(body: "Hi {{ client_first_name }}, {braces} are fine").valid?
+  end
+
   test "one template per message per business" do
     as_business(@business) { MessageTemplate.create!(kind: "quote_sent", subject: "A", body: "B") }
     assert_not template.valid?

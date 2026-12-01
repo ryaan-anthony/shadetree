@@ -58,6 +58,8 @@ with a live preview. Automations (NTF-04) send these same templates.
 - **A business's wording is about one visit.** An email about several visits, or a mix of
   booked, moved and cancelled, keeps the standard wording, which counts them and says what
   happened to each. A revised invoice's send form keeps the standard "updated version" note.
+- **{{client_first_name}} stays the first word of the name**; the editor and help say so
+  (owner, 2026-12-01, #501).
 
 ## Implementation notes
 
@@ -65,18 +67,17 @@ Part 1 (editing the catalog's client emails):
 - `MessageTemplate` (one per business and kind) holds a subject and plain-text body; without
   one, the product's own wording is used, unchanged. `DEFINITIONS` lists each editable email
   with its default (the same words the product sends) and its placeholders; `{{name}}` is
-  filled in by `MessageTemplate::Values` when the email is built. Unknown placeholders and any
-  HTML are refused when saving; everything is escaped when sent, and a blank line makes a
-  paragraph.
+  filled in by `MessageTemplate::Values` when the email is built. Unknown placeholders, stray
+  `{{` or `}}` (#501) and HTML are refused when saving; all is escaped, a blank line a paragraph.
 - Settings → Messages (`business_settings`): the list marks customized emails; the editor has
   placeholder buttons that insert at the cursor and a live preview (server-rendered as you
   type, with sample details and the business's own name), and "Go back to the default wording".
   The visit-email switches (JOB-05) sit on the same page and aren't plan-gated.
 - Mailers ask `custom_subject(kind, values)`: request received, quote approved, visit booked /
   moved / cancelled (one visit) and reminder, payment receipt. Quote and invoice send forms start
-  from the template's subject and note. Subjects are one line, and drop a separator an empty
-  placeholder leaves (no title, no ": "). A test sends each email with and without a template
-  saved with the default wording and expects the same subject and text.
+  from the template's subject and note. Subjects are one line, and drop a separator (and
+  brackets) an empty placeholder leaves anywhere (#501). A test sends each email with and
+  without a template saved with the default wording and expects the same subject and text.
 - Plan feature `message_templates`: without it the pages are read-only (with a link to plans),
   and saved templates keep sending.
 

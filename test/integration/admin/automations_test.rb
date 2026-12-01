@@ -33,7 +33,10 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     assert_equal [ "quote_sent", 3 * 24 * 60, "quote_follow_up" ], [ rule.trigger, rule.delay_minutes, rule.recipe ]
     follow_redirect!
     assert_select "#automation-#{rule.uid}", /3 days after a quote is sent, if it's still open: email “Quote follow-up”\./
-    assert_select "#recipe-quote_follow_up", /Added/
+    assert_select "#recipe-quote_follow_up a[href=?] [data-status='automation:on']", edit_admin_automation_path(rule), "On"
+    as_business(@business) { rule.update!(enabled: false) }
+    get admin_automations_path
+    assert_select "#recipe-quote_follow_up a[href=?][aria-label=?] [data-status='automation:off']", edit_admin_automation_path(rule), "Quote follow-up is off: open it", "Off"
     post recipe_admin_automations_path(key: "quote_follow_up")
     assert_redirected_to edit_admin_automation_path(rule)
     assert_equal 1, rules.size
@@ -44,6 +47,14 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
   test "build an automation from the form, edit it, switch it off and on, and delete it" do
     get new_admin_automation_path
     assert_select "select[name='automation_rule[trigger]'] option[data-subject=Quote]"
+    assert_select "select[name='automation_rule[trigger]'][required] option[selected][disabled][value='']", "When should this run?" # #501
+    assert_select "select[name='automation_rule[trigger]'] option[selected]", 1
+    post admin_automations_path, params: { automation_rule: rule_params(trigger: "") }
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", "Choose when it should run."
+    post admin_automations_path, params: { automation_rule: rule_params(trigger: "", name: "") }
+    assert_select "[role=alert] li", [ "Name can't be blank.", "Choose when it should run." ].then { |items| { count: 2, text: Regexp.union(items) } }
+    assert_select "[role=alert] li:last-child", "Choose when it should run."
     post admin_automations_path, params: { automation_rule: rule_params }
     assert_redirected_to admin_automations_path
     rule = rules.last
@@ -75,6 +86,20 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /paid in full.*doesn't fit/
     post admin_automations_path, params: { automation_rule: rule_params(actions: {}) }
     assert_select "[role=alert]", /need at least one/
+    # #501: N2-49, an email step with no template chosen (or none saved yet)
+    post admin_automations_path, params: { automation_rule: rule_params(actions: { send_template: { on: "1" } }) }
+    assert_select "[role=alert]", "Choose a template, or add one first."
+    assert_select "a[href=?][target=_blank]", new_admin_custom_message_template_path, "New template"
+    assert_select "turbo-frame#automation-templates[data-reload-url=?]", new_admin_automation_path
+  end
+
+  test "#501: hints for a request's tag condition and a visit's wait" do
+    get new_admin_automation_path(trigger: "request_received")
+    assert_select "[data-triggers=request_received]:not([hidden])", /Only clients who already have the tag/
+    assert_select "[data-triggers=visit_scheduled][hidden] a[href=?]", admin_message_templates_path
+    get new_admin_automation_path(trigger: "visit_scheduled")
+    assert_select "[data-triggers=visit_scheduled]:not([hidden])", /To remind clients the day before a visit, use “Reminder the day before” in\s+Messages/
+    assert_select "[data-triggers='']:not([hidden])", false
   end
 
   test "unconfirmed senders can't set up automations; odd values and a deleted template are handled" do
@@ -100,6 +125,8 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     3.times { |i| post admin_automations_path, params: { automation_rule: rule_params(name: "Rule #{i}") } }
     as_business(@business) { AutomationRule.last.update!(enabled: false) }
     post admin_automations_path, params: { automation_rule: rule_params(name: "Fourth") }
+    post admin_automations_path, params: { automation_rule: rule_params(name: "Fifth") }
+    assert_select "[role=alert]", "Your plan includes 3 active automations. Switch one off, or see plans for more." # #501: one full stop
     off = rules.find { !_1.enabled? }
     patch toggle_admin_automation_path(off)
     assert_not off.reload.enabled?
