@@ -43,6 +43,8 @@ class CatalogItem < ApplicationRecord
   validates :custom_unit, presence: true, length: { maximum: 20 }, if: -> { unit == "custom" }
   # On unit_price, the field the form shows, so a negative price is marked where it was typed.
   validate { errors.add(:unit_price, "can't be negative") if unit_price_cents&.negative? }
+  # #493: the same ceiling as a quote or invoice line's price, so the item can go on one.
+  validate { errors.add(:unit_price, "is too large") if unit_price_cents.to_i >= DocumentLine::MAX_UNIT_PRICE_CENTS }
   validates :duration_minutes, numericality: { only_integer: true, in: 1..(24 * 60) }, allow_nil: true
 
   scope :active, -> { where(archived_at: nil) }
@@ -103,7 +105,9 @@ class CatalogItem < ApplicationRecord
       next if value.empty?
 
       cents = Money.parse(value, business.currency_code).cents rescue nil
-      errors.add(:base, "The price for #{Location.find_by(uid:)&.name || "a location"} isn't an amount we can read.") if cents.nil? || cents.negative?
+      place = Location.find_by(uid:)&.name || "a location"
+      errors.add(:base, "The price for #{place} isn't an amount we can read.") if cents.nil? || cents.negative?
+      errors.add(:base, "The price for #{place} is too large.") if cents.to_i >= DocumentLine::MAX_UNIT_PRICE_CENTS
     end
   end
 

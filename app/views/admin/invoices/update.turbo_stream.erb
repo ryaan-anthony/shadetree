@@ -1,7 +1,11 @@
 <% totals = @invoice.totals %>
-<%= turbo_stream.replace "quote_totals" do %><%= render "admin/quotes/totals", quote: @invoice, totals: %><% end %>
-<% @invoice.current_line_items.each_with_index do |line, index| %>
-  <%= turbo_stream.update "line-total-#{line.key}", money(totals.lines[index].subtotal) %>
+<%# #493: totals change only with a save: a refused one (a negative quantity, say) keeps the last saved, never its own. %>
+<% if @saved %>
+  <%= turbo_stream.replace "quote_totals" do %><%= render "admin/quotes/totals", quote: @invoice, totals: %><% end %>
+  <% @invoice.current_line_items.each_with_index do |line, index| %>
+    <%= turbo_stream.update "line-total-#{line.key}", money(totals.lines[index].subtotal) %>
+  <% end %>
+  <%= turbo_stream.replace "discount_note" do %><%= render "admin/quotes/discount_note", document: @invoice, totals: %><% end %>
 <% end %>
 <% if @location_changed %><%# CAT-08 %>
   <%= turbo_stream.update "location_reprice" do %><%= render "admin/locations/reprice", document: @invoice %><% end %>

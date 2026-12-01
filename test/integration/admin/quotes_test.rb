@@ -135,6 +135,37 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
     assert_empty fresh(quote) { _1.line_items.to_a }
   end
 
+  test "a negative quantity is explained and the totals stay as last saved, never negative (#493)" do
+    quote = draft
+    patch admin_quote_path(quote), params: builder_params(quote, lines: [ { key: "k1", name: "Mowing", quantity: "2", unit_price: "50" } ]), as: :turbo_stream
+    assert_select "turbo-stream[target=quote_totals]", 1
+    quote = fresh(quote, &:itself)
+    patch admin_quote_path(quote), params: builder_params(quote, lines: [ { key: "k1", name: "Mowing", quantity: "-2", unit_price: "50" } ]), as: :turbo_stream
+    assert_response :unprocessable_content
+    assert_select "turbo-stream[target=builder_errors] template", /Mowing: Quantity can't be negative/
+    assert_select "turbo-stream[target=quote_totals]", 0
+    assert_select "turbo-stream[target=line-total-k1]", 0
+    assert_equal 2, fresh(quote) { _1.line_items.first.quantity }
+    # Very small quantities stay allowed.
+    patch admin_quote_path(quote), params: builder_params(fresh(quote, &:itself), lines: [ { key: "k1", name: "Mowing", quantity: "0.001", unit_price: "50" } ]), as: :turbo_stream
+    assert_response :ok
+  end
+
+  test "a fixed quote discount over the subtotal is said beside the box; the cap stays (#493)" do
+    quote = draft
+    lines = [ { key: "k1", name: "Mowing", quantity: "1", unit_price: "150" } ]
+    patch admin_quote_path(quote), params: builder_params(quote, lines:, discount_kind: "amount", discount_value: "500"), as: :turbo_stream
+    assert_response :ok
+    assert_select "turbo-stream[target=discount_note] template", /more than the subtotal, so only \$150\.00 comes off/
+    assert_equal 0, fresh(quote) { _1.totals.total.cents }
+    get edit_admin_quote_path(quote)
+    assert_select "#discount_note .error-text", /only \$150\.00 comes off/
+    assert_select "#quote_discount_value[aria-describedby=discount_note]"
+
+    patch admin_quote_path(quote), params: builder_params(fresh(quote, &:itself), lines:, discount_kind: "amount", discount_value: "100"), as: :turbo_stream
+    assert_select "turbo-stream[target=discount_note] template .error-text", 0
+  end
+
   test "a failed save keeps nothing from the request: not the lines, not a good file sent with a bad one" do
     quote = draft
     upload = [ fixture_file_upload("logo.png", "image/png"), Rack::Test::UploadedFile.new(StringIO.new("not an image"), "image/gif", original_filename: "bad.gif") ]

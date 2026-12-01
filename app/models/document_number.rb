@@ -17,7 +17,8 @@ module DocumentNumber
   end
 
   def self.format(kind, value, prefix: prefix(kind))
-    "#{prefix}-#{value.to_s.rjust(MIN_DIGITS, "0")}"
+    # #493: one dash, even for a prefix saved with its own before trailing dashes were trimmed.
+    "#{prefix.to_s.sub(/-+\z/, "")}-#{value.to_s.rjust(MIN_DIGITS, "0")}"
   end
 
   # Businesses can choose their quote and invoice prefixes (CAT-01).

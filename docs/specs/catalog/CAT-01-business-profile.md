@@ -55,3 +55,5 @@ current multi-tab setup screen with one clear settings area.
   open) and four groups: Business (details, hours, locations, branding, request form), Money
   (quotes, jobs & invoices; taxes; card payments), Messages (emails to clients, automations) and
   Plan and data. Each page keeps its URL and its permission; the groups live in SettingsHelper.
+- #493, 2026-12-01: a number prefix is saved without trailing dashes ("ABC-Q-" becomes "ABC-Q"),
+  since numbers add their own; numbers already given out are never changed.

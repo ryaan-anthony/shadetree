@@ -39,7 +39,7 @@ erase-client:
   digest: 3c71650897c537bd8f1a0788ed94c2c9ba243dc2024c95af5ff27137b580a5e5
   captured_on: '2026-12-01'
 final-invoice-credit:
-  digest: 763209a1e670f6a1fbb8e210627e2bf577f1da10e54e5b1c8a6b2dc05735467e
+  digest: 49cdb9e2b8298753e6f8940c21ed2eb4a18fd5e5a224e9355341f260f233fff0
   captured_on: '2026-12-01'
 home-get-set-up:
   digest: 7f0ff6569e30ccd709ee230908af5de64a56dd14af3922db3ff1566ef5b677c6
@@ -51,7 +51,7 @@ import-clients:
   digest: '06175547913c4119e13f88e7e265bc7c88e10eb5558573256a6de01006a1945f'
   captured_on: '2026-12-01'
 invoice-draft:
-  digest: 8ad6d1565684539bc22943d96f673568be07bcf0a5abf16a8051c3a12c243033
+  digest: 26dde99747505202290293cd33fba1cd3ce68a56190c0593f1942453516e7e8e
   captured_on: '2026-12-01'
 invoice-payments:
   digest: 6392bcf83191f66053ecf1f40796b54fb4f554d6bb12c1edcf6e3ae3b0207341
@@ -99,13 +99,13 @@ progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-01'
 quote-builder:
-  digest: 62a6e2f808ea598d726abfff6b69b5d592aed695d06bea30df51d77d833d9698
+  digest: 1b818ba7353f3d4e61e2a6f742cf9e1572054b4015669472e37a81a15b24f994
   captured_on: '2026-12-01'
 quote-changes-requested:
   digest: 7f93eac7764e91996095e29ec0eac347ddaa5d36cabe91805d76570a8009a089
   captured_on: '2026-12-01'
 quote-ready-for-review:
-  digest: 86752bf5de83bb5a61d0a58a57182bc068dffe8b97d3fcd9417b9826d377e937
+  digest: a7ceef4ee741eef26703b0283095dbc060b04e066465b2a301ec80d5c8ba010d
   captured_on: '2026-12-01'
 quotes-list:
   digest: d0c71fdb2522e4b0556c9ef0a114ee7ec97294f5f567744e6e2c605ef612196f

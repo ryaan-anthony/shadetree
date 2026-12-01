@@ -120,6 +120,18 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_emails
   end
 
+  test "a draft with nameless lines isn't sent until they're named (#493)" do
+    as_business(@business) do
+      @invoice.sync_line_items([ { "key" => "a", "name" => "", "quantity" => "1", "unit_price" => "180" },
+                                 { "key" => "b", "name" => "", "quantity" => "1", "unit_price" => "40" } ])
+      @invoice.save!
+    end
+    send_email
+    assert_redirected_to edit_admin_invoice_path(@invoice)
+    assert_equal "Lines 1 and 2 have no name. Name them or remove them before sending.", flash[:alert]
+    assert fresh.draft?
+  end
+
   test "empty, paid and void invoices aren't sent" do
     as_business(@business) { @invoice.line_items.delete_all }
     get new_admin_invoice_send_path(@invoice)

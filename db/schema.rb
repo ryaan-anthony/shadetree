@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -268,7 +268,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
     t.text "description"
     t.string "unit", default: "each", null: false
     t.string "custom_unit"
-    t.integer "unit_price_cents"
+    t.bigint "unit_price_cents"
     t.boolean "taxable", default: true, null: false
     t.integer "duration_minutes"
     t.boolean "show_on_request_form", default: true, null: false
