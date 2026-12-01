@@ -26,7 +26,8 @@ threads. Each submission becomes a client (or matches one) and a request in the 
 
 - [x] Each business has a public request page at a stable, human-friendly URL (based on a
       unique business handle editable by Owners/Admins); it uses the client-facing layout and
-      branding. *`/request/<handle>`, defaulting to the business name.*
+      branding. *`/request/<handle>`, defaulting to the business name; #498: apostrophes are
+      dropped ("Big Sal's" -> `big-sals-...`), for new handles only (owner, 2026-12-01).*
 - [x] The form collects name, email and/or phone, service address, interested services
       (multi-select from active catalog items flagged for the form; optional), description,
       preferred timing (free text or simple options), and photos (limited count/size). *Timing

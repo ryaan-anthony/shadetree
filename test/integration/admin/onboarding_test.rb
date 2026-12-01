@@ -1,7 +1,8 @@
 require "test_helper"
 
 # ACC-05: the setup checklist, returning to it, the sample quote, the metric and the welcome.
-# #289: four steps (services, a client, the first quote, getting paid online) on Home.
+# #289: three required steps (services, a client, the first quote) on Home; #482, #498, #502:
+# optional ones below them (getting paid online, the request form, hours) that never hold it open.
 class Admin::OnboardingTest < ActionDispatch::IntegrationTest
   setup do
     use_fake_payment_gateway # online payments can be set up, so the payments step shows
@@ -18,20 +19,23 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     post admin_business_path, params: { business: { name: "Fresh Start Lawns", industry: "landscaping" } }
     follow_redirect!
     assert_select "h2", /Get set up/
-    assert_select ".card", /0 of 4 done/
-    assert_select "#setup-checklist[data-tour=checklist] progress[max='4'][value='0']" # ACC-08's tour points here
-    assert_equal %w[setup-services setup-client setup-quote setup-payments], css_select("#setup-checklist li[id^=setup-]").map { _1["id"] }
+    assert_select ".card", /0 of 3 done/
+    assert_select "#setup-checklist[data-tour=checklist] progress[max='3'][value='0']" # ACC-08's tour points here
+    assert_equal %w[setup-services setup-client setup-quote setup-payments setup-requests setup-hours], css_select("#setup-checklist li[id^=setup-]").map { _1["id"] }
+    assert_select "#setup-optional", "Optional, when you're ready"
+    assert_select "ul[aria-labelledby=setup-optional] > li", 3
     assert_select "#setup-services form[action=?] button", admin_catalog_presets_path, /Add \d+ starter services/
     assert_select "#setup-payments a[href=?]", admin_payment_account_path, "Set up payments"
   end
 
   test "each step opens the real feature and comes back" do
+    @business.update!(email: nil)
     get admin_root_path
-    # The details a quote needs come first, inside the quote step.
-    assert_select "#setup-quote a[href=?]", edit_admin_business_path(from: "setup"), "Add your details first"
+    # A phone or email comes first, inside the quote step.
+    assert_select "#setup-quote a[href=?]", edit_admin_business_path(from: "setup", anchor: "contact-details"), "Add your phone or email"
     get edit_admin_business_path(from: "setup")
     assert_select "input[name=from][value=setup]"
-    patch admin_business_path, params: { from: "setup", business: { phone: "555-0100", email: "a@example.com", address_line1: "1 Main St" } }
+    patch admin_business_path, params: { from: "setup", business: { phone: "555-0100" } }
     assert_redirected_to admin_root_path
 
     # Starter services in one action, back to the checklist.
@@ -47,10 +51,10 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "#setup-quote a[href=?]", new_admin_quote_path(from: "setup")
   end
 
-  test "the first quote and online payments complete it; the time to first quote is recorded" do
+  test "the first quote completes it, without online payments; the time to first quote is recorded" do
     travel_to(@business.created_at + 2.hours) do
       as_business(@business) do
-        @business.update!(phone: "555-0100", address_line1: "1 Main St")
+        @business.update!(phone: "555-0100")
         client = Client.create!(display_name: "Maria", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
         CatalogItem.create!(name: "Mowing", unit_price: "40")
         quote = Quote.start(client:)
@@ -61,14 +65,10 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     end
     assert_in_delta 2.hours.to_i, @business.reload.seconds_to_first_quote, 1
     get admin_root_path
-    assert_select "#setup-quote .sr-only", "Done:"
-    assert_select "#setup-payments .sr-only", 0, "still to do: getting paid online"
-    as_business(@business) { PaymentAccount.create!(account_id: "acct_test1", details_submitted: true, charges_enabled: true, payouts_enabled: true) }
-    get admin_root_path
-    assert_select "h2", { text: /Get set up/, count: 0 }
+    assert_select "h2", { text: /Get set up/, count: 0 }, "getting paid online, requests and hours are optional (#482)"
     # Finished is remembered: clearing a detail later doesn't bring it back.
     assert @business.reload.onboarded_at
-    @business.update!(address_line1: nil)
+    @business.update!(phone: nil)
     get admin_root_path
     assert_select "h2", { text: /Get set up/, count: 0 }
   end
@@ -77,6 +77,7 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     as_business(@business) { CatalogItem.create!(name: "Mowing") }
     get admin_root_path
     assert_select "#setup-services a[href=?]", admin_catalog_items_path, "Set your prices"
+    assert_select "#setup-services", /Give at least one service a price/ # #483: why it's still open
     as_business(@business) { CatalogItem.first.update!(unit_price: "40") }
     get admin_root_path
     assert_select "#setup-services .sr-only", "Done:"
@@ -130,8 +131,47 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     as_business(@business) { PaymentAccount.delete_all }
     use_fake_payment_gateway(configured: false)
     get admin_root_path
-    assert_select "#setup-payments", 0, "no Stripe key: the step isn't there, so the checklist can finish"
+    assert_select "#setup-payments", 0, "no Stripe key: the step isn't there"
     assert_select ".card", /0 of 3 done/
+  end
+
+  test "#482: a phone or an email is enough for the quote step, and it names what's missing" do
+    @business.update!(email: nil, address_line1: nil)
+    get admin_root_path
+    assert_select "#setup-quote", /Add your phone number or business email first/
+    @business.update!(email: "office@example.com")
+    get admin_root_path
+    assert_select "#setup-quote a[href=?]", new_admin_quote_path(from: "setup"), "Create a quote"
+    get edit_admin_business_path
+    assert_select "#contact-details", /so clients can reach you/
+    %w[business_email business_phone].each { assert_select "label[for=#{_1}] .label-optional", 0, "#{_1} isn't marked optional" }
+    assert_select "label[for=business_website] .label-optional"
+  end
+
+  test "#498: Take requests online turns the form on in one click, then offers its link" do
+    @business.update!(request_form_enabled: false)
+    get admin_root_path
+    assert_select "#setup-requests form[action=?] button", admin_business_path, "Turn it on"
+    patch admin_business_path, params: { tab: "request_form", from: "setup", business: { request_form_enabled: "1" } }
+    assert_redirected_to admin_root_path
+    assert_equal "Your request form is on.", flash[:notice]
+    assert @business.reload.request_form_enabled?
+    get admin_root_path
+    assert_select "#setup-requests .sr-only", "Done:"
+    assert_select "#setup-requests input[data-clipboard-target=source][value=?]", public_request_url(@business.handle)
+    assert_select "#setup-requests button", /Copy link/
+  end
+
+  test "#502: Set your hours opens the hours page and comes back once they're set" do
+    @business.update!(weekly_hours: nil)
+    get admin_root_path
+    assert_select "#setup-hours a[href=?]", admin_hours_path(from: "setup"), "Set your hours"
+    get admin_hours_path(from: "setup")
+    assert_select "#weekly-hours input[name=from][value=setup]"
+    patch admin_hours_path, params: { preset: "weekdays", from: "setup" }
+    assert_redirected_to admin_root_path
+    get admin_root_path
+    assert_select "#setup-hours .sr-only", "Done:"
   end
 
   test "support viewing as the member can't hide or show their checklist" do

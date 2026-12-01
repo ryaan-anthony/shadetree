@@ -37,6 +37,17 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
     assert_select "#request-#{@service_request.uid} .sr-only", /Not opened by you/
   end
 
+  test "the header mentions the request form only while it's on (#498)" do
+    @business.update!(request_form_enabled: false)
+    get admin_service_requests_path
+    assert_select ".page-lede", "New work from phone calls, emails and visits you log."
+    assert_select "button", { text: /Copy form link/, count: 0 }
+    @business.update!(request_form_enabled: true)
+    get admin_service_requests_path
+    assert_select ".page-lede", "New work from your request form and phone calls."
+    assert_select "button", /Copy form link/
+  end
+
   test "opening a request shows everything and records who saw it" do
     get admin_service_request_path(@service_request)
     assert_response :success

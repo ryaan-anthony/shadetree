@@ -1,0 +1,50 @@
+<%# locals: (step:, checklist:, latest_draft:) -%>
+<%# ACC-05: one step of the setup checklist, with the button that opens its real feature. %>
+<li id="setup-<%= step.key %>" class="flex-wrap sm:flex-nowrap">
+  <span class="flex size-6 shrink-0 items-center justify-center rounded-full <%= step.done ? "bg-canopy text-white" : "border-2 border-line-strong" %>">
+    <% if step.done %><%= icon "check", class: "size-3.5" %><span class="sr-only">Done:</span><% end %>
+  </span>
+  <div class="min-w-0 flex-1">
+    <p class="font-semibold text-ink <%= "text-muted line-through decoration-line-strong" if step.done %>"><%= step.title %></p>
+    <p class="text-sm2 text-muted"><%= step.text %></p>
+  </div>
+  <% if step.key == "requests" && step.done %>
+    <%# #498: once it's on, the link to share it %>
+    <div class="w-full pl-9 sm:w-auto sm:pl-0" data-controller="clipboard">
+      <input type="hidden" value="<%= public_request_url(current_business.handle) %>" data-clipboard-target="source">
+      <button type="button" class="<%= button_classes(:secondary, :sm) %>" data-action="clipboard#copy" data-clipboard-target="button"><%= icon "link" %> Copy link</button>
+    </div>
+  <% elsif !step.done %>
+    <div class="w-full pl-9 sm:w-auto sm:pl-0">
+    <% case step.key %>
+    <% when "services" %>
+      <% if checklist.unpriced_services? %>
+        <%= link_to step.action, admin_catalog_items_path, class: button_classes(:secondary, :sm) %>
+      <% elsif (preset = checklist.preset) %>
+        <%= button_to step.action, admin_catalog_presets_path, params: { industry: preset.industry, from: "setup", names: preset.item_list.map(&:name) },
+                      class: button_classes(:secondary, :sm), form: { class: "contents" } %>
+      <% else %>
+        <%= link_to step.action, admin_catalog_presets_path(from: "setup"), class: button_classes(:secondary, :sm) %>
+      <% end %>
+    <% when "client" %>
+      <%= link_to step.action, new_admin_client_path(from: "setup"), class: button_classes(:secondary, :sm) %>
+    <% when "quote" %>
+      <% path = if !checklist.details? then edit_admin_business_path(from: "setup", anchor: "contact-details")
+                elsif latest_draft then edit_admin_quote_path(latest_draft, from: "setup")
+                else new_admin_quote_path(from: "setup") end %>
+      <%= link_to step.action, path, class: button_classes(:secondary, :sm) %>
+    <% when "payments" %>
+      <% if can?(:billing) %>
+        <%= link_to step.action, admin_payment_account_path, class: button_classes(:secondary, :sm) %>
+      <% else %>
+        <span class="text-sm2 text-muted">The owner sets this up.</span>
+      <% end %>
+    <% when "requests" %>
+      <%= button_to step.action, admin_business_path, method: :patch, params: { tab: "request_form", from: "setup", business: { request_form_enabled: "1" } },
+                    class: button_classes(:secondary, :sm), form: { class: "contents" } %>
+    <% when "hours" %>
+      <%= link_to step.action, admin_hours_path(from: "setup"), class: button_classes(:secondary, :sm) %>
+    <% end %>
+    </div>
+  <% end %>
+</li>

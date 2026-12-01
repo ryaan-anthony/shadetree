@@ -1,10 +1,10 @@
-# ACC-05: the steps a new owner takes from an empty business to a first quote sent and online
-# payments (#289), each ticked from real data (never a stored checkbox), linking into the real
-# feature with from=setup so it returns here.
+# ACC-05: the steps a new owner takes from an empty business to a first quote sent (#289), then
+# a few optional ones that never hold it open (#482, #498, #502), each ticked from real data
+# (never a stored checkbox), linking into the real feature with from=setup so it returns here.
 #
 #   checklist = SetupChecklist.new(business)
 #   checklist.steps      # => [SetupChecklist::Step, ...]
-#   checklist.complete?  # every step done
+#   checklist.complete?  # every required step done
 class SetupChecklist
   Step = Data.define(:key, :title, :text, :done, :optional, :action)
 
@@ -13,9 +13,10 @@ class SetupChecklist
     @membership = membership
   end
 
-  # #289: four steps, from an empty business to being paid: services, a client, the first quote
-  # sent and online payments. The business details a quote needs come first inside the quote
-  # step; branding is in Settings (and the ACC-08 tour points there).
+  # #289: services, a client and the first quote sent are required. The phone or email a quote
+  # needs comes first inside the quote step; branding is in Settings (and the ACC-08 tour points
+  # there). Optional steps show below them and never hold "setup complete": online payments
+  # (#482), the request form (#498) and opening hours (#502).
   def steps
     @steps ||= [
       Step.new(key: "services", title: "Add your services and prices", text: services_text, done: priced_services?, optional: false,
@@ -24,12 +25,17 @@ class SetupChecklist
                action: "Add a client"),
       Step.new(key: "quote", title: "Send your first quote", text: quote_text, done: business.first_quote_sent_at.present?, optional: false,
                action: quote_action),
-      (Step.new(key: "payments", title: "Get paid online", text: payments_text, done: business.accepts_online_payments?, optional: false,
-                action: payments_action) if payments_available?)
+      (Step.new(key: "payments", title: "Get paid online", text: payments_text, done: business.accepts_online_payments?, optional: true,
+                action: payments_action) if payments_available?),
+      Step.new(key: "requests", title: "Take requests online", text: requests_text, done: business.request_form_enabled?, optional: true,
+               action: "Turn it on"),
+      Step.new(key: "hours", title: "Set your hours", text: "So the schedule can warn you about visits on days you're closed.",
+               done: business.hours.set?, optional: true, action: "Set your hours")
     ].compact
   end
 
   def required = steps.reject(&:optional)
+  def optional = steps.select(&:optional)
   def done_count = required.count(&:done)
   def complete? = required.all?(&:done)
 
@@ -38,8 +44,9 @@ class SetupChecklist
   def visible? = business.onboarded_at.nil? && membership&.setup_hidden_at.nil? && !finish!
   def hidden_by_member? = business.onboarded_at.nil? && membership&.setup_hidden_at.present?
 
-  # The quote step opens the business details first when a quote would go out without them.
-  def details? = business.phone.present? && business.email.present? && business.address_line1.present? && business.timezone.present?
+  # #482 (owner, 2026-12-01): the quote step opens Settings first when the business has neither a
+  # phone nor an email, so clients would have no way to reach it.
+  def details? = business.phone.present? || business.email.present?
 
   def latest_draft = defined?(@latest_draft) ? @latest_draft : (@latest_draft = Quote.drafts.order(updated_at: :desc).first)
 
@@ -75,13 +82,13 @@ class SetupChecklist
   end
 
   def quote_action
-    return "Add your details first" unless details?
+    return "Add your phone or email" unless details?
 
     latest_draft ? "Finish your quote" : "Create a quote"
   end
 
   def quote_text
-    return "Your phone, email and address go on every quote, so add them first. Then pick the client and services, and send." unless details?
+    return "Add your phone number or business email first, so clients can reach you. Then pick the client and services, and send." unless details?
 
     "Pick the client, add services, send it by email or as a link."
   end
@@ -101,8 +108,14 @@ class SetupChecklist
     "Clients pay by card, Apple Pay or Google Pay from the invoice, straight to your own Stripe account."
   end
 
+  def requests_text
+    return "Your request form is on. Share its link on your website, cards or van." if business.request_form_enabled?
+
+    "Customers can ask for work from a page of your own. It's off until you turn it on."
+  end
+
   def services_text
-    return "Your services are in Services & prices; give at least one a price." if unpriced_services?
+    return "Give at least one service a price. The rest can stay \"Price on quote\"." if unpriced_services?
     return "Start from the common services for your industry, then set your prices." unless preset
 
     "#{preset.item_list.first(3).map(&:name).join(", ")} and more, ready to price."

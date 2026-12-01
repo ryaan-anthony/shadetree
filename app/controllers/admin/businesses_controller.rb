@@ -42,7 +42,9 @@ class Admin::BusinessesController < Admin::BaseController
     attributes = attributes.except(:request_form_indexable) if attributes.key?(:request_form_indexable) && !ActiveModel::Type::Boolean.new.cast(attributes.fetch(:request_form_enabled, @business.request_form_enabled))
 
     if @business.update(attributes)
-      redirect_after_setup_step edit_admin_business_path(tab: (@tab unless @tab == "business")), notice: "Settings saved."
+      # #498: the checklist's one-click "Turn it on" says what happened.
+      notice = attributes.keys == [ "request_form_enabled" ] && @business.request_form_enabled? ? "Your request form is on." : "Settings saved."
+      redirect_after_setup_step edit_admin_business_path(tab: (@tab unless @tab == "business")), notice:
     else
       render :edit, status: :unprocessable_content
     end
