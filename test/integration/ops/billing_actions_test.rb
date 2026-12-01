@@ -71,7 +71,8 @@ class Ops::BillingActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "ending a trial moves the business back to Free now, tells its Owners, and is audited" do
-    @business.update_columns(trial_plan_id: plans(:starter).id, trial_ends_at: 10.days.from_now)
+    ends = 10.days.from_now
+    @business.update_columns(trial_plan_id: plans(:starter).id, trial_ends_at: ends)
     Billing::PlanResolver.apply!(@business)
     assert_equal [ plans(:starter), "trialing" ], [ @business.reload.plan, @business.billing_status ]
 
@@ -94,7 +95,7 @@ class Ops::BillingActionsTest < ActionDispatch::IntegrationTest
     assert_equal [ plans(:free), "free", true ], [ @business.plan, @business.billing_status, @business.trial_ends_at <= Time.current ]
     entry = AuditEntry.find_by!(action: "business.trial_ended", business_id: @business.id)
     assert_equal "Asked to cancel before it ends", entry.reason
-    assert_includes history, [ "trial_ended_early", "Starter, was due #{10.days.from_now.to_date.iso8601}, Asked to cancel before it ends" ]
+    assert_includes history, [ "trial_ended_early", "Starter, was due #{ends.in_time_zone(@business.time_zone).to_date.iso8601}, Asked to cancel before it ends" ] # the business's date, not UTC's
     assert_includes history.map(&:first), "plan_changed"
 
     get ops_business_path(@business)
