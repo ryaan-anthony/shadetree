@@ -26,7 +26,7 @@
       <div class="w-48"><%= f.field :scheduled_on, as: :date, label: visit.new_record? ? "Date (or first day)" : "Date" %></div>
       <% unless (@hours || OpeningHours.new(@job.location || current_business)).set? %><%# #502: without hours, closed days and opening times aren't checked %>
         <p class="help" id="hours-not-set">Your hours aren't set, so closed days can't be checked.
-          <%= link_to "Set hours", admin_hours_path(location: (@job.location if @job.location&.primary? == false)), class: "font-medium text-ink underline underline-offset-2" if can?(:business_settings) %></p>
+          <% if can?(:business_settings) %><%= link_to "Set hours", admin_hours_path(location: (@job.location if @job.location&.primary? == false)), class: "font-medium text-ink underline underline-offset-2" %><% else %>Ask an owner or admin to set them.<% end %></p>
       <% end %>
       <% if visit.new_record? %>
         <%# Work over several days: one visit per day, each its own to move or cancel later. %>

@@ -25,6 +25,19 @@ class LocationSchedulingTest < ActiveSupport::TestCase
     assert_equal "9 am", Tenancy.with_business(@business) { v.time_label }
   end
 
+  test "#502: today is the visit's own: anytime today in Honolulu doesn't warn, though it's tomorrow in New York" do
+    travel_to Time.utc(2026, 11, 24, 6) # Nov 24, 1 am in New York; Nov 23, 8 pm in Honolulu
+    honolulu = Tenancy.with_business(@business) { Location.create!(name: "Honolulu yard", timezone: "Pacific/Honolulu") }
+    Tenancy.with_business(@business) do
+      job = Job.create!(client: @client, title: "Lanai", location: honolulu)
+      today = job.visits.new(scheduled_on: Date.new(2026, 11, 23), timing: "anytime", duration_minutes: 60).tap(&:valid?)
+      assert_empty VisitWarnings.for([ today ])
+      main = Job.create!(client: @client, title: "Front yard", location: @business.primary_location)
+      yesterday = main.visits.new(scheduled_on: Date.new(2026, 11, 23), timing: "anytime", duration_minutes: 60).tap(&:valid?)
+      assert_equal [ "That day has passed." ], VisitWarnings.for([ yesterday ]), "Nov 23 is over in New York"
+    end
+  end
+
   test "warnings use the location's hours" do
     travel_to Time.utc(2026, 11, 17, 15) # before the visits (#502 warns about past ones)
     wednesday = Date.new(2026, 11, 18)

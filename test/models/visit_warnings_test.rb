@@ -78,12 +78,15 @@ class VisitWarningsTest < ActiveSupport::TestCase
   test "a time already passed, or a date more than 2 years away, warns; changing only who went on a past visit doesn't" do
     monday = Date.new(2026, 11, 23)
     assert_equal [ "That time has passed." ], warnings(build(scheduled_on: monday))
+    assert_empty warnings(build(scheduled_on: monday, start_time: "09:50")), "starting just now: within 15 minutes"
+    assert_equal [ "That time has passed." ], warnings(build(scheduled_on: monday, start_time: "09:40"))
     assert_equal [ "That time has passed." ], warnings(build(scheduled_on: monday, timing: "window", start_time: "08:00", window_end_time: "09:30"))
     assert_empty warnings(build(scheduled_on: monday, timing: "window", start_time: "09:00", window_end_time: "11:00")), "the latest arrival is still to come"
     assert_empty warnings(build(scheduled_on: monday, timing: "anytime")), "anytime today"
     assert_equal [ "That day has passed." ], warnings(build(scheduled_on: Date.new(2026, 11, 20), timing: "anytime"))
     assert_empty warnings(build(scheduled_on: Date.new(2028, 11, 23))), "2 years away to the day"
     assert_equal [ "That's more than 2 years away. Check the year." ], warnings(build(scheduled_on: Date.new(22026, 11, 24)))
+    assert_equal [ "That's more than 2 years ago. Check the year." ], warnings(build(scheduled_on: Date.new(6, 11, 24)))
     assert_equal [ "Mon, Nov 16: That time has passed." ], warnings(build(scheduled_on: Date.new(2026, 11, 16)), build), "several days: only the past one"
 
     past = build(scheduled_on: Date.new(2026, 11, 20)).tap { |v| as_business(@business) { v.schedule!(by: @owner) } }
@@ -91,6 +94,18 @@ class VisitWarningsTest < ActiveSupport::TestCase
     assert_empty warnings(past), "logging who went, after the fact"
     as_business(@business) { past.assign_attributes(start_time: "10:00"); past.validate }
     assert_equal [ "That time has passed." ], warnings(past)
+  end
+
+  test "after a time zone change, changing only who went on a past visit still doesn't warn" do
+    @business.update!(timezone: "Pacific/Honolulu")
+    late = build(scheduled_on: Date.new(2026, 11, 20), start_time: "22:00").tap { |v| as_business(@business) { v.schedule!(by: @owner) } } # Nov 21, 3 am in New York
+    @business.update!(timezone: "America/New_York")
+    as_business(@business) do
+      late = Visit.find(late.id)
+      late.assign_attributes(start_time: late.start_time, assignee_ids: [ @owner.id ]) # as the form sends it back
+      late.validate
+    end
+    assert_equal [ "That's outside your hours (8 am–5 pm)." ], warnings(late), "only the hours: 3 am in New York"
   end
 
   test "another business's visits never count as overlaps" do

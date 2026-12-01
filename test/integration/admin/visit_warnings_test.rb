@@ -69,6 +69,18 @@ class Admin::VisitWarningsTest < ActionDispatch::IntegrationTest
     get new_admin_job_visit_path(@job)
     assert_select "#hours-not-set", /closed days can't be checked/
     assert_select "#hours-not-set a", 0, "no link for someone who can't change settings"
+    assert_select "#hours-not-set", /Ask an owner or admin to set them\./
+  end
+
+  test "for a job at another location, Set hours opens that location's hours" do
+    @business.update!(plan_overrides: { "features" => { "locations" => true } })
+    branch = as_business(@business) { Location.create!(name: "Austin yard", timezone: "America/Chicago") }
+    as_business(@business) { @job.update!(location: branch) }
+    get new_admin_job_visit_path(@job)
+    assert_select "#hours-not-set", 0, "the branch started with the business's hours"
+    as_business(@business) { branch.update!(weekly_hours: nil) }
+    get new_admin_job_visit_path(@job)
+    assert_select "#hours-not-set a[href=?]", admin_hours_path(location: branch), "Set hours"
   end
 
   test "no warnings, no extra step" do
