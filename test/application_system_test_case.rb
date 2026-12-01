@@ -155,6 +155,16 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     end
   end
 
+  # Presses a confirm dialog's button (e.g. "Move anyway") until the page shows `outcome`. On CI
+  # a click on the dialog was sometimes lost: the dialog stayed open and nothing was sent. Pressing
+  # closes the dialog, so a second press only happens when the first one never arrived.
+  def press_in_dialog_until(button, outcome)
+    page.document.synchronize(15) do
+      within("dialog[open]") { click_on button } if page.has_css?("dialog[open]", wait: 0)
+      raise Capybara::ExpectationNotMet, "#{button} didn't go through" unless page.has_text?(outcome, wait: 4)
+    end
+  end
+
   # Signs in through the form. Signing in loads the next page in full (no Turbo: a new session
   # brings a new CSP nonce, PLT-13); ChromeDriver can report the click as failing because the
   # page it clicked on is already gone, which is fine here.
