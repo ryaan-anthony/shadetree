@@ -18,10 +18,14 @@
     <dl class="mt-4 space-y-1.5 border-t border-line pt-4 text-sm" aria-label="Features" id="plan-features">
       <% Plan::FEATURES.each do |key, label| %>
         <% included = @entitlements.feature?(key) %>
-        <div class="flex items-center gap-2" id="feature-<%= key %>">
+        <div class="flex flex-wrap items-center gap-x-2" id="feature-<%= key %>">
           <%= icon(included ? "check" : "minus", class: "size-4 shrink-0 #{included ? "text-success" : "text-faint"}") %>
           <dt class="min-w-0 flex-1 <%= included ? "text-ink" : "text-muted" %>"><%= label %></dt>
           <dd class="shrink-0 text-sm2 <%= included ? "font-medium text-success" : "text-muted" %>"><%= included ? "Included" : "Not included" %></dd>
+          <%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>
+          <% if key == "locations" && !included && !current_business.multiple_locations? %>
+            <dd class="basis-full pl-6 text-sm2 text-muted" id="locations-explained">A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></dd>
+          <% end %>
         </div>
       <% end %>
     </dl>

@@ -55,6 +55,9 @@ nobody loses data because a card expired.
   `TRIAL_PLAN`, `BILLING_GRACE_DAYS`.
 - Every new business starts the trial; a trialing business counts toward the three free
   businesses per owner.
+- Owners can't leave the trial early; while it runs, Settings → Plan says Free starts by itself
+  on the end date with no card needed, and what changes on Free: live numbers for quotes this
+  month and team size, a general sentence for the other features (#484) (owner, 2026-12-01).
 
 ## Open questions
 

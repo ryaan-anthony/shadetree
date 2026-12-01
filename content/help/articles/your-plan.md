@@ -30,6 +30,16 @@ From 80% of your quotes, Shadetree warns you. When you reach the limit:
 - Drafts still save, so you can keep working.
 - Quotes you've already sent can still be sent again.
 
+## When your trial ends
+
+Every new business starts with a free trial of Pro. **Plan** shows how many days are left and
+what changes on Free, with your own numbers: quotes you've sent this month and people on your
+team, next to what Free allows.
+
+If you do nothing, you move to Free on the end date by itself. You don't need a card and you
+aren't charged. Nobody is removed from your team and nothing is deleted; features Free doesn't
+include turn off. To keep Pro, choose it before the trial ends.
+
 ## Change your plan
 
 On **Plan**, under **Compare plans**, press the button under the plan you want: **Choose** and its

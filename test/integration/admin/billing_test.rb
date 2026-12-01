@@ -237,6 +237,16 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
     Billing::PlanResolver.apply!(@business)
     get admin_plan_path
     assert_select "#trial-status", /Business trial: 5 days left/
+    assert_select "#trial-status", /If you do nothing, you move to Free that day by itself: no card needed, nothing to pay/
+    # #484: what changes on Free, with this business's own numbers
+    assert_select "#trial-on-free li", /you've sent 0 this month, and Free allows 5 a month\.\z/
+    assert_select "#trial-on-free li", /Team: 1 person, counting you and pending invitations, and Free allows 2\.\z/
+    assert_select "#trial-on-free li", /automations pause/i
+    assert_select "#trial-on-free li", /Nothing is deleted/
+    assert_select "#choose-free form", 0, "Free starts by itself; there's no way to leave the trial early (owner, 2026-12-01)"
+    as_business(@business) { 2.times { |i| Invitation.create!(email: "crew#{i}@example.com", role: "technician", invited_by: users(:one)) } }
+    get admin_plan_path
+    assert_select "#trial-on-free li", /Team: 3 people, .*Free allows 2\. Nobody is removed, but you can't invite more\./
     assert_select "#billing-banner", 0
     @business.update_columns(trial_ends_at: 2.days.from_now)
     get admin_root_path

@@ -11,6 +11,26 @@ module BillingHelper
     end
   end
 
+  # #484: what changes when a trial ends on Free, in the owner's own numbers for quotes and team
+  # (owner, 2026-12-01), and a general sentence for the rest. A trial counts quotes by calendar
+  # month, as Free does.
+  def trial_free_changes(business)
+    free = Plan.default!
+    entitlements = business.entitlements
+    lines = []
+    if (limit = free.limits["quotes_sent"])
+      sent = entitlements.used(:quotes_sent)
+      lines << "Quotes: you've sent #{sent} this month, and #{free.name} allows #{limit} a month.#{" New quotes wait for next month." if sent >= limit}"
+    end
+    if (limit = free.limits["team_members"])
+      people = entitlements.used(:team_members)
+      lines << "Team: #{pluralize(people, "person")}, counting you and pending invitations, and #{free.name} allows #{limit}.#{" Nobody is removed, but you can't invite more." if people >= limit}"
+    end
+    lost = Plan::FEATURES.keys.select { entitlements.feature?(_1) && !free.features[_1] }
+    lines << "Features #{free.name} doesn't include, like automations and editing message templates, turn off. Your automations pause, and edited messages still send." if lost.any?
+    lines << "Your clients, quotes, jobs and invoices all stay. Nothing is deleted."
+  end
+
   # #289: what "1 of 5" means, where it's shown: whose quotes, which period. nil without a limit
   # (or with none included). count: false leaves the number out, for beside a big figure.
   #   "Used 1 of your 5 free quotes this month"
