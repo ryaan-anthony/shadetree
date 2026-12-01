@@ -135,7 +135,10 @@ send-quote-page:
   digest: 8671f62c8a2cae0f91653d38cf159376f9b84c3d79e810b93434218c949b6398
   captured_on: '2026-12-01'
 services-list:
-  digest: 64cd880313e5ebf380a973dcccb8f722b4afd511227ed01c649d4132d3772884
+  digest: 7bc9fa2aba463d72a87ae26c7a5f3d352a62fe1b83e6fac80fbb2765217dce8c
+  captured_on: '2026-12-01'
+set-your-prices:
+  digest: e340966d68eb188292e5f7fd34341653a538a263d75a0bfa1b8088e9a9dff17f
   captured_on: '2026-12-01'
 support-access:
   digest: 0c2d42f92d77840af596cc4de2abe652ad65aa4559a15509aa67171ecbdf574c

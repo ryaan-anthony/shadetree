@@ -37,7 +37,7 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     # Starter services in one action, back to the checklist.
     names = IndustryPreset.for("landscaping").item_list.map(&:name)
     post admin_catalog_presets_path, params: { industry: "landscaping", from: "setup", names: }
-    assert_redirected_to admin_root_path
+    assert_redirected_to admin_catalog_prices_path(from: "setup") # #483: priced on one page, then Home
     assert_equal names.size, as_business(@business) { CatalogItem.count }
 
     post admin_clients_path, params: { from: "setup", client: { display_name: "Maria Lopez", contact_methods_attributes: { "0" => { kind: "phone", value: "5550100100" } } } }
