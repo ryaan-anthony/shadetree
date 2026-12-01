@@ -34,6 +34,9 @@ Locations come with plans that include more than one location.
 
 Its hours and closures are set from the location's ··· menu, **Hours and closures**.
 
+The **Team** page shows where each person works, under their role. Someone you've invited can
+be ticked for a location once they've accepted and joined.
+
 ## Where each person's work starts
 
 Under **Default locations**, on **Locations**, choose where new quotes, jobs and invoices from each

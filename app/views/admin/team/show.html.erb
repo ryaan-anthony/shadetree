@@ -34,6 +34,9 @@
                   <% else %>
                     <%= badge member.role_name, dot: false %>
                   <% end %>
+                  <% if @member_locations %><%# CAT-07 (#515): where they work, read-only %>
+                    <span class="mt-1 block text-sm2 text-muted" id="<%= dom_id(member, :locations) %>"><%= icon "map-pin", class: "mr-1 inline size-3.5 align-[-0.1em]" %><span class="sr-only">Works at: </span><%= @member_locations[member.user_id].to_sentence.presence || "Not assigned" %></span>
+                  <% end %>
                 </td>
                 <td class="text-muted"><%= member.last_active_at ? local_date_ago(member.last_active_at) : "Not yet" %></td>
                 <td class="text-right">
