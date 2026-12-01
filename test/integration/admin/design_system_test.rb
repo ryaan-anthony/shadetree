@@ -417,6 +417,39 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
   end
 
+  # PLT-23: the light shell on every staff page: the staff scope (ADR 0030), the sidebar with its
+  # Collapse menu control, the inset frame holding the top bar, and no logo in the top bar.
+  check :light_shell, if: ->(page) { !page.ops? } do |_page, html|
+    problems = []
+    problems << "no .staff on <body> (ADR 0030)" unless html.at_css("body.staff")
+    problems << "no sidebar (.shell > #app-sidebar.side)" unless html.at_css(".shell > #app-sidebar.side")
+    problems << "no Collapse menu control" unless html.at_css("#app-sidebar button.side-collapse[aria-controls='app-sidebar'][aria-expanded]")
+    problems << "no inset frame holding the top bar (.shell > .shell-main > header.topbar)" unless html.at_css(".shell > .shell-main > header.topbar")
+    problems << "a logo in the top bar (owner, 2026-11-23)" if html.at_css(".topbar .logo, .topbar .wordmark")
+    problems
+  end
+
+  # PLT-23: cards come from the kit (.card: a ring and a faint shadow), not a hand-built rounded,
+  # bordered box that keeps the old look, and a card doesn't bring the old border back with a
+  # utility (utilities beat the kit's layer). Previews of what clients see keep their own boxes.
+  HAND_BUILT_CARD = /\brounded-(?:card|lg|xl)\b/
+  CARD_PREVIEWS = "[data-brand-preview-target], [data-controller~=client-picker], [data-controller~=client-picker] *".freeze
+
+  check :cards_from_the_kit, if: ->(page) { !page.ops? } do |_page, html|
+    hand_built = html.css("#main [class~=border]:not(.card)").select do |node|
+      classes = node["class"].to_s
+      classes.match?(HAND_BUILT_CARD) && classes.match?(/\bbg-(?:surface|white)\b/) && !node.matches?(CARD_PREVIEWS) && node.ancestors(CARD_PREVIEWS).none?
+    end
+    restyled = html.css("#main .card").select { _1["class"].to_s.match?(/(?:\A|\s)(?:border(?:-[0-9]|-line|-control)?|shadow(?:-[a-z]+)?)(?:\s|\z)/) }
+    hand_built.map { "a hand-built card (#{_1["class"]}); use .card" } +
+      restyled.map { "a card with a border or shadow utility (#{_1["class"]}), which undoes its ring" }
+  end
+
+  # ADR 0030: the staff scope stays out of the operator console.
+  check :ops_outside_the_staff_scope, if: :ops?.to_proc do |_page, html|
+    html.at_css(".staff") ? [ "the operator console has .staff (ADR 0030)" ] : []
+  end
+
   # Renders each page once and runs every check on it.
   def sweep(pages)
     pages.flat_map do |page|
@@ -453,6 +486,29 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
 
   # PLT-21: the client-matches banner arrives by POST (emails and phones stay out of URLs), so
   # it's rendered here, with each decision banner checked to appear in the sweep's states.
+  test "PLT-23: the shell check needs the staff scope, the sidebar's Collapse menu, the frame and no logo up top" do
+    applies, block = CHECKS.fetch(:light_shell)
+    page = StaffPages::Page.new(key: :demo, name: "Demo", path: "/", kind: :list)
+    shell = ->(top = "") { %(<body class="staff"><div class="shell"><div id="app-sidebar" class="side"><button class="side-collapse" aria-controls="app-sidebar" aria-expanded="true"></button></div><div class="shell-main"><header class="topbar">#{top}</header></div></div></body>) }
+    assert applies.call(page)
+    assert_empty instance_exec(page, Nokogiri::HTML5(shell.()), &block)
+    assert_equal 1, instance_exec(page, Nokogiri::HTML5(shell.(%(<a class="logo">Shadetree</a>))), &block).size
+    assert_equal 2, instance_exec(page, Nokogiri::HTML5(%(<body><div class="shell"><div id="app-sidebar" class="side"></div><div class="shell-main"><header class="topbar"></header></div></div></body>)), &block).size
+    assert_not applies.call(StaffPages::Page.new(key: :ops, name: "Ops", path: "/", kind: :ops))
+  end
+
+  test "PLT-23: the card check flags hand-built cards and cards that undo their ring, not previews" do
+    _, block = CHECKS.fetch(:cards_from_the_kit)
+    page = StaffPages::Page.new(key: :demo, name: "Demo", path: "/", kind: :list)
+    run = ->(body) { instance_exec(page, Nokogiri::HTML5(%(<main id="main">#{body}</main>)), &block) }
+    assert_empty run.(%(<section class="card"></section><div class="rounded-lg border border-line bg-sunken"></div>))
+    assert_equal 1, run.(%(<div class="rounded-card border border-line bg-surface"></div>)).size
+    assert_equal 1, run.(%(<div class="rounded-xl border border-line bg-white"></div>)).size
+    assert_equal 1, run.(%(<section class="card border border-line"></section>)).size
+    assert_equal 1, run.(%(<section class="card shadow-sm"></section>)).size
+    assert_empty run.(%(<div data-brand-preview-target="preview" class="rounded-xl border border-line bg-white"></div>))
+  end
+
   test "the decision banners render and pass the banner check" do
     pages = StaffPages.build(@business, @owner)
     { send_invoice_zero: "#zero-total-warning", repriced_quote_builder: "#location-reprice-offer" }.each do |key, selector|
