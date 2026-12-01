@@ -64,7 +64,8 @@ class PublicRequestsTest < ActionDispatch::IntegrationTest
 
     perform_enqueued_jobs
     team = ActionMailer::Base.deliveries.find { _1.to == [ users(:one).email ] }
-    assert_equal "New request from Hannah Brooks", team.subject
+    assert_equal "New request from Hannah Brooks, as soon as possible", team.subject # #497
+    assert_equal [ "New request from Hannah Brooks, as soon as possible" ], as_business(@business) { Notification.where(subject: request).distinct.pluck(:title) }
     assert_match "Front and back lawn, weekly.", team.text_part.body.to_s
     ack = ActionMailer::Base.deliveries.find { _1.to == [ "hannah@example.com" ] }
     assert_equal "#{@business.name} received your request", ack.subject

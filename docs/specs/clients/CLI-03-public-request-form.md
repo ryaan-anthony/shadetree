@@ -37,7 +37,9 @@ threads. Each submission becomes a client (or matches one) and a request in the 
       it has one, and gets nothing typed added; the request keeps what was typed.*
 - [x] The submitter sees a branded confirmation; an acknowledgment email is sent if an email was
       given; the business receives a "new request" notification (email now, in-app via NTF-02).
-      *The acknowledgment repeats nothing the person typed, and counts toward the hourly limit.*
+      *The acknowledgment repeats nothing the person typed, and counts toward the hourly limit.
+      A request for "As soon as possible" says so in the notification's title and the email's
+      subject (#497).*
 - [x] Owners/Admins can turn the form on/off and set intro text; when off, the page shows contact
       details instead.
 - [x] Settings show the link with copy and a QR code download.

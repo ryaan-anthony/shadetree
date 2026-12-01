@@ -68,6 +68,13 @@ class ServiceRequest < ApplicationRecord
   def source_label = SOURCE_LABELS.fetch(source)
   def open? = OPEN_STATUSES.include?(status)
 
+  # #497: they asked for it as soon as possible (the form's choice, or staff typing it), shown
+  # in the list, the alert and on the request. Other timings stay quiet.
+  def asap? = timing.to_s.downcase.gsub(/[^a-z ]/, "").squish.in?([ TIMINGS.first.downcase, "asap" ])
+
+  # The new-request alert's title and the team email's subject.
+  def alert_title = "New request from #{contact_name}#{", as soon as possible" if asap?}"
+
   # A short reference for lists and quotes: R-<id> would leak volume, so the uid's start (case
   # kept: uids are case-sensitive).
   def reference = "R-#{uid.first(8)}"
@@ -111,6 +118,7 @@ class ServiceRequest < ApplicationRecord
   # CLI-04: a draft quote from this request: its client and property (a property for the
   # typed address if the request has none, now that a staff member has checked it), its
   # services as lines with today's catalog prices (the location's, CAT-08), and its photos.
+  # What they wrote goes in its internal notes, for the team only (#497, owner 2026-12-01).
   # `once: true` re-checks under the lock: while a quote from it is still an unsent draft, another
   # is refused with AlreadyQuoted carrying that draft (CLI-04, owner 2026-11-22: once it's been
   # sent, more quotes may follow). `refuse_archived` (QTE-07, from a follow-up, the default with
@@ -135,6 +143,7 @@ class ServiceRequest < ApplicationRecord
       end)
       photos.each { quote.attachments.attach(_1.blob) }
       quote.service_request = self
+      quote.internal_notes = description
       quote.save!
       update!(status: "quoted", property: property || self.property)
       follow_up&.end!(by:, reason: "quoted") # CLI-07
@@ -185,7 +194,7 @@ class ServiceRequest < ApplicationRecord
   # and the business is under its hourly client email limit.
   def notify
     NotificationType.deliver("new_request", business:, subject: self,
-                             title: "New request from #{contact_name}", body: service_names.join(", ").presence || description,
+                             title: alert_title, body: service_names.join(", ").presence || description,
                              path: Rails.application.routes.url_helpers.admin_service_request_path(self),
                              email: ->(user) { NewRequestMailer.with(business_id:, request_id: id, user_id: user.id).received })
     return if contact_email.blank? || !business.owner&.can_send_to_clients? || EmailMessage.hourly_limit_reached?
