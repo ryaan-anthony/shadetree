@@ -130,6 +130,14 @@ class Admin::CatalogTest < ActionDispatch::IntegrationTest
     assert_equal [ trim.uid, mow.uid ], response.parsed_body["items"].pluck("uid")
   end
 
+  test "search JSON lists the closest names first, accents ignored (#495)" do
+    create_item("Aaron's lawn", description: "Mowing by the Núñez crew")
+    create_item("Núñez Mowing")
+    as_member(@owner)
+    get search_admin_catalog_items_path(format: :json, q: "nunez")
+    assert_equal [ "Núñez Mowing", "Aaron's lawn" ], response.parsed_body["items"].pluck("name")
+  end
+
   test "another business's items are not reachable" do
     theirs = create_item("Their item", business: businesses(:two))
     as_member(@owner)

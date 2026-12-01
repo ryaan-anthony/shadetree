@@ -107,6 +107,24 @@ class CatalogItemTest < ActiveSupport::TestCase
     end
   end
 
+  test "closest names first: names starting with the words, then containing them, then description only (#495)" do
+    as_business(@business) do
+      item(name: "Aaron's lawn", description: "Mowing by the Núñez crew")
+      item(name: "Hedge trim for Núñez")
+      item(name: "Núñez Mowing")
+      item(name: "Mulch")
+      assert_equal [ "Núñez Mowing", "Hedge trim for Núñez", "Aaron's lawn" ],
+                   CatalogItem.search("nunez").best_match_first("nunez").order(:name).map(&:name)
+      assert_equal %w[Mulch], CatalogItem.search("mulch").best_match_first("  ").map(&:name)
+      # A % or _ typed is literal, and the words reach the database as bound values.
+      assert_empty CatalogItem.best_match_first("%_'").where(name: "nothing")
+      sql, binds = CatalogItem.connection.send(:to_sql_and_binds, CatalogItem.best_match_first("Núñez").arel)
+      assert_includes sql, "translate("
+      assert_not_includes sql, "nunez"
+      assert_equal [ "nunez%", "%nunez%" ], binds.map(&:value_before_type_cast).last(2) # after the business id
+    end
+  end
+
   test "items and categories belong to one business" do
     mine = item
     as_business(businesses(:two)) do

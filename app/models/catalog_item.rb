@@ -56,6 +56,15 @@ class CatalogItem < ApplicationRecord
     where(SearchFolding.matches(arel_table[:name], query).or(SearchFolding.matches(arel_table[:description], query)))
   }
 
+  # #495: closest names first: names starting with the words, then names containing them, then
+  # items matched only by their description. Folded the same way as `search`.
+  scope :best_match_first, ->(query) {
+    query = query.to_s.strip
+    next all if query.empty?
+
+    order(SearchFolding.closeness(arel_table[:name], query))
+  }
+
   before_create { self.position = (self.class.where(category_id:).maximum(:position) || -1) + 1 }
 
   def archived? = archived_at.present?
