@@ -97,7 +97,7 @@
             </div>
           <% when "invoice_job" %>
             <div class="ml-6 mt-2" data-option-details>
-              <select name="automation_rule[actions][invoice_job][mode]" class="select h-8 max-w-xs py-0 text-sm2" aria-label="Then the invoice">
+              <select name="automation_rule[actions][invoice_job][mode]" class="select h-8 max-w-xs py-0 text-sm2" aria-label="What happens to the invoice">
                 <% AutomationRule::INVOICE_MODES.each do |key, label| %>
                   <option value="<%= key %>" <%= "selected" if action&.dig("mode") == key %>><%= label %></option>
                 <% end %>

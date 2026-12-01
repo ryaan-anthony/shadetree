@@ -167,5 +167,19 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
                                                                                actions: { invoice_job: { on: "1", mode: "later" } }) }
     assert_response :unprocessable_content
     assert_select "[role=alert]", /need a choice of what happens to the invoice/
+
+    # the draft it makes is pointed out on the job, so it isn't missed
+    job, draft = as_business(@business) do
+      client = Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
+      job = Job.create!(client:, title: "Fence", line_items_attributes: [ { name: "Fence", quantity: 1, unit_price: 400 } ])
+      job.complete!(by: @owner)
+      [ job, Invoice.from_job!(job.reload) ]
+    end
+    get admin_job_path(job)
+    assert_select ".banner-success #job-draft-#{draft.uid}", /#{draft.number} is a draft: check it and send it\./
+    assert_select "#job-draft-#{draft.uid} a[href=?]", edit_admin_invoice_path(draft)
+    as_business(@business) { draft.update_columns(created_by_id: @owner.id) }
+    get admin_job_path(job)
+    assert_select "#job-draft-#{draft.uid}", 0, "one made by hand opened in the builder already"
   end
 end
