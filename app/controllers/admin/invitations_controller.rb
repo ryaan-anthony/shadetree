@@ -30,6 +30,9 @@ class Admin::InvitationsController < Admin::BaseController
     redirect_to admin_team_path, notice: "Invitation resent to #{@invitation.email}. It now expires in 7 days."
   rescue Invitation::TeamFull => error
     redirect_to admin_team_path, alert: error.message
+  rescue Invitation::SentRecently # #510: nothing is sent, and nothing is wrong, so an info toast
+    redirect_to admin_team_path, flash: { info: "We sent an invitation to #{@invitation.email} a moment ago. Give it a few minutes " \
+                                                "to arrive (and check spam) before resending, or use Copy link to send it yourself." }
   end
 
   def revoke

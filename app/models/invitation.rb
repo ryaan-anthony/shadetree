@@ -70,13 +70,25 @@ class Invitation < ApplicationRecord
   end
 
   class TeamFull < StandardError; end
+  class SentRecently < StandardError; end
+
+  # One email per invitation every few minutes, so repeated presses (or a double-click) can't
+  # fill the invitee's inbox (#510). Counted from the last send, the first one included.
+  RESEND_WAIT = 5.minutes
+
+  def sent_recently? = last_sent_at.present? && last_sent_at > RESEND_WAIT.ago
 
   # An expired invitation counts again once resent, so the plan's team size is checked (BIL-01).
+  # The wait is checked under a lock, so two presses at once send one email.
   def resend!
     raise TeamFull, business.entitlements.team_limit_message if status == :expired && !business.entitlements.within?(:team_members)
 
-    update!(expires_at: LIFETIME.from_now)
-    deliver!
+    with_lock do
+      raise SentRecently if sent_recently?
+
+      update!(expires_at: LIFETIME.from_now)
+      deliver!
+    end
   end
 
   def revoke! = update!(revoked_at: Time.current)
