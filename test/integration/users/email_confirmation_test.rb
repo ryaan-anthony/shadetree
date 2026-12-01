@@ -75,6 +75,25 @@ class Users::EmailConfirmationTest < ActionDispatch::IntegrationTest
     assert_select "#user_email_help", "Waiting for you to confirm new-one@example.com."
   end
 
+  test "signed out, the link confirms but signs nobody in: the sign-in page has the email filled in (owner, 2026-12-01)" do
+    raw = "confirm-#{SecureRandom.hex(8)}"
+    @user.update_columns(confirmation_token: raw, confirmation_sent_at: Time.current)
+
+    get user_confirmation_path(confirmation_token: raw)
+    assert @user.reload.confirmed?
+    assert_redirected_to new_user_session_path
+    assert_equal "Your email is confirmed. Sign in to continue.", flash[:notice]
+    follow_redirect!
+    assert_select "input#user_email[value='unconfirmed@example.com']"
+    get admin_root_path
+    assert_redirected_to new_user_session_path, "still signed out"
+    get new_user_session_path
+    assert_select "input#user_email[value='unconfirmed@example.com']", count: 0, message: "filled in once"
+
+    post user_session_path, params: { user: { email: @user.email, password: "password123" } }
+    assert_redirected_to admin_root_path
+  end
+
   test "confirming while someone else is signed in names the address and offers to sign out (#512)" do
     raw = "confirm-#{SecureRandom.hex(8)}" # Devise keeps this token as sent
     @user.update_columns(confirmation_token: raw, confirmation_sent_at: Time.current)

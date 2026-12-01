@@ -51,8 +51,9 @@ clear states for unconfirmed accounts.
       send pages, the Team page's invitation form, automations), the reason is shown above and
       the button is disabled, so nothing typed is lost (#516).
 - [x] Confirming an email while someone else is signed in on that browser names the confirmed
-      address, says who is still signed in, and offers "Sign out"; confirming signed out, or as
-      yourself, is unchanged (#512).
+      address, says who is still signed in, and offers "Sign out"; confirming as yourself is
+      unchanged (#512). Confirming signed out signs nobody in: it opens sign-in with the email
+      filled in and "Your email is confirmed. Sign in to continue."
 
 ## Out of scope
 
@@ -62,6 +63,9 @@ clear states for unconfirmed accounts.
 
 - **Fixing a mistyped address** (owner, 2026-12-01, #485): a "Wrong address? Change it" link on
   the banner, and a "Did you mean …?" check at sign-up for common mail domains.
+- **A confirmation link never signs anyone in** (owner, 2026-12-01): it confirms the address
+  and opens sign-in (email filled in), so whoever holds a mistyped address can't get into the
+  business. Signed in as that person already: unchanged. Someone else signed in: the #512 notice.
 
 ## Implementation notes
 

@@ -15,8 +15,9 @@ see on visit messages if the business turns that on.
 
 ## Sign up and confirm your email
 
-When you create your account we email you a link. Open it to confirm your email. Until then you
-can set everything up, but nothing goes to clients or teammates yet: no quotes, invoices, team
+When you create your account we email you a link. Open it to confirm your email. If you're not
+signed in on that device, it takes you to the sign-in page: sign in to carry on. Until you
+confirm, you can set everything up, but nothing goes to clients or teammates yet: no quotes, invoices, team
 invitations or automations. A yellow bar at the top of each page reminds you; press **Resend
 link** for a new one.
 

@@ -28,11 +28,17 @@ class Users::ConfirmationsController < Devise::ConfirmationsController
 
   protected
 
-  # Someone else signed in on this browser (#512) stays signed in, and is told whose address
-  # was confirmed, with a way to sign out (flash[:sign_out], see components/flash).
+  # The link confirms but never signs anyone in (owner, 2026-12-01): whoever holds a mistyped
+  # address could otherwise get into the business. Signed out: sign in, with the email filled in
+  # (kept in the session, not the URL; Users::SessionsController#new). Someone else signed in on
+  # this browser (#512) stays signed in, and is told whose address was confirmed, with a way to
+  # sign out (flash[:sign_out], see components/flash).
   def after_confirmation_path_for(_resource_name, resource)
-    sign_in(resource) unless user_signed_in?
-    if current_user == resource
+    if !user_signed_in?
+      session[:confirmed_email] = resource.email
+      flash[:notice] = "Your email is confirmed. Sign in to continue."
+      new_user_session_path
+    elsif current_user == resource
       flash[:notice] = "Your email is confirmed."
       resource.has_business? ? admin_root_path : new_admin_business_path
     else
