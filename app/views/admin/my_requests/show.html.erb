@@ -41,6 +41,9 @@
     <% else %>
       <%= button_to done_admin_my_request_path(request_record), method: :patch, class: "#{button_classes(:primary, :lg)} h-auto min-h-14 w-full justify-center",
                     form: { data: { turbo_confirm: "Mark this #{follow_up.kind_label.downcase} done?", turbo_confirm_button: "Mark done" } } do %><%= icon "check" %> Mark <%= follow_up.kind_label.downcase %> done<% end %>
+      <% if can?(:office) || can?(:quote_requests) %><%# QTE-07: the quote starts here, not from Quotes (#500) %>
+        <p class="mt-2 text-center text-sm2 text-muted" id="quote-hint">Finished the <%= follow_up.kind_label.downcase %>? Mark it done, then Create quote.</p>
+      <% end %>
     <% end %>
     <% if can?(:office) %>
       <p class="mt-2 text-center text-sm2"><%= link_to "Move or reassign", edit_admin_service_request_follow_up_path(request_record), class: "text-muted underline" %></p>

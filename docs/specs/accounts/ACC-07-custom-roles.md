@@ -58,6 +58,9 @@ Let Owners create custom roles from a fixed catalog of permissions, alongside th
   (owner, 2026-11-22). Technician isn't offered to it, Team → Roles says why, and it still
   invites people with roles within its own. It can still deactivate and reactivate existing
   Technicians: removing access isn't granting it (owner, 2026-11-22).
+- Admins can read Team → Roles and each custom role, but not change, add or delete them
+  (owner, 2026-12-01). The schedule permission says that making a new job needs the
+  clients-and-work permission (#500).
 - **Owner-only, never in a custom role:** `billing` (plan, deleting the business, the payment
   account) and `manage_owners`.
 
@@ -71,7 +74,8 @@ Let Owners create custom roles from a fixed catalog of permissions, alongside th
   based) follow it from the next request. `role_name` / `role_choice` replace `role` where
   people see or pick roles (team page, invitations, emails, sidebar, the My day welcome, which
   now greets anyone without office access).
-- Team → Roles (`manage_owners`): built-in roles read-only (Admin and Technician can be
+- Team → Roles (`manage_owners`; `manage_team` reads the list and each role, so anyone who
+  manages the team, Admins included, reads them; #500): built-in roles read-only (Admin and Technician can be
   duplicated), the business's own with member counts; new (blank or from another role), edit,
   duplicate, and delete, which asks for a replacement when anyone (or a pending invitation) has
   the role. `RoleEvent` records created / changed (name, permissions added and removed) /

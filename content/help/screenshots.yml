@@ -78,7 +78,7 @@ my-day:
   digest: b31c5874e6e3313a321b3cf01da48534eeda32e037758691f737ded0c1f54227
   captured_on: '2026-12-01'
 my-day-request:
-  digest: c7def4f2ff882786332cc314fcced614d0b20a76ba3e651e8c3b1092055231a5
+  digest: 17cae346a3a8fcfa8d197cf7d1bca0ca378d0ef6358ba9f8e45e51a7cde31df3
   captured_on: '2026-12-01'
 my-visit:
   digest: de060b5b52542b53a91cc0d35f4cecafc68826c6f250959c06381af97b5b9d02
@@ -123,7 +123,7 @@ requests-list:
   digest: 6946ca0aa8e1e58f08152d0e00dc1ec38eb4bd92c8f8a3276d6e20f7900c8a1b
   captured_on: '2026-12-01'
 roles-page:
-  digest: 5f3f4ce7bfbf68955047b3b3b936f6642389f3012a39dbe246da89fa5c1271c9
+  digest: de985a8aedda153f0b90725a035fb5a36c428be8e7aac18cb49291477e1d3196
   captured_on: '2026-12-01'
 schedule-a-visit:
   digest: b0805a33ff17ffec933a3778009ffdcaca88bcf522629454e036a6cea840876b
@@ -141,7 +141,7 @@ support-access:
   digest: 0c2d42f92d77840af596cc4de2abe652ad65aa4559a15509aa67171ecbdf574c
   captured_on: '2026-12-01'
 team-page:
-  digest: b05e9e940d00a7078d1f61086ce58d9432f01670809525e0a9e173a5ca08767a
+  digest: de6d43494f7687592ee35127e36372759711bb0bbc1aa1ced9af865447e51dda
   captured_on: '2026-12-01'
 your-data:
   digest: 7e36f58b7f0b3aa267a4ee456d4f93b7a6260952f6e7c3e2d6aba429d237dce0

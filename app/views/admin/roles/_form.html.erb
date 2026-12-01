@@ -1,8 +1,8 @@
-<%# locals: (role:, editable: true) -%>
+<%# locals: (role:) -%>
 <%= form_with model: [ :admin, role ], class: "form-split" do |f| %>
   <%= card do %>
     <% if role.errors[:base].any? %><div class="banner banner-danger mb-4" role="alert"><%= icon "alert-circle" %><p><%= role.errors[:base].to_sentence %></p></div><% end %>
-    <fieldset class="space-y-5" <%= "disabled" unless editable %>>
+    <fieldset class="space-y-5">
       <%= f.field :name, maxlength: 40, placeholder: "Dispatcher", help: "Shown on the team page and in invitations." %>
       <fieldset>
         <legend class="label">What people with this role can do</legend>
@@ -23,10 +23,8 @@
       </fieldset>
     </fieldset>
   <% end %>
-  <% if editable %>
-    <div class="mt-4 flex gap-2">
-      <%= f.submit_button(role.persisted? ? "Save role" : "Create role") %>
-      <%= link_to "Cancel", admin_roles_path, class: button_classes(:tertiary) %>
-    </div>
-  <% end %>
+  <div class="mt-4 flex gap-2">
+    <%= f.submit_button(role.persisted? ? "Save role" : "Create role") %>
+    <%= link_to "Cancel", admin_roles_path, class: button_classes(:tertiary) %>
+  </div>
 <% end %>
