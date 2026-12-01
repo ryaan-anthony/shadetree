@@ -3,7 +3,7 @@ title: Your plan and its limits
 summary: What your plan includes, how many quotes you've sent this billing period, what happens at the limit, and how to change plans.
 category: plan-billing
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: plan-page
     path: /admin/plan

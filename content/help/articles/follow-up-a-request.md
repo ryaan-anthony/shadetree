@@ -3,7 +3,7 @@ title: Send someone to look at a request
 summary: Give a request to a teammate for a site visit or a call, and what they see and do on their phone.
 category: clients-requests
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: assign-follow-up
     path: /admin/requests/:request/follow-up/edit

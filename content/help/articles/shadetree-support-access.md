@@ -3,7 +3,7 @@ title: When Shadetree support looks at your account
 summary: How the Shadetree team may view your account to help with a question, and where you can see each time they did.
 category: settings-team
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: support-access
     path: /admin/team

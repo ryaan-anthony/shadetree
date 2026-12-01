@@ -3,7 +3,7 @@ title: Work from more than one location
 summary: Add a second base with its own address, hours and team, and charge different prices there.
 category: services-prices
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: locations-list
     path: /admin/locations

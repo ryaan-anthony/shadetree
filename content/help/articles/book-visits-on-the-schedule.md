@@ -3,7 +3,7 @@ title: Book visits on the schedule
 summary: See your crew's week, book a visit for a job, choose who's going and when, and tell the client.
 category: schedule-jobs
 topics: [schedule]
-reviewed: 2026-11-27
+reviewed: 2026-12-01
 screenshots:
   - name: schedule-week
     path: /admin/schedule
@@ -20,6 +20,7 @@ the visits they're on in **My day** on their phone.
 ## Find your way around
 
 - **Today** and the arrows move between weeks (or days). **Day** and **Week** switch the view.
+  On a phone, the schedule is a list, day by day; press **New visit** to book.
 - **Crew** lists your team with the hours booked for each. Choose a person to see only their
   visits, or **Not assigned** for visits nobody has yet.
 - **Color by** colors visits by **Person** or by **Status**: **Scheduled**, **In progress** or
@@ -33,7 +34,7 @@ the visits they're on in **My day** on their phone.
    **Continue**.
 3. Pick the **Date (or first day)**. For work over several days, open **More than one day**: each
    day becomes its own visit.
-4. Under **Arrival**, choose **A start time**, **A window** (for example 1 to 3 pm) or
+4. Under **Arrival**, choose **A window** (for example 1 to 3 pm), **A start time** or
    **Anytime that day**.
 5. Set the **Estimated hours**.
 6. Tick **Who's going**.

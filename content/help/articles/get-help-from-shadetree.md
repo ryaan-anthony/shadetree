@@ -3,7 +3,7 @@ title: Get help from the Shadetree team
 summary: Send the Shadetree team a question from any page, follow the answer, and know who on your team can see it.
 category: getting-started
 topics: [support]
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: ask-for-help-form
     path: /admin/help/new

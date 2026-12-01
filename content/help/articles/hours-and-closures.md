@@ -3,7 +3,7 @@ title: Set your hours and days off
 summary: Tell Shadetree when you're open and when you're closed, so the schedule shades those times and warns about visits booked then.
 category: settings-team
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: hours-page
     path: /admin/hours

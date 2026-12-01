@@ -3,7 +3,7 @@ title: What your client sees on an invoice
 summary: The page your client opens from an invoice link, how they pay, and what it says once it's paid or cancelled.
 category: invoices-payments
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: client-invoice-page
     path: /admin/invoices/:invoice/preview
@@ -21,12 +21,12 @@ an app. To see it as they will, press **View as client** on the invoice.
 - **Invoice** and its number, who it's **Billed to**, the **Property**, when it was **Issued** and
   when it's **Due**.
 - The items, discounts, tax and total, and any **Terms**.
-- **Balance due**: what's left to pay after payments so far.
+- **Amount due** at the top (it says **Balance due** once they've paid some): what's left to pay.
 - **Download PDF** for their records.
 
 ## Paying online
 
-If you take card payments, your client sees a **Pay** button with the balance, like "Pay $257.40".
+If you take card payments, your client sees a **Pay** button with the balance, like "Pay $241.31".
 If you let clients pay part of an invoice, they choose an **Amount to pay** and press **Pay now**. They pay on the card provider's secure
 page, come back to **Thank you for your payment**, and you're told. See
 [Take card payments online](take-card-payments).

@@ -3,7 +3,7 @@ title: Add your services and prices
 summary: Keep the services you sell with their usual prices, so quotes and invoices take a minute, and set up your tax rates.
 category: services-prices
 topics: [services]
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: services-list
     path: /admin/catalog

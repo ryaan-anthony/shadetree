@@ -3,7 +3,7 @@ title: Send a quote, and what your client sees
 summary: Email the quote or text the link yourself, what your client can do with it, and how to fix a quote you've already sent.
 category: quotes
 topics: [send]
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: send-quote-page
     path: /admin/quotes/:quote/send/new

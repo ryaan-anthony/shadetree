@@ -3,7 +3,7 @@ title: Progress invoices and the quote discount
 summary: Bill part of a job before it's finished, share a quote's discount across invoices, and what to do when you've billed too much.
 category: invoices-payments
 topics: []
-reviewed: 2026-11-27
+reviewed: 2026-12-01
 screenshots:
   - name: progress-summary
     path: /admin/quotes/:quote
@@ -51,7 +51,7 @@ The final invoice takes off what the progress invoice billed, before tax. In you
 reads **Billed earlier on INV-0006**. Your client sees it as **Credit from INV-0006**. The tax on
 that work is taken off too, so tax is only charged once.
 
-![A final invoice draft: the quote discount box beside Apply now, and what was billed earlier taken off the total](final-invoice-credit)
+![A final invoice draft: choose how much of the quote discount to take under Apply now, and see what was billed earlier taken off the total](final-invoice-credit)
 
 ## If you billed too much
 

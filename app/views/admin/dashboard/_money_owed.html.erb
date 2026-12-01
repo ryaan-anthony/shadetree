@@ -3,14 +3,12 @@
 <% owed = dashboard.money_owed %>
 <% if owed.any? %>
   <% overdue = dashboard.money_overdue %>
-  <%= card id: "money-owed" do %>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="min-w-0">
-        <h2 class="text-sm2 text-muted">Clients owe you</h2>
-        <p class="money figure text-ink"><%= safe_join(owed.map { money(_1) }, " + ") %></p>
-        <% if overdue.any? %><p class="text-sm2 text-danger"><%= safe_join(overdue.map { money(_1) }, " + ") %> of it is overdue</p><% end %>
-      </div>
-      <%= link_to "See invoices", admin_invoices_path(filter: overdue.any? ? "overdue" : "outstanding"), class: button_classes(:secondary, :sm) %>
-    </div>
+  <%# PLT-23: beside today's visits on desktop: the label, the figure, what's late, then the link. %>
+  <%= card id: "money-owed", class: "min-w-0 flex-[1_1_15rem]" do %>
+    <h2 class="text-sm2 text-muted">Clients owe you</h2>
+    <%# Each amount keeps together; several currencies wrap at the "+" in this narrow card. %>
+    <p class="figure mt-1.5 tabular-nums text-ink"><%= safe_join(owed.map { tag.span(money(_1), class: "money") }, " + ") %></p>
+    <% if overdue.any? %><p class="mt-1 text-sm2 font-medium text-danger"><%= safe_join(overdue.map { tag.span(money(_1), class: "money") }, " + ") %> of it is overdue</p><% end %>
+    <%= link_to "See invoices", admin_invoices_path(filter: overdue.any? ? "overdue" : "outstanding"), class: button_classes(:secondary, :sm, extra: "mt-3.5") %>
   <% end %>
 <% end %>

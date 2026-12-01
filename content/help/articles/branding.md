@@ -3,7 +3,7 @@ title: Add your logo and brand color
 summary: Put your logo and color on the quotes, invoices, emails and pages your clients see.
 category: settings-team
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: branding
     path: /admin/business/edit?tab=branding
