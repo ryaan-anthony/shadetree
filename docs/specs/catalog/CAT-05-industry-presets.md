@@ -52,6 +52,12 @@ empty and the first quote can be built immediately.
   `db/seeds/industry_presets.yml`; the operator owns the content from here.
 - ~~Include suggested prices?~~ Resolved: no. Owners fill in their own prices.
 
+## Decisions
+
+- **More trades** (owner, 2026-12-01, #487): approved as drafted: "Cleaning" shows as "House
+  cleaning" (same key), beside Office & commercial cleaning, Carpet cleaning, Window washing, Junk
+  removal and Appliance repair, with the starter services in `db/seeds/industry_presets.yml`.
+
 ## Implementation notes
 
 - #289: placeholders across the app use the industry's first starter service ("e.g. General pest
