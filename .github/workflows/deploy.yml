@@ -342,18 +342,20 @@ jobs:
           { echo "TLS_CERT_FILE=$dir/cert.pem"; echo "TLS_KEY_FILE=$dir/key.pem"; } >> "$GITHUB_ENV"
           bash ops/deploy/check.sh cert "$ENVIRONMENT" "$dir/cert.pem" "$dir/key.pem" "$ORIGIN_HOST" || { echo "::error::the origin certificate check failed (above)"; exit 1; }
 
-      - name: Set up Ruby and Kamal
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-
       - name: Install Kamal
         run: |
+          # ruby/setup-ruby does not support this self-hosted runner (Debian 13), so Kamal runs on the
+          # runner's own Ruby, in a throwaway gem directory (no sudo, nothing left behind).
+          command -v ruby > /dev/null && ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.1") ? 0 : 1)' \
+            || { echo "::error::the runner needs Ruby 3.1 or newer, with gcc, make and the Ruby headers, to install Kamal (ruby/setup-ruby does not support it)"; exit 1; }
           # The version the repository pins (Gemfile.lock), without installing the app's own gems.
           version="$(awk '/^    kamal \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::could not read Kamal's version from Gemfile.lock"; exit 1; }
-          gem install kamal --version "$version" --no-document
-          kamal version
+          gems="$RUNNER_TEMP/kamal-gems"
+          gem install --install-dir "$gems" --no-document kamal --version "$version"
+          echo "GEM_HOME=$gems" >> "$GITHUB_ENV"
+          echo "$gems/bin" >> "$GITHUB_PATH"
+          GEM_HOME="$gems" "$gems/bin/kamal" version
 
       - name: Ship the ops scripts
         run: |
