@@ -11,6 +11,7 @@
                   form: { class: "contents", data: { turbo_confirm: "This reopens #{invoice.number} as a draft to correct. Until you send the new version it isn't counted as awaiting payment, and #{invoice.client.display_name}'s link says the invoice is being updated.", turbo_confirm_button: "Revise" } } do %><%= icon "edit-3" %> Revise<% end %>
   <% end %>
   <%= link_to preview_admin_invoice_path(invoice), class: button_classes(:secondary), target: "_blank", rel: "noopener" do %><%= icon "eye" %> View as client<% end %>
+  <%= render "admin/sends/copy_client_link", document: invoice %>
   <%= link_to pdf_admin_invoice_path(invoice), class: button_classes(:secondary), data: { turbo: false } do %><%= icon "download" %> PDF<% end %>
   <%= render "void", invoice: invoice if invoice.voidable? %>
 <% end %>
@@ -23,7 +24,10 @@
   <div class="banner banner-warning mb-4"><%= icon "x-circle" %>
     <p>Voided <%= local_time(invoice.voided_at) %><%= " by #{invoice.voided_by.full_name}" if invoice.voided_by %>: “<%= invoice.void_reason %>”</p></div>
 <% elsif invoice.payments? && !invoice.paid? %>
-  <div class="banner banner-info mb-4"><%= icon "info" %><p>It has payments, so its items can't change and it can't be voided.</p></div>
+  <%# #508: the rule stays (PAY-01); say the way out: change the payment first, or bill the difference. %>
+  <% editable = invoice.payments.to_a.count(&:recorded?) %>
+  <div class="banner banner-info mb-4" id="invoice-has-payments"><%= icon "info" %>
+    <p>It has payments, so its items can't change and it can't be voided. To change it, <%= editable.positive? ? "first edit or delete the #{"payment".pluralize(editable)} below, or " : "" %>issue a new invoice for the difference.</p></div>
 <% end %>
 
 <% if (undelivered = invoice.undelivered_email) %>

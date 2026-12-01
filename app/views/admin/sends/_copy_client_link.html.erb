@@ -1,0 +1,10 @@
+<%# locals: (document:) -%>
+<%# #520: a sent quote's or invoice's own client link, copied without opening it (so no client
+    view is recorded), for accounts that may send to clients, as on the Send page. %>
+<% link = current_user.can_send_to_clients? && document.client_visible? && ClientLink.active.where(linkable: document).order(created_at: :desc).first %>
+<% if link %>
+  <span class="contents" data-controller="clipboard">
+    <input type="hidden" value="<%= client_link_url(link.token) %>" data-clipboard-target="source">
+    <button type="button" id="copy-client-link" class="<%= button_classes(:secondary) %>" data-action="clipboard#copy" data-clipboard-target="button"><%= icon "link" %> Copy client link</button>
+  </span>
+<% end %>
