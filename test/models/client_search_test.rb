@@ -89,6 +89,8 @@ class ClientSearchTest < ActiveSupport::TestCase
     assert_equal [ "Ana Núñez" ], search("franc\u0327ois") # typed with a combining cedilla
     assert_equal [ "Zoë Ødegård" ], search("zoe odegard")
     assert_equal [ "Zoë Ødegård" ], search("strasse")
+    client("Ștefan Țepeș")
+    assert_equal [ "Ștefan Țepeș" ], search("stefan tepes")
   end
 
   test "the migration rebuilds existing digests without accents" do
