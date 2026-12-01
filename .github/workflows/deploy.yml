@@ -365,6 +365,7 @@ jobs:
           # ssh-keyscan -H lines it knows one key type and refuses the others (HostKeyMismatch). Keep the
           # keys whose line matches DEPLOY_HOST, as plain lines for that name, and have every client look
           # keys up by that name alone (HostKeyAlias), not by "name,IP".
+          ! grep -q '^[[:space:]]*@' "$dir/given_hosts" || { echo "::error::DEPLOY_KNOWN_HOSTS has a @cert-authority or @revoked line, which the deploy does not support: use plain ssh-keyscan -H lines"; exit 1; }
           { ssh-keygen -F "$DEPLOY_HOST" -f "$dir/given_hosts" || true; } | awk -v host="$DEPLOY_HOST" '!/^#/ && NF >= 3 { print host, $2, $3 }' > "$dir/known_hosts"
           rm -f "$dir/given_hosts"
           [ -s "$dir/known_hosts" ] || { echo "::error::no host key for $DEPLOY_HOST in DEPLOY_KNOWN_HOSTS (or from ssh-keyscan)"; exit 1; }
