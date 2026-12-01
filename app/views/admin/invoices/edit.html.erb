@@ -80,12 +80,17 @@
         <% end %>
       </div>
       <p class="px-5 py-6 text-center text-sm text-muted" data-quote-builder-target="empty" <%= "hidden" if lines.any? %>>
-        No items yet. Add one of your services or type a custom line.
+        <%= @invoice.progress? ? "No items left. A progress invoice only bills the work." : "No items yet. Add one of your services or type a custom line." %>
       </p>
-      <div class="flex flex-wrap items-end gap-2 border-t border-line px-5 py-4">
-        <div class="min-w-0 flex-1 basis-64"><%= render "admin/catalog_items/picker", label: "Add a service", location: @invoice.location %></div>
-        <button type="button" class="<%= button_classes(:secondary) %>" data-action="quote-builder#addCustom"><%= icon "plus" %> Custom line</button>
-      </div>
+      <% if @invoice.progress? %>
+        <%# PAY-08 (owner, 2026-12-01): only the work's own lines, so it never charges more than is left. %>
+        <p class="border-t border-line px-5 py-4 text-sm text-muted">A progress invoice only bills the work, so items can't be added here.</p>
+      <% else %>
+        <div class="flex flex-wrap items-end gap-2 border-t border-line px-5 py-4">
+          <div class="min-w-0 flex-1 basis-64"><%= render "admin/catalog_items/picker", label: "Add a service", location: @invoice.location %></div>
+          <button type="button" class="<%= button_classes(:secondary) %>" data-action="quote-builder#addCustom"><%= icon "plus" %> Custom line</button>
+        </div>
+      <% end %>
       <template data-quote-builder-target="template">
         <%= render "admin/quotes/line", line: InvoiceLineItem.new(invoice: @invoice, key: "NEW_KEY", quantity: 1, taxable: true), index: "NEW_INDEX", scope: "invoice" %>
       </template>
