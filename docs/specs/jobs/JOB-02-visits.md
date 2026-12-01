@@ -61,9 +61,11 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
 
 - Owner, 2026-12-01: a business's or location's new time zone rewrites the stored times of open
   visits and request follow-ups (any date: a past one not yet completed or cancelled is still to be
-  done or recorded) from their date and clock times; completed and cancelled ones keep the moment
-  they happened. Nothing is recorded and no one is emailed; what the client was told stays current,
-  so JOB-05's reminder still goes. Separately, a save that leaves the day, timing and clock times as
+  done or recorded) from their date and clock times, in one UPDATE per table (`ClockTimes`);
+  completed and cancelled ones keep the moment they happened. A window a spring-forward would close
+  keeps its length. Nothing is recorded and no one is emailed; what the client was told is re-read
+  on its own date, so it stays current (JOB-05's reminder still goes) and a change waiting to be
+  sent stays one. lock_version moves, so a form opened before is stale. Separately, a save that leaves the day, timing and clock times as
   they were keeps the stored times exactly, as a safety net (`ArrivalTiming#times_unchanged?`).
 - #289: when exactly one active member works visits (`Business#sole_member_who_can`), "Who's
   going" starts with them ticked and says why. An owner plus an office admin who both can work

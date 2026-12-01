@@ -334,18 +334,15 @@ class Business < ApplicationRecord
 
   # Owner, 2026-12-01: after a time zone change, open visits and request follow-ups on the
   # business's clock (the main location's, and locations left on "same as the business") keep
-  # their clock times on their own date. Past ones not yet completed or cancelled move too (they're
-  # still to be done or recorded); finished ones keep the moment they happened.
+  # their clock times on their own date (ClockTimes). Past ones not yet completed or cancelled move
+  # too (they're still to be done or recorded); finished ones keep the moment they happened.
   def keep_booked_clock_times
     from = ActiveSupport::TimeZone[timezone_before_last_save.to_s] || ActiveSupport::TimeZone["UTC"]
-    return if from.tzinfo.identifier == time_zone.tzinfo.identifier
-
     Tenancy.with_business(self) do
-      scopes = [ Visit.open.includes(:job), RequestFollowUp.where(done_at: nil).includes(:service_request) ]
-      ArrivalTiming.keep_clock_times(from, *scopes) do |record|
-        record.association(:business).target = self
-        record.on_business_clock?
-      end
+      here = Location.where(primary: true).or(Location.where(timezone: [ nil, "" ])).select(:id)
+      ClockTimes.keep(Visit.open.where(job_id: Job.where(location_id: here).or(Job.where(location_id: nil)).select(:id)), from:, to: time_zone)
+      ClockTimes.keep(RequestFollowUp.where(done_at: nil, service_request_id: ServiceRequest.where(location_id: here).or(ServiceRequest.where(location_id: nil)).select(:id)),
+                      from:, to: time_zone)
     end
   end
 

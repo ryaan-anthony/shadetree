@@ -18,9 +18,9 @@ class ZoneChangeClockTimesTest < ActiveSupport::TestCase
 
   DEC5 = Date.new(2026, 12, 5)
 
-  def visit(job = @job, **attrs)
+  def visit(job = @job, notify_client: true, **attrs)
     as_business(@business) do
-      job.visits.new({ scheduled_on: DEC5, timing: "exact", start_time: "22:00", duration_minutes: 60 }.merge(attrs)).schedule!(by: @owner)
+      job.visits.new({ scheduled_on: DEC5, timing: "exact", start_time: "22:00", duration_minutes: 60 }.merge(attrs)).schedule!(by: @owner, notify_client:)
     end
   end
 
@@ -86,5 +86,51 @@ class ZoneChangeClockTimesTest < ActiveSupport::TestCase
     as_business(@business) { own.update!(timezone: "America/Chicago") }
     assert_equal [ DEC5, "22:00", nil ], times(at_own)
     assert_equal Time.utc(2026, 12, 6, 4), at_own.starts_at, "10 pm in Chicago"
+  end
+
+  test "a window a spring-forward would close keeps its length, so the visit can still be started" do
+    @business.update!(timezone: "Asia/Tokyo")
+    early = visit(scheduled_on: Date.new(2027, 3, 14), timing: "window", start_time: "02:00", window_end_time: "03:00")
+    repeated = visit(scheduled_on: Date.new(2026, 11, 1), start_time: "01:30")
+    @business.update!(timezone: "America/New_York") # 2 am doesn't happen in New York that night
+    assert_equal Time.utc(2026, 11, 1, 5, 30), repeated.reload.starts_at, "a repeated hour is the first, as Business#local_time reads it"
+    assert_equal [ Time.utc(2027, 3, 14, 7), Time.utc(2027, 3, 14, 8) ], [ early.reload.starts_at, early.window_ends_at ], "3–4 am EDT"
+    as_business(@business) { early.start!(by: @owner) }
+    assert_equal "in_progress", early.reload.status
+  end
+
+  test "a change waiting to be sent to the client stays one, and undoing it leaves the client up to date" do
+    as_business(@business) { @client.contact_methods.create!(kind: "email", value: "maria@example.com") }
+    late = visit(notify_client: false) # the client knows 10 pm
+    as_business(@business) { late.reschedule!({ start_time: "23:00" }, by: @owner) }
+    assert as_business(@business) { late.reload.job.client_notice_due_at }, "the email about 11 pm is waiting"
+
+    @business.update!(timezone: "America/New_York")
+    as_business(@business) do
+      late = Visit.find(late.id)
+      assert_equal "changed", late.client_change_kind
+      late.reschedule!({ start_time: "22:00" }, by: @owner)
+      assert late.client_up_to_date?, "back to the 10 pm they were told"
+    end
+  end
+
+  test "the zone change bumps the lock and takes a bounded number of queries, however many visits" do
+    visits = Array.new(50) { visit }
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" || payload[:sql].match?(/\A\s*(BEGIN|COMMIT|SAVEPOINT|RELEASE)/) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { @business.update!(timezone: "America/New_York") }
+    assert_operator count, :<=, 8
+    assert visits.map(&:reload).all? { _1.starts_at == Time.utc(2026, 12, 6, 3) && _1.lock_version == 1 }
+  end
+
+  test "a job moved to another location's zone keeps its open visits' clock times; finished ones keep their moment" do
+    @business.update!(plan_overrides: { "features" => { "locations" => true } })
+    denver = as_business(@business) { Location.create!(name: "Denver yard", timezone: "America/Denver") }
+    late, done = visit, visit(start_time: "21:00")
+    as_business(@business) { done.complete!(by: @owner) }
+    as_business(@business) { @job.reload.update!(location: denver) }
+    assert_equal Time.utc(2026, 12, 6, 5), late.reload.starts_at, "10 pm in Denver"
+    assert_equal Time.utc(2026, 12, 6, 7), done.reload.starts_at
+    assert as_business(@business) { late.client_up_to_date? }, "so the day-before reminder still goes"
   end
 end

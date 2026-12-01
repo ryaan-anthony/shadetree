@@ -86,14 +86,12 @@ class Location < ApplicationRecord
   end
 
   # Owner, 2026-12-01: a branch's new time zone (or back to "same as the business") keeps the
-  # clock times of its open visits and request follow-ups on their own date, as Business does.
+  # clock times of its open visits and request follow-ups on their own date (ClockTimes).
   def keep_booked_clock_times
     from = ActiveSupport::TimeZone[timezone_before_last_save.to_s] || business.time_zone
-    return if from.tzinfo.identifier == time_zone.tzinfo.identifier
-
     Tenancy.with_business(business) do
-      ArrivalTiming.keep_clock_times(from, Visit.open.where(job_id: Job.where(location_id: id).select(:id)),
-                                     RequestFollowUp.where(done_at: nil, service_request_id: ServiceRequest.where(location_id: id).select(:id)))
+      ClockTimes.keep(Visit.open.where(job_id: Job.where(location_id: id).select(:id)), from:, to: time_zone)
+      ClockTimes.keep(RequestFollowUp.where(done_at: nil, service_request_id: ServiceRequest.where(location_id: id).select(:id)), from:, to: time_zone)
     end
   end
 end

@@ -295,14 +295,6 @@ class Visit < ApplicationRecord
   # Whether the client has been told about the visit as it is now ("when" is only the label).
   def client_up_to_date? = client_told&.except("when", "emailed_at") == client_state.except("when")
 
-  # A zone change keeps the clock time the client was told, so what they know stays up to date
-  # (no email, and JOB-05's reminder still goes, as it's held back for a client not up to date).
-  def keep_clock_times!(from)
-    told = client_up_to_date?
-    super
-    update_columns(client_told: client_told.merge(client_state.except("when"))) if told
-  end
-
   # What the client would be told about it now: "scheduled", "changed", "cancelled", or nil when
   # they already know (a change undone, or a cancelled visit they never heard of).
   def client_change_kind

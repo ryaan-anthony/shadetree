@@ -96,25 +96,6 @@ module ArrivalTiming
     anytime? || (same.(start_time, starts_at) && (!window? || same.(window_end_time, window_ends_at)))
   end
 
-  # Owner, 2026-12-01: after its place's time zone changed (from `from`), it keeps the clock times
-  # it was booked at, on its own date, in the new zone (as a job moved to another location's zone
-  # does, CAT-07). Writes the columns only: nothing is recorded and nobody is told.
-  def keep_clock_times!(from)
-    return if anytime? || starts_at.nil?
-
-    read = ->(time) { time && place.local_time(scheduled_on, time.in_time_zone(from).strftime("%H:%M")) }
-    update_columns(starts_at: read.(starts_at), window_ends_at: read.(window_ends_at))
-  end
-
-  # Whether it's on the business's clock: the main location's, or a location left on "same as the business".
-  def on_business_clock? = place.is_a?(Business) || place.timezone.blank?
-
-  # The open records in `scopes` (those the block picks, if given) keep their clock times after a
-  # zone change from `from`.
-  def self.keep_clock_times(from, *scopes)
-    scopes.each { |scope| scope.find_each { |record| record.keep_clock_times!(from) if !block_given? || yield(record) } }
-  end
-
   # Its own time zone, and its start on another clock (the calendar's, CAT-07).
   def time_zone = place.time_zone
   def start_time_in(zone) = starts_at&.in_time_zone(zone)&.strftime("%H:%M")
