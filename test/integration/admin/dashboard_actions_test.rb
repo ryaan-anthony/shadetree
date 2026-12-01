@@ -174,7 +174,7 @@ class Admin::DashboardActionsTest < ActionDispatch::IntegrationTest
       15.times { quote(sam, status: "approved") }
     end
     get admin_root_path
-    assert_select "#group-work_not_booked h2", "Work not booked (16)"
+    assert_select "#group-work_not_booked h2", "Work not booked (16)" # PLT-23: the parentheses are for screen readers
     assert_operator count.call, :<=, few + 2, "more quotes with work to do mustn't mean more queries"
   end
 

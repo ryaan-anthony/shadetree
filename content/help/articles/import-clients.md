@@ -3,7 +3,7 @@ title: Import your clients from a spreadsheet
 summary: Bring your client list over from a spreadsheet or another tool, check it before anything is added, and undo it if it's wrong.
 category: clients-requests
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: import-clients
     path: /admin/clients/imports/new

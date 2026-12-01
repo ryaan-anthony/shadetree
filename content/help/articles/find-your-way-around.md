@@ -3,7 +3,7 @@ title: Find your way around Shadetree
 summary: Your first steps, what's on Home, where everything lives in the menu, and how to get help on any page.
 category: getting-started
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: home-get-set-up
     path: /admin
@@ -52,6 +52,10 @@ The menu on the left (behind the menu button on a phone) has:
 
 The crew sees **My day** instead: only their own visits and follow-ups. What each person sees
 depends on their role.
+
+On a computer, the **Collapse menu** button (the small panel icon beside your business's name) hides the menu to give the page
+more room. Shadetree remembers that on this computer; press the menu button at the top left to
+bring it back.
 
 At the top of every page:
 

@@ -3,7 +3,7 @@ title: When a client asks for changes or declines
 summary: What to do when a client asks for changes, declines your quote, or lets it expire, and what they see.
 category: quotes
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: quote-changes-requested
     path: /admin/quotes/:quote
@@ -38,5 +38,5 @@ own. You can:
 
 After its valid-until date your client can't approve it. They can press
 **Ask for an updated quote**, and you're told. To give them more time, open the quote and press
-**Change** beside **Valid until**, pick a new date and press **Save date**. Their link stays the
+**Change** by the **Valid until** date, pick a new date and press **Save date**. Their link stays the
 same.

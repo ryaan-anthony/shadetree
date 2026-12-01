@@ -3,7 +3,7 @@ title: Give a refund, or fix a payment
 summary: Refund a card payment, correct a cash or check payment you recorded, and what your client's invoice shows afterwards.
 category: invoices-payments
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: invoice-payments
     path: /admin/invoices/:invoice

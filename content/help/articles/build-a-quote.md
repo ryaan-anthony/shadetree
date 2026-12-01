@@ -3,7 +3,7 @@ title: Build a quote
 summary: Add your services and prices, discounts and tax, a message and photos, and check it as your client will see it.
 category: quotes
 topics: [quote_builder]
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: quote-builder
     path: /admin/quotes/:quote/edit

@@ -36,7 +36,8 @@
       <%= empty_state title: "Nothing booked today", level: 3, icon: "calendar",
                       text: (can?(:schedule) ? "Visits booked for today show up here, by person. Book one from the schedule." : "Visits booked for today show up here, by person.") %>
     <% else %>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-3">
+      <%# PLT-23: as many people across as fit the card (it may sit beside money owed). %>
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
         <% dashboard.todays_visits.each do |person, visits| %>
           <section class="border-b border-line px-5 py-3 sm:border-r">
             <h3 class="table-head"><%= person&.full_name || "Not assigned" %></h3>

@@ -19,5 +19,5 @@
     <%= link_to title, path, class: "block truncate font-medium text-ink hover:underline" %>
     <span class="block truncate text-sm2 text-muted"><%= item.client.display_name %></span>
   </div>
-  <span class="shrink-0 text-right text-sm2 <%= key == :overdue ? "font-medium text-danger" : "text-subtle" %>"><%= meta %></span>
+  <span class="shrink-0 text-right text-sm2 tabular-nums <%= key == :overdue ? "font-semibold text-danger" : "text-muted" %>"><%= meta %></span>
 </li>

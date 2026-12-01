@@ -53,6 +53,10 @@ class Admin::HomeTest < ActionDispatch::IntegrationTest
     get admin_root_path
     assert_select "#money-owed", /Clients owe you\s*\$120\.00\s*\$120\.00 of it is overdue/
     assert_select "#money-owed a[href=?]", admin_invoices_path(filter: "overdue")
+    # PLT-23: in the narrow card each amount keeps together, but the line can wrap between
+    # currencies (.money is nowrap, so it's on each amount, never on the whole line).
+    assert_select "#money-owed p.figure:not(.money) > span.money", "$120.00"
+    assert_select "#money-owed p.text-danger:not(.money) > span.money", "$120.00"
     order = css_select("#todays-visits, #money-owed").map { _1["id"] }
     assert_equal %w[todays-visits money-owed], order
   end

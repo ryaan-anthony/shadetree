@@ -3,7 +3,7 @@ title: Copy a quote, or clear old ones away
 summary: Reuse a quote for the same client or another one, archive quotes you're done with, and delete drafts you don't need.
 category: quotes
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: quotes-list
     path: /admin/quotes

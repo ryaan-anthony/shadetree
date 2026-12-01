@@ -3,7 +3,7 @@ title: Set up your business details
 summary: Your name, contact details and address go on every quote, invoice and email. Here's where to set them, and what else is in Settings.
 category: settings-team
 topics: [settings]
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: business-details
     path: /admin/business/edit

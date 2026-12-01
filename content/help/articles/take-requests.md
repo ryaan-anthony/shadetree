@@ -3,7 +3,7 @@ title: Take a request and turn it into a quote
 summary: Where new work lands, how to log a call, and how to quote it without retyping anything.
 category: clients-requests
 topics: [requests]
-reviewed: 2026-11-24
+reviewed: 2026-12-01
 screenshots:
   - name: requests-list
     path: /admin/requests

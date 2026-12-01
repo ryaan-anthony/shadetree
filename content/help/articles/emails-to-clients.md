@@ -3,7 +3,7 @@ title: Choose the emails your clients get
 summary: Read every email Shadetree sends your clients, choose the visit emails, add your own wording, and let automations follow up for you.
 category: settings-team
 topics: []
-reviewed: 2026-11-27
+reviewed: 2026-12-01
 screenshots:
   - name: emails-to-clients
     path: /admin/messages
@@ -13,7 +13,7 @@ screenshots:
 
 Every email to a client comes from your business, with your name and colors. Replies come to you.
 
-![Emails to clients: press View to read an email as your client sees it, and choose your visit emails](emails-to-clients)
+![Emails to clients: choose your visit emails, then press Edit beside an email to read or change it](emails-to-clients)
 
 ## See and change the emails
 
