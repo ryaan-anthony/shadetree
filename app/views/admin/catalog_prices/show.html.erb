@@ -1,0 +1,45 @@
+<%# #483: one price box per service still on "Price on quote"; blank boxes stay that way. %>
+<%= page_header "Set your prices", lede: "Type a price for the services you know, then save once. Leave a box blank and that service stays \"Price on quote\": you price it on each quote." %>
+
+<div class="form-split">
+  <% if @items.empty? %>
+    <div class="card">
+      <%= empty_state title: "Every service has a price", text: "To change a price, open the service in Services & prices.", icon: "check" do %>
+        <%= link_to "Back to Services & prices", admin_catalog_items_path, class: button_classes(:secondary) %>
+      <% end %>
+    </div>
+  <% else %>
+    <% currency = Money.currency(current_business.currency_code).symbol %>
+    <%= form_with url: admin_catalog_prices_path, method: :patch, id: "set-prices" do %>
+      <%= hidden_field_tag :from, "setup", id: nil if from_setup? %>
+      <%= card title: "Services without a price", subtitle: pluralize(@items.size, "service"), flush: true do %>
+        <ul class="list">
+          <% first_marked = @items.find { _1.errors[:unit_price].any? } %>
+          <% @items.each do |item| %>
+            <% id = "price_#{item.uid}"
+               errors = item.errors[:unit_price].map { _1.match?(/\A[A-Z]/) ? _1 : "Price #{_1}" } %>
+            <li class="flex-wrap">
+              <label for="<%= id %>" class="min-w-0 flex-1 basis-48">
+                <span class="block font-semibold text-ink"><%= item.name %></span>
+                <span class="block truncate text-sm2 text-muted"><%= [ item.description.presence, item.category&.name ].compact.join(" · ") %></span>
+              </label>
+              <div class="flex items-center gap-2">
+                <div class="input-group w-32"><span class="input-addon" aria-hidden="true"><%= currency %></span>
+                  <%= text_field_tag "prices[#{item.uid}]", item.unit_price_before_type_cast, id:, class: "input tabular", inputmode: "decimal", autocomplete: "off",
+                                     "aria-invalid": (errors.any? || nil), autofocus: (item == first_marked || nil), "aria-describedby": "#{id}_unit#{" #{id}_error" if errors.any?}" %></div>
+                <span class="w-24 text-sm2 text-muted" id="<%= id %>_unit"><%= item.unit == "each" ? "each" : "per #{item.unit_label.sub(/\Aper\s+/i, "")}" %></span>
+              </div>
+              <% if errors.any? %>
+                <p class="error-text w-full" id="<%= id %>_error"><%= icon "alert-circle" %><%= errors.to_sentence %></p>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <%= link_to "Skip for now", from_setup? ? admin_root_path : admin_catalog_items_path, class: button_classes(:tertiary) %>
+        <%= submit_tag "Save prices", class: button_classes, name: nil %>
+      </div>
+    <% end %>
+  <% end %>
+</div>
