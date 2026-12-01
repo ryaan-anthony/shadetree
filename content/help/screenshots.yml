@@ -90,7 +90,7 @@ new-job:
   digest: 228ee8ad120a91ada65446bed6057840e76bec2d4d4d06178d596799215ba99e
   captured_on: '2026-12-01'
 notifications:
-  digest: 8e8cd62ed06e94731c9832a20d43b62965f1ee3c73bf967da83e0b668a03c70b
+  digest: e8f5d7dc1268ec534f7b3d870ff58d005e3c55e415c4991395facbdaab02111c
   captured_on: '2026-12-01'
 plan-page:
   digest: 4b45f6c31b864905dbac101eae2fcb1372606f4fb516c8c11c8fb07461f7435a
@@ -117,10 +117,10 @@ request-form-settings:
   digest: 54bf6421207a2df4f1f3f82d5688d80ef6102a5ed9c2e58828c967d055731b09
   captured_on: '2026-12-01'
 request-page:
-  digest: 5415d3feec64d41d1144512d20a98e03552f6a8139e0b281387d2d7a46d7aafc
+  digest: 970a0217521d86014905b50ad3ed7b7e854bf4ce7111162cfe4eb2c116fbb5ff
   captured_on: '2026-12-01'
 requests-list:
-  digest: 6946ca0aa8e1e58f08152d0e00dc1ec38eb4bd92c8f8a3276d6e20f7900c8a1b
+  digest: 430c258f1622ecd3404342040dd2b337d9699962b4f070ea3f8a1f5ee2548692
   captured_on: '2026-12-01'
 roles-page:
   digest: 5f3f4ce7bfbf68955047b3b3b936f6642389f3012a39dbe246da89fa5c1271c9

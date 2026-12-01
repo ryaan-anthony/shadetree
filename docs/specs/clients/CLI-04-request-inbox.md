@@ -37,7 +37,8 @@ archive what isn't going anywhere.
       services as line items, and request photos available as attachments; the request links to
       every quote created from it. *A typed address that isn't one of the client's properties is
       shown in the builder for staff to add; nothing is added to the client automatically.
-      What they wrote is copied to the quote's internal notes (#497).*
+      What they wrote is copied to the quote's internal notes, and from there to a job made
+      from the quote (#497).*
 - [x] While a quote from the request is still an unsent draft, "Create quote" opens that draft
       instead of making another; once it's been sent, more quotes can be made.
       *A sent quote being revised, or an archived draft, doesn't hold it; a draft whose client

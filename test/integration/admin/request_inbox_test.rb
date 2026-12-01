@@ -35,14 +35,16 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
     assert_select "nav.tabs a[aria-current=page]", /New\s*1/
     assert_select "#request-#{@service_request.uid}", /Maria Lopez.*Weekly mowing.*Front and back.*Request form.*1 photo.*9 Oak Ave/m
     assert_select "#request-#{@service_request.uid} .sr-only", /Not opened by you/
-    assert_select "#request-#{@service_request.uid} .badge-warning", "As soon as possible" # #497
+    assert_select "#request-#{@service_request.uid}", /Maria Lopez\s*, As soon as possible/ # #497: heard as two things
   end
 
   test "only an as-soon-as-possible request is badged, in the list and on the request (#497)" do
     get admin_service_request_path(@service_request)
     assert_select ".card .badge-warning", "As soon as possible"
-    as_business(@business) { @service_request.update!(timing: "ASAP") }
-    assert as_business(@business) { @service_request.asap? }, "staff may type it short"
+    { "ASAP" => true, "ASAP!" => true, "a.s.a.p." => true, "as soon as possible!!" => true,
+      "asap - today" => false, "urgent" => false }.each do |timing, asap|
+      assert_equal asap, as_business(@business) { ServiceRequest.new(timing:).asap? }, "#{timing.inspect}: staff may type it short"
+    end
     [ "In the next few weeks", "I'm flexible", nil ].each do |timing|
       as_business(@business) { @service_request.update!(timing:) }
       get admin_service_requests_path
@@ -64,7 +66,7 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
     assert_equal [ users(:one).id ], as_business(@business) { @service_request.views.pluck(:user_id) }
 
     get admin_service_requests_path
-    assert_select "#request-#{@service_request.uid} .sr-only", false
+    assert_select "#request-#{@service_request.uid} .sr-only", { text: /Not opened by you/, count: 0 }
     get admin_service_request_path(@service_request)
     assert_equal 1, as_business(@business) { @service_request.views.count }
   end

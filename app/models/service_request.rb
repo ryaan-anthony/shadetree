@@ -70,7 +70,7 @@ class ServiceRequest < ApplicationRecord
 
   # #497: they asked for it as soon as possible (the form's choice, or staff typing it), shown
   # in the list, the alert and on the request. Other timings stay quiet.
-  def asap? = timing.to_s.downcase.delete(".").in?([ TIMINGS.first.downcase, "asap" ])
+  def asap? = timing.to_s.downcase.gsub(/[^a-z ]/, "").squish.in?([ TIMINGS.first.downcase, "asap" ])
 
   # The new-request alert's title and the team email's subject.
   def alert_title = "New request from #{contact_name}#{", as soon as possible" if asap?}"
