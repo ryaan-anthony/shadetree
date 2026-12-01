@@ -129,7 +129,5 @@ env:
 <% clear.each do |name, value| %>
     <%= name %>: <%= value.to_s.to_json %>
 <% end %>
-  secret:
-<% present.(secrets).each do |name| %>
-    - <%= name %>
-<% end %>
+  # Steps that run Kamal without the secrets (the clean-up's registry logout) still need a list.
+  secret: <%= present.(secrets).to_json %>
