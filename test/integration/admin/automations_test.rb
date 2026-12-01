@@ -79,6 +79,13 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
 
   test "unconfirmed senders can't set up automations; odd values and a deleted template are handled" do
     @owner.update_columns(confirmed_at: nil)
+    # #516: said before anything is typed, with the buttons that turn one on waiting
+    get admin_automations_path
+    assert_select "#confirm-to-automate", /confirm your email address before turning one on/
+    assert_select "#recipe-quote_follow_up button[disabled]", "Turn on"
+    get new_admin_automation_path
+    assert_select "#confirm-to-automate", /confirm your email address before saving one/
+    assert_select "input[type=submit][value='Turn on automation'][disabled]"
     post recipe_admin_automations_path(key: "quote_follow_up")
     assert_match "Confirm your email", flash[:alert]
     assert_empty rules

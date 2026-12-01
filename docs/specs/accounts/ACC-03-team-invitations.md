@@ -27,7 +27,9 @@ leave — without losing the history of what those people did.
 - [ ] Team page lists active members (name, email, role, last active), pending invitations, and
       deactivated members.
 - [ ] Owners/Admins invite by email with a role (Admins cannot invite Owners). Inviting an
-      existing member or pending email is prevented with a clear message.
+      existing member or pending email is prevented with a clear message. Until the inviter's
+      email is confirmed (ACC-01), the reason is shown above the form and "Send invitation" is
+      disabled (#516).
 - [ ] The invitation email names the business and inviter and links to accept; invitations
       expire (e.g. 7 days) and can be resent (new expiry) or revoked.
 - [ ] Accepting while signed out lets a new user create an account (email pre-filled, confirmed

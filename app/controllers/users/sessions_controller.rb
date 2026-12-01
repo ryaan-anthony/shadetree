@@ -14,9 +14,16 @@ class Users::SessionsController < Devise::SessionsController
     redirect_to edit_user_registration_path, notice: "Signed out of all other browsers."
   end
 
+  # The address just confirmed is filled in, once (ConfirmationsController).
+  def new
+    confirmed = session.delete(:confirmed_email)
+    super { |user| user.email = confirmed if confirmed && user.email.blank? }
+  end
+
   protected
 
   def after_sign_in_path_for(resource)
+    session.delete(:confirmed_email) # never carried into anyone's session
     stored_location_for(resource) || (resource.has_business? ? admin_root_path : new_admin_business_path)
   end
 end

@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // Rough, friendly strength guidance for new passwords. Length matters most; the server
 // enforces the minimum.
 export default class extends Controller {
-  static targets = ["input", "bar", "label"]
+  static targets = ["input", "bar", "label", "status"]
 
   connect() {
     this.update()
@@ -13,13 +13,19 @@ export default class extends Controller {
     const value = this.inputTarget.value
     const min = Number(this.inputTarget.getAttribute("minlength") || 10)
     const score = this.score(value, min)
-    const labels = ["", "Too short", "OK", "Good", "Strong"]
+    const labels = ["", "", "OK", "Good", "Strong"]
     const colors = ["", "bg-danger", "bg-warning", "bg-canopy-600", "bg-canopy"]
 
     this.barTargets.forEach((bar, index) => {
       bar.className = `flex-1 rounded-full ${index < score ? colors[score] : "bg-line"}`
     })
-    this.labelTarget.textContent = labels[score]
+    // #485: too short says how many more characters it needs
+    const missing = min - value.length
+    this.labelTarget.textContent = score === 1 ? `${missing} more to go` : labels[score]
+    // Screen readers hear it once, on reaching the minimum, not a count on every key.
+    const longEnough = score >= 2
+    if (this.hasStatusTarget && longEnough !== this.wasLongEnough) this.statusTarget.textContent = longEnough ? "Password is long enough." : ""
+    this.wasLongEnough = longEnough
   }
 
   score(value, min) {
