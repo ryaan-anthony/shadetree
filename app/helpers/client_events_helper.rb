@@ -25,7 +25,9 @@ module ClientEventsHelper
       [ "truck", "#{event.user&.first_name.presence || event.actor_label} was on the way#{", arriving about #{arrives}" if arrives}", subject && admin_job_path(subject.job) ]
     when "visit_completed" then [ "check-square", "Visit done#{" for #{subject.job.number}" if subject}", subject && admin_job_path(subject.job) ]
     when "visit_reopened" then [ "rotate-ccw", "Visit reopened#{" for #{subject.job.number}" if subject}", subject && admin_job_path(subject.job) ]
-    when "visit_cancelled" then [ "x-circle", "Visit on #{data["when"]} cancelled#{" (#{subject.job.number})" if subject}", subject && admin_job_path(subject.job) ]
+    when "visit_cancelled" # #496: closed by completing the job reads as not needed
+      by_job = data.fetch("by_job") { subject&.ended_by_job? }
+      [ by_job ? "check-square" : "x-circle", "Visit on #{data["when"]} #{by_job ? "not needed: job completed" : "cancelled"}#{" (#{subject.job.number})" if subject}", subject && admin_job_path(subject.job) ]
     when "invoice_sent"
       [ "send", "#{subject&.kind_label || "Invoice"} #{subject&.number} sent #{CHANNELS[data["channel"]]} #{revision_note(data)}".squish, subject && staff_invoice_path(subject) ]
     when "invoice_paid" then [ "check-circle", "Invoice #{subject&.number} paid in full", subject && staff_invoice_path(subject) ]
@@ -83,7 +85,7 @@ module ClientEventsHelper
   # A booked visit that has since moved or been cancelled says so.
   def visit_note(visit, data)
     return "" unless visit
-    return " (#{visit.job.number}, since cancelled)" if visit.status == "cancelled"
+    return " (#{visit.job.number}, #{visit.ended_by_job? ? "not needed: job completed" : "since cancelled"})" if visit.status == "cancelled" # #496
 
     now = visit.when_label(with_year: true)
     now == data["when"] ? " (#{visit.job.number})" : " (#{visit.job.number}, now #{now})"

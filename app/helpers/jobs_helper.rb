@@ -1,6 +1,7 @@
 module JobsHelper
   def job_status_badge(job) = status_badge(:job, job.status)
-  def visit_status_badge(visit) = status_badge(:visit, visit.status)
+  # #496: a visit closed by completing its job reads "Not needed", not "Cancelled".
+  def visit_status_badge(visit) = status_badge(:visit, visit.status, ("Not needed" if visit.ended_by_job?))
 
   # CAT-07: " MST" after a time on My day when the work is in another zone than the business's
   # (My day names the business's zone once at the top).
@@ -48,7 +49,7 @@ module JobsHelper
       [ ("Added #{data["added"].to_sentence}" if data["added"].present?), ("removed #{data["removed"].to_sentence}" if data["removed"].present?) ].compact.join(", ").upcase_first
     when "updated" then "Changed the #{data["changed"].map { { "duration_minutes" => "duration", "instructions" => "instructions" }.fetch(_1, _1) }.to_sentence}"
     when "cancelled"
-      if data["reason"] == Visit::JOB_COMPLETED then "Not needed: job completed" # #496
+      if data["reason"] == Visit::JOB_COMPLETED && data.fetch("by_job", true) then "Not needed: job completed" # #496
       elsif data["reason"] then "Cancelled: “#{data["reason"]}”"
       else "Cancelled"
       end

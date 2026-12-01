@@ -98,6 +98,14 @@ class Admin::MyDayTest < ActionDispatch::IntegrationTest
     assert_equal "in_progress", @job.reload.status, "staff complete the job"
   end
 
+  # #496: the crew sees visits closed by completing the job as not needed, like the office.
+  test "a visit closed by completing the job reads as not needed" do
+    as_business(@business) { @job.reload.complete!(by: @owner) }
+    get admin_my_visit_path(@tomorrow)
+    assert_select ".banner-info", /Not needed: job completed/
+    assert_select ".banner-warning", count: 0
+  end
+
   test "reopening goes by the business's day, and not once the job is completed" do
     patch start_admin_my_visit_path(@morning)
     travel_to @business.local_time(@today, "23:58") do

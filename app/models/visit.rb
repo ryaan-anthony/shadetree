@@ -15,7 +15,8 @@ class Visit < ApplicationRecord
   OPEN_STATUSES = %w[scheduled in_progress].freeze
   LABELS = { "scheduled" => "Scheduled", "in_progress" => "In progress", "completed" => "Completed", "cancelled" => "Cancelled" }.freeze
   # The reason on visits not started when their job was completed (JOB-09): shown as not needed
-  # rather than cancelled (#496).
+  # rather than cancelled (#496). Their cancel events say so (`by_job`), so a visit cancelled
+  # with the same reason typed in still reads as cancelled.
   JOB_COMPLETED = "Job completed"
 
   MAX_DAYS = 31 # visits booked at once
@@ -88,7 +89,12 @@ class Visit < ApplicationRecord
 
   def status_label = LABELS.fetch(status)
   def open? = OPEN_STATUSES.include?(status)
-  def ended_by_job? = status == "cancelled" && cancel_reason == JOB_COMPLETED
+  # Events from before `by_job` was recorded go by the reason alone.
+  def ended_by_job?
+    return false unless status == "cancelled" && cancel_reason == JOB_COMPLETED
+
+    events.to_a.reverse.find { _1.kind == "cancelled" }&.data&.fetch("by_job", true) != false
+  end
 
   # A new visit with its assignees, recorded and reflected in the job's status.
   def schedule!(by:, notify_client: true) = self.class.schedule_all!([ self ], by:, notify_client:).first
@@ -252,7 +258,8 @@ class Visit < ApplicationRecord
   # Ends an open visit as completed or cancelled. Callers hold the job's and the visit's locks
   # (Job#complete! and #cancel! lock their open visits up front, and tell the crew once
   # themselves rather than per visit).
-  def finish!(status, by:, reason: nil, notify: true)
+  # by_job: closed by completing the job (#496).
+  def finish!(status, by:, reason: nil, notify: true, by_job: false)
     raise NotOpen, "This visit is already #{status_label.downcase}." unless open?
 
     clear_on_the_way
@@ -262,8 +269,8 @@ class Visit < ApplicationRecord
       ClientEvent.record!(job.client, :visit_completed, subject: self, by:) # CLI-05
     else
       update!(status:, cancelled_at: Time.current, cancel_reason: reason)
-      VisitEvent.record!(self, :cancelled, by:, reason: cancel_reason)
-      ClientEvent.record!(job.client, :visit_cancelled, subject: self, by:, when: when_label(with_year: true)) # CLI-05
+      VisitEvent.record!(self, :cancelled, by:, reason: cancel_reason, by_job:)
+      ClientEvent.record!(job.client, :visit_cancelled, subject: self, by:, when: when_label(with_year: true), by_job:) # CLI-05
       notify_crew("visit_cancelled", assignees.to_a, "Cancelled: #{job.title} (#{job.number}), #{when_label}", by:, body: cancel_reason) if notify
     end
   end

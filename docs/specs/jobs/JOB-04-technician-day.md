@@ -39,7 +39,9 @@ I mark it done. Build a fast, phone-first "My day" that works with gloves on and
       The alert is "All visits done": "All visits on J-0003 are done. Complete the job to bill it.", linking to the job (#496).*
 - [x] The job doesn't complete itself: while every visit is done and the job is open, its page shows
       a banner with Complete (JOB-09 confirms what was done there). Visits closed by completing the
-      job read "Not needed: job completed", not cancelled (#496).
+      job read "Not needed: job completed", not cancelled, on the job page, the crew's screens
+      and the client timeline (#496). *Their cancel events carry `by_job`, so a reason typed by hand
+      still reads as cancelled.*
 - [x] Technicians can only see visits assigned to them and the client/property info for those
       visits; direct URLs to anything else are denied.
 - [x] The view is fast (< 1 s on 4G), large-tap-target friendly, and installable to the home

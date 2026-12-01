@@ -123,6 +123,14 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
     assert_select "[data-status='visit:cancelled']", "Not needed"
   end
 
+  test "a visit cancelled by hand with the reason \"Job completed\" still reads as cancelled" do
+    schedule
+    patch cancel_admin_job_visit_path(@job, visits.sole), params: { reason: "Job completed" }
+    get admin_job_path(@job)
+    assert_select ".list li", /Cancelled: “Job completed”/
+    assert_select "[data-status='visit:cancelled']", "Cancelled"
+  end
+
   test "the visit form says where its instructions show" do
     get new_admin_job_visit_path(@job)
     assert_select ".help", /Shown on this visit for the people going/

@@ -237,7 +237,7 @@ class Job < ApplicationRecord
       line_items.reset
       update!(status: "completed", completed_at: Time.current, completed_by: by)
       ActiveRecord.after_all_transactions_commit { Automation.trigger("job_completed", self) } unless Current.automation_run # NTF-04
-      ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false) }
+      ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false, by_job: true) }
       tell_crew_job_ended(ended, "completed", by:)
       ended.find { _1.status == "cancelled" }&.tell_client(notify_client, ended, by:)
     end

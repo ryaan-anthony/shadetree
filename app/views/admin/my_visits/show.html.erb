@@ -26,7 +26,11 @@
         <%= button_to "Reopen it", reopen_admin_my_visit_path(visit), method: :patch, class: "#{button_classes(:secondary)} mt-2 min-h-11", form: { data: { turbo_confirm: "Reopen this visit?", turbo_confirm_button: "Reopen" } } %>
       <% end %>
     <% else %>
-      <div class="banner banner-warning"><%= icon "x-circle" %><p>This visit was cancelled<%= ": “#{visit.cancel_reason}”" if visit.cancel_reason %>.</p></div>
+      <% if visit.ended_by_job? %><%# #496 %>
+        <div class="banner banner-info"><%= icon "info" %><p>Not needed: job completed.</p></div>
+      <% else %>
+        <div class="banner banner-warning"><%= icon "x-circle" %><p>This visit was cancelled<%= ": “#{visit.cancel_reason}”" if visit.cancel_reason %>.</p></div>
+      <% end %>
     <% end %>
   </div>
 
