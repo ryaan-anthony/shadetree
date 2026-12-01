@@ -29,7 +29,9 @@ stand in for it. The operator console, marketing site and client pages don't cha
       rows are 32px at 13px with count chips, and a white pill marks the current page. The business
       switcher and "Collapse menu" sit at its top, the quota card and account foot at its bottom.
       Content sits in a raised frame with the dialog radius (14px), padded 32/40px from the
-      mockups' 1440px width (24px sides below it, so wide tables fit).
+      mockups' 1440px width (24px sides below it, so wide tables fit). The Team page's Members
+      table fits beside "Invite someone" at 1280px with the menu open: a role's Save goes under its
+      picker when the column is short, and a long name or email wraps.
 - [ ] **Collapse menu** hides the sidebar on desktop; phones keep the drawer, with 44px rows.
 - [ ] **Top bar** keeps today's look and controls (Help, Notifications), with no logo.
 - [ ] **Cards:** white, 10px corners, a 1px ring and a faint shadow in place of borders, a 15px
