@@ -74,6 +74,18 @@ class Admin::CatalogTest < ActionDispatch::IntegrationTest
     assert_select "input[name='catalog_item[new_category_name]'][value='Lawn care']"
   end
 
+  test "a huge price gets a message beside the box, not an error page, and the line limit is the catalog's (#493)" do
+    as_member(@owner)
+    post admin_catalog_items_path, params: { catalog_item: { name: "Big job", unit_price: "99999999999" } }
+    assert_response :unprocessable_content
+    assert_select "input#catalog_item_unit_price[aria-invalid=true]"
+    assert_select ".error-text", /too large/
+
+    post admin_catalog_items_path, params: { catalog_item: { name: "Big job", unit_price: "99999999.99" } }
+    item = as_business(@business) { CatalogItem.find_by!(name: "Big job") }
+    assert_equal DocumentLine::MAX_UNIT_PRICE_CENTS - 1, item.unit_price_cents
+  end
+
   test "editing, duplicating, archiving and restoring" do
     item = create_item("Weekly mow")
     as_member(@owner)

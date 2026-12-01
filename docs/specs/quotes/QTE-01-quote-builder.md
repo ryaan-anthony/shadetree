@@ -59,3 +59,7 @@ catalog, adjusting quantities and prices, and seeing totals update live.
   shows if autosave isn't running. Leaving within the app waits for the save, and asks first if
   it can't be saved; failures show in red by the header and by "Changes save as you go", worded
   by cause (errors to fix, signed out, retrying). "Send quote" / "Send invoice" match the send page.
+- #493, 2026-12-01: a line may be saved without a name while drafting, but a draft quote or
+  invoice isn't sent until each line has one (the send says which lines; the builder marks them).
+  A fixed quote discount over the subtotal still comes off only up to it, and the builder says so
+  beside the box. A refused save (a negative quantity, say) leaves the totals as last saved.

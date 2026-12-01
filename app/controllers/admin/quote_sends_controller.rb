@@ -19,6 +19,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   before_action :set_quote
   before_action :refuse_sent_again, if: -> { without_review? && !@quote.draft? }, only: :create
   before_action :require_sendable
+  before_action :require_named_lines
   before_action :require_without_review, if: -> { without_review? && @quote.draft? }
   before_action :require_confirmed_sender, only: :create
   before_action :require_quote_allowance, only: :create
@@ -144,6 +145,12 @@ class Admin::QuoteSendsController < Admin::BaseController
     else "Quote #{@quote.number} can't be sent now."
     end
     redirect_to(@quote.editable? ? edit_admin_quote_path(@quote, from: ("setup" if from_setup?)) : after_send_path(@quote), alert: message)
+  end
+
+  # #493: a draft's lines all have names before it goes out (a client would see a nameless row).
+  def require_named_lines
+    problem = @quote.editable? && @quote.unnamed_lines_problem or return
+    redirect_to edit_admin_quote_path(@quote, from: ("setup" if from_setup?)), alert: problem
   end
 
   def send_link

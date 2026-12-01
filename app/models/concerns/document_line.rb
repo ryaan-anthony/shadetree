@@ -24,7 +24,14 @@ module DocumentLine
     validates :name, length: { maximum: 200 }
     validates :description, length: { maximum: 2_000 }
     validates :unit, length: { maximum: 20 }
-    validates :quantity, numericality: { greater_than_or_equal_to: 0, less_than: 1_000_000 }
+    # Zero or more, under a million (#493: said plainly; the rule is unchanged).
+    validates :quantity, numericality: true
+    validate do
+      next unless quantity && errors[:quantity].empty?
+
+      errors.add(:quantity, :greater_than_or_equal_to, count: 0, message: "can't be negative") if quantity.negative?
+      errors.add(:quantity, :less_than, count: 1_000_000, message: "is too large") if quantity >= 1_000_000
+    end
     validate { errors.add(:unit_price, "is too large") if unit_price_cents.to_i.abs >= MAX_UNIT_PRICE_CENTS }
     validate { errors.add(:discount_amount, "can't be more than the line") if discount_kind == "amount" && discount_amount_cents.to_i > line_amount_cents }
   end

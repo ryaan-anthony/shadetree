@@ -26,6 +26,9 @@ class CatalogItemTest < ActiveSupport::TestCase
       assert item.errors.of_kind?(:custom_unit, :blank)
       assert item.errors.of_kind?(:duration_minutes, :in)
       assert_includes item.errors[:unit_price], "can't be negative"
+      item.unit_price_cents = DocumentLine::MAX_UNIT_PRICE_CENTS # #493: a line's ceiling
+      assert_not item.valid?
+      assert_includes item.errors[:unit_price], "is too large"
       assert_not CatalogItem.new(name: "x", unit: "gallon").valid?
     end
   end

@@ -27,6 +27,18 @@ module BuiltDocument
     kept
   end
 
+  # #493: lines still without a name, by their place in the list. A half-typed line saves as
+  # it is, but a client would see a nameless row, so a draft is sent only once each has a name.
+  def unnamed_line_numbers = current_line_items.each_with_index.filter_map { |line, index| index + 1 if line.name.blank? }
+
+  def unnamed_lines_problem
+    numbers = unnamed_line_numbers
+    return if numbers.empty?
+    return "Line #{numbers.first} has no name. Name it or remove it before sending." if numbers.one?
+
+    "Lines #{numbers.to_sentence} have no name. Name them or remove them before sending."
+  end
+
   # The rows sync_line_items takes, from another document's lines (copying a quote or a job).
   def self.rows_from(lines)
     lines.map do |line|

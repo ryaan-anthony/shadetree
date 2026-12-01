@@ -72,4 +72,11 @@
   <% if line.errors.any? %>
     <p class="error-text mt-1.5"><%= icon "alert-circle" %><%= line.errors.full_messages.to_sentence %></p>
   <% end %>
+  <%# #493: kept while drafting, but not sent without a name. Shown on page load (after a refused
+      send, say); an autosave clears it once the line is named, and never adds it while typing. %>
+  <div id="line-name-note-<%= line.key %>">
+    <% if line.persisted? && line.name.blank? && line.errors.none? %>
+      <p class="error-text mt-1.5"><%= icon "alert-circle" %>Give this line a name before sending: the client sees it.</p>
+    <% end %>
+  </div>
 </div>

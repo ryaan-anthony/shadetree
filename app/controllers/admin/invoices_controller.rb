@@ -54,6 +54,7 @@ class Admin::InvoicesController < Admin::BaseController
       apply_builder_params
       @invoice.save || raise(ActiveRecord::Rollback)
     end
+    @saved = saved # #493: a refused save leaves the totals as last saved
     response.set_header("X-Lock-Version", @invoice.lock_version.to_s)
     respond_to do |format|
       format.turbo_stream { render :update, status: (saved ? :ok : :unprocessable_content) }

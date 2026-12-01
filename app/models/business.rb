@@ -114,7 +114,9 @@ class Business < ApplicationRecord
   validate { errors.add(:without_review_cap, "can't be negative") if without_review_cap_cents&.negative? }
   validates :quote_approved_message, length: { maximum: 500 }
   before_validation :default_currency_from_country, if: :new_record?
-  normalizes :quote_number_prefix, :invoice_number_prefix, with: ->(prefix) { prefix.to_s.strip.upcase }
+  # #493: trailing dashes (and spaces between them) are dropped ("ABC-Q -" is saved as "ABC-Q"):
+  # numbers add their own.
+  normalizes :quote_number_prefix, :invoice_number_prefix, with: ->(prefix) { DocumentNumber.trim_prefix(prefix).upcase }
   # Adds https:// only when no scheme was typed, so "ftp://…" still fails the format check.
   normalizes :website, with: ->(url) { url.strip.then { _1.blank? || _1.match?(%r{\A[a-z][a-z0-9+.-]*://}i) ? _1 : "https://#{_1}" } }
   # Store IANA identifiers ("America/New_York"), which is what the settings select offers.
