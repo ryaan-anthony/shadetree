@@ -25,7 +25,9 @@
         </div>
       <% end %>
     </dl>
-    <p class="mt-4 text-sm2 text-muted" id="usage-resets">Your quote count resets on <%= local_date(@entitlements.period.resets_on) %>.</p>
+    <p class="mt-4 text-sm2 text-muted" id="usage-resets">Your quote count resets on <%= local_date(@entitlements.period.resets_on) %>.
+      <%# #495: what counts, so archiving one to "get it back" isn't tried. %>
+      A quote counts once, the first time it's sent. Sending it again or revising it doesn't count, and archiving it doesn't give it back.</p>
     <%= render "billing", subscription: @subscription, business: @business %>
   <% end %>
 </div>

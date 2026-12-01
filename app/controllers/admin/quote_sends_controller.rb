@@ -142,6 +142,7 @@ class Admin::QuoteSendsController < Admin::BaseController
     message = if @quote.client.erased? then "This client's details were erased, so nothing more can be sent to them."
     elsif @quote.line_items.empty? then "Add at least one line before sending."
     elsif @quote.past_expiry? then "Quote #{@quote.number} expired on #{l(@quote.expires_on)}. Change its valid-until date before sending."
+    elsif @quote.needs_property? then "#{@quote.client.display_name} has more than one property. Choose the one this quote is for before sending."
     else "Quote #{@quote.number} can't be sent now."
     end
     redirect_to(@quote.editable? ? edit_admin_quote_path(@quote, from: ("setup" if from_setup?)) : after_send_path(@quote), alert: message)

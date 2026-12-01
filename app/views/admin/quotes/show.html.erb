@@ -121,6 +121,10 @@
       </dl>
     <% end %>
 
+    <% if quote.automatic_job_waiting_for_property? %><%# #495: the automatic job was skipped; say so here %>
+      <div class="banner banner-warning" id="quote-job-needs-property"><%= icon "alert-triangle" %>
+        <p><%= Quote::JOB_NEEDS_PROPERTY %> <%= link_to "Create job", new_admin_quote_job_path(quote), class: "font-semibold underline" %></p></div>
+    <% end %>
     <% if quote.approved? && jobs.any? %><%= render "admin/quotes/jobs", quote:, jobs: %><% end %>
     <%= render "admin/quotes/responses", quote:, sends_by_revision: @sends_by_revision %>
 

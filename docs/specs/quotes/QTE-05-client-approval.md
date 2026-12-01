@@ -38,8 +38,8 @@ response is recorded with strong evidence and the business is told immediately.
       confirmed Owner and Admin. The client's confirmation goes to the email they gave when
       approving, or the one on file.*
 - [x] Owners/Admins can mark a quote approved on the client's behalf (e.g. verbal approval),
-      recording who did it and a required note. *Also after a change request; not on an
-      expired quote. No client email is sent for these.*
+      recording who did it and a required note. *Also after a change request or a decline; not
+      on an expired quote. No client email is sent for these.*
 - [x] Double submissions and stale pages are handled (no duplicate approvals; approving a
       superseded revision is refused with a link to the latest). *A superseded revision's page
       shows the latest at the same link; an answer posted from it fails the version check.*
@@ -60,6 +60,13 @@ response is recorded with strong evidence and the business is told immediately.
 - #289: on the staff quote page the approval reference sits behind a "Reference" disclosure and
   the quote version isn't shown (both stay in the record and the export); a record that doesn't
   verify still says so up front.
+
+## Decisions
+
+- Staff can Mark approved a declined quote (the client changed their mind on the phone),
+  recorded with who did it; the decline stays in the record (owner, 2026-12-01; #495). An
+  archived one comes back to the lists, under Approved, and a delayed "A quote is declined"
+  automation that hasn't run yet is skipped.
 
 ## Open questions
 

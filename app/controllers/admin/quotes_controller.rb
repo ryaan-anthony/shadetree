@@ -98,7 +98,8 @@ class Admin::QuotesController < Admin::BaseController
     redirect_to admin_quote_path(@quote), alert: error.message
   end
 
-  def edit; end
+  # #495: a draft started before its client had an address takes their only property now.
+  def edit = @quote.fill_only_property!
 
   # QTE-07: their draft, handed to the office to check and send.
   # Only for those who don't send it themselves; refused from a page older than the quote.

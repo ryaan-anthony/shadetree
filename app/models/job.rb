@@ -16,6 +16,10 @@ class Job < ApplicationRecord
              "completed" => "Completed", "cancelled" => "Cancelled" }.freeze
 
   class NotOpen < StandardError; end
+  # #495: the quote names no property and the client has several, so someone has to choose.
+  # A NotOpen on purpose: the approval hook, the "Make a job" automation and Create job all rescue
+  # NotOpen, so this one is skipped or shown, never raised past them.
+  class NeedsProperty < NotOpen; end
 
   belongs_to_business_record :client
   belongs_to_business_record :property, optional: true
@@ -120,7 +124,7 @@ class Job < ApplicationRecord
   # approval and NTF-04). It's refused when nothing is left, or when a line hasn't that much to
   # do, naming the jobs that hold it. `token` is the picker's: sending the same picker again opens
   # the job it made, or the picker again if that job was cancelled.
-  def self.from_quote!(quote, by: nil, picks: nil, token: nil)
+  def self.from_quote!(quote, by: nil, picks: nil, token: nil, property: nil)
     transaction(requires_new: true) do # a savepoint: a failure here can't spoil a surrounding approval
       lines = QuoteWork.lock!(quote.id)
       quote.reload
@@ -132,7 +136,7 @@ class Job < ApplicationRecord
       end
 
       taken = pick_list(quote, lines, picks)
-      job = build_for_quote(quote, taken, by:, token: token.presence)
+      job = build_for_quote(quote, taken, by:, token: token.presence, property:)
       job.save!
       taken.each { |line, quantity, job_line| QuoteWork.claim!(job, line, quantity, job_line:) }
       quote.attachments.each { job.attachments.attach(_1.blob) }
@@ -163,9 +167,17 @@ class Job < ApplicationRecord
 
   # The job, its lines copied with what it takes. Jobs carry no fixed discount, the quote's
   # or a line's (PAY-08 shares them on invoices); a percent discount is copied as before.
-  def self.build_for_quote(quote, taken, by:, token:)
+  # #495 (owner, 2026-12-01): the quote's property, else the one chosen in the picker, else the
+  # client's only one; with several and none chosen it's refused (NeedsProperty), never guessed.
+  def self.build_for_quote(quote, taken, by:, token:, property: nil)
+    clients = quote.client.properties
+    property = quote.property || property || (clients.first if clients.one?)
+    if property.nil? && clients.many?
+      raise NeedsProperty, "Choose the property this job is for."
+    end
+
     discount = quote.discount_kind == "amount" ? {} : { discount_kind: quote.discount_kind, discount_percent: quote.discount_percent, discount_amount_cents: quote.discount_amount_cents }
-    job = new(client: quote.client, property: quote.property || quote.client.primary_property, quote:, created_by: by, currency: quote.currency,
+    job = new(client: quote.client, property:, quote:, created_by: by, currency: quote.currency,
               title: title_for(quote, taken), picker_token: token, internal_notes: quote.internal_notes,
               tax_rates: quote.tax_rates, prices_include_tax: quote.prices_include_tax, **discount)
     taken.each_with_index do |(line, quantity), index|

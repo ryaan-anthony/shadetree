@@ -47,6 +47,17 @@ class Client::QuotePageTest < ActionDispatch::IntegrationTest
     assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
   end
 
+  # #495: tax per rate in the totals, and which lines carry it when only some do.
+  test "when only some lines are taxed, those lines say so" do
+    get client_link_path(@link.token)
+    assert_select ".quote-doc-line-tax", false # every line is taxed: nothing to point out
+
+    as_business(@business) { @quote.line_items.find_by!(name: "Mulch").update_columns(taxable: false) }
+    get client_link_path(@link.token)
+    assert_select ".quote-doc-lines tbody tr:first-child .quote-doc-line-tax", "Taxed"
+    assert_select ".quote-doc-lines tbody tr:last-child .quote-doc-line-tax", false
+  end
+
   test "views are recorded; staff preview isn't one" do
     get client_link_path(@link.token)
     get client_link_path(@link.token)

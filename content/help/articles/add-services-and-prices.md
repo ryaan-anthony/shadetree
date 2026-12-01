@@ -43,6 +43,9 @@ so nothing you've sent changes behind your client's back.
 ## Tax rates
 
 Your tax rates live in **Settings**, under **Money**, **Taxes**. Press **Add a tax rate**, give it a
-name your clients will recognize, like "State sales tax", and its **Rate**, then press **Add rate**. Rates marked default are
-added to taxable items on new quotes and invoices. You can change the rates on any single quote or
-invoice.
+name your clients will recognize, like "State sales tax", and its **Rate**, then press **Add rate**.
+
+Tick **Apply to new quotes and invoices** to make it a default: it's added to taxable items on
+every new quote and invoice. Quotes you'd already started don't get it, so tick the rate under
+**Tax** on those. You can change the rates on any single quote or invoice. When only some lines
+are taxed, your client sees **Taxed** under those lines.

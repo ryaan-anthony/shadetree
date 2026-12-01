@@ -5,7 +5,8 @@ import { Controller } from "@hotwired/stimulus"
 // client the modal reports for that id ("quick-create:picked"). Both travel via window
 // because the modal lives outside the form. The uid goes in a hidden field; when the picker
 // is required, the host form won't submit without one. Searches are POSTs, so names and
-// phones stay out of URLs.
+// phones stay out of URLs. An empty box lists the most recent clients (#495), so the owner
+// can pick one without typing.
 export default class extends Controller {
   static targets = ["value", "input", "list", "status", "chosen", "chosenName", "chosenDetail", "searchBox"]
   static values = { url: String, required: Boolean }
@@ -18,8 +19,9 @@ export default class extends Controller {
     this.form = this.element.closest("form")
     this.guard = (event) => this.checkChosen(event)
     this.form?.addEventListener("submit", this.guard, true)
-    // Typed before this controller loaded (slow phone, cold cache): search now.
-    if (document.activeElement === this.inputTarget && this.inputTarget.value.trim() !== "") this.search()
+    // Focused before this controller loaded (slow phone, cold cache): search what's typed, or
+    // show recent clients for an empty box.
+    if (document.activeElement === this.inputTarget) this.search()
   }
 
   disconnect() {
@@ -37,10 +39,9 @@ export default class extends Controller {
   }
 
   search() {
-    clearTimeout(this.timer)
+    this.cancel() // an earlier search's answer is stale now
     const query = this.inputTarget.value.trim()
-    if (query === "") return this.close()
-    this.timer = setTimeout(() => this.fetch(query), 200)
+    this.timer = setTimeout(() => this.fetch(query), query === "" ? 0 : 200)
   }
 
   async fetch(query) {
@@ -62,11 +63,27 @@ export default class extends Controller {
     }
   }
 
-  render(clients, query, emptyText = "No matching clients. Use New client to add one.") {
+  render(clients, query, emptyText = query === "" ? "No clients yet. Use New client to add one." : "No matching clients. Use New client to add one.") {
     this.clients = clients
     this.renderedQuery = query
     this.active = -1
     this.listTarget.replaceChildren()
+    // Recent clients sit in a labelled group, so screen readers say what the list is.
+    let parent = this.listTarget
+    if (query === "" && clients.length) {
+      const group = document.createElement("li")
+      group.setAttribute("role", "group")
+      group.setAttribute("aria-labelledby", `${this.listTarget.id}-recent`)
+      const heading = document.createElement("div")
+      heading.id = `${this.listTarget.id}-recent`
+      heading.className = "px-3 pb-1 pt-2 text-sm2 text-muted"
+      heading.textContent = "Recent clients"
+      const options = document.createElement("ul")
+      options.setAttribute("role", "none")
+      group.append(heading, options)
+      this.listTarget.append(group)
+      parent = options
+    }
     clients.forEach((client, index) => {
       const option = document.createElement("li")
       option.id = `${this.listTarget.id}-${index}`
@@ -81,7 +98,7 @@ export default class extends Controller {
       detail.className = "text-sm2 text-muted"
       detail.textContent = [client.contact, client.property].filter(Boolean).join(" · ")
       option.append(name, detail)
-      this.listTarget.append(option)
+      parent.append(option)
     })
     if (!clients.length) {
       const empty = document.createElement("li")
@@ -91,14 +108,13 @@ export default class extends Controller {
     }
     // Results that land after focus moved away wait until the search box is focused again.
     if (this.element.contains(document.activeElement)) this.show()
-    this.statusTarget.textContent = clients.length ? `${clients.length} clients` : emptyText
+    this.statusTarget.textContent = clients.length ? `${clients.length} ${query === "" ? "recent " : ""}clients` : emptyText
   }
 
-  // Back in the search box: show the results for what's typed, searching again if the
-  // results on hand are for something else.
+  // Back in the search box: show the results for what's typed (recent clients when it's
+  // empty), searching again if the results on hand are for something else.
   reopen() {
     const query = this.inputTarget.value.trim()
-    if (query === "") return
     if (query === this.renderedQuery) this.show()
     else this.search()
   }

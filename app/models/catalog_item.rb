@@ -6,7 +6,7 @@ class CatalogItem < ApplicationRecord
   include HasMoney
 
   UNITS = { "each" => "each", "hour" => "hour", "visit" => "visit", "sq_ft" => "sq ft",
-            "linear_ft" => "linear ft", "custom" => "custom" }.freeze
+            "linear_ft" => "linear ft", "custom" => "something else" }.freeze
 
   belongs_to_business_record :category, class_name: "CatalogCategory", optional: true
   money :unit_price, currency: -> { business.currency_code }

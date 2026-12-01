@@ -53,3 +53,6 @@ empty and the first quote can be built immediately.
 
 - #289: placeholders across the app use the industry's first starter service ("e.g. General pest
   treatment"), or "Service call" without an industry, so no business sees another trade's copy.
+- #495: landscaping's "Hedge and shrub trimming" is priced per visit (60 minutes), not per hour.
+  Existing databases pick it up with `bin/rails presets:sync OVERWRITE=1` or an operator edit.
+  A custom unit shows as "something else" in the unit lists ("e.g. yard, bag").

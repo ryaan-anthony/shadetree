@@ -60,9 +60,38 @@ class Admin::QuoteApprovalsTest < ActionDispatch::IntegrationTest
     assert_select "#quote-mark-approved input[name='quote_response[signer_name]'][value='Maria Lopez']"
     assert_equal "sent", as_business(@business) { @quote.reload.status }
 
-    as_business(@business) { @quote.record_response!(:decline) }
     mark_approved
-    assert_equal "Quote #{@quote.number} can't be marked approved: it's declined.", flash[:alert]
+    mark_approved
+    assert_equal "Quote #{@quote.number} can't be marked approved: it's approved.", flash[:alert]
+    assert_equal 1, as_business(@business) { @quote.responses.count }
+  end
+
+  # #495 (owner, 2026-12-01): the client declined, then said yes on the phone.
+  test "a declined quote can be marked approved, and both answers stay on the record" do
+    as_business(@business) { @quote.record_response!(:decline, message: "Too dear") }
+    sign_in_owner
+    get admin_quote_path(@quote)
+    assert_select "button", text: /Mark approved/
+
+    mark_approved(note: "Called back and said yes")
+    assert_redirected_to admin_quote_path(@quote)
+    assert_equal %w[approved declined approved], as_business(@business) { [ @quote.reload.status, *@quote.responses.order(:id).pluck(:kind) ] }
+    follow_redirect!
+    assert_select "li[id^=response-]", /Declined/
+    assert_select "li[id^=response-]", /Approved.*recorded by #{users(:one).full_name}.*Called back and said yes/m
+  end
+
+  # #495: the help suggests archiving a declined quote; approving it brings it back to the lists.
+  test "marking an archived declined quote approved unarchives it" do
+    as_business(@business) do
+      @quote.record_response!(:decline)
+      @quote.archive!(by: users(:one))
+    end
+    sign_in_owner
+    mark_approved
+    assert_redirected_to admin_quote_path(@quote)
+    assert_equal [ "approved", nil ], as_business(@business) { [ @quote.reload.status, @quote.archived_at ] }
+    assert_includes as_business(@business) { Quote.filtered("approved", today: @business.today).pluck(:id) }, @quote.id
   end
 
   test "an approved quote is locked from editing" do

@@ -201,9 +201,10 @@ class Quote < ApplicationRecord
     end
   end
 
-  # Staff can also record an approval after the client asked for changes (they agreed on the
-  # phone after all), but not on an expired quote: its dates come first.
-  def staff_can_approve? = status.in?(%w[sent changes_requested]) && !past_expiry?
+  # Staff can also record an approval after the client asked for changes or declined (they
+  # agreed on the phone after all; #495, owner 2026-12-01), but not on an expired quote: its
+  # dates come first.
+  def staff_can_approve? = status.in?(%w[sent changes_requested declined]) && !past_expiry?
 
   # Why a response was refused; the message is for the client page.
   class NotOpen < StandardError; end
@@ -227,7 +228,14 @@ class Quote < ApplicationRecord
       # Only the status changes; the quote's content was frozen when it was sent, so its
       # validations aren't re-run (a rule added since mustn't block the client's answer).
       self.status = kind
+      # #495: an archived quote staff mark approved (a declined one, archived as the help suggests)
+      # comes back to the lists, under Approved.
+      if staff_approval && archived?
+        self.archived_at = nil
+        unarchived = true
+      end
       save!(validate: false)
+      QuoteEvent.record!(self, :unarchived, by:) if unarchived
       ClientEvent.record!(client, "quote_#{kind}", subject: self, by:, revision:, via: link && !by ? "client" : "staff") # CLI-05
       response
     end.tap { create_job_after_approval(by) if kind == "approved" }
@@ -271,6 +279,7 @@ class Quote < ApplicationRecord
       lock!
       raise ArgumentError, "a #{status} quote can't be sent" unless draft? || sent? || copy_sendable?
       raise ArgumentError, "the client's details were erased" if client.erased? # INS-02
+      raise ArgumentError, "choose the quote's property first" if needs_property? # #495
 
       copy = approved? # #289: a copy of what was approved: not usage, not a first quote, no automations
       # QTE-07: sent, so no longer waiting for review (the quote's history keeps who marked it).
@@ -296,7 +305,26 @@ class Quote < ApplicationRecord
 
   # Whether it can go out: it needs something to quote, and a valid-until date that hasn't
   # passed (an expired quote is renewed with a revision, QTE-06).
-  def sendable? = (draft? || sent?) && line_items.any? && !past_expiry? && !client.erased?
+  def sendable? = (draft? || sent?) && line_items.any? && !past_expiry? && !client.erased? && !needs_property?
+
+  JOB_NEEDS_PROPERTY = "No job was made yet: choose where the work happens."
+
+  # #495: an approved quote's job can't be made without someone choosing where the work happens.
+  def job_needs_property? = property_id.nil? && client.properties.many?
+
+  # #495: approved, the automatic job is on, work is still to do and no job was made, because
+  # the quote names no property among several (Job::NeedsProperty).
+  def automatic_job_waiting_for_property?
+    approved? && business.auto_create_jobs && job_needs_property? && jobs.none? && line_items.any? { _1.to_do_quantity.positive? }
+  end
+
+  # #495: a draft with no property whose client now has exactly one takes it.
+  def fill_only_property!
+    update!(property: client.properties.first) if draft? && property_id.nil? && client.properties.one?
+  end
+
+  # #495: a draft for a client with several properties goes out once one is chosen.
+  def needs_property? = draft? && property_id.nil? && client.properties.many?
 
   # #289: an approved quote can go out again as a copy of what was approved (a lost email, a
   # second contact). It stays approved, its valid-until date no longer matters, and it never
@@ -375,7 +403,8 @@ class Quote < ApplicationRecord
   def self.own_drafts_for(user) = where(created_by_id: user.id, status: "draft", revision: 1).where.not(service_request_id: nil)
 
   def self.start(client:, property: nil, created_by: nil, location: nil)
-    create!(client:, property: property || client.billing_property || client.properties.first, created_by:, location:)
+    # #495 (owner, 2026-12-01): with several properties, none is guessed; the owner picks one.
+    create!(client:, property: property || (client.properties.first if client.properties.one?), created_by:, location:)
   end
 
   private
