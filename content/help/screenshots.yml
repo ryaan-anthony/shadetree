@@ -81,10 +81,10 @@ my-day-request:
   digest: c7def4f2ff882786332cc314fcced614d0b20a76ba3e651e8c3b1092055231a5
   captured_on: '2026-12-01'
 my-visit:
-  digest: de060b5b52542b53a91cc0d35f4cecafc68826c6f250959c06381af97b5b9d02
+  digest: 84b9a270ecdcc685b89655d87cf9c34c09799e5c3262436fc5ceb32f3cbe7d3f
   captured_on: '2026-12-01'
 my-visit-work:
-  digest: c5f3e4d178104e7b09c90037b45ab35c2f32c9eb5a0e4e9be9190d5666b0f3da
+  digest: dff97c84f95335dd36408716d106cf301e4ee0ee3d75f00ffbb590340aed55f8
   captured_on: '2026-12-01'
 new-job:
   digest: 228ee8ad120a91ada65446bed6057840e76bec2d4d4d06178d596799215ba99e
@@ -135,10 +135,10 @@ send-quote-page:
   digest: 8671f62c8a2cae0f91653d38cf159376f9b84c3d79e810b93434218c949b6398
   captured_on: '2026-12-01'
 services-list:
-  digest: 7bc9fa2aba463d72a87ae26c7a5f3d352a62fe1b83e6fac80fbb2765217dce8c
+  digest: 65b5d2f4741fb6ce1b6859aeb82be59e5e477c1c27f473bce56f262a305001c5
   captured_on: '2026-12-01'
 set-your-prices:
-  digest: e340966d68eb188292e5f7fd34341653a538a263d75a0bfa1b8088e9a9dff17f
+  digest: cbf6b46d722ef8d4e5743c200faa0f3a5e37ddee1f5c862a400f86e48357e777
   captured_on: '2026-12-01'
 support-access:
   digest: 0c2d42f92d77840af596cc4de2abe652ad65aa4559a15509aa67171ecbdf574c

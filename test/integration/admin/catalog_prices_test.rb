@@ -68,9 +68,26 @@ class Admin::CatalogPricesTest < ActionDispatch::IntegrationTest
     assert_select "input#price_#{a.uid}[value='40.00']"
     assert_nil price_of("Window wash")
 
+    assert_select "input#price_#{b.uid}[autofocus]"
+    assert_select "input#price_#{a.uid}[autofocus]", 0
+
     patch admin_catalog_prices_path, params: { prices: { b.uid => "-5" } }
-    assert_select "#price_#{b.uid}_error", /can't be negative/
+    assert_select "#price_#{b.uid}_error", /Price can't be negative/
     assert_nil price_of("Oven clean")
+
+    # #548 review: a decimal comma isn't read as thousands, and a huge price is marked, not a crash.
+    patch admin_catalog_prices_path, params: { prices: { a.uid => "12,50", b.uid => "99999999" } }
+    assert_response :unprocessable_content
+    assert_select "#price_#{a.uid}_error", "Use a point for cents, e.g. 12.50"
+    assert_select "input#price_#{a.uid}[value='12,50'][autofocus]"
+    assert_select "#price_#{b.uid}_error", /Price is too large/
+    assert_equal [ nil, nil ], [ price_of("Window wash"), price_of("Oven clean") ]
+  end
+
+  test "a custom unit that starts with per isn't doubled" do
+    item = as_business(@business) { CatalogItem.create!(name: "Carpet clean", unit: "custom", custom_unit: "per room") }
+    get admin_catalog_prices_path
+    assert_select "#price_#{item.uid}_unit", "per room"
   end
 
   test "prices already set, archived services and other businesses' services are left alone" do

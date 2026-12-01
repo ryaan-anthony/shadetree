@@ -42,11 +42,14 @@ without prices, so you go straight to **Set your prices** next.
 price box. It opens by itself after you add starter services, and from the button at the top
 of **Services & prices**.
 
-1. Type a price next to each service you know.
+1. Type a price next to each service you know. Use a point for cents, like 12.50.
 2. Leave the rest blank. They stay "Price on quote", and you price them on each quote.
 3. Press **Save prices**.
 
 ![Set your prices: type the prices you know, leave the rest blank, then press Save prices](set-your-prices)
+
+Typed a price wrong? Once a service has a price it leaves this page, so fix it on the
+service's own page, as in **Change a price** below.
 
 ## Change a price
 

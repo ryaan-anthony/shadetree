@@ -14,9 +14,10 @@
       <%= hidden_field_tag :from, "setup", id: nil if from_setup? %>
       <%= card title: "Services without a price", subtitle: pluralize(@items.size, "service"), flush: true do %>
         <ul class="list">
+          <% first_marked = @items.find { _1.errors[:unit_price].any? } %>
           <% @items.each do |item| %>
             <% id = "price_#{item.uid}"
-               errors = item.errors[:unit_price] %>
+               errors = item.errors[:unit_price].map { _1.match?(/\A[A-Z]/) ? _1 : "Price #{_1}" } %>
             <li class="flex-wrap">
               <label for="<%= id %>" class="min-w-0 flex-1 basis-48">
                 <span class="block font-semibold text-ink"><%= item.name %></span>
@@ -25,11 +26,11 @@
               <div class="flex items-center gap-2">
                 <div class="input-group w-32"><span class="input-addon" aria-hidden="true"><%= currency %></span>
                   <%= text_field_tag "prices[#{item.uid}]", item.unit_price_before_type_cast, id:, class: "input tabular", inputmode: "decimal", autocomplete: "off",
-                                     "aria-invalid": (errors.any? || nil), "aria-describedby": "#{id}_unit#{" #{id}_error" if errors.any?}" %></div>
-                <span class="w-24 text-sm2 text-muted" id="<%= id %>_unit"><%= item.unit == "each" ? "each" : "per #{item.unit_label}" %></span>
+                                     "aria-invalid": (errors.any? || nil), autofocus: (item == first_marked || nil), "aria-describedby": "#{id}_unit#{" #{id}_error" if errors.any?}" %></div>
+                <span class="w-24 text-sm2 text-muted" id="<%= id %>_unit"><%= item.unit == "each" ? "each" : "per #{item.unit_label.sub(/\Aper\s+/i, "")}" %></span>
               </div>
               <% if errors.any? %>
-                <p class="error-text w-full" id="<%= id %>_error"><%= icon "alert-circle" %>Price <%= errors.to_sentence %></p>
+                <p class="error-text w-full" id="<%= id %>_error"><%= icon "alert-circle" %><%= errors.to_sentence %></p>
               <% end %>
             </li>
           <% end %>
