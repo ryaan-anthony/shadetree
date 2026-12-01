@@ -501,13 +501,17 @@ class BillingLedger
     { billed: sent.sum { charged_with_tax(_1) }, credited: sent.sum { credited_with_tax(_1) }, over_billed: over, owed: }
   end
 
-  # What a progress line charged, with its share of its invoice's tax.
+  # What a progress line charged, with its share of its invoice's tax: shared over every line on
+  # that invoice at the rate, so a line that isn't the work's (a custom line from before #504, a
+  # final bill) keeps its own tax, and the figures add up to what the client was charged.
   def charged_with_tax(line)
     return amount_cents(line) if line.invoice.prices_include_tax
 
     amount_cents(line) + charged_taxes(line.invoice).sum do |rate, tax|
-      lines = @progress.select { _1.invoice_id == line.invoice_id && rates_of(_1).include?(rate) }
-      lines.include?(line) ? self.class.largest_remainder(tax, lines.to_h { [ _1, amount_cents(_1) ] })[line] : 0
+      next 0 unless rates_of(line).include?(rate)
+
+      keys = line.invoice.line_items.select { rates_of(_1).include?(rate) }.map(&:key) | [ line.key ]
+      self.class.largest_remainder(tax, keys.to_h { [ _1, charged(line.invoice).fetch(_1, 0) ] })[line.key]
     end
   end
 

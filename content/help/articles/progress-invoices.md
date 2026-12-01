@@ -28,6 +28,10 @@ of the work early. When you invoice the finished work, what the client already p
 
 You can't bill more of a line than is left. A progress invoice that comes to $0.00 can't be sent.
 
+A progress invoice only bills the work on the job or quote, so you can't add other items to it.
+Once a line has been billed, even as progress, you can't remove it from the job. Void the invoice
+first, or delete it if it's still a draft.
+
 ## Share the quote's discount
 
 A quote's discount is shared across all its invoices, never taken twice. Whenever an invoice bills

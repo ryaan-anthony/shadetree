@@ -460,14 +460,20 @@ class Job < ApplicationRecord
   end
 
   # PAY-06: invoiced work can't be changed without first cancelling the invoice (owner, 2026-11-23),
-  # so a line with a final bill on an invoice that isn't void stays.
+  # so a line billed on an invoice that isn't void stays: its final bill, or progress on it (PAY-08,
+  # owner, 2026-12-01), a draft too, which would otherwise lose its link and escape the cap.
   def keeps_billed_lines
     removed = line_items.select(&:marked_for_destruction?).map(&:id).compact
     return if removed.empty?
 
-    billed = InvoiceLineItem.final_bills.where(job_line_item_id: removed).includes(:invoice, :job_line_item).to_a
+    billed = InvoiceLineItem.where(job_line_item_id: removed).where.not(invoice_status: "void").includes(:invoice, :job_line_item).to_a
     billed.group_by(&:job_line_item).each do |line, bills|
-      errors.add(:base, "#{line.name} is billed on #{bills.map { _1.invoice.number }.uniq.to_sentence}. Void the invoice first to remove it.")
+      sent, drafts = bills.map(&:invoice).uniq.partition(&:sent_at).map { |list| list.map(&:number).to_sentence.presence }
+      message = if sent && drafts then "is billed on #{sent} and on draft #{drafts}. Void the invoice and delete the draft"
+      elsif sent then "is billed on #{sent}. Void the invoice"
+      else "is on draft #{drafts}. Delete the draft"
+      end
+      errors.add(:base, "#{line.name} #{message} first to remove it.")
     end
   end
 

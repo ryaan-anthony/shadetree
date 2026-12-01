@@ -1522,6 +1522,64 @@ class ProgressBillingTest < ActiveSupport::TestCase
     summary = as_business(@business) { BillingLedger.new(quote: @quote.reload).summary }
     assert_equal({ billed: 880_00, credited: 660_00, over_billed: 0, owed: 220_00 }, summary, "nothing is left to bill: owed to the client")
   end
+
+  # #504: two ways a progress invoice could charge more than the job is worth.
+  def add_custom(invoice, name: "Dump fee", price: "300") = invoice.reload.tap { _1.line_items.build(key: "x", name:, quantity: 1, taxable: true).unit_price = price }
+
+  test "#504: a custom line on a progress invoice is refused, so it never charges more than is left" do
+    approved_quote([ [ "r", "Roof", 1, 500 ] ], tax: "6")
+    early = progress(make(r: 1))
+    error = assert_raises(ActiveRecord::RecordInvalid) { as_business(@business) { add_custom(early).save! } }
+    assert_match "Dump fee isn't part of the job. A progress invoice only bills the work, so take it off.", error.message
+    assert_equal [ 500_00, 30_00 ], as_business(@business) { early.reload.then { [ _1.subtotal_cents, _1.tax_cents ] } }
+
+    send!(early)
+    as_business(@business) { early.reload.revise!(by: @owner) }
+    error = assert_raises(ActiveRecord::RecordInvalid) { as_business(@business) { add_custom(early).save! } }
+    assert_match "Dump fee isn't part of the job", error.message, "a revision can't add one either"
+  end
+
+  test "#504: a job line billed as progress can't be removed from the job, a draft's or a paid one's; once the draft is deleted, it can" do
+    approved_quote([ [ "a", "Line 1", 1, 1000 ], [ "b", "Line 2", 1, 1000 ] ])
+    job = make(a: 1, b: 1)
+    paid = send!(lower(progress(job), "Line 1" => 300, "Line 2" => nil))
+    as_business(@business) { paid.reload.record_payment!(by: @owner, amount: "300", received_on: @business.today, payment_method: "cash") }
+    draft = lower(progress(job), "Line 2" => 100)
+    remove = lambda do |name|
+      as_business(@business) do
+        job.reload.tap { |j| j.update(line_items_attributes: [ { id: j.line_items.find_by!(name:).id, _destroy: "1" } ]) }
+      end
+    end
+
+    assert_equal [ "Line 1 is billed on #{paid.number} and on draft #{draft.number}. Void the invoice and delete the draft first to remove it." ],
+                 remove.("Line 1").errors[:base]
+    assert_equal [ "Line 2 is on draft #{draft.number}. Delete the draft first to remove it." ], remove.("Line 2").errors[:base], "a draft counts too"
+    assert_equal 2, as_business(@business) { job.reload.line_items.count }
+
+    as_business(@business) { draft.reload.destroy! }
+    assert remove.("Line 2").errors.empty?, "nothing billed on it once the draft is gone"
+  end
+
+  test "#504: a draft whose job line was removed before the fix (its line unlinked) can't be sent" do
+    approved_quote([ [ "a", "Line 1", 1, 1000 ], [ "b", "Line 2", 1, 1000 ] ])
+    draft = progress(make(a: 1, b: 1))
+    as_business(@business) { draft.line_items.find_by!(name: "Line 1").update_columns(job_line_item_id: nil, quote_line_item_id: nil) }
+    error = assert_raises(ActiveRecord::RecordInvalid) { send!(draft) }
+    assert_match "Line 1 isn't part of the job", error.message
+    assert_nil as_business(@business) { draft.reload.sent_at }
+  end
+
+  test "#504: the job's Progress billed is what the client was charged for the work, its tax included, even beside a custom line from before" do
+    approved_quote([ [ "r", "Roof", 1, 500 ] ], tax: "6")
+    job = make(r: 1)
+    early = progress(job)
+    as_business(@business) do # made and sent before #504
+      add_custom(early).tap { _1.define_singleton_method(:progress_bills_only_the_work) { nil } }.tap(&:save!).mark_sent!(by: @owner, channel: "link")
+    end
+    assert_equal 848_00, as_business(@business) { early.reload.total_cents }
+    summary = as_business(@business) { BillingLedger.new(job: job.reload).summary(job:) }
+    assert_equal 530_00, summary[:billed], "$500 and its $30 tax; the $300 line's $18 tax isn't counted as the roof's"
+  end
 end
 
 # Two drafts that would both credit the same over-billing, sent at once: the quote's lock queues

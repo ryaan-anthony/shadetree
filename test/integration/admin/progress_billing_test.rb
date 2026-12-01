@@ -245,4 +245,35 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     get admin_quote_path(@quote)
     assert_select "#quote-progress-invoice", 0
   end
+
+  test "#504: a progress invoice offers no way to add items, and a custom line sent anyway is refused" do
+    job = make
+    post admin_job_invoices_path(job, progress: 1)
+    invoice = as_business(@business) { Invoice.last }
+    get edit_admin_invoice_path(invoice)
+    assert_select "button[data-action='quote-builder#addCustom']", 0
+    assert_select "[data-controller~=catalog-picker]", 0
+    assert_select "p", /A progress invoice only bills the work, so items can't be added here/
+
+    line = as_business(@business) { invoice.line_items.sole }
+    patch admin_invoice_path(invoice), params: { invoice: { lines_present: "1", lines: { "0" => { key: line.key, name: "Roof", quantity: "1", unit_price: "500" },
+                                                                                         "1" => { key: "extra", name: "Dump fee", quantity: "1", unit_price: "300" } } } }, as: :turbo_stream
+    assert_response :unprocessable_content
+    assert_match "Dump fee isn&#39;t part of the job. A progress invoice only bills the work, so take it off.", response.body
+    assert_equal [ [ "Roof", 1000_00 ] ], as_business(@business) { invoice.reload.line_items.map { [ _1.name, _1.unit_price_cents ] } }
+
+    get edit_admin_invoice_path(as_business(@business) { Invoice.create!(client: invoice.client, kind: "work") })
+    assert_select "button[data-action='quote-builder#addCustom']", 1, "other invoices still take custom lines"
+  end
+
+  test "#504: Edit items on the job won't remove a line billed as progress, and says what to do" do
+    job = make
+    post admin_job_invoices_path(job, progress: 1)
+    invoice = as_business(@business) { Invoice.last.tap { _1.mark_sent!(by: users(:one), channel: "link") } }
+    roof = as_business(@business) { job.line_items.sole }
+    patch admin_job_path(job), params: { job: { lock_version: as_business(@business) { job.reload.lock_version }, line_items_attributes: { "0" => { id: roof.id, _destroy: "1" } } } }
+    assert_response :unprocessable_content
+    assert_match "Roof is billed on #{invoice.number}. Void the invoice first to remove it.", response.body
+    assert_equal [ "Roof" ], as_business(@business) { job.reload.line_items.map(&:name) }
+  end
 end
