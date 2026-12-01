@@ -44,7 +44,8 @@ clear states for unconfirmed accounts.
       it) (#485).
 - [x] A short password says how many characters it needs: "Password needs at least 10
       characters", and the strength meter counts down ("4 more to go") (#485).
-- [x] The banner names everything waiting (quotes, invoices, team invitations and automations),
+- [x] The banner says nothing goes to clients or teammates yet (no quotes, invoices, team
+      invitations or automations),
       shows the address the link went to, and has "Wrong address? Change it" to the account
       page's email field (#485, #516). Where a send needs a confirmed email (the quote and invoice
       send pages, the Team page's invitation form, automations), the reason is shown above and
@@ -60,12 +61,19 @@ clear states for unconfirmed accounts.
 ## Decisions
 
 - **Fixing a mistyped address** (owner, 2026-12-01, #485): a "Wrong address? Change it" link on
-  the banner and a "Did you mean …?" check at sign-up for common mail domains. The change uses
-  Devise's reconfirmation as for any email change (ACC-06): the new address gets a fresh link (the
-  one sent to the wrong address stops working) and the old address still signs in until it's
-  opened, which the account page says. An address that was never confirmed isn't sent the "your
-  sign-in email is changing" notice, so a stranger's inbox doesn't learn the new address.
-- **An invitation typed before confirming isn't kept** (#516, the issue's recommendation A): the
+  the banner, and a "Did you mean …?" check at sign-up for common mail domains.
+
+## Implementation notes
+
+- An address that was never confirmed is replaced straight away when changed on the account page
+  (`User#restart_confirmation`, #485): the new address gets a fresh link, the link sent to the old
+  one stops working, and the old address can no longer sign in or reset the password, so a
+  stranger's inbox can't take the account. Nothing is sent to the old address. A confirmed
+  address is reconfirmed as before (ACC-06).
+- The "Did you mean …?" check fuzzy-matches only domains of 8 or more characters (gmial.com,
+  yaho.com); short providers (aol.com, me.com, cox.net) are suggested only for a typo in the
+  ending (aol.cm), as short names are often real businesses (box.net, gmc.com).
+- An invitation typed before confirming isn't kept (#516, the issue's recommendation A): the
   form's button is disabled with the reason above it, as on the quote send page.
 
 ## Open questions

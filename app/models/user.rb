@@ -33,6 +33,9 @@ class User < ApplicationRecord
   # Documents with a material change since this person accepted (MKT-03).
   def legal_documents_to_accept = LegalDocument.needing_acceptance(self)
 
+  before_update :restart_confirmation, if: :replacing_unconfirmed_email? # #485
+  after_update_commit :send_new_confirmation
+
   # Relationships. Accounts aren't destroyed (delete_account! anonymizes them), so these
   # dependents only matter for a user removed outright, e.g. in the console.
   has_many :owned_businesses, class_name: "Business", foreign_key: "owner_id", dependent: :destroy
@@ -157,8 +160,27 @@ class User < ApplicationRecord
 
   private
 
-  # An address that was never confirmed is often a typo (#485): it isn't told the new address.
-  def send_email_changed_notification? = confirmed? && super
+  # An address that was never confirmed is often a typo (#485), and may be a stranger's: a new one
+  # replaces it straight away (so it can't sign in or reset the password) and gets a fresh link;
+  # the old link stops working. Confirmed addresses are reconfirmed as usual (ACC-06). Devise's
+  # own confirm sets confirmed_at in the same save, so it isn't caught here.
+  def postpone_email_change? = confirmed? && super
+
+  def replacing_unconfirmed_email? = confirmed_at.nil? && will_save_change_to_email?
+
+  def restart_confirmation
+    self.unconfirmed_email = nil
+    self.confirmation_token = nil
+    generate_confirmation_token
+    @send_new_confirmation = true
+  end
+
+  def send_new_confirmation
+    return unless @send_new_confirmation
+
+    @send_new_confirmation = false
+    send_confirmation_instructions
+  end
 
   def sole_owner_memberships
     business_users.active.owners.includes(:business).select { |membership| membership.last_active_owner? }

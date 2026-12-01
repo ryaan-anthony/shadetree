@@ -2,7 +2,7 @@
   <%= icon "mail" %>
   <p class="min-w-0 flex-1">
     <span class="font-semibold">Confirm your email to start sending.</span>
-    We sent a link to <span class="font-medium"><%= current_user.email_to_confirm %></span>. Until then you can set everything up, but quotes, invoices, team invitations and automations won't go out.
+    We sent a link to <span class="font-medium"><%= current_user.email_to_confirm %></span>. Until then you can set everything up, but nothing goes to clients or teammates yet: no quotes, invoices, team invitations or automations.
     <%= link_to "Wrong address? Change it", edit_user_registration_path(anchor: "user_email"), class: "font-semibold underline underline-offset-2" %><%# #485 %>
   </p>
   <%= button_to "Resend link", resend_users_confirmation_path, class: button_classes(:secondary, :sm), form: { class: "shrink-0" } %>

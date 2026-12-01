@@ -72,6 +72,13 @@ class Users::RegistrationsController < Devise::RegistrationsController
     awaiting_confirmation_users_confirmation_path(email: resource.email)
   end
 
+  # #485: a never-confirmed address is replaced at once (User#restart_confirmation).
+  def set_flash_message_for_update(resource, prev_unconfirmed_email)
+    return super unless resource.saved_change_to_email? && !resource.confirmed?
+
+    flash[:notice] = "Saved. We've sent a new link to #{resource.email}: open it to confirm your email."
+  end
+
   def after_update_path_for(_resource)
     edit_user_registration_path
   end

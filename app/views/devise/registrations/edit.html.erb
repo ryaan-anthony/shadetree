@@ -15,9 +15,9 @@
         <%= f.field :first_name, autocomplete: "given-name" %>
         <%= f.field :last_name, autocomplete: "family-name", optional: true %>
       </div>
-      <% email_help = if resource.pending_reconfirmation? # #485: until it's confirmed, the old address still signs in
-                        "We sent a link to #{resource.unconfirmed_email}. Until you open it, you sign in with #{resource.email}."
-                      elsif !resource.confirmed?
+      <% email_help = if resource.pending_reconfirmation?
+                        "Waiting for you to confirm #{resource.unconfirmed_email}."
+                      elsif !resource.confirmed? # #485: replaced straight away, with a new link
                         "Not confirmed yet. If it's wrong, enter the right one and save: we'll send the link there instead."
                       else
                         "Changing it sends a confirmation link to the new address."

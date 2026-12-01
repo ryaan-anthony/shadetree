@@ -15,27 +15,29 @@ class Users::EmailConfirmationTest < ActionDispatch::IntegrationTest
   test "the banner names everything waiting and links to where the address can be changed" do
     sign_in @user
     get admin_root_path
-    assert_select "#confirm-email-banner", /quotes, invoices, team invitations and automations won't go out/
+    assert_select "#confirm-email-banner", /nothing goes to clients or teammates yet: no quotes, invoices, team invitations or automations/
     assert_select "#confirm-email-banner a[href='#{edit_user_registration_path(anchor: "user_email")}']", "Wrong address? Change it"
     get edit_user_registration_path
     assert_select "#user_email_help", /Not confirmed yet. If it's wrong, enter the right one/
   end
 
-  test "a mistyped address is fixed from the account page: the link goes to the new one, and the old one hears nothing" do
+  test "a never-confirmed address is replaced straight away: the new one gets a fresh link, the old one is off the account" do
     sign_in @user
     old_token = @user.confirmation_token
     perform_enqueued_jobs do
       put user_registration_path, params: { user: { email: "fixed@example.com", current_password: "password123" } }
     end
     assert_redirected_to edit_user_registration_path
-    assert_equal "Saved. We've sent a link to your new address: open it to finish the change.", flash[:notice]
-    assert_equal [ [ "fixed@example.com" ] ], ActionMailer::Base.deliveries.map(&:to), "no notice to the never-confirmed address"
+    assert_equal "Saved. We've sent a new link to fixed@example.com: open it to confirm your email.", flash[:notice]
+    assert_equal [ [ "fixed@example.com" ] ], ActionMailer::Base.deliveries.map(&:to), "nothing to the mistyped address"
     @user.reload
-    assert_equal [ "unconfirmed@example.com", "fixed@example.com" ], [ @user.email, @user.unconfirmed_email ]
-    assert_not_equal old_token, @user.confirmation_token, "the link sent to the wrong address stops working"
+    assert_equal [ "fixed@example.com", nil ], [ @user.email, @user.unconfirmed_email ]
+    assert_not @user.confirmed?
 
-    get edit_user_registration_path
-    assert_select "#user_email_help", /sent a link to fixed@example.com. Until you open it, you sign in with unconfirmed@example.com/
+    get user_confirmation_path(confirmation_token: old_token)
+    assert_select ".banner-danger", /confirmation link didn't work/
+    assert_not @user.reload.confirmed?, "the link sent to the wrong address stops working"
+
     get admin_root_path
     assert_select "#confirm-email-banner", /We sent a link to fixed@example.com/
     perform_enqueued_jobs { post resend_users_confirmation_path }
@@ -44,18 +46,33 @@ class Users::EmailConfirmationTest < ActionDispatch::IntegrationTest
     assert_equal [ "fixed@example.com" ], mail.to
 
     get user_confirmation_path(confirmation_token: confirmation_token_in(mail))
-    @user.reload
-    assert @user.confirmed?
-    assert_equal [ "fixed@example.com", nil ], [ @user.email, @user.unconfirmed_email ]
+    assert @user.reload.confirmed?
+    assert_equal "fixed@example.com", @user.email
   end
 
-  test "a confirmed address still hears about a change" do
+  test "after a fix, the mistyped address can't reset the password" do
+    sign_in @user
+    put user_registration_path, params: { user: { email: "fixed@example.com", current_password: "password123" } }
+    sign_out :user
+    ActionMailer::Base.deliveries.clear
+    perform_enqueued_jobs { post user_password_path, params: { user: { email: "unconfirmed@example.com" } } }
+    assert_empty ActionMailer::Base.deliveries
+    assert_nil @user.reload.reset_password_token
+  end
+
+  test "a confirmed address is reconfirmed as before, and still hears about the change" do
     user = users(:one)
     sign_in user
     perform_enqueued_jobs do
       put user_registration_path, params: { user: { email: "new-one@example.com", current_password: "password123" } }
     end
+    assert_equal "Saved. We've sent a link to your new address: open it to finish the change.", flash[:notice]
+    user.reload
+    assert_equal [ users(:one).email, "new-one@example.com" ], [ user.email, user.unconfirmed_email ]
+    assert user.confirmed?
     assert_equal [ [ user.email ], [ "new-one@example.com" ] ].sort, ActionMailer::Base.deliveries.map(&:to).sort
+    get edit_user_registration_path
+    assert_select "#user_email_help", "Waiting for you to confirm new-one@example.com."
   end
 
   test "confirming while someone else is signed in names the address and offers to sign out (#512)" do

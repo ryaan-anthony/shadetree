@@ -23,8 +23,8 @@ business that others depend on.
 ## Acceptance criteria
 
 - [x] A personal settings page (reachable from the user menu in every business) edits name,
-      email (re-confirmation required before it takes effect) and password (current password
-      required).
+      email (re-confirmation required before it takes effect, once the address has been
+      confirmed) and password (current password required).
 - [x] Notification preferences for team emails (NTF-02) are linked from here once available.
 - [x] Users can see active sessions (device/browser, last active) and sign out of others.
 - [x] Account deletion requires password re-entry and explains consequences.
@@ -33,7 +33,8 @@ business that others depend on.
 - [x] On deletion, memberships end, the user's personal data is removed or anonymized, and
       historic records show a neutral "former member" label.
 - [x] Email change and deletion send confirmation emails to the relevant addresses. An address
-      that was never confirmed (often a typo at sign-up, ACC-01) gets no change notice (#485).
+      that was never confirmed (often a typo at sign-up) is replaced straight away and the new
+      one gets the link (ACC-01, #485).
 - [x] Tests cover the sole-owner rule and anonymization.
 
 ## Out of scope

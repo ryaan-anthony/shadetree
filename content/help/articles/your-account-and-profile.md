@@ -15,15 +15,16 @@ see on visit messages if the business turns that on.
 
 ## Sign up and confirm your email
 
-When you create your account we email you a link. Open it to confirm your email: until then you
-can set everything up, but quotes, invoices, team invitations and automations don't go out. A
-yellow bar at the top of each page reminds you; press **Resend link** for a new one.
+When you create your account we email you a link. Open it to confirm your email. Until then you
+can set everything up, but nothing goes to clients or teammates yet: no quotes, invoices, team
+invitations or automations. A yellow bar at the top of each page reminds you; press **Resend
+link** for a new one.
 
 - If your email looks like a typo of a common one (like gmial.com), sign-up asks **Did you mean
   …?** Press **Use it** to take the suggestion, or **keep mine** if what you typed is right.
 - Typed it wrong anyway? Press **Wrong address? Change it** in the yellow bar, enter the right
-  email, type your password and press **Save changes**. The link goes to the new address. Until
-  you open it, you still sign in with the old one.
+  email, type your password and press **Save changes**. The new address replaces the old one
+  straight away, and we send it a new link.
 - Opened the link on a computer where someone else is signed in? The message says whose email
   was confirmed. Press **Sign out**, then sign in as yourself.
 
