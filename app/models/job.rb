@@ -17,6 +17,8 @@ class Job < ApplicationRecord
 
   class NotOpen < StandardError; end
   # #495: the quote names no property and the client has several, so someone has to choose.
+  # A NotOpen on purpose: the approval hook, the "Make a job" automation and Create job all rescue
+  # NotOpen, so this one is skipped or shown, never raised past them.
   class NeedsProperty < NotOpen; end
 
   belongs_to_business_record :client
@@ -171,7 +173,7 @@ class Job < ApplicationRecord
     clients = quote.client.properties
     property = quote.property || property || (clients.first if clients.one?)
     if property.nil? && clients.many?
-      raise NeedsProperty, "Quote #{quote.number} has no property and #{quote.client.display_name} has more than one. Choose where the work happens."
+      raise NeedsProperty, "Choose the property this job is for."
     end
 
     discount = quote.discount_kind == "amount" ? {} : { discount_kind: quote.discount_kind, discount_percent: quote.discount_percent, discount_amount_cents: quote.discount_amount_cents }

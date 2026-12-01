@@ -93,6 +93,7 @@ build custom rules from a fixed list of triggers, conditions and actions.
 - #289: a copy of an approved quote isn't a send: it starts no "quote sent" automation; and the
   "invoice a completed job" action leaves a $0.00 (or credit) invoice as a draft.
 - #289: on a plan without automations, the page starts with "View only on Free".
+- #495: "Make a job" is skipped, saying why, when the job's property must be chosen (JOB-01).
 
 ## Open questions
 

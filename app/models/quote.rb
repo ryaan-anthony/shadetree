@@ -307,6 +307,17 @@ class Quote < ApplicationRecord
   # passed (an expired quote is renewed with a revision, QTE-06).
   def sendable? = (draft? || sent?) && line_items.any? && !past_expiry? && !client.erased? && !needs_property?
 
+  JOB_NEEDS_PROPERTY = "No job was made yet: choose where the work happens."
+
+  # #495: an approved quote's job can't be made without someone choosing where the work happens.
+  def job_needs_property? = property_id.nil? && client.properties.many?
+
+  # #495: approved, the automatic job is on, work is still to do and no job was made, because
+  # the quote names no property among several (Job::NeedsProperty).
+  def automatic_job_waiting_for_property?
+    approved? && business.auto_create_jobs && job_needs_property? && jobs.none? && line_items.any? { _1.to_do_quantity.positive? }
+  end
+
   # #495: a draft with no property whose client now has exactly one takes it.
   def fill_only_property!
     update!(property: client.properties.first) if draft? && property_id.nil? && client.properties.one?

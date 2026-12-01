@@ -1,17 +1,23 @@
-<%# locals: (client:, selected: nil, name: "quote[property]") -%>
+<%# locals: (client:, selected: nil, name: "quote[property]", error: nil) -%>
 <%# A job (JOB-01) needs a property once its client has one; quotes and requests may have none. %>
 <% optional = name != "job[property]" || client.nil? || client.properties.empty? %>
 <%# #495: a quote for a client with several properties isn't sent, and a job isn't saved, until one is chosen. %>
 <% choose = name.in?(%w[quote[property] job[property]]) && client && client.properties.many? %>
 <% optional = false if choose %>
+<% hint = choose && selected.blank? %>
+<%# A job can't be saved without one, so its box is required (a quote's draft still saves as it goes). %>
+<% required = choose && name == "job[property]" %>
 <div class="field">
   <label class="label" for="quote_property_select">Property<% if optional %> <span class="label-optional">(optional)</span><% end %></label>
-  <select id="quote_property_select" name="<%= name %>" class="select" <%= "disabled" if client.nil? %> <%= 'aria-describedby="quote-property-choose"'.html_safe if choose && selected.blank? %>>
-    <% if optional || (choose && selected.blank?) %><option value=""><%= choose ? "Choose a property" : "No property" %></option><% end %>
+  <%= tag.select id: "quote_property_select", name:, class: "select", disabled: client.nil?, required:,
+                 aria: { required: (required || nil), invalid: (error.present? || nil),
+                         describedby: [ ("property-error" if error.present?), ("quote-property-choose" if hint) ].compact.join(" ").presence } do %>
+    <% if optional || hint %><option value=""><%= choose ? "Choose a property" : "No property" %></option><% end %>
     <% client&.properties&.each do |property| %>
       <option value="<%= property.uid %>" <%= "selected" if property.uid == selected %>><%= property.label ? "#{property.label}: #{property.one_line}" : property.one_line %></option>
     <% end %>
-  </select>
+  <% end %>
+  <% if error.present? %><p class="error-text" id="property-error"><%= icon "alert-circle" %><%= error %></p><% end %>
   <% if client && client.properties.empty? %><p class="help">This client has no properties yet.</p><% end %>
-  <% if choose && selected.blank? %><p class="help" id="quote-property-choose">This client has <%= client.properties.size %> properties. Choose the one this <%= name == "job[property]" ? "job" : "quote" %> is for.</p><% end %>
+  <% if hint %><p class="help" id="quote-property-choose">This client has <%= client.properties.size %> properties. Choose the one this <%= name == "job[property]" ? "job" : "quote" %> is for.</p><% end %>
 </div>

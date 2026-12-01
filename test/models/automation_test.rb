@@ -120,7 +120,7 @@ class AutomationTest < ActiveSupport::TestCase
     2.times { |i| @maria.properties.create!(address_line1: "#{i + 1} Elm St") }
     now { q.reload.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Phone") }
     run = AutomationRun.find_by!(subject: q)
-    assert_equal [ "skipped", "Quote #{q.number} has no property and Maria Lopez has more than one. Choose where the work happens." ],
+    assert_equal [ "skipped", "Choose the property this job is for." ],
                  run.log.first.values_at("result", "detail")
     assert_empty q.jobs.reload
   end
