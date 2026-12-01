@@ -664,8 +664,12 @@
     .topbar-menu { display: none; }
     .shell[data-collapsed="true"] .topbar-menu { display: inline-flex; }
     .topbar { padding: 0 1.5rem; border-radius: var(--radius-dialog) var(--radius-dialog) 0 0; }
-    .content { padding: 2rem 2.5rem 3.5rem; }
+    .content { padding: 2rem 1.5rem 3.5rem; }
     .page-title { font-size: var(--type-page-title); }
+  }
+  /* The mockups' 40px sides, from their 1440px width; narrower screens keep 24px for wide tables. */
+  @media (min-width: 90rem) {
+    .content { padding-inline: 2.5rem; }
   }
 
   /* ======================================================
@@ -897,4 +901,102 @@
   .tip { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.75rem 0.625rem 1rem; border: 1px solid var(--color-canopy-100);
          border-radius: var(--radius-card); background: var(--color-canopy-50); font-size: 0.875rem; color: var(--color-ink); }
   .tip[hidden] { display: none; }
+}
+
+/* ======================================================
+   PLT-23: the restyled staff kit (ADR 0030)
+   ======================================================
+   The staff app's look for the shared kit, under .staff (the app layout's <body>, and the style
+   guide's staff samples). Other surfaces keep the rules above. Inside the components layer, so
+   utilities still win; every state and modifier of a class restyled here is restated here too, so
+   a scoped base rule never overrides an unscoped modifier. The rings are box-shadows, so a border
+   stays (transparent) to give forced-colours mode an edge. */
+@layer components {
+  /* Cards: a 1px ring and a faint shadow in place of a border. */
+  .staff .card { border-color: transparent; box-shadow: var(--shadow-ring); }
+
+  /* Figure strips: related numbers in one card, split by hairlines. <section class="card"> around
+     <dl class="figures">, each figure a <div> with its <dt> label, <dd class="figure"> and an
+     optional <dd class="figure-note">. */
+  .staff .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin: 0; overflow: hidden; }
+  .staff .figures > div { min-width: 0; padding: 1rem 1.25rem; box-shadow: -1px 0 0 var(--color-line), 0 -1px 0 var(--color-line); }
+  .staff .figures dt { font-size: var(--type-small); color: var(--color-muted); }
+  .staff .figures dd { margin: 0; }
+  .staff .figures .figure { margin-top: 0.375rem; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .staff .figures .figure-note { margin-top: 0.125rem; font-size: var(--type-small); color: var(--color-muted); }
+  @media (forced-colors: active) {
+    .staff .figures > div { border-left: 1px solid CanvasText; } /* the hairlines are shadows, dropped in this mode */
+  }
+  @media (max-width: 639.98px) {
+    .staff .figures { grid-template-columns: minmax(0, 1fr); } /* phones stack every grid */
+  }
+
+  /* A card header's link ("See all"): green 13px words, with a 44px tap target on phones that
+     doesn't grow the header. */
+  .staff .card-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -0.75rem; color: var(--color-canopy); font-size: var(--type-small); font-weight: 500; text-decoration: none; }
+  .staff .card-link:hover { color: var(--color-canopy-800); text-decoration: underline; text-underline-offset: 2px; }
+  @media (min-width: 960px) {
+    .staff .card-link { min-height: 0; margin-block: 0; }
+  }
+
+  /* Dense rows: 10px by 18px, a hover tint, white heads. */
+  /* 18px at the card's edges (in line with its header); 14px between columns, so wide tables
+     still fit the frame. */
+  .staff .data-table th { padding: 0.625rem 0.875rem; background: var(--color-surface); }
+  .staff .data-table td { padding: 0.625rem 0.875rem; }
+  .staff .data-table :is(th, td):first-child { padding-left: 1.125rem; }
+  .staff .data-table :is(th, td):last-child { padding-right: 1.125rem; }
+  .staff .data-table .primary { font-weight: 500; } /* the record in ink at 500 */
+  .staff .list > li { padding: 0.625rem 1.125rem; }
+  @media (max-width: 640px) {
+    .staff .data-table-stack tr { padding: 0.75rem 1.125rem; }
+    .staff .data-table-stack :is(td, td:first-child, td:last-child) { padding: 0; } /* as strong as the edge rules */
+  }
+
+  /* Buttons: the PLT-14 ranks, with the button radius (8px), medium labels and a hairline lift. */
+  .staff .btn { border-radius: var(--radius-button); font-weight: 500; }
+  .staff .btn-secondary { border-color: var(--color-control); box-shadow: var(--shadow-control); }
+  .staff .btn-secondary:hover { background: var(--color-wash); border-color: var(--color-line-strong); }
+  .staff .btn-tertiary:hover { background: var(--color-hover-tint); }
+  .staff .btn:disabled,
+  .staff .btn[aria-disabled="true"] { background: var(--color-sunken); border-color: var(--color-line); color: var(--color-muted); box-shadow: none; }
+  .staff .btn-tertiary:disabled,
+  .staff .btn-tertiary[aria-disabled="true"] { border-color: transparent; }
+  /* The brand button is a client page's: on the style guide it keeps the client pages' look. */
+  .staff .btn-brand { border-radius: var(--radius-control); font-weight: 600; }
+
+  /* Fields: the button radius (8px). */
+  .staff .input,
+  .staff .select,
+  .staff .textarea { border-radius: var(--radius-button); }
+  .staff .input-addon:first-child { border-radius: var(--radius-button) 0 0 var(--radius-button); }
+  .staff .input-addon:last-child { border-radius: 0 var(--radius-button) var(--radius-button) 0; }
+
+  /* Tabs: medium labels in subtle; the current one semibold in ink over the canopy line. */
+  .staff .tab { color: var(--color-subtle); font-weight: 500; }
+  .staff .tab:hover { color: var(--color-ink); }
+  .staff .tab[aria-current="page"],
+  .staff .tab[aria-current="true"],
+  .staff .tab-radio:has(:checked),
+  .staff .tab[aria-selected="true"],
+  .staff .tab[aria-pressed="true"] { color: var(--color-ink); font-weight: 600; }
+
+  /* Segmented controls: a shade track; the current segment a white pill. */
+  .staff .segmented { border-color: transparent; border-radius: var(--radius-card); background: var(--color-shade); }
+  .staff .segment { border-radius: var(--radius-button); font-size: var(--type-small); }
+  .staff .segment[aria-current="page"],
+  .staff .segment[aria-pressed="true"],
+  .staff .segment-radio:has(:checked) { font-weight: 600; box-shadow: var(--shadow-pill); }
+
+  /* Menus: a ring in place of the border. */
+  .staff .menu { border-color: transparent; box-shadow: var(--shadow-menu); }
+  .staff .menu-item { border-radius: var(--radius-button); }
+  .staff .menu-item:hover,
+  .staff .menu-item:focus-visible,
+  .staff .menu-item[aria-current="true"],
+  .staff .menu-item[aria-selected="true"] { background: var(--color-neutral-tint); }
+
+  /* Banners and toasts: the card radius. */
+  .staff .banner,
+  .staff .toast { border-radius: var(--radius-card); }
 }

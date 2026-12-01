@@ -1,5 +1,7 @@
 <% content_for :title, "Style guide" %>
-<div class="mx-auto max-w-5xl px-4 py-8 text-sm sm:px-6">
+<%# PLT-23: .staff shows the kit as the staff app has it (ADR 0030); the operator console and the
+    marketing site keep the base rules, and client pages have their own guide (/styleguide/client). %>
+<div class="staff mx-auto max-w-5xl px-4 py-8 text-sm sm:px-6">
   <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
     <div>
       <%= brand_logo %>
@@ -200,7 +202,23 @@
         <%= card do %>
           <p>A plain card: <code>card { … }</code>.</p>
         <% end %>
+        <%= card title: "Card with a header link", actions: link_to("See all", "#", class: "card-link"), flush: true do %>
+          <ul class="list"><li><span class="min-w-0 flex-1 font-medium text-ink">A dense row</span><span class="text-sm2 text-muted">Meta</span></li></ul>
+        <% end %>
       </div>
+      <%# PLT-23: a figure strip: related numbers in one card, split by hairlines. %>
+      <h3 class="mb-2 mt-6 text-sm2 font-semibold text-muted" id="figure-strip">Figure strip</h3>
+      <section class="card" aria-labelledby="figure-strip-h">
+        <h4 id="figure-strip-h" class="sr-only">How this month is going</h4>
+        <dl class="figures">
+          <div><dt>Quotes sent</dt><dd class="figure">3</dd><dd class="figure-note">3 of 30 used · resets Dec 1</dd></div>
+          <div><dt>Approval rate</dt><dd class="figure">67%</dd></div>
+          <div><dt>Payments received</dt><dd class="figure money">$1,240.00</dd></div>
+        </dl>
+      </section>
+      <p class="mt-2 text-sm2 text-muted"><code>&lt;dl class="figures"&gt;</code>, each figure a <code>&lt;div&gt;</code> with its
+        <code>&lt;dt&gt;</code>, <code>&lt;dd class="figure"&gt;</code> and an optional <code>&lt;dd class="figure-note"&gt;</code>.
+        Use one strip for numbers that belong together, not a card each.</p>
     </section>
 
     <section id="tables" aria-labelledby="tables-h">
