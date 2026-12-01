@@ -40,7 +40,13 @@ The approach should be reusable for invoices (PAY-02).
 
 - **Rendering:** `PdfRenderer` prints self-contained HTML (`PdfDocument` inlines styles, font,
   logo) in headless Chrome with no network and scripts off, one render per process at a time.
-  Letter or A4 by country; the image adds Noto CJK fonts (about 50 MB).
+  Letter or A4 by country.
+- **Fonts:** a PDF can draw only the fonts in the image: Liberation (Latin), Noto CJK (about
+  50 MB), Noto colour emoji and Noto core for Arabic, Hebrew, Indic, Thai and the other major
+  scripts (about 55 MB together). The PDF stylesheet falls back from Public Sans to Noto Sans,
+  then the rest, emoji last. Deploy CI renders emoji and Arabic, Hebrew, Devanagari and Thai text
+  in the image and fails on any empty box (`script/ci/pdf_glyphs`); a model test does the same
+  where the fonts are installed. (#489: colour emoji plus the broad Noto set (owner, 2026-12-01).)
 - **Background:** a render takes about 2 s, so a sent quote's PDF is made by `QuotePdfJob` when
   its status changes and stored (`HasPdf`); a stored PDF is served in under 0.1 s. Drafts render
   inline, for staff only.

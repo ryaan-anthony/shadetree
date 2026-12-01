@@ -216,6 +216,13 @@ jobs:
           expect "uploads are stored in the volume" Disk "$(docker exec "$APP_C" bin/rails runner 'print ActiveStorage::Blob.service.class.name.demodulize.delete_suffix("Service")' | tail -n 1)"
           expect "PDFs render (Chrome on the read-only file system)" true \
             "$(docker exec "$APP_C" bin/rails runner 'print PdfRenderer.render("<p>Deploy CI</p>").to_s.start_with?("%PDF")' | tail -n 1)"
+          # Emoji and Arabic, Hebrew, Devanagari and Thai text, in the PDF stylesheet's fonts, are drawn, not boxes (#489).
+          gem install pdf-reader --version "$(awk '/^    pdf-reader \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)" --no-document > /dev/null
+          # shellcheck disable=SC2016 # Ruby, not shell
+          script/ci/pdf_glyphs html | docker exec -i "$APP_C" bin/rails runner \
+            'print Base64.strict_encode64(PdfRenderer.render(%(<!DOCTYPE html><html><head><meta charset="utf-8"><style>#{PdfDocument.stylesheet}</style></head><body class="pdf">#{$stdin.read}</body></html>)))' |
+            tail -n 1 | base64 -d > "$RUNNER_TEMP/glyphs.pdf"
+          script/ci/pdf_glyphs check "$RUNNER_TEMP/glyphs.pdf" || failed=1
           expect "the root file system is read-only" true "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$APP_C")"
           expect "memory is capped (APP_MEMORY, 1g)" 1073741824 "$(docker inspect -f '{{.HostConfig.Memory}}' "$APP_C")"
           expect "the log is capped" "10m 5" "$(docker inspect -f '{{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' "$APP_C")"

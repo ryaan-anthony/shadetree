@@ -39,6 +39,25 @@ class PdfRendererTest < ActiveSupport::TestCase
     reader.pages.each { assert_match(/Item\s+Qty\s+Price\s+Amount/, _1.text) }
   end
 
+  # #489: emoji and non-Latin scripts in a quote come out as text, not empty boxes. The image installs
+  # the fonts (Dockerfile; Deploy CI runs the same check against it); a machine without them skips.
+  test "emoji and Arabic, Hebrew, Devanagari and Thai text are drawn, not boxes" do
+    load Rails.root.join("script/ci/pdf_glyphs").to_s
+    probes = { "emoji" => "1F527", "Arabic" => "0645", "Hebrew" => "05E9", "Devanagari" => "0928", "Thai" => "0E2A" }
+    fc_list = system("which", "fc-list", out: File::NULL)
+    lacking = probes.reject { |_, hex| fc_list && `fc-list ':charset=#{hex}' family`.present? }.keys
+    skip "No font here draws #{lacking.join(', ')}; the image's check covers it (install fonts-noto-core and fonts-noto-color-emoji)" if lacking.any?
+
+    as_business(@business) do
+      @quote.client.update!(display_name: PdfGlyphs::SAMPLES["Hebrew"])
+      @quote.sync_line_items(PdfGlyphs::SAMPLES.map { |script, text| { "key" => script, "name" => text, "quantity" => "1", "unit_price" => "10", "taxable" => "0" } })
+      @quote.save!
+    end
+    pdf = as_business(@business) { StringIO.new(PdfRenderer.render(@quote.pdf_html, paper: :letter)) }
+    assert_empty PdfGlyphs.boxes(pdf), "these fonts drew empty boxes (glyph 0)"
+    assert_empty PdfGlyphs.missing(PdfGlyphs.text(pdf)), "these samples are missing from the PDF's text"
+  end
+
   test "a document can't reach the network or run scripts" do
     server = TCPServer.new("127.0.0.1", 0)
     port = server.addr[1]

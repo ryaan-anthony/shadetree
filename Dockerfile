@@ -16,9 +16,12 @@ FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 # Rails app lives here
 WORKDIR /rails
 
-# Install base packages (chromium prints quote and invoice PDFs, ADR 0010)
+# Install base packages (chromium prints quote and invoice PDFs, ADR 0010). PDFs can draw only the
+# installed fonts: Latin, CJK, colour emoji, and Noto's core set for Arabic, Hebrew, Indic, Thai and
+# the other major scripts (QTE-02, #489; Deploy CI checks them with script/ci/pdf_glyphs).
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client chromium fonts-liberation fonts-noto-cjk && \
+    apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client chromium \
+      fonts-liberation fonts-noto-cjk fonts-noto-core fonts-noto-color-emoji && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Set production environment
