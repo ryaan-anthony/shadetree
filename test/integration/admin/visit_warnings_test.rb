@@ -4,6 +4,7 @@ require "test_helper"
 # going choose how they hear about it.
 class Admin::VisitWarningsTest < ActionDispatch::IntegrationTest
   setup do
+    travel_to Time.utc(2026, 11, 23, 15) # the visits below are still to come (#502 warns about past ones)
     @business = businesses(:one)
     @business.update!(timezone: "America/New_York", weekly_hours: WeeklyHours::WEEKDAYS_8_TO_5)
     @tech = member_with_role(:technician)
@@ -37,6 +38,37 @@ class Admin::VisitWarningsTest < ActionDispatch::IntegrationTest
     post admin_job_visits_path(@job), params: { visit: visit_fields(scheduled_on: "2026-11-26"), confirm: }
     assert_redirected_to admin_job_path(@job)
     assert_equal [ Date.new(2026, 11, 26) ], visits.map(&:scheduled_on)
+  end
+
+  # #502: now is Mon, Nov 23, 10 am in New York.
+  test "a past time warns, with Schedule anyway" do
+    post admin_job_visits_path(@job), params: { visit: visit_fields(scheduled_on: "2026-11-23", timing: "window", start_time: "08:00", window_end_time: "09:30") }
+    assert_response :unprocessable_content
+    assert_select ".banner-warning li", "That time has passed."
+    post admin_job_visits_path(@job), params: { visit: visit_fields(scheduled_on: "2026-11-23", timing: "window", start_time: "08:00", window_end_time: "09:30"), confirm: shown_confirm }
+    assert_redirected_to admin_job_path(@job)
+    assert_equal 1, visits.size
+  end
+
+  test "the form says when hours aren't set, so closed days aren't checked" do
+    get new_admin_job_visit_path(@job)
+    assert_select "#hours-not-set", count: 0
+    @business.update!(weekly_hours: nil)
+    get new_admin_job_visit_path(@job)
+    assert_select "#hours-not-set", /Your hours aren't set, so closed days can't be checked/
+    assert_select "#hours-not-set a[href='#{admin_hours_path}']", "Set hours"
+    post admin_job_visits_path(@job), params: { visit: visit_fields(scheduled_on: "2026-11-23") }
+    assert_select "#hours-not-set", 1, "still there with the warnings"
+
+    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil } })
+    dispatcher = as_business(@business) { Role.create!(name: "Dispatcher", permissions: %w[schedule]) }
+    dee = User.create!(email: "dee@example.com", password: "password123", first_name: "Dee", confirmed_at: Time.current)
+    BusinessUser.create!(user: dee, business: @business, role: "custom", role_id: dispatcher.id)
+    sign_in dee
+    post switch_admin_business_path, params: { business: @business.uid }
+    get new_admin_job_visit_path(@job)
+    assert_select "#hours-not-set", /closed days can't be checked/
+    assert_select "#hours-not-set a", 0, "no link for someone who can't change settings"
   end
 
   test "no warnings, no extra step" do

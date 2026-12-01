@@ -26,6 +26,7 @@ class LocationSchedulingTest < ActiveSupport::TestCase
   end
 
   test "warnings use the location's hours" do
+    travel_to Time.utc(2026, 11, 17, 15) # before the visits (#502 warns about past ones)
     wednesday = Date.new(2026, 11, 18)
     early = visit(wednesday, "09:00").tap(&:valid?)
     fine = visit(wednesday, "11:00").tap(&:valid?)

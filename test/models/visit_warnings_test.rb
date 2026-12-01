@@ -7,6 +7,7 @@ class VisitWarningsTest < ActiveSupport::TestCase
   include ActionMailer::TestHelper
 
   setup do
+    travel_to Time.utc(2026, 11, 23, 15) # the visits below are still to come (#502 warns about past ones)
     @business = businesses(:one)
     @business.update!(timezone: "America/New_York", weekly_hours: WeeklyHours::WEEKDAYS_8_TO_5)
     @owner = users(:one)
@@ -73,6 +74,25 @@ class VisitWarningsTest < ActiveSupport::TestCase
     assert_equal [ "Sat, Nov 28: You're closed on Saturdays.", "Sun, Nov 29: You're closed on Sundays." ], several
   end
 
+  # #502: now is Mon, Nov 23, 10 am in New York.
+  test "a time already passed, or a date more than 2 years away, warns; changing only who went on a past visit doesn't" do
+    monday = Date.new(2026, 11, 23)
+    assert_equal [ "That time has passed." ], warnings(build(scheduled_on: monday))
+    assert_equal [ "That time has passed." ], warnings(build(scheduled_on: monday, timing: "window", start_time: "08:00", window_end_time: "09:30"))
+    assert_empty warnings(build(scheduled_on: monday, timing: "window", start_time: "09:00", window_end_time: "11:00")), "the latest arrival is still to come"
+    assert_empty warnings(build(scheduled_on: monday, timing: "anytime")), "anytime today"
+    assert_equal [ "That day has passed." ], warnings(build(scheduled_on: Date.new(2026, 11, 20), timing: "anytime"))
+    assert_empty warnings(build(scheduled_on: Date.new(2028, 11, 23))), "2 years away to the day"
+    assert_equal [ "That's more than 2 years away. Check the year." ], warnings(build(scheduled_on: Date.new(22026, 11, 24)))
+    assert_equal [ "Mon, Nov 16: That time has passed." ], warnings(build(scheduled_on: Date.new(2026, 11, 16)), build), "several days: only the past one"
+
+    past = build(scheduled_on: Date.new(2026, 11, 20)).tap { |v| as_business(@business) { v.schedule!(by: @owner) } }
+    as_business(@business) { past.reload.assign_attributes(assignee_ids: [ @owner.id ]) }
+    assert_empty warnings(past), "logging who went, after the fact"
+    as_business(@business) { past.assign_attributes(start_time: "10:00"); past.validate }
+    assert_equal [ "That time has passed." ], warnings(past)
+  end
+
   test "another business's visits never count as overlaps" do
     as_business(businesses(:two)) do
       BusinessUser.create!(business: businesses(:two), user: @tech, role: "technician")
@@ -83,17 +103,15 @@ class VisitWarningsTest < ActiveSupport::TestCase
   end
 
   test "completing a job tells the crew once about their upcoming visits, not past ones" do
-    travel_to Time.utc(2026, 11, 23, 15) do
-      past = build(scheduled_on: Date.new(2026, 11, 20))
-      later = [ build(scheduled_on: Date.new(2026, 11, 24)), build(scheduled_on: Date.new(2026, 11, 25)) ]
-      as_business(@business) do
-        Visit.schedule_all!([ past ], by: @owner)
-        Visit.schedule_all!(later, by: @owner)
-        Notification.delete_all
-        @job.reload.cancel!(by: @owner, reason: "Moved away")
-      end
-      assert_equal [ "Spring cleanup (#{@job.number}) was cancelled: your 2 visits are cancelled" ], as_business(@business) { Notification.where(user: @tech).pluck(:title) }
+    past = build(scheduled_on: Date.new(2026, 11, 20))
+    later = [ build(scheduled_on: Date.new(2026, 11, 24)), build(scheduled_on: Date.new(2026, 11, 25)) ]
+    as_business(@business) do
+      Visit.schedule_all!([ past ], by: @owner)
+      Visit.schedule_all!(later, by: @owner)
+      Notification.delete_all
+      @job.reload.cancel!(by: @owner, reason: "Moved away")
     end
+    assert_equal [ "Spring cleanup (#{@job.number}) was cancelled: your 2 visits are cancelled" ], as_business(@business) { Notification.where(user: @tech).pluck(:title) }
   end
 
   test "the people going hear about visits they're put on, moved, taken off or cancelled" do
