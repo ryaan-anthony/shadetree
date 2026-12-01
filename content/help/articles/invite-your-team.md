@@ -56,3 +56,9 @@ the work they did. **Reactivate** gives it back.
 
 Your plan sets how many people can be on your team, counting you and invitations not yet
 accepted. See [Your plan and its limits](your-plan).
+
+## If an invitation doesn't arrive
+
+Ask them to check their spam folder. You can press **Resend** once every few minutes; pressing
+it sooner sends nothing and says so. Or press **Copy link** and send them the link yourself, by
+text or your own email.

@@ -30,7 +30,9 @@ clear states for unconfirmed accounts.
       persistent "confirm your email" banner with resend, and cannot send anything to clients
       until confirmed (enforced where sending happens).
 - [ ] Sign-in supports "remember me"; repeated failures trigger a temporary lockout with an
-      unlock path; messages don't reveal whether an email exists.
+      unlock path; sign-in, password reset and resending the confirmation don't reveal whether
+      an email has an account. Sign-up does (owner, 2026-12-01, #510), and so do the invitation
+      page and changing your email: accepted trade-offs, reasons in the security review checklist.
 - [ ] Password reset and change work end-to-end with expiring tokens.
 - [ ] "Sign out of all devices" invalidates other sessions.
 - [ ] All auth screens use the public layout, work at 360 px, and meet accessibility standards.

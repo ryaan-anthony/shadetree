@@ -41,6 +41,12 @@ leave — without losing the history of what those people did.
 - [ ] Deactivated members still appear by name on historic records.
 - [ ] Role and tenancy rules are covered by tests.
 
+## Decisions
+
+- One email per invitation every few minutes (5), counted from the last send: pressing Resend
+  sooner sends nothing and says it was sent a moment ago, with Copy link as the other way. The
+  limit of 30 invitations or resends per hour per person stays (owner, 2026-12-01, #510).
+
 ## Out of scope
 
 - What each role can do (ACC-04). Member limits per plan (BIL-01/03).

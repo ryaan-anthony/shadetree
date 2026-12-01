@@ -256,4 +256,42 @@ class Admin::TeamTest < ActionDispatch::IntegrationTest
     get admin_root_path
     assert business_users(:one).reload.last_active_at > 1.minute.ago
   end
+
+  test "an invitation is resent at most once every few minutes (#510)" do
+    as_member(@owner)
+    assert_enqueued_emails(1) { invite("soon@example.com") }
+    invitation = invitation_for("soon@example.com")
+
+    assert_no_enqueued_emails { post resend_admin_invitation_path(invitation) }
+    assert_redirected_to admin_team_path
+    assert_match "a moment ago", flash[:info]
+    follow_redirect!
+    assert_select ".toast", /We sent an invitation to soon@example.com a moment ago/
+
+    travel Invitation::RESEND_WAIT + 1.second do
+      assert_enqueued_emails(1) { post resend_admin_invitation_path(invitation) }
+      assert_match "Invitation resent", flash[:notice]
+      # the wait counts from this resend
+      assert_no_enqueued_emails { post resend_admin_invitation_path(invitation) }
+      assert_match "a moment ago", flash[:info]
+    end
+  end
+
+  test "accepted and revoked invitations can't be resent (#510)" do
+    as_member(@owner)
+    invite("gone@example.com")
+    invitation = invitation_for("gone@example.com")
+    patch revoke_admin_invitation_path(invitation)
+    travel Invitation::RESEND_WAIT + 1.second do
+      assert_no_enqueued_emails { post resend_admin_invitation_path(invitation) }
+      assert_match "already accepted or revoked", flash[:alert]
+      assert invitation.reload.revoked_at
+
+      invite("joined@example.com")
+      accepted = invitation_for("joined@example.com")
+      accepted.update_columns(accepted_at: Time.current, last_sent_at: 1.hour.ago)
+      assert_no_enqueued_emails { post resend_admin_invitation_path(accepted) }
+      assert_match "already accepted or revoked", flash[:alert]
+    end
+  end
 end
