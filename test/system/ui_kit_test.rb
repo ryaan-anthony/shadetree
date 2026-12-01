@@ -149,6 +149,90 @@ class StaffShellTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1400)
   end
 
+  # PLT-23: Collapse menu hides the desktop menu and is remembered; the top bar's menu button,
+  # shown only while it's collapsed, brings it back. Focus follows the control that undoes it.
+  test "Collapse menu hides the desktop sidebar until the top bar's button brings it back" do
+    page.current_window.resize_to(1280, 900)
+    visit admin_root_path
+    assert_selector "#app-sidebar", visible: true
+    assert_no_selector ".topbar-menu", visible: true
+
+    click_on "Collapse menu"
+    assert_no_selector "#app-sidebar", visible: true
+    assert_equal "Open navigation", evaluate_script("document.activeElement.getAttribute('aria-label')")
+
+    visit admin_clients_path # remembered: the page renders collapsed
+    assert_selector ".shell[data-collapsed='true']"
+    assert_no_selector "#app-sidebar", visible: true
+
+    click_on "Open navigation"
+    assert_selector "#app-sidebar", visible: true
+    assert_no_selector ".topbar-menu", visible: true
+    assert_equal "Collapse menu", evaluate_script("document.activeElement.getAttribute('aria-label')")
+    visit admin_root_path
+    assert_no_selector ".shell[data-collapsed]"
+  end
+
+  # Review of #522: a page from Turbo's cache shows the choice as it is now, not as it was.
+  test "Back shows Collapse menu as it is now" do
+    page.current_window.resize_to(1280, 900)
+    visit admin_quotes_path
+    click_on "Collapse menu"
+    click_on "Open navigation" # brings the menu back...
+    within("#app-sidebar") { click_link "Clients" }
+    assert_selector "h1", text: "Clients"
+    click_on "Collapse menu" # ...and collapse it again on Clients
+    page.go_back
+    assert_selector "h1", text: "Quotes"
+    assert_selector ".shell[data-collapsed='true']"
+    click_on "Open navigation"
+    within("#app-sidebar") { click_link "Clients" }
+    assert_selector "h1", text: "Clients" # the visit has landed before going back
+    page.go_back
+    assert_selector "h1", text: "Quotes"
+    assert_no_selector ".shell[data-collapsed]"
+  end
+
+  test "a drawer left open on a phone closes when the window widens" do
+    page.current_window.resize_to(390, 844)
+    visit admin_root_path
+    click_on "Open navigation"
+    assert_selector "#app-sidebar[data-open='true']"
+    page.current_window.resize_to(1280, 900)
+    assert_no_selector "#app-sidebar[data-open='true']"
+    assert_selector ".side-scrim", visible: :hidden
+    assert_equal "false", find("button[aria-label='Open navigation']", visible: :all)["aria-expanded"]
+  end
+
+  # Review of #522: with 44px rows the menu outgrows a short phone screen; the whole drawer is
+  # the scroller (not the links alone, cut off above the foot), so the last link comes fully into view.
+  test "the phone drawer scrolls as a whole, so its last links can be reached" do
+    page.current_window.resize_to(390, 480)
+    visit admin_root_path
+    click_on "Open navigation"
+    assert_selector "#app-sidebar[data-open='true']"
+    assert_equal "auto", evaluate_script("getComputedStyle(document.querySelector('#app-sidebar')).overflowY")
+    assert_equal "visible", evaluate_script("getComputedStyle(document.querySelector('#app-sidebar .side-nav')).overflowY")
+    execute_script("document.querySelector('#app-sidebar').scrollTop = 1e6")
+    assert evaluate_script("(() => { const r = [...document.querySelectorAll('#app-sidebar a')].find((a) => a.textContent.trim() === 'Settings').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight })()"),
+           "Settings is fully in view once the drawer is scrolled"
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
+  test "on a phone, Collapse menu closes the drawer" do
+    page.current_window.resize_to(390, 844)
+    visit admin_root_path
+    click_on "Open navigation"
+    assert_selector "#app-sidebar[data-open='true']"
+    within("#app-sidebar") { click_on "Collapse menu" }
+    assert_selector "#app-sidebar[inert]", visible: :all
+    assert_no_selector ".shell[data-collapsed]"
+    assert_equal "Open navigation", evaluate_script("document.activeElement.getAttribute('aria-label')")
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
   test "desktop shows the sidebar with the business switcher" do
     page.current_window.resize_to(1400, 1400)
     visit admin_root_path

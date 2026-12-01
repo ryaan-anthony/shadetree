@@ -42,6 +42,11 @@
   --color-side-label: #7d8aa1;
   --color-side-line: #1e293b;
 
+  /* PLT-23: the restyled staff shell and kit (ADR 0030). Translucent ink for hover tints and the
+     sidebar's count chips, so they read on the shade sidebar and on white alike. */
+  --color-hover-tint: rgb(15 23 42 / 0.05);
+  --color-count-tint: rgb(15 23 42 / 0.08);
+
   /* Semantic status colors: foreground, tint, border */
   --color-success: #047857;
   --color-success-50: #ecfdf5;
@@ -133,10 +138,17 @@
   --radius-control: 6px;
   --radius-card: 10px;
   --radius-dialog: 14px;
+  --radius-button: 8px; /* PLT-23: the staff app's buttons, fields and menu rows */
 
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
   --shadow-raised: 0 1px 3px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
   --shadow-pop: 0 16px 40px -12px rgb(15 23 42 / 0.28), 0 2px 8px rgb(15 23 42 / 0.08);
+  /* PLT-23: a 1px ring and a faint shadow in place of a border: cards, the current-page pill and the
+     quota card, the inset content frame, and a control's hairline lift. */
+  --shadow-ring: 0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-pill: 0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-frame: 0 0 0 1px rgb(15 23 42 / 0.06), 0 2px 6px rgb(15 23 42 / 0.05);
+  --shadow-control: 0 1px 0 rgb(15 23 42 / 0.06);
 
   /* Type scale: Tailwind's default scale (text-xs ... text-6xl) plus the app's 13px step. */
   --text-sm2: 0.8125rem;
@@ -156,6 +168,6 @@
   --type-figure: 1.125rem; /* 18px semibold: a stat's number */
 
   /* Spacing: Tailwind's 4px scale. Layout widths used by the shells: */
-  --spacing-sidebar: 15.25rem;
+  --spacing-sidebar: 14.5rem; /* PLT-23: 232px, the light sidebar */
   --spacing-topbar: 3.5rem;
 }

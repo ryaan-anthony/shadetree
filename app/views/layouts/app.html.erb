@@ -7,17 +7,18 @@
     <%# JOB-04: the staff app installs to the home screen (the crew opens straight to My day); client and marketing pages don't offer it. %>
     <link rel="manifest" href="<%= pwa_manifest_path(format: :json) %>">
   </head>
-  <body class="bg-canvas text-sm text-body">
+  <body class="staff bg-canvas text-sm text-body"><%# PLT-23: .staff scopes the restyle (ADR 0030) %>
     <%# The skip link is the first tab stop, before the support banner; z-[200] keeps it above that sticky banner. %>
     <a href="#main" class="<%= button_classes(:secondary, extra: "sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[200]") %>">Skip to content</a>
     <%= render "layouts/impersonation_banner" %>
-    <div class="shell" data-controller="drawer" data-action="keydown->drawer#closeOnEscape">
+    <%# PLT-23: data-collapsed hides the desktop menu (Collapse menu); the drawer controller keeps the cookie. %>
+    <div class="shell" data-controller="drawer" data-action="keydown->drawer#closeOnEscape"<% if cookies[:sidebar] == "collapsed" %> data-collapsed="true"<% end %>>
       <div class="side-scrim" data-drawer-target="scrim" data-action="click->drawer#close" hidden></div>
       <%= render "layouts/app/sidebar" %>
 
-      <div class="flex min-w-0 flex-col">
+      <div class="shell-main"><%# PLT-23: the inset content frame on desktop %>
         <header class="topbar">
-          <button type="button" class="<%= button_classes(:tertiary, :icon) %> min-[960px]:hidden"
+          <button type="button" class="<%= button_classes(:tertiary, :icon, extra: "topbar-menu") %>"
                   data-drawer-target="toggle" data-action="drawer#open" aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation">
             <%= icon "menu", class: "size-5" %>
           </button>
