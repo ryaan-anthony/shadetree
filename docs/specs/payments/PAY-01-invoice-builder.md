@@ -83,6 +83,9 @@ and tax behavior, carry payment terms and a due date, and track their status thr
   each recorded payment has a visible **Edit payment** (PAY-05). Credit notes later (owner, 2026-12-01).
 - #520: the invoice list's summary counts drafts apart, as they aren't owed yet: "Nothing awaiting
   payment. 1 draft not sent yet." (owner, 2026-12-01).
+- #509: the business's usual days to pay are their own choice of terms ("Within 14 days", stored
+  as `net_14`) when they aren't one of the listed ones, so a new invoice starts on them rather
+  than on "A date you choose" (owner, 2026-12-01).
 
 ## Out of scope
 

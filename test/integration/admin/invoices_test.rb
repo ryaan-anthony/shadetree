@@ -122,6 +122,14 @@ class Admin::InvoicesTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2027, 1, 15), fresh(invoice, &:due_on)
     assert_no_match "invoice[payment_terms]", response.body, "the controls aren't replaced, so edits made during a save stay"
 
+    # #509: the business's usual days are a choice of their own, picked for a new invoice
+    @business.update!(invoice_due_days: 14)
+    usual = as_business(@business) { Invoice.start(client: @maria) }
+    get edit_admin_invoice_path(usual)
+    assert_select "#invoice_payment_terms option[selected][value=net_14]", "Within 14 days"
+    assert_select "#invoice_payment_terms option", 6
+    assert_select "[data-due-custom][hidden]"
+
     stale = builder_params(invoice, lines:).deep_merge(invoice: { lock_version: 0 })
     patch admin_invoice_path(invoice), params: stale, as: :turbo_stream
     assert_response :conflict

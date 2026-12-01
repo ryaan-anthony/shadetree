@@ -49,7 +49,10 @@
   <div class="banner banner-success mb-4"><%= icon "check-circle" %>
     <%# PAY-06: ready while some of its lines aren't billed. %>
     <% uninvoiced = billable %>
-    <p class="flex-1">Completed <%= local_time(job.completed_at) %><%= " by #{job.completed_by.full_name}" if job.completed_by %>.<%= " Ready to invoice." if uninvoiced %></p>
+    <%# #509: an automation's draft (made by nobody) waits to be checked; say so, so it isn't missed %>
+    <% waiting = job.invoices.select { _1.draft? && _1.sent_at.nil? && _1.created_by_id.nil? } %>
+    <p class="flex-1">Completed <%= local_time(job.completed_at) %><%= " by #{job.completed_by.full_name}" if job.completed_by %>.<%= " Ready to invoice." if uninvoiced %>
+      <% waiting.each do |draft| %><span id="job-draft-<%= draft.uid %>"><%= link_to draft.number, edit_admin_invoice_path(draft), class: "font-medium underline" %> is a draft: check it and send it.</span><% end %></p>
     <% if uninvoiced && discount_left.positive? %><%# PAY-08: how much of the quote's discount to apply %>
       <%= render "admin/invoices/create_with_discount", url: admin_job_invoices_path(job), label: "Create invoice", left: discount_left, unused: ledger.unused_discount_cents, currency: job.currency,
                                                         id: "job-banner-invoice", button_class: button_classes(:primary, :sm), whole: takes_whole %>

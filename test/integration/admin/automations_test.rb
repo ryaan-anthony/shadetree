@@ -153,4 +153,33 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     get admin_automations_path
     assert_response :forbidden
   end
+
+  test "#509: invoice the job can keep the invoice as a draft to check instead of emailing it (owner, 2026-12-01)" do
+    post admin_automations_path, params: { automation_rule: rule_params(name: "Invoice it", trigger: "job_completed", delay_amount: "0", conditions: {},
+                                                                         actions: { invoice_job: { on: "1", mode: "draft" } }) }
+    rule = rules.last
+    assert_equal [ { "type" => "invoice_job", "mode" => "draft" } ], rule.actions
+    get admin_automations_path
+    assert_select "li", /create the invoice as a draft to check/
+    get edit_admin_automation_path(rule)
+    assert_select "select[name='automation_rule[actions][invoice_job][mode]'] option[selected]", "Keep it as a draft for me to check"
+    patch admin_automation_path(rule), params: { automation_rule: rule_params(name: "Invoice it", trigger: "job_completed", delay_amount: "0", conditions: {},
+                                                                               actions: { invoice_job: { on: "1", mode: "later" } }) }
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /need a choice of what happens to the invoice/
+
+    # the draft it makes is pointed out on the job, so it isn't missed
+    job, draft = as_business(@business) do
+      client = Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
+      job = Job.create!(client:, title: "Fence", line_items_attributes: [ { name: "Fence", quantity: 1, unit_price: 400 } ])
+      job.complete!(by: @owner)
+      [ job, Invoice.from_job!(job.reload) ]
+    end
+    get admin_job_path(job)
+    assert_select ".banner-success #job-draft-#{draft.uid}", /#{draft.number} is a draft: check it and send it\./
+    assert_select "#job-draft-#{draft.uid} a[href=?]", edit_admin_invoice_path(draft)
+    as_business(@business) { draft.update_columns(created_by_id: @owner.id) }
+    get admin_job_path(job)
+    assert_select "#job-draft-#{draft.uid}", 0, "one made by hand opened in the builder already"
+  end
 end

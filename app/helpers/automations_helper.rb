@@ -40,7 +40,7 @@ module AutomationsHelper
     when "send_template" then "email “#{templates[action["template"]]&.name || "a deleted template"}”"
     when "notify_team" then "notify #{AutomationRule::TEAMS.fetch(action["team"], "the team").sub("Everyone", "everyone")}"
     when "create_job" then "create a job"
-    when "invoice_job" then "create and send the invoice"
+    when "invoice_job" then action["mode"] == "draft" ? "create the invoice as a draft to check" : "create and send the invoice"
     when "tag_client" then "tag the client “#{action["tag"]}”"
     else "an unknown step"
     end

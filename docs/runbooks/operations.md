@@ -308,6 +308,10 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - The Origin CA key sits on the VM in `~/.kamal/proxy/apps-config/shadetree-<env>/tls/web/key.pem`,
   uploaded by Kamal world-readable inside `~/.kamal`, which the deploy closes to other users (0700).
 - A rollback doesn't undo migrations: restore (below) or write a follow-up migration.
+- **Rolling back past #509 (usual invoice terms):** older releases only know the listed terms and
+  fail on an invoice saved as `net_14` and the like. First, on the current release, run
+  `kamal app exec -d production --reuse "bin/rails invoices:usual_terms_to_custom"`: those
+  invoices (and their sent versions) become a chosen date, each due date kept. Then roll back.
 
 ## Backups
 
