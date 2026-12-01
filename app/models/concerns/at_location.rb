@@ -19,6 +19,9 @@ module AtLocation
   # Sending a quote or invoice waits until it can.
   def contact_reachable? = contact.contact_phone.present? || contact.contact_email.present?
 
+  # Who the client contacts: the business, and the location's name when it has several.
+  def business_contact_name = [ business.name, contact.contact_label ].compact.join(" · ")
+
   private
 
   def location_source = nil

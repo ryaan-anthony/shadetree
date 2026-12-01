@@ -73,6 +73,9 @@
         <% unless @quote.draft? || current_user.can_send_to_clients? %>
           <p class="mt-2 text-sm2 text-muted">Confirm your email address to see the link.</p>
         <% end %>
+        <% unless @quote.contact_reachable? %><%# #519 %>
+          <p class="mt-2 text-sm2 text-muted">Add your phone or email in Settings to get the link.</p>
+        <% end %>
       <% end %>
     <% end %>
 

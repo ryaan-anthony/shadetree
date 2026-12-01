@@ -149,18 +149,24 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     @business.update!(phone: nil, email: nil)
     get new_admin_quote_send_path(@quote)
     assert_select "#needs-contact", /Add your business phone or email/ do
-      assert_select "a[href=?]", edit_admin_business_path, text: "Add them in Settings"
+      assert_select "a[href=?]", edit_admin_business_path(back: new_admin_quote_send_path(@quote), anchor: "business_phone"), text: "Add them in Settings"
     end
     assert_select "input[type=submit][disabled][value=?]", "Send quote"
     assert_select "button[disabled]", /Get the link/
-    send_email
-    assert_match "Add your business phone or email in Settings", flash[:alert]
+    assert_select "p", "Add your phone or email in Settings to get the link."
+    send_email # from a page loaded before: back to the send page, which says why
+    assert_redirected_to new_admin_quote_send_path(@quote)
+    assert_nil flash[:alert]
     post admin_quote_send_path(@quote), params: { channel: "link" }
     assert_equal "draft", fresh.status
     assert_equal 0, usage_count
 
-    @business.update!(phone: "555-0100") # a phone alone is enough
-    get new_admin_quote_send_path(@quote)
+    # Settings comes back to the send page once saved; a phone alone is enough.
+    get edit_admin_business_path(back: new_admin_quote_send_path(@quote))
+    assert_select "input[type=hidden][name=back][value=?]", new_admin_quote_send_path(@quote)
+    patch admin_business_path, params: { back: new_admin_quote_send_path(@quote), business: { phone: "555-0100" } }
+    assert_redirected_to new_admin_quote_send_path(@quote)
+    follow_redirect!
     assert_select "#needs-contact", false
     post admin_quote_send_path(@quote), params: { channel: "link" }
     assert_equal "sent", fresh.status
@@ -170,8 +176,15 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     post admin_quote_send_path(@quote), params: { channel: "link" }
     @business.update!(phone: nil, email: nil)
     send_email
-    assert_match "Add your business phone or email", flash[:alert]
+    assert_redirected_to new_admin_quote_send_path(@quote)
     assert_equal 1, as_business(@business) { @quote.sends.count }
+  end
+
+  test "#519: Settings only goes back to a send page" do
+    [ "https://evil.example/admin/quotes/x/send/new", "//evil.example/admin", "/admin/clients", "/admin/quotes/x/send/new\n/evil" ].each do |back|
+      patch admin_business_path, params: { back:, business: { phone: "555-0100" } }
+      assert_redirected_to edit_admin_business_path, back
+    end
   end
 
   test "technicians can't send the office's quotes (QTE-08: only their own drafts); other businesses' quotes aren't found" do

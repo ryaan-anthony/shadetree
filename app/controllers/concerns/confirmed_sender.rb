@@ -9,7 +9,10 @@
 # Sending a quote or invoice also needs a way for the client to reach the business: a phone or
 # an email (#519). Those actions declare
 #
-#   before_action -> { require_reachable_business(@quote) }, only: :create
+#   before_action -> { require_reachable_business(@quote, new_admin_quote_send_path(@quote)) }, only: :create
+#
+# The send page itself says what's missing (admin/sends/_needs_contact), so a send from a page
+# loaded before the details were removed just goes back to it.
 module ConfirmedSender
   extend ActiveSupport::Concern
 
@@ -25,13 +28,11 @@ module ConfirmedSender
     end
   end
 
-  NEEDS_CONTACT = "Add your business phone or email in Settings before sending, so your client can reach you.".freeze
-
-  def require_reachable_business(document)
+  def require_reachable_business(document, send_path)
     return if document.contact_reachable?
 
     respond_to do |format|
-      format.html { redirect_back_or_to admin_root_path, alert: NEEDS_CONTACT }
+      format.html { redirect_to send_path }
       format.any { head :forbidden }
     end
   end

@@ -145,6 +145,8 @@ class AutomationTest < ActiveSupport::TestCase
     assert_not EmailMessage.exists?(related: invoice)
     assert_includes AutomationRun.where(subject: job).sole.log.to_s,
                     "Created #{invoice.number} as a draft. #{AutomationActions::NEEDS_CONTACT}"
+    notice = Notification.find_by!(kind: "automation", user: @owner)
+    assert_equal "#{invoice.number} is waiting as a draft: add your phone or email in Settings", notice.title
   end
 
   test "PAY-06: invoice the job skips a job with nothing left to bill, saying so" do

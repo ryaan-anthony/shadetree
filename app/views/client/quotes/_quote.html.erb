@@ -24,14 +24,14 @@
     <div class="flex-1">
       <p class="font-semibold"><%= approval&.signer_name ? "Thanks, #{approval.signer_name}. You're all set." : "This quote is approved." %></p>
       <p class="mt-1"><%= @business.quote_next_steps %></p>
-      <p class="mt-1">Need to change something? Contact <%= @business.name %><%= " below" if quote.contact_reachable? %>.</p><%# #519: the owner records the change %>
+      <p class="mt-1">Need to change something? Contact <%= quote.business_contact_name %><%= " below" if quote.contact_reachable? %>.</p><%# #519: the owner records the change %>
       <% if approval %>
         <p class="mt-1 text-sm2">Approved <%= local_time(approval.created_at, zone: @business.time_zone) %><%= " by #{approval.signer_name}" if approval.signer_name %>.</p>
       <% end %>
     </div>
   </div>
 <% elsif state == :declined %>
-  <div class="banner banner-info mb-4" role="status"><%= icon "info" %><p>You declined this quote.<%= " Questions? Contact #{@business.name} below." if quote.contact_reachable? %></p></div>
+  <div class="banner banner-info mb-4" role="status"><%= icon "info" %><p>You declined this quote.<%= " Questions? Contact #{quote.business_contact_name} below." if quote.contact_reachable? %></p></div>
 <% elsif state == :changes_requested %>
   <div class="banner banner-info mb-4" role="status"><%= icon "message-square" %><p>You asked for changes. <%= @business.name %> will send an updated quote.</p></div>
 <% elsif state == :expired %>
@@ -74,6 +74,6 @@
     <% end %>
     <% end %>
   </p>
-  <%= render "client/documents/contact", document: quote, ask: state.in?(%i[awaiting approved expired]) %>
+  <%= render "client/documents/contact", document: quote, ask: state.in?(%i[awaiting expired]) %>
 </section>
 <% end %>

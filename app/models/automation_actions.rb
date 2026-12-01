@@ -96,7 +96,7 @@ module AutomationActions
     return [ "done", "Created #{invoice.number} as a draft: the client has no email address." ] unless email && invoice.sendable?
     return [ "done", "Created #{invoice.number} as a draft. #{SENDER_BLOCKED}" ] if sender_blocked?(run)
     # #519: a client must be able to reach the business before anything is sent.
-    return [ "done", "Created #{invoice.number} as a draft. #{NEEDS_CONTACT}" ] unless invoice.contact_reachable?
+    return needs_contact(invoice, run) unless invoice.contact_reachable?
     # #289: nothing to pay (or a credit) waits for someone to look, as the send page asks.
     return [ "done", "Created #{invoice.number} as a draft: it comes to #{invoice.totals.total.format}." ] unless invoice.sendable_total?
 
@@ -110,6 +110,14 @@ module AutomationActions
     [ "done", "Created and emailed #{invoice.number}." ]
   rescue WorkBilling::Refused => e
     [ "skipped", e.message ]
+  end
+
+  # #519: kept as a draft, and the office is told, since nobody asked to send it by hand.
+  def needs_contact(invoice, run)
+    users = run.business.business_users.active.includes(:user).select { _1.can?(:office) }.map(&:user)
+    NotificationType.deliver("automation", business: run.business, to: users, path: notice_path(invoice),
+                             title: "#{invoice.number} is waiting as a draft: add your phone or email in Settings") if users.any?
+    [ "done", "Created #{invoice.number} as a draft. #{NEEDS_CONTACT}" ]
   end
 
   def tag_client(action, subject, _run)

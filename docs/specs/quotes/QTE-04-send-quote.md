@@ -73,8 +73,8 @@ their own phone. This is the moment that counts toward plan usage.
 - Sending a quote or invoice (email, the link, sending again, and automations) needs a phone or
   an email on the business (the document's location's, which falls back to the business's), so
   the client can always reach someone (owner, 2026-12-01; #519, #482). The send page says what's
-  missing with a link to Settings and Send stays disabled, as for an unconfirmed email;
-  an automation creates the invoice as a draft and says why in its log.
+  missing with a link to Settings (which comes back once saved) and Send stays disabled, as for
+  an unconfirmed email; an automation keeps the invoice as a draft, logs why and tells the office.
 
 ## Open questions
 

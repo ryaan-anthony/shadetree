@@ -15,7 +15,7 @@
   </div>
 <% else %>
   <% if invoice.void? %>
-    <div class="banner banner-info mb-4" role="status"><%= icon "x-circle" %><p>This invoice was cancelled, so nothing is due on it.<%= " Questions? Contact #{@business.name} below." if invoice.contact_reachable? %></p></div>
+    <div class="banner banner-info mb-4" role="status"><%= icon "x-circle" %><p>This invoice was cancelled, so nothing is due on it.<%= " Questions? Contact #{invoice.business_contact_name} below." if invoice.contact_reachable? %></p></div>
   <% elsif invoice.paid? %>
     <div class="banner banner-success mb-4" role="status"><%= icon "check-circle" %><p class="font-semibold">Paid in full. Thank you!</p></div>
   <% else %>

@@ -59,6 +59,11 @@ class Client::InvoicePageTest < ActionDispatch::IntegrationTest
     get client_link_path(@link.token)
     assert_select ".client-card #contact-business", "Questions? Contact #{@business.name}."
     assert_select "#contact-business a", false
+
+    @business.update!(plan_overrides: { "features" => { "locations" => true } })
+    as_business(@business) { @invoice.update_columns(location_id: Location.create!(name: "North yard").id) }
+    get client_link_path(@link.token)
+    assert_select "#contact-business", "Questions? Contact #{@business.name} · North yard."
   end
 
   test "terms in the staff's words on the page and the PDF, for invoices already sent too (owner, 2026-11-22)" do
