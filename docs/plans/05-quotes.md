@@ -76,6 +76,8 @@ client's side and treated signatures as a separate legal-compliance epic.
 | D3 | "Quote sent" is the usage metric (pending G3). | Directly tied to value and easy for owners to understand. |
 | D4 | Optional/alternative line items (good-better-best) are backlog. | High value but adds complexity to approval and totals; do after MVP. |
 | D5 | SMS sending of quotes waits for 08-notifications SMS work. | Copy-link covers SMS at zero cost to us. |
+| D6 | Percent or after-hours surcharges are later; a custom line and a note cover them (owner, 2026-12-01, #503). | Few owners asked; a surcharge control adds tax and discount rules to every total. |
+| D7 | Custom fields and phases in a quote: not for Free and Starter; revisit for Pro or Business (owner, 2026-12-01, #503). | Fixed fields keep quotes simple; staged work goes through change orders (QTE-10). |
 
 ## Specifications
 
@@ -98,6 +100,7 @@ client's side and treated signatures as a separate legal-compliance epic.
 - Quote templates (saved sets of line items and text).
 - Automatic follow-up reminders for unviewed / unapproved quotes.
 - Require a deposit on approval (with 07-payments).
+- Percent or after-hours surcharges (D6).
 - Approve-and-schedule in one step (with 06-jobs self-scheduling).
 - Drawn signature capture.
 - Technicians creating quotes in the field.

@@ -75,6 +75,8 @@ users, which conflicts with the "clients never sign in" principle.
 | D3 | No lead pipeline/stages, source tracking, or auto-assignment at launch. | A 3-status inbox covers 1–10 person businesses. Manual assignment came later (R18, owner 2026-11-21). |
 | D4 | Client portal ("see all my stuff") is backlog. | Per-document client links cover the core loop. |
 | D5 | The public request page is on every plan, Free included. | It brings in requests that turn into quotes, which is what the plans meter (owner, 2026-11-21). |
+| D6 | One search box across clients, quotes, jobs and invoices is later; each list searches itself (PLT-19) (owner, 2026-12-01, #503). | Owners mostly look for a client first; the lists already search. |
+| D7 | Custom fields on clients: not for Free and Starter; revisit for Pro or Business (owner, 2026-12-01, #503). | Notes and tags cover the common cases. |
 
 ## Specifications
 
@@ -93,6 +95,7 @@ users, which conflicts with the "clients never sign in" principle.
 - Embeddable request widget for the business's own website.
 - Client hub: one link showing a client all their quotes, visits and invoices.
 - Lead source tracking and simple conversion stats.
+- One search box across clients, quotes, jobs and invoices (D6).
 - Service-area filtering on the request form.
 - Smart, industry-specific request questions (e.g. square footage, number of rooms).
 
