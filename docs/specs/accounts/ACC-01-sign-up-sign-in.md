@@ -36,10 +36,37 @@ clear states for unconfirmed accounts.
 - [ ] All auth screens use the public layout, work at 360 px, and meet accessibility standards.
 - [ ] Auth emails use the platform email layout (pre-NTF-01 a plain branded layout is fine).
 - [ ] Existing auth tests are updated; new tests cover the unconfirmed-user restrictions.
+- [x] Sign-up says, under the email field, that a link will be emailed to confirm it and is
+      needed before anything goes to clients or teammates (#516). A mail domain a keystroke or
+      two from a common one (gmail.com, yahoo.com, hotmail.com, outlook.com, icloud.com, aol.com,
+      comcast.net and a few more) gets "Did you mean …?" before the account is made, which can
+      be taken ("Use it") or turned down ("keep mine"; pressing "Create account" again also keeps
+      it) (#485).
+- [x] A short password says how many characters it needs: "Password needs at least 10
+      characters", and the strength meter counts down ("4 more to go") (#485).
+- [x] The banner names everything waiting (quotes, invoices, team invitations and automations),
+      shows the address the link went to, and has "Wrong address? Change it" to the account
+      page's email field (#485, #516). Where a send needs a confirmed email (the quote and invoice
+      send pages, the Team page's invitation form, automations), the reason is shown above and
+      the button is disabled, so nothing typed is lost (#516).
+- [x] Confirming an email while someone else is signed in on that browser names the confirmed
+      address, says who is still signed in, and offers "Sign out"; confirming signed out, or as
+      yourself, is unchanged (#512).
 
 ## Out of scope
 
 - Magic-link and social sign-in (backlog). Operator 2FA (OPS-01). Account deletion (ACC-06).
+
+## Decisions
+
+- **Fixing a mistyped address** (owner, 2026-12-01, #485): a "Wrong address? Change it" link on
+  the banner and a "Did you mean …?" check at sign-up for common mail domains. The change uses
+  Devise's reconfirmation as for any email change (ACC-06): the new address gets a fresh link (the
+  one sent to the wrong address stops working) and the old address still signs in until it's
+  opened, which the account page says. An address that was never confirmed isn't sent the "your
+  sign-in email is changing" notice, so a stranger's inbox doesn't learn the new address.
+- **An invitation typed before confirming isn't kept** (#516, the issue's recommendation A): the
+  form's button is disabled with the reason above it, as on the quote send page.
 
 ## Open questions
 

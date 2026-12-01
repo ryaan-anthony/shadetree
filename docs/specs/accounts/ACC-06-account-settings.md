@@ -32,7 +32,8 @@ business that others depend on.
       members or data; the user is told how to transfer ownership or delete the business first.
 - [x] On deletion, memberships end, the user's personal data is removed or anonymized, and
       historic records show a neutral "former member" label.
-- [x] Email change and deletion send confirmation emails to the relevant addresses.
+- [x] Email change and deletion send confirmation emails to the relevant addresses. An address
+      that was never confirmed (often a typo at sign-up, ACC-01) gets no change notice (#485).
 - [x] Tests cover the sole-owner rule and anonymization.
 
 ## Out of scope

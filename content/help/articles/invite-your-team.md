@@ -25,6 +25,9 @@ Everyone on your team signs in as themselves. Their role decides what they can s
 They get an email with a link to join. Until they do, the invitation is listed under
 **Invitations**, where you can **Resend** it, **Copy link** to send it yourself, or **Revoke** it.
 
+Until you've confirmed your own email, **Send invitation** waits and says why: open the link we
+emailed you when you signed up, then come back.
+
 ## Roles
 
 Owners see a **Roles** button on **Team** (and a **See what each role can do** link) that lists

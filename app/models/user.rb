@@ -124,6 +124,10 @@ class User < ApplicationRecord
   end
 
   def can_send_to_clients? = confirmed?
+
+  # The address the next confirmation link goes to: a new one waiting to be confirmed, if any (#485).
+  def email_to_confirm = pending_reconfirmation? ? unconfirmed_email : email
+
   def full_name
     return FORMER_MEMBER if deleted?
     return email if first_name.blank? && last_name.blank?
@@ -152,6 +156,9 @@ class User < ApplicationRecord
   end
 
   private
+
+  # An address that was never confirmed is often a typo (#485): it isn't told the new address.
+  def send_email_changed_notification? = confirmed? && super
 
   def sole_owner_memberships
     business_users.active.owners.includes(:business).select { |membership| membership.last_active_owner? }

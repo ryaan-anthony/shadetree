@@ -1,6 +1,6 @@
 ---
 title: Your account, sign-in and profile
-summary: Sign in and reset your password, change your name, email or password, sign out other browsers, and set the profile clients may see.
+summary: Sign up and confirm your email, sign in and reset your password, change your name, email or password, sign out other browsers, and set the profile clients may see.
 category: settings-team
 topics: []
 reviewed: 2026-12-01
@@ -12,6 +12,20 @@ screenshots:
 Your **account** is you: your name, email and password, the same in every business you belong
 to. Your **profile** is how you appear in one business: a photo, title and bio, which clients may
 see on visit messages if the business turns that on.
+
+## Sign up and confirm your email
+
+When you create your account we email you a link. Open it to confirm your email: until then you
+can set everything up, but quotes, invoices, team invitations and automations don't go out. A
+yellow bar at the top of each page reminds you; press **Resend link** for a new one.
+
+- If your email looks like a typo of a common one (like gmial.com), sign-up asks **Did you mean
+  …?** Press **Use it** to take the suggestion, or **keep mine** if what you typed is right.
+- Typed it wrong anyway? Press **Wrong address? Change it** in the yellow bar, enter the right
+  email, type your password and press **Save changes**. The link goes to the new address. Until
+  you open it, you still sign in with the old one.
+- Opened the link on a computer where someone else is signed in? The message says whose email
+  was confirmed. Press **Sign out**, then sign in as yourself.
 
 ## Sign in, and if you forget your password
 

@@ -1,0 +1,88 @@
+require "test_helper"
+
+# ACC-01: the confirm-email banner, fixing a mistyped address (#485) and confirming while
+# someone else is signed in (#512).
+class Users::EmailConfirmationTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  setup do
+    @user = users(:unconfirmed)
+    BusinessUser.create!(user: @user, business: businesses(:one), role: "owner")
+  end
+
+  def confirmation_token_in(mail) = mail.body.encoded[/confirmation_token=([^"&\s<]+)/, 1]
+
+  test "the banner names everything waiting and links to where the address can be changed" do
+    sign_in @user
+    get admin_root_path
+    assert_select "#confirm-email-banner", /quotes, invoices, team invitations and automations won't go out/
+    assert_select "#confirm-email-banner a[href='#{edit_user_registration_path(anchor: "user_email")}']", "Wrong address? Change it"
+    get edit_user_registration_path
+    assert_select "#user_email_help", /Not confirmed yet. If it's wrong, enter the right one/
+  end
+
+  test "a mistyped address is fixed from the account page: the link goes to the new one, and the old one hears nothing" do
+    sign_in @user
+    old_token = @user.confirmation_token
+    perform_enqueued_jobs do
+      put user_registration_path, params: { user: { email: "fixed@example.com", current_password: "password123" } }
+    end
+    assert_redirected_to edit_user_registration_path
+    assert_equal "Saved. We've sent a link to your new address: open it to finish the change.", flash[:notice]
+    assert_equal [ [ "fixed@example.com" ] ], ActionMailer::Base.deliveries.map(&:to), "no notice to the never-confirmed address"
+    @user.reload
+    assert_equal [ "unconfirmed@example.com", "fixed@example.com" ], [ @user.email, @user.unconfirmed_email ]
+    assert_not_equal old_token, @user.confirmation_token, "the link sent to the wrong address stops working"
+
+    get edit_user_registration_path
+    assert_select "#user_email_help", /sent a link to fixed@example.com. Until you open it, you sign in with unconfirmed@example.com/
+    get admin_root_path
+    assert_select "#confirm-email-banner", /We sent a link to fixed@example.com/
+    perform_enqueued_jobs { post resend_users_confirmation_path }
+    assert_equal "We've sent a new confirmation link to fixed@example.com.", flash[:notice]
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal [ "fixed@example.com" ], mail.to
+
+    get user_confirmation_path(confirmation_token: confirmation_token_in(mail))
+    @user.reload
+    assert @user.confirmed?
+    assert_equal [ "fixed@example.com", nil ], [ @user.email, @user.unconfirmed_email ]
+  end
+
+  test "a confirmed address still hears about a change" do
+    user = users(:one)
+    sign_in user
+    perform_enqueued_jobs do
+      put user_registration_path, params: { user: { email: "new-one@example.com", current_password: "password123" } }
+    end
+    assert_equal [ [ user.email ], [ "new-one@example.com" ] ].sort, ActionMailer::Base.deliveries.map(&:to).sort
+  end
+
+  test "confirming while someone else is signed in names the address and offers to sign out (#512)" do
+    raw = "confirm-#{SecureRandom.hex(8)}" # Devise keeps this token as sent
+    @user.update_columns(confirmation_token: raw, confirmation_sent_at: Time.current)
+    someone_else = users(:one)
+    sign_in someone_else
+
+    get user_confirmation_path(confirmation_token: raw)
+    assert @user.reload.confirmed?
+    assert_redirected_to admin_root_path
+    follow_redirect!
+    assert_select ".toast", /unconfirmed@example.com is confirmed. You're still signed in as #{Regexp.escape(someone_else.email)}/
+    assert_select ".toast form[action='#{destroy_user_session_path}'] button", "Sign out"
+    assert_select ".toast[data-dismiss-after-value='0']"
+  end
+
+  test "confirming while signed in as yourself is unchanged (#512)" do
+    raw = "confirm-#{SecureRandom.hex(8)}" # Devise keeps this token as sent
+    @user.update_columns(confirmation_token: raw, confirmation_sent_at: Time.current)
+    sign_in @user
+
+    get user_confirmation_path(confirmation_token: raw)
+    assert_redirected_to admin_root_path
+    assert_equal "Your email is confirmed.", flash[:notice]
+    follow_redirect!
+    assert_select ".toast", /Your email is confirmed/
+    assert_select ".toast button", text: "Sign out", count: 0
+  end
+end

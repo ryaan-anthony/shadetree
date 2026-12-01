@@ -87,8 +87,18 @@ class Admin::TeamTest < ActionDispatch::IntegrationTest
     BusinessUser.create!(user: unconfirmed, business: @business, role: "admin")
     sign_out :user
     as_member(unconfirmed)
+    # #516: the reason comes before the form, and its button waits, so nothing typed is lost
+    get admin_team_path
+    assert_select "#confirm-to-invite", /Confirm your email address to send invitations/
+    assert_select "input[type=submit][value='Send invitation'][disabled]"
     assert_no_enqueued_emails { invite("x@example.com") }
     assert_match "Confirm your email", flash[:alert]
+
+    sign_out :user
+    as_member(@owner)
+    get admin_team_path
+    assert_select "#confirm-to-invite", count: 0
+    assert_select "input[type=submit][value='Send invitation']:not([disabled])"
   end
 
   test "resend extends the expiry; revoke kills the link" do
