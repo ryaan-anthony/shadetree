@@ -30,6 +30,34 @@ module ClearCookiesForWildcardOrigin
 end
 Selenium::WebDriver::DriverExtensions::HasCDP.prepend(ClearCookiesForWildcardOrigin)
 
+# Headless Chrome answers a window resize before the page's viewport has taken the new size, so
+# a page opened (or a control used) straight after can still lay out, and match media queries,
+# at the old width: on CI the phone drawer tests saw a desktop-width page (no inert drawer, the
+# drawer reset by a late "back to desktop" change). Every resize, from current_window.resize_to
+# or manage.window.resize_to, now waits until the viewport has the new width, asking again once.
+module ResizeWaitsForViewport
+  def resize_to(width, height)
+    super
+    return if viewport_width_becomes?(width)
+
+    super
+    warn "[system test] the viewport didn't take the #{width}px width" unless viewport_width_becomes?(width)
+  end
+
+  private
+
+  def viewport_width_becomes?(width, seconds: 5)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+    loop do
+      return true if @bridge.execute_script("return window.innerWidth") == width
+      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.05
+    end
+  end
+end
+Selenium::WebDriver::Window.prepend(ResizeWaitsForViewport)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
     options.add_option("goog:loggingPrefs", { browser: "ALL" }) # so a failure can show the console

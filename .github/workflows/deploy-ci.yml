@@ -100,7 +100,9 @@ jobs:
           # As op-works creates it: the kamal network (a /24, TRUSTED_PROXIES) with PostgreSQL on it.
           docker network create --subnet 172.30.5.0/24 kamal
           docker run -d --name postgres --network kamal -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:17
-          for _ in $(seq 1 60); do docker exec postgres pg_isready -q -U postgres && break; sleep 1; done
+          # Over TCP: the image's first-run setup serves the socket from a temporary server that it
+          # then stops, so a socket check could pass just before the restart ("No such file").
+          for _ in $(seq 1 60); do docker exec postgres pg_isready -q -h 127.0.0.1 -U postgres && break; sleep 1; done
           docker exec -i postgres psql -q -v ON_ERROR_STOP=1 -U postgres <<SQL
           CREATE ROLE shadetree LOGIN CREATEDB PASSWORD '$password';
           CREATE DATABASE shadetree_staging OWNER shadetree;
