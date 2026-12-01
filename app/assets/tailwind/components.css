@@ -947,6 +947,16 @@
   .staff .data-table :is(th, td):first-child { padding-left: 1.125rem; }
   .staff .data-table :is(th, td):last-child { padding-right: 1.125rem; }
   .staff .data-table .primary { font-weight: 500; } /* the record in ink at 500 */
+  /* Team's Members table (its rows are #member-…): beside "Invite someone" at 1280px with the
+     menu open it gets about 640px, less than its four columns need with the role picker and Save
+     side by side. Save goes under the picker when the column is short, and a long name or email
+     wraps anywhere, as on phones; 9rem keeps an everyday email on one line. Phones keep the
+     stacked rows below. */
+  @media (width > 640px) {
+    .staff .data-table:has(> tbody > tr[id^="member-"]) td form { flex-wrap: wrap; }
+    .staff .data-table:has(> tbody > tr[id^="member-"]) td.primary { overflow-wrap: anywhere; }
+    .staff .data-table:has(> tbody > tr[id^="member-"]) td.primary .sub { min-width: 9rem; }
+  }
   .staff .list > li { padding: 0.625rem 1.125rem; }
   @media (max-width: 640px) {
     .staff .data-table-stack tr { padding: 0.75rem 1.125rem; }
