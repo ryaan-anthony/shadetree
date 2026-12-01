@@ -952,7 +952,7 @@
      side by side. Save goes under the picker when the column is short, and a long name or email
      wraps anywhere, as on phones; 9rem keeps an everyday email on one line. Phones keep the
      stacked rows below. */
-  @media (min-width: 641px) {
+  @media (width > 640px) {
     .staff .data-table:has(> tbody > tr[id^="member-"]) td form { flex-wrap: wrap; }
     .staff .data-table:has(> tbody > tr[id^="member-"]) td.primary { overflow-wrap: anywhere; }
     .staff .data-table:has(> tbody > tr[id^="member-"]) td.primary .sub { min-width: 9rem; }

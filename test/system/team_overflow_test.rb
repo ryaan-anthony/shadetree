@@ -22,9 +22,9 @@ class TeamOverflowTest < ApplicationSystemTestCase
   end
 
   test "the Members table doesn't scroll sideways at 1280 px, with the menu open or collapsed" do
-    page.current_window.resize_to(1280, 900)
+    resize_window(1280, 900)
     visit admin_team_path
-    assert_selector "#main select", count: 5 # a role picker and Save on every row but yours
+    assert_selector "#main tbody select", count: 5 # a role picker and Save on every row but yours
     assert_members_table_fits "1280 px, menu open"
 
     click_on "Collapse menu"
@@ -33,9 +33,9 @@ class TeamOverflowTest < ApplicationSystemTestCase
     click_on "Open navigation"
     assert_no_selector ".shell[data-collapsed]"
 
-    page.current_window.resize_to(1440, 900)
+    resize_window(1440, 900)
     assert_members_table_fits "1440 px"
-    page.current_window.resize_to(390, 844)
+    resize_window(390, 844)
     assert_members_table_fits "390 px"
   ensure
     page.current_window.resize_to(1400, 1400) # the browser is shared: later tests expect desktop width
@@ -43,8 +43,23 @@ class TeamOverflowTest < ApplicationSystemTestCase
 
   private
 
+  # Retries the block (Capybara's wait time) until it's truthy.
+  def assert_eventually(message)
+    page.document.synchronize { yield || raise(Capybara::ExpectationNotMet, message.call) }
+  rescue Capybara::ExpectationNotMet => e
+    flunk e.message
+  end
+
+  # Waits for the resize to land, so a measurement never comes from the old width.
+  def resize_window(width, height)
+    page.driver.browser.manage.window.resize_to(width, height)
+    assert_eventually(-> { "the window is #{width} wide" }) { evaluate_script("innerWidth") == width }
+  end
+
   def assert_members_table_fits(where)
     assert_text "Featherstonehaugh"
+    # The web fonts set the columns' widths; measure once they're in.
+    assert_eventually(-> { "the fonts loaded" }) { evaluate_script("document.fonts.status") == "loaded" }
     wrap, table, doc, viewport = evaluate_script(<<~JS)
       (() => { const w = document.querySelector("#main .table-wrap");
         return [w.clientWidth, w.scrollWidth, document.documentElement.scrollWidth, document.documentElement.clientWidth] })()
