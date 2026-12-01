@@ -7,8 +7,8 @@
     <%= render "devise/shared/error_messages", resource: resource %>
     <%= render "shared/form_guard", purpose: "sign-up" %>
     <div class="grid gap-4 sm:grid-cols-2">
-      <%= f.field :first_name, autocomplete: "given-name", autofocus: true, required: true %>
-      <%= f.field :last_name, autocomplete: "family-name", optional: true %>
+      <%= f.field :first_name, autocomplete: "given-name", autofocus: true, required: true, maxlength: 100 %><%# SH-096: User's limit %>
+      <%= f.field :last_name, autocomplete: "family-name", optional: true, maxlength: 100 %>
     </div>
     <%= f.field :email, as: :email, autocomplete: "email", label: "Work email" %>
     <%= render "devise/shared/password_field", form: f %>

@@ -20,7 +20,7 @@ module LayoutHelper
   end
 
   def initials(name)
-    name.to_s.split.map { |part| part[0] }.first(2).join.upcase
+    Initials.of(name)
   end
 
   def current_role_label = (Current.membership || current_business&.business_users&.find_by(user: current_user))&.role_name.to_s

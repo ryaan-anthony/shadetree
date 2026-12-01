@@ -67,8 +67,7 @@ module ComponentsHelper
   end
 
   def avatar(name, **attributes)
-    initials = name.to_s.split.map { |part| part[0] }.first(2).join.upcase
-    tag.span(initials, class: [ "avatar", attributes.delete(:class) ].compact.join(" "), title: name, **attributes)
+    tag.span(Initials.of(name), class: [ "avatar", attributes.delete(:class) ].compact.join(" "), title: name, **attributes)
   end
 
   # ACC-09: a team member's face for staff pages: their photo, else their initials (the avatar

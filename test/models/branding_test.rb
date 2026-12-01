@@ -88,6 +88,7 @@ class BrandingTest < ActiveSupport::TestCase
     assert_not plain.logo?
     assert_nil plain.logo(:pdf)
     assert_equal "OL", plain.initials
+    assert_equal "SC", branding(name: "🌿 Shady Creek").initials, "emoji aren't initials (SH-058)"
     assert_equal "Oakline Lawn & Landscape", plain.name
   end
 
