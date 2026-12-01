@@ -29,6 +29,9 @@ empty and the first quote can be built immediately.
       industries and their display names stays in `config/industries.yml`, because business
       settings validate against it, so adding an industry is a deploy.)
 - [x] Presets exist for the launch industry list (see open question) plus a generic "Other".
+      *#487 (QA): "Cleaning" became "House cleaning" (same key) beside "Office & commercial
+      cleaning", and carpet cleaning, window washing, junk removal and appliance repair were
+      added, each with starter services; `db:prepare` loads the new presets on deploy.*
 - [x] From the catalog page, an Owner/Admin can preview and add a preset's items in one action,
       choosing which to include. (Onboarding offers the same step: ACC-05.)
 - [x] Adding a preset twice does not create duplicates (matching by name is acceptable).

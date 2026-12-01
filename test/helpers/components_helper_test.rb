@@ -90,4 +90,11 @@ class ComponentsHelperTest < ActionView::TestCase
   test "avatar shows up to two initials" do
     assert_dom_equal '<span class="avatar" title="Maria del Lopez">MD</span>', avatar("Maria del Lopez")
   end
+
+  test "avatar initials skip emoji and symbols (SH-058)" do
+    assert_equal "SR", Nokogiri::HTML.fragment(avatar("🌿Sam Rivera")).text
+    assert_equal "SR", Nokogiri::HTML.fragment(avatar("Sam 👍 Rivera")).text
+    assert_equal "ÉO", Nokogiri::HTML.fragment(avatar("élodie (O'Brien)")).text
+    assert_equal "", Nokogiri::HTML.fragment(avatar("🌿")).text
+  end
 end

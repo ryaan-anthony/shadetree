@@ -25,7 +25,8 @@ clear states for unconfirmed accounts.
 ## Acceptance criteria
 
 - [ ] Sign-up asks only for name, email and password (with strength guidance) and acceptance of
-      the terms; it then lands the user in business creation (ACC-02).
+      the terms; it then lands the user in business creation (ACC-02). *First and last name stop
+      at 100 characters in the form itself, so nothing is lost to a round trip (#487).*
 - [ ] A confirmation email is sent; unconfirmed users can sign in and set up, but see a
       persistent "confirm your email" banner with resend, and cannot send anything to clients
       until confirmed (enforced where sending happens).

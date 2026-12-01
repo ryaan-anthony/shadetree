@@ -66,8 +66,9 @@ module ComponentsHelper
            url_for_page: ->(n) { url_for(request.query_parameters.merge(param => n)) }
   end
 
+  # Initials: the first letter or digit of the first two words, skipping emoji and symbols (SH-058).
   def avatar(name, **attributes)
-    initials = name.to_s.split.map { |part| part[0] }.first(2).join.upcase
+    initials = name.to_s.split.filter_map { |part| part.scan(/\X/).find { _1.match?(/\A[\p{L}\p{N}]/) } }.first(2).join.upcase
     tag.span(initials, class: [ "avatar", attributes.delete(:class) ].compact.join(" "), title: name, **attributes)
   end
 

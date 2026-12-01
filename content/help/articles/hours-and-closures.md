@@ -19,7 +19,8 @@ visit is booked outside them.
 1. Open **Settings**, then **Hours**.
 2. Under **Weekly hours**, tick the days you're open and set when you open and close. Untick a
    day you're closed.
-   **Set Mon–Fri, 8 am–5 pm** fills in a typical week to start from.
+   **Set Mon–Fri, 8 am–5 pm** fills in a typical week to start from. Or set Monday and press
+   **Copy to every day**, then untick the days you're closed.
 3. Press **Save hours**.
 
 ## Holidays and days off

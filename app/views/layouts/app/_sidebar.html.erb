@@ -9,7 +9,7 @@
                 aria-expanded="false" aria-controls="business-menu">
           <%= business_mark(current_business) %>
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm font-semibold leading-tight"><%= current_business.name %></span>
+            <span class="block truncate text-sm font-semibold leading-tight" title="<%= current_business.name %>"><%= current_business.name %></span><%# N2-29: the full name on hover %>
             <span class="block text-sm2 text-subtle"><%= current_role_label %></span>
           </span>
           <%= icon "selector", class: "size-4 text-muted" %>
@@ -80,14 +80,16 @@
       <%= Current.membership ? member_avatar(Current.membership) : avatar(current_user.full_name.presence || current_user.email) %>
       <%= link_to edit_user_registration_path, class: "min-w-0 flex-1 rounded-md hover:text-ink", title: "Your account" do %>
         <p class="truncate font-medium"><%= current_user.full_name.presence || current_user.email %></p>
-        <p class="truncate text-sm2 text-muted"><%= current_user.email %></p>
-      <% end %>
-      <%= button_to destroy_user_session_path, method: :delete, class: button_classes(:tertiary, :sm, :icon, extra: "text-muted hover:text-ink"), form: { class: "contents", data: { turbo: false, controller: "forget-tour", action: "submit->forget-tour#clear" } }, "aria-label": "Sign out", title: "Sign out" do %>
-        <%= icon "log-out" %>
+        <p class="break-all text-sm2 text-muted"><%= current_user.email %></p><%# N2-29: a long email wraps, not cut off %>
       <% end %>
     </div>
     <% if Current.membership %><%# ACC-09 %>
       <%= link_to edit_admin_profile_path, class: "mt-2 flex items-center gap-1.5 rounded-md px-1 text-sm2 text-muted hover:text-ink" do %><%= icon "user", class: "size-3.5" %> Your profile in <%= current_business.name %><% end %>
+    <% end %>
+    <%# SH-051: a word, not only an icon, so it's easy to find on a phone %>
+    <%= button_to destroy_user_session_path, method: :delete, class: "mt-2 flex items-center gap-1.5 rounded-md px-1 text-sm2 text-muted hover:text-ink",
+                  form: { data: { turbo: false, controller: "forget-tour", action: "submit->forget-tour#clear" } } do %>
+      <%= icon "log-out", class: "size-3.5" %> Sign out
     <% end %>
     <p class="mt-2 px-1 text-sm2 text-muted"><%= link_to "Terms", terms_path, class: "hover:text-ink" %> · <%= link_to "Privacy", privacy_path, class: "hover:text-ink" %> · <%= link_to "Legal", legal_path, class: "hover:text-ink" %></p>
   </footer>
