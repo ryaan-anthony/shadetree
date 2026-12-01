@@ -46,6 +46,16 @@ class SignUpTest < ApplicationSystemTestCase
     assert_current_path user_registration_path
   end
 
+  test "Enter in the email field shows a new suggestion first, then sends what was typed" do
+    visit new_user_registration_path
+    fill_in_the_rest
+    find_field("Work email").set("ana@outlok.com").send_keys(:enter)
+    assert_selector "#email-suggestion", text: "Did you mean ana@outlook.com?"
+    assert_current_path new_user_registration_path
+    find_field("Work email").send_keys(:enter)
+    assert_current_path user_registration_path
+  end
+
   test "real short domains are left alone; short providers only for a typo in the ending" do
     visit new_user_registration_path
     { "ana@box.net" => nil, "ana@gmc.com" => nil, "ana@sol.com" => nil, "ana@mx.com" => nil, "ana@max.com" => nil,

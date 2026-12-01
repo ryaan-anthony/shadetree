@@ -5,14 +5,15 @@ import { Controller } from "@hotwired/stimulus"
 // yaho.com) gets a suggestion; short providers (aol.com, me.com, cox.net) only for a typo in the
 // ending with the same name (aol.cm), as short names are often real businesses (box.net, gmc.com).
 // The person can take it or keep what they typed. "Create account" pressed as the suggestion
-// first appears only shows it; pressed with it already showing, the address is kept.
+// first appears only shows it; pressed with it already showing, the address is kept. Whether it
+// was showing is noted on the button's pointerdown, before the field's blur shows it (Enter in
+// a field has no blur, so it's checked at submit).
 const LONG = [
   "gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com", "comcast.net", "verizon.net",
   "sbcglobal.net", "bellsouth.net", "charter.net", "ymail.com", "rocketmail.com", "protonmail.com",
   "yahoo.co.uk", "hotmail.co.uk", "yahoo.ca", "hotmail.ca"
 ]
 const SHORT = ["aol.com", "live.com", "msn.com", "me.com", "mac.com", "att.net", "cox.net", "gmx.com", "mail.com", "proton.me"]
-const SEEN_AFTER = 300 // ms: shown by the blur of the very press that submits isn't "seen"
 
 export default class extends Controller {
   static targets = ["input", "box", "suggestion", "accept", "keep"]
@@ -26,7 +27,6 @@ export default class extends Controller {
       this.acceptTarget.setAttribute("aria-label", `Use ${suggestion}`)
       this.keepTarget.setAttribute("aria-label", `Keep ${this.inputTarget.value.trim()}`)
       this.boxTarget.hidden = false
-      this.shownAt = Date.now()
       this.announce(`Did you mean ${suggestion}?`)
     } else if (!show) {
       this.boxTarget.hidden = true
@@ -46,9 +46,20 @@ export default class extends Controller {
     this.inputTarget.focus()
   }
 
+  // pointerdown on "Create account": was the suggestion already there to see?
+  press() {
+    this.visibleOnPress = !this.boxTarget.hidden
+  }
+
+  // Typing after a press that didn't submit (say a required field was empty) starts afresh.
+  forget() {
+    this.visibleOnPress = undefined
+  }
+
   // On submit: a suggestion the person hasn't had a chance to see is shown instead of sending.
   guard(event) {
-    const seen = !this.boxTarget.hidden && Date.now() - this.shownAt > SEEN_AFTER
+    const seen = this.visibleOnPress ?? !this.boxTarget.hidden
+    this.visibleOnPress = undefined
     if (!this.check() || seen) return
     event.preventDefault()
     this.acceptTarget.focus()
