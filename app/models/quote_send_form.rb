@@ -1,9 +1,11 @@
-# What staff fill in to email a quote (QTE-04): recipient, optional CC, subject and message.
+# What staff fill in to email a quote (QTE-04) or an invoice (PAY-02): recipient, optional CC, subject and message.
 class QuoteSendForm
   include ActiveModel::Model
   include ActiveModel::Attributes
 
   MAX_CC = 3
+  # #488: the document's own note (up to 5,000) above a template (up to 5,000), a blank line between.
+  MAX_MESSAGE = 10_002
   EMAIL = URI::MailTo::EMAIL_REGEXP
 
   attribute :to, :string
@@ -13,7 +15,7 @@ class QuoteSendForm
 
   validates :to, presence: { message: "is needed: add the client's email address" }
   validates :subject, presence: true, length: { maximum: 200 }
-  validates :message, length: { maximum: 5_000 }
+  validates :message, length: { maximum: MAX_MESSAGE }
   validate :addresses_are_valid
   validate :recipient_not_suppressed
 

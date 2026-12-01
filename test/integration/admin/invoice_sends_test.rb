@@ -54,6 +54,19 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the longest note above the longest template still fits the message and sends (#488)" do
+    as_business(@business) do
+      @invoice.update!(message: "n" * 5_000)
+      MessageTemplate.create!(kind: "invoice_sent", subject: "Invoice {{invoice_number}}", body: "t" * 5_000)
+    end
+    get new_admin_invoice_send_path(@invoice)
+    message = css_select("textarea[name='invoice_send[message]']").first.text
+    assert_equal 10_002, message.length
+    with_fake_pdf_renderer { send_email(message:) }
+    assert_redirected_to admin_invoice_path(@invoice)
+    assert_equal "sent", fresh.status
+  end
+
   test "sending by email marks it sent, records the send and emails the client the link and the PDF" do
     with_fake_pdf_renderer do
       send_email(cc: "partner@example.com")

@@ -59,6 +59,19 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_select "textarea[name='quote_send[message]']", text: "#{note}\n\nHello Maria."
   end
 
+  test "the longest note above the longest template still fits the message and sends (#488)" do
+    as_business(@business) do
+      @quote.update!(message: "n" * 5_000)
+      MessageTemplate.create!(kind: "quote_sent", subject: "Quote {{quote_number}}", body: "t" * 5_000)
+    end
+    get new_admin_quote_send_path(@quote)
+    message = css_select("textarea[name='quote_send[message]']").first.text
+    assert_equal 10_002, message.length
+    with_fake_pdf_renderer { send_email(message:) }
+    assert_redirected_to admin_quote_path(@quote)
+    assert_equal "sent", fresh.status
+  end
+
   test "without a message to the client, the email starts with the wording alone" do
     as_business(@business) { @quote.update!(message: "  ") }
     get new_admin_quote_send_path(@quote)

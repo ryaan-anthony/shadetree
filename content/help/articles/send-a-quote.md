@@ -23,8 +23,8 @@ client: by email from Shadetree, or by a link you send yourself.
 
 1. Check the **To** address. It's your client's email, if you have it.
 2. Add anyone else under **CC**: up to three addresses, separated by commas.
-3. Change the **Subject** and **Message** if you like. The message starts with what you wrote
-   in **Message to client** on the quote, then your usual wording. If you've added your own
+3. Change the **Subject** and **Message** if you like. If you wrote a **Message to client** on
+   the quote, the message starts with it, then your usual wording. If you've added your own
    templates, pick one under **Start from** to fill them in.
 4. Press **Send quote**.
 
