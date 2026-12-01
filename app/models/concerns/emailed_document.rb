@@ -7,6 +7,10 @@ module EmailedDocument
 
   def latest_email = latest_email_send&.email_message
 
+  # The newest link the client can still open: the one staff copy (the Send page, and the
+  # document's own page, #520), never a new one.
+  def active_client_link = ClientLink.active.where(linkable: self).order(created_at: :desc).first
+
   # The email to warn about: the latest one didn't arrive, the client hasn't answered or paid
   # yet (after that, it's history in the sends list), and staff haven't copied the link since.
   def undelivered_email

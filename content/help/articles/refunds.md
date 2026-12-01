@@ -14,7 +14,7 @@ screenshots:
 How you refund depends on how you were paid. Either way, the invoice's balance goes back up by
 what you returned, so it's clear what's still owed.
 
-![An invoice's payments: press the pencil beside a payment to correct it](invoice-payments)
+![An invoice's payments: press Edit payment under a payment to correct it](invoice-payments)
 
 ## A card payment
 
@@ -26,8 +26,8 @@ refunded, the invoice shows the amount refunded under that payment, and its bala
 
 Pay the client back yourself, then correct the payment so the invoice matches:
 
-1. Open the invoice. Under **Payments**, press the pencil beside the payment. **Change a payment**
-   opens.
+1. Open the invoice. Under **Payments**, press **Edit payment** under the payment. **Change a
+   payment** opens.
 2. Change the **Amount** to what you kept, or press **Delete payment** if none of it stands.
 3. Under **Why it's changing**, say why, like "Refunded $50" or "Check bounced".
 4. Press **Save changes** (or confirm the delete).

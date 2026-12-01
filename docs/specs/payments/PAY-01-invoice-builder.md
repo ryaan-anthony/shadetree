@@ -78,6 +78,11 @@ and tax behavior, carry payment terms and a due date, and track their status thr
   "14 days after it's issued") instead of "Net 15", invoices already sent included (owner, 2026-11-22).
 - #289 A: a $0.00 invoice can be sent by hand after the confirm step; automations leave it as a
   draft (PAY-02, NTF-04). Built as is (owner, 2026-11-22).
+- #508 (a): an invoice with payments still can't be revised or voided. Its banner says the way
+  out ("first edit or delete the payment below, or issue a new invoice for the difference"), and
+  each recorded payment has a visible **Edit payment** (PAY-05). Credit notes later (owner, 2026-12-01).
+- #520: the invoice list's summary counts drafts apart, as they aren't owed yet: "Nothing awaiting
+  payment. 1 draft not sent yet." (owner, 2026-12-01).
 
 ## Out of scope
 

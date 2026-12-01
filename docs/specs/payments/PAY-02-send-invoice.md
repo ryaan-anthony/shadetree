@@ -47,6 +47,7 @@ connected — lets the client pay.
 
 ## Decisions
 
+- #520: a sent invoice's page has **Copy client link**, as a sent quote's does (owner, 2026-12-01; QTE-04).
 - Client link expiry for invoices: no expiry until paid, then a year after payment (PLT-12).
   Links are issued without an end; recording the payment that settles an invoice (PAY-04/PAY-05)
   gives its active links their end.

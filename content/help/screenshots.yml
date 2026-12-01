@@ -54,7 +54,7 @@ invoice-draft:
   digest: 8ad6d1565684539bc22943d96f673568be07bcf0a5abf16a8051c3a12c243033
   captured_on: '2026-12-01'
 invoice-payments:
-  digest: 6392bcf83191f66053ecf1f40796b54fb4f554d6bb12c1edcf6e3ae3b0207341
+  digest: 21ffa179594b5913377974cd979fba0657299019d00a5594bb8290057bf545d2
   captured_on: '2026-12-01'
 invoice-sent:
   digest: ce5557a1d0dc2e525607f18b9b75db774486d3a415ee1f6acf604e4375516234
@@ -102,7 +102,7 @@ quote-builder:
   digest: 62a6e2f808ea598d726abfff6b69b5d592aed695d06bea30df51d77d833d9698
   captured_on: '2026-12-01'
 quote-changes-requested:
-  digest: 7f93eac7764e91996095e29ec0eac347ddaa5d36cabe91805d76570a8009a089
+  digest: ea1f05ed91b4b3dd7c914b94d6b37dae4eddfe7ef52360fe5c7522abc29b3c68
   captured_on: '2026-12-01'
 quote-ready-for-review:
   digest: 86752bf5de83bb5a61d0a58a57182bc068dffe8b97d3fcd9417b9826d377e937

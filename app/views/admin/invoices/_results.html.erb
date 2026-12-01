@@ -17,15 +17,17 @@
       <% end %>
     </div>
   <% else %>
-    <%# What's owed on the invoices shown (sent or partly paid), and how much of it is overdue. %>
+    <%# What's owed on the invoices shown (sent or partly paid), and how much of it is overdue.
+        #520: drafts aren't owed yet, so they're counted on their own, saying they aren't sent. %>
     <p class="mb-2 text-sm2 text-muted" id="invoice-totals" data-results-summary>
       <%= pluralize(@total_count, "invoice") %>.
       <% if @owed[:outstanding].any? %>
         Awaiting payment <span class="money font-semibold text-ink"><%= safe_join(@owed[:outstanding].map { money(_1) }, " + ") %></span><% if @owed[:overdue].any? %>,
         overdue <span class="money font-semibold text-danger"><%= safe_join(@owed[:overdue].map { money(_1) }, " + ") %></span><% end %>.
       <% else %>
-        Nothing outstanding.
+        Nothing awaiting payment.
       <% end %>
+      <% if @drafts.positive? %><%= pluralize(@drafts, "draft") %> not sent yet.<% end %>
     </p>
 
     <%# Phones: a list with tap-to-open rows. %>
