@@ -346,8 +346,9 @@ jobs:
         run: |
           # ruby/setup-ruby does not support this self-hosted runner (Debian 13), so Kamal runs on the
           # runner's own Ruby, in a throwaway gem directory (no sudo, nothing left behind).
-          command -v ruby > /dev/null && ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.1") ? 0 : 1)' \
-            || { echo "::error::the runner needs Ruby 3.1 or newer, with gcc, make and the Ruby headers, to install Kamal (ruby/setup-ruby does not support it)"; exit 1; }
+          if ! command -v ruby > /dev/null || ! ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.1") ? 0 : 1)'; then
+            echo "::error::the runner needs Ruby 3.1 or newer, with gcc, make and the Ruby headers, to install Kamal (ruby/setup-ruby does not support it)"; exit 1
+          fi
           # The version the repository pins (Gemfile.lock), without installing the app's own gems.
           version="$(awk '/^    kamal \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::could not read Kamal's version from Gemfile.lock"; exit 1; }
