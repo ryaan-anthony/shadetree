@@ -266,4 +266,22 @@ class Admin::TeamTest < ActionDispatch::IntegrationTest
       assert_match "a moment ago", flash[:info]
     end
   end
+
+  test "accepted and revoked invitations can't be resent (#510)" do
+    as_member(@owner)
+    invite("gone@example.com")
+    invitation = invitation_for("gone@example.com")
+    patch revoke_admin_invitation_path(invitation)
+    travel Invitation::RESEND_WAIT + 1.second do
+      assert_no_enqueued_emails { post resend_admin_invitation_path(invitation) }
+      assert_match "already accepted or revoked", flash[:alert]
+      assert invitation.reload.revoked_at
+
+      invite("joined@example.com")
+      accepted = invitation_for("joined@example.com")
+      accepted.update_columns(accepted_at: Time.current, last_sent_at: 1.hour.ago)
+      assert_no_enqueued_emails { post resend_admin_invitation_path(accepted) }
+      assert_match "already accepted or revoked", flash[:alert]
+    end
+  end
 end

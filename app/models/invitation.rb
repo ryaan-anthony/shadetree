@@ -65,12 +65,13 @@ class Invitation < ApplicationRecord
   # The mail job carries plain ids and loads the invitation inside its business (BusinessOwned
   # queries need one), since mail delivery jobs don't restore tenancy themselves.
   def deliver!
-    InvitationMailer.with(invitation_id: id, business_id:).invite.deliver_later
+    enqueue_invite
     update!(last_sent_at: Time.current)
   end
 
   class TeamFull < StandardError; end
   class SentRecently < StandardError; end
+  class NotResendable < StandardError; end
 
   # One email per invitation every few minutes, so repeated presses (or a double-click) can't
   # fill the invitee's inbox (#510). Counted from the last send, the first one included.
@@ -79,16 +80,18 @@ class Invitation < ApplicationRecord
   def sent_recently? = last_sent_at.present? && last_sent_at > RESEND_WAIT.ago
 
   # An expired invitation counts again once resent, so the plan's team size is checked (BIL-01).
-  # The wait is checked under a lock, so two presses at once send one email.
+  # Accepted and revoked ones can't be resent. The wait is checked and the send recorded under a
+  # lock, so two presses at once send one email; the email is queued once that has committed (the
+  # job queue is another database, so it would otherwise read the old expiry).
   def resend!
-    raise TeamFull, business.entitlements.team_limit_message if status == :expired && !business.entitlements.within?(:team_members)
-
     with_lock do
+      raise NotResendable unless status.in?(%i[pending expired])
+      raise TeamFull, business.entitlements.team_limit_message if status == :expired && !business.entitlements.within?(:team_members)
       raise SentRecently if sent_recently?
 
-      update!(expires_at: LIFETIME.from_now)
-      deliver!
+      update!(expires_at: LIFETIME.from_now, last_sent_at: Time.current)
     end
+    enqueue_invite
   end
 
   def revoke! = update!(revoked_at: Time.current)
@@ -124,6 +127,8 @@ class Invitation < ApplicationRecord
   def role_name = role == BusinessUser::CUSTOM ? Role.unscoped.find_by(id: role_id, business_id:)&.name.to_s : role.humanize
 
   private
+
+  def enqueue_invite = InvitationMailer.with(invitation_id: id, business_id:).invite.deliver_later
 
   # BIL-01: the plan's team size counts active members and pending invitations.
   def within_team_limit
