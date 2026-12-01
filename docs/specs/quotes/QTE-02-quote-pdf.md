@@ -40,12 +40,21 @@ The approach should be reusable for invoices (PAY-02).
 
 - **Rendering:** `PdfRenderer` prints self-contained HTML (`PdfDocument` inlines styles, font,
   logo) in headless Chrome with no network and scripts off, one render per process at a time.
-  Letter or A4 by country; the image adds Noto CJK fonts (about 50 MB).
+  Letter or A4 by country.
+- **Fonts:** a PDF can draw only the fonts in the image: Liberation (Latin), Noto CJK (about
+  91 MB installed), Noto core for Arabic, Hebrew, Indic, Thai and the other major scripts (about
+  44 MB installed) and Noto colour emoji (about 11 MB installed). The PDF stylesheet falls back
+  from Public Sans to Noto Sans, then the rest, emoji last. Deploy CI renders emoji and Arabic,
+  Hebrew, Devanagari and Thai text in the image and fails on any empty box
+  (`script/ci/pdf_glyphs`); a model test does the same where the fonts are installed. Colour
+  emoji plus the broad Noto set, per #489 (owner, 2026-12-01).
 - **Background:** a render takes about 2 s, so a sent quote's PDF is made by `QuotePdfJob` when
   its status changes and stored (`HasPdf`); a stored PDF is served in under 0.1 s. Drafts render
   inline, for staff only.
 - **Stability:** the stored file is kept until the quote, its status, or the client or property it
   names changes (or `PDF_VERSION` is bumped); letterhead edits, links and expiry don't change it.
+  A `PDF_VERSION` bump redraws a stored sent or approved PDF the next time it is used, with the
+  business's current letterhead; superseded revisions and copies already emailed stay as they were.
 - **Pagination:** rows stay whole, except long descriptions (over 400 characters). **Date:** the
   sent date (QTE-04); a draft shows the prepared date.
 - **No QR code:** it would carry one link's token into a file that outlives the link.

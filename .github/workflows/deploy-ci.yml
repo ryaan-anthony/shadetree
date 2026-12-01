@@ -159,6 +159,7 @@ jobs:
           # The image the workflow's build job pushes (with the label Kamal checks), pushed to a registry on this host below.
           docker build --label service=shadetree -t "127.0.0.1:5000/ryaan-anthony/shadetree:$GITHUB_SHA" . 2>&1 | grep -E '^#[0-9]+ (\[|DONE|ERROR|CACHED)|^ERROR|error:' || true
           docker image inspect "127.0.0.1:5000/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
+          docker image ls "127.0.0.1:5000/ryaan-anthony/shadetree:$GITHUB_SHA" # its size, for the log (fonts: QTE-02)
           # A registry on this host, as the VM has GHCR: the deploy below is the workflow's own command.
           docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2 > /dev/null
           for _ in $(seq 1 30); do curl -fs http://127.0.0.1:5000/v2/ > /dev/null && break; sleep 1; done
@@ -218,6 +219,16 @@ jobs:
           expect "uploads are stored in the volume" Disk "$(docker exec "$APP_C" bin/rails runner 'print ActiveStorage::Blob.service.class.name.demodulize.delete_suffix("Service")' | tail -n 1)"
           expect "PDFs render (Chrome on the read-only file system)" true \
             "$(docker exec "$APP_C" bin/rails runner 'print PdfRenderer.render("<p>Deploy CI</p>").to_s.start_with?("%PDF")' | tail -n 1)"
+          # Emoji and Arabic, Hebrew, Devanagari and Thai text, in the PDF stylesheet's fonts, are drawn, not boxes (#489).
+          # A render that fails is a failed check, not the end of the step: the checks below and the logs still run.
+          # shellcheck disable=SC2016 # the runner's argument is Ruby, not shell
+          {
+            gem install pdf-reader --version "$(awk '/^    pdf-reader \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)" --no-document > /dev/null &&
+              script/ci/pdf_glyphs html | docker exec -i "$APP_C" bin/rails runner \
+                'print Base64.strict_encode64(PdfRenderer.render(%(<!DOCTYPE html><html><head><meta charset="utf-8"><style>#{PdfDocument.stylesheet}</style></head><body class="pdf">#{$stdin.read}</body></html>)))' |
+              tail -n 1 | base64 -d > "$RUNNER_TEMP/glyphs.pdf" &&
+              script/ci/pdf_glyphs check "$RUNNER_TEMP/glyphs.pdf"
+          } || { echo "FAIL the emoji and scripts PDF (#489)"; failed=1; }
           expect "the root file system is read-only" true "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$APP_C")"
           expect "memory is capped (APP_MEMORY, 1g)" 1073741824 "$(docker inspect -f '{{.HostConfig.Memory}}' "$APP_C")"
           expect "the log is capped" "10m 5" "$(docker inspect -f '{{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' "$APP_C")"
