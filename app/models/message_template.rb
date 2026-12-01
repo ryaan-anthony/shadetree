@@ -121,6 +121,10 @@ class MessageTemplate < ApplicationRecord
   # Placeholders filled in; an unknown or empty one becomes nothing.
   def self.render(text, values) = text.to_s.gsub(PLACEHOLDER) { values[Regexp.last_match(1)].to_s }
 
+  # #488: the quote's or invoice's own "Message to client", above the wording the send form
+  # starts with (the usual or a template), so the note the owner wrote is in the email.
+  def self.with_note(note, text) = [ note.to_s.gsub("\r\n", "\n").strip.presence, text ].compact.join("\n\n")
+
   # A subject is one line, and loses the separator an empty placeholder left at its end
   # ("Quote Q-1 from Oakline: " when the quote has no title).
   def self.render_subject(text, values) = render(text, values).squish.sub(/[\s:·–-]+\z/, "")

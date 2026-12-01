@@ -35,6 +35,36 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", admin_quote_send_path(@quote), /Get the link/
   end
 
+  test "the quote's message to the client starts the email, above the usual or the business's own wording (#488)" do
+    as_business(@business) { @quote.update!(message: "Thanks for having us out.\r\nHere's what we discussed.") }
+    get new_admin_quote_send_path(@quote)
+    assert_select "textarea[name='quote_send[message]']", text: /\AThanks for having us out.\nHere's what we discussed.\n\nHi Maria,\n\nThanks for the chance/
+
+    as_business(@business) do
+      MessageTemplate.create!(kind: "quote_sent", subject: "Quote {{quote_number}}", body: "Hello {{client_first_name}}.")
+      MessageTemplate.create!(name: "Spring offer", subject: "Offer", body: "Hey {{client_first_name}}.")
+    end
+    get new_admin_quote_send_path(@quote)
+    note = "Thanks for having us out.\nHere's what we discussed."
+    assert_select "textarea[name='quote_send[message]']", text: "#{note}\n\nHello Maria."
+    assert_select("option", text: "Your usual wording") { assert_equal "#{note}\n\nHello Maria.", _1.first["data-message"] }
+    assert_select("option", text: "Spring offer") { assert_equal "#{note}\n\nHey Maria.", _1.first["data-message"] }
+
+    with_fake_pdf_renderer do
+      send_email(message: "#{note}\n\nHello Maria.")
+      perform_enqueued_jobs
+      assert_match "Here's what we discussed.", ActionMailer::Base.deliveries.last.text_part.body.to_s
+    end
+    get new_admin_quote_send_path(@quote) # sending again starts from the note once, not twice
+    assert_select "textarea[name='quote_send[message]']", text: "#{note}\n\nHello Maria."
+  end
+
+  test "without a message to the client, the email starts with the wording alone" do
+    as_business(@business) { @quote.update!(message: "  ") }
+    get new_admin_quote_send_path(@quote)
+    assert_select "textarea[name='quote_send[message]']", text: /\AHi Maria,/
+  end
+
   test "sending by email freezes the quote, records the send and usage once, and emails the client" do
     with_fake_pdf_renderer do
       send_email(cc: "partner@example.com")

@@ -87,13 +87,14 @@ class Admin::InvoiceSendsController < Admin::BaseController
 
     values = MessageTemplate::Values.invoice(@invoice).merge(MessageTemplate::Values.sender(current_user, current_business))
     [ [ "Your usual wording", *usual_wording ] ] +
-      custom.map { [ _1.name, MessageTemplate.render_subject(_1.subject, values), MessageTemplate.render(_1.body, values) ] }
+      custom.map { [ _1.name, MessageTemplate.render_subject(_1.subject, values), MessageTemplate.with_note(@invoice.message, MessageTemplate.render(_1.body, values)) ] }
   end
 
-  # NTF-03: the business's own wording for this email if it has some, else the standard.
+  # NTF-03: the business's own wording for this email if it has some, else the standard; the
+  # document's own message to the client above either (#488).
   def usual_wording
     subject, message = templated_wording
-    [ subject || InvoiceMailer.default_subject(@invoice), message || default_message ]
+    [ subject || InvoiceMailer.default_subject(@invoice), MessageTemplate.with_note(@invoice.message, message || default_message) ]
   end
 
   def templated_wording
