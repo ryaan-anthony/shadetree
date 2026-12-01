@@ -32,10 +32,11 @@
     </div>
     <div>
       <label class="label" for="line-unit-<%= line.key %>">Unit</label>
-      <input type="text" id="line-unit-<%= line.key %>" name="<%= base %>[unit]" data-field="unit" value="<%= line.unit %>" maxlength="20" class="input" placeholder="each">
+      <input type="text" id="line-unit-<%= line.key %>" name="<%= base %>[unit]" data-field="unit" value="<%= line.unit %>" maxlength="20" class="input" placeholder="e.g. hour">
     </div>
     <div>
-      <label class="label" for="line-price-<%= line.key %>">Price</label>
+      <%# #495: what to type, plainly: the price is for one unit (2 hours at 40 is 80). %>
+      <label class="label" for="line-price-<%= line.key %>">Price <span class="label-optional">per unit</span></label>
       <input type="text" inputmode="decimal" id="line-price-<%= line.key %>" name="<%= base %>[unit_price]" data-field="unit_price"
              value="<%= line.unit_price_before_type_cast unless line.new_record? && line.unit_price_cents&.zero? %>" class="input text-right tabular" placeholder="0.00"
              aria-invalid="<%= line.errors[:unit_price].any? %>">

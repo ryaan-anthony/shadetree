@@ -5,7 +5,8 @@ import { Controller } from "@hotwired/stimulus"
 // client the modal reports for that id ("quick-create:picked"). Both travel via window
 // because the modal lives outside the form. The uid goes in a hidden field; when the picker
 // is required, the host form won't submit without one. Searches are POSTs, so names and
-// phones stay out of URLs.
+// phones stay out of URLs. An empty box lists the most recent clients (#495), so the owner
+// can pick one without typing.
 export default class extends Controller {
   static targets = ["value", "input", "list", "status", "chosen", "chosenName", "chosenDetail", "searchBox"]
   static values = { url: String, required: Boolean }
@@ -37,10 +38,9 @@ export default class extends Controller {
   }
 
   search() {
-    clearTimeout(this.timer)
+    this.cancel() // an earlier search's answer is stale now
     const query = this.inputTarget.value.trim()
-    if (query === "") return this.close()
-    this.timer = setTimeout(() => this.fetch(query), 200)
+    this.timer = setTimeout(() => this.fetch(query), query === "" ? 0 : 200)
   }
 
   async fetch(query) {
@@ -62,11 +62,18 @@ export default class extends Controller {
     }
   }
 
-  render(clients, query, emptyText = "No matching clients. Use New client to add one.") {
+  render(clients, query, emptyText = query === "" ? "No clients yet. Use New client to add one." : "No matching clients. Use New client to add one.") {
     this.clients = clients
     this.renderedQuery = query
     this.active = -1
     this.listTarget.replaceChildren()
+    if (query === "" && clients.length) {
+      const heading = document.createElement("li")
+      heading.className = "px-3 pb-1 pt-2 text-sm2 text-muted"
+      heading.setAttribute("role", "presentation")
+      heading.textContent = "Recent clients"
+      this.listTarget.append(heading)
+    }
     clients.forEach((client, index) => {
       const option = document.createElement("li")
       option.id = `${this.listTarget.id}-${index}`
@@ -91,14 +98,13 @@ export default class extends Controller {
     }
     // Results that land after focus moved away wait until the search box is focused again.
     if (this.element.contains(document.activeElement)) this.show()
-    this.statusTarget.textContent = clients.length ? `${clients.length} clients` : emptyText
+    this.statusTarget.textContent = clients.length ? `${clients.length} ${query === "" ? "recent " : ""}clients` : emptyText
   }
 
-  // Back in the search box: show the results for what's typed, searching again if the
-  // results on hand are for something else.
+  // Back in the search box: show the results for what's typed (recent clients when it's
+  // empty), searching again if the results on hand are for something else.
   reopen() {
     const query = this.inputTarget.value.trim()
-    if (query === "") return
     if (query === this.renderedQuery) this.show()
     else this.search()
   }

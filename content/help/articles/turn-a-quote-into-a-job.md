@@ -26,7 +26,8 @@ and press **Create job**.
 
 ## They said yes by phone?
 
-Open the quote and press **Mark approved**. Type **Who approved** and **How they approved**, like
+Open the quote and press **Mark approved**. It's there even if they asked for changes or
+declined first, as long as the quote hasn't expired. Type **Who approved** and **How they approved**, like
 "Approved on the phone on Tuesday", and press **Mark approved**. It's recorded with your name and
 your note, and the quote shows **Approved**. If **Make a job when a quote is approved** is on, the
 job is made too.

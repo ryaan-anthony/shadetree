@@ -20,7 +20,8 @@ team, and which features you have.
 The menu shows your quotes this billing period, like "6 of 30", and when the count resets. Open
 **Settings**, then **Plan and data**, **Plan** for the details and **Compare plans**.
 
-A quote counts when it's first sent. Sending a revision or a copy doesn't count again.
+A quote counts when it's first sent. Sending a revision or a copy doesn't count again, and
+archiving a quote doesn't give it back. Drafts you delete were never sent, so they never count.
 
 ## At the limit
 

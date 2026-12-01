@@ -201,9 +201,10 @@ class Quote < ApplicationRecord
     end
   end
 
-  # Staff can also record an approval after the client asked for changes (they agreed on the
-  # phone after all), but not on an expired quote: its dates come first.
-  def staff_can_approve? = status.in?(%w[sent changes_requested]) && !past_expiry?
+  # Staff can also record an approval after the client asked for changes or declined (they
+  # agreed on the phone after all; #495, owner 2026-12-01), but not on an expired quote: its
+  # dates come first.
+  def staff_can_approve? = status.in?(%w[sent changes_requested declined]) && !past_expiry?
 
   # Why a response was refused; the message is for the client page.
   class NotOpen < StandardError; end
@@ -296,7 +297,10 @@ class Quote < ApplicationRecord
 
   # Whether it can go out: it needs something to quote, and a valid-until date that hasn't
   # passed (an expired quote is renewed with a revision, QTE-06).
-  def sendable? = (draft? || sent?) && line_items.any? && !past_expiry? && !client.erased?
+  def sendable? = (draft? || sent?) && line_items.any? && !past_expiry? && !client.erased? && !needs_property?
+
+  # #495: a draft for a client with several properties goes out once one is chosen.
+  def needs_property? = draft? && property_id.nil? && client.properties.many?
 
   # #289: an approved quote can go out again as a copy of what was approved (a lost email, a
   # second contact). It stays approved, its valid-until date no longer matters, and it never
@@ -375,7 +379,8 @@ class Quote < ApplicationRecord
   def self.own_drafts_for(user) = where(created_by_id: user.id, status: "draft", revision: 1).where.not(service_request_id: nil)
 
   def self.start(client:, property: nil, created_by: nil, location: nil)
-    create!(client:, property: property || client.billing_property || client.properties.first, created_by:, location:)
+    # #495 (owner, 2026-12-01): with several properties, none is guessed; the owner picks one.
+    create!(client:, property: property || (client.properties.first if client.properties.one?), created_by:, location:)
   end
 
   private

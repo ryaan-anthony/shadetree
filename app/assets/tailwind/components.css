@@ -720,6 +720,7 @@
   .quote-doc-line-name { font-weight: 600; }
   .quote-doc-line-description { margin-top: 0.125rem; white-space: pre-line; font-size: 0.8125rem; color: var(--color-muted); overflow-wrap: anywhere; }
   .quote-doc-line-discount { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--color-success-ink); }
+  .quote-doc-line-tax { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--color-muted); }
   .quote-doc-unit { color: var(--color-muted); }
   .quote-doc-totals { margin: 1rem 0 0 auto; max-width: 20rem; break-inside: avoid; }
   .quote-doc-terms { margin-top: 1.5rem; break-inside: avoid-page; }

@@ -17,8 +17,11 @@ until then, so take your time.
 
 1. Open **Quotes** and press **New quote**. (From a request, press **Create quote** instead:
    see [Take a request and turn it into a quote](take-requests).)
-2. Under **Client**, search by name, phone, email or address, and choose them.
+2. Under **Client**, choose them from your recent clients, or search by name, phone, email or
+   address.
 3. Press **Start quote**.
+4. If the client has more than one property, choose the one this quote is for under
+   **Property**. The quote can't be sent until you do.
 
 ## Add what you're doing
 
@@ -37,6 +40,9 @@ until then, so take your time.
 6. Untick **Taxed** on any line that shouldn't have tax.
 
 Use the arrows beside a line to move it up or down, and the bin to remove it.
+
+**Unit** is what you count, like hour, visit or sq ft. Leave it blank for a single item.
+**Price** is for one unit: 2 hours at $40 comes to $80.
 
 ## Discounts and tax on the whole quote
 

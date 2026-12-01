@@ -130,6 +130,17 @@ class Admin::CatalogTest < ActionDispatch::IntegrationTest
     assert_equal [ trim.uid, mow.uid ], response.parsed_body["items"].pluck("uid")
   end
 
+  # #495: names that start with the words come first, then names with them inside, then items
+  # matched only by their description.
+  test "the picker search lists the closest names first" do
+    by_description = create_item("Aeration", description: "Before mowing season")
+    inside = create_item("Weekly mow")
+    starts = create_item("Mowing, front only")
+    as_member(@owner)
+    get search_admin_catalog_items_path(format: :json, q: "mow")
+    assert_equal [ starts.uid, inside.uid, by_description.uid ], response.parsed_body["items"].pluck("uid")
+  end
+
   test "another business's items are not reachable" do
     theirs = create_item("Their item", business: businesses(:two))
     as_member(@owner)

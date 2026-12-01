@@ -100,7 +100,7 @@ class Admin::CatalogItemsController < Admin::BaseController
         uids = params[:uids].to_s.split(",").first(RECENT_LIMIT)
         scope.where(uid: uids).sort_by { uids.index(_1.uid) }
       else
-        scope.search(params[:q]).order(:name).limit(SEARCH_LIMIT)
+        scope.search(params[:q]).best_match_first(params[:q]).order(:name).limit(SEARCH_LIMIT)
       end
     # CAT-08: priced for the document's location when the builder says which.
     location = Location.find_by(uid: params[:location].to_s) if params[:location].present?

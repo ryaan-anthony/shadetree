@@ -6,6 +6,8 @@
   <thead role="rowgroup">
     <tr role="row"><th scope="col" role="columnheader">Item</th><th scope="col" role="columnheader" class="num">Qty</th><th scope="col" role="columnheader" class="num">Price</th><th scope="col" role="columnheader" class="num">Amount</th></tr>
   </thead>
+  <%# #495: when only some lines carry tax, the taxed ones say so (the totals show tax per rate). %>
+  <% some_taxed = totals.taxes.any? && totals.lines.reject { _1.line.credit }.map { _1.line.tax_rates.any? }.uniq.size > 1 %>
   <tbody role="rowgroup">
     <% document.current_line_items.each_with_index do |line, index| %>
       <% result = totals.lines[index] %>
@@ -15,6 +17,7 @@
           <p class="quote-doc-line-name"><%= line.name.presence || "Item" %></p>
           <% if line.description %><p class="quote-doc-line-description"><%= line.description %></p><% end %>
           <% if result.discount.positive? %><p class="quote-doc-line-discount">Includes <%= money(result.discount) %> off<%= " (#{line.discount_value}%)" if line.discount_kind == "percent" %></p><% end %>
+          <% if some_taxed && result.line.tax_rates.any? %><p class="quote-doc-line-tax">Taxed</p><% end %>
         </td>
         <td role="cell" class="num"><%= line.quantity_number %><% if line.unit %> <span class="quote-doc-unit"><%= line.unit_for_quantity %></span><% end %></td>
         <td role="cell" class="num"><%= money(line.unit_price || Money.zero(document.currency)) %></td>

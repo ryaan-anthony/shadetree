@@ -51,3 +51,7 @@ rates and a default, so taxable line items are taxed correctly and documents sho
 
 - #289: with no tax rate, the builders hide the line's "Taxed" box (its value is kept) and Totals
   says there's no sales tax, linking to the rates for those who manage settings.
+- #495: help, not new behaviour. The rates page says how to make a rate a default and that quotes
+  already started keep their taxes; when only some lines are taxed, the client's page and PDF say
+  "Taxed" under those lines. No "no tax added" prompt on the send page (the issue's
+  recommendation, accepted by the owner, 2026-12-01).

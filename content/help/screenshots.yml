@@ -1,6 +1,6 @@
 # OPS-06: written by bin/help-screenshots; each screenshot's screen digest when it was captured.
 add-a-service:
-  digest: '049096c1a53a16869f6a761d54d7c72d251c9f60f962bca3b9c92236d57a071c'
+  digest: 45d9df7f4b4f0cb9381b9025a6487e5abebcc3899ed20869440434155cde0b36
   captured_on: '2026-12-01'
 add-client-form:
   digest: 4ffdf887955bf6f89968b9d1abb20c252fa259b1b75c76a5dbacfbe5e65125ad
@@ -39,7 +39,7 @@ erase-client:
   digest: 3c71650897c537bd8f1a0788ed94c2c9ba243dc2024c95af5ff27137b580a5e5
   captured_on: '2026-12-01'
 final-invoice-credit:
-  digest: 763209a1e670f6a1fbb8e210627e2bf577f1da10e54e5b1c8a6b2dc05735467e
+  digest: d70fa568e8567d2af417bd2cfe995a7e8a5e980a1560e37ecc0f8e9da7a84896
   captured_on: '2026-12-01'
 home-get-set-up:
   digest: 7f0ff6569e30ccd709ee230908af5de64a56dd14af3922db3ff1566ef5b677c6
@@ -51,7 +51,7 @@ import-clients:
   digest: '06175547913c4119e13f88e7e265bc7c88e10eb5558573256a6de01006a1945f'
   captured_on: '2026-12-01'
 invoice-draft:
-  digest: 8ad6d1565684539bc22943d96f673568be07bcf0a5abf16a8051c3a12c243033
+  digest: 4e9f377467f542b92188e66c7cdedf35a9e7ed13f1e5d156be2adf839ab7ef84
   captured_on: '2026-12-01'
 invoice-payments:
   digest: 6392bcf83191f66053ecf1f40796b54fb4f554d6bb12c1edcf6e3ae3b0207341
@@ -99,13 +99,13 @@ progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-01'
 quote-builder:
-  digest: 62a6e2f808ea598d726abfff6b69b5d592aed695d06bea30df51d77d833d9698
+  digest: 2370c3b74d33886a5a3064ef7a0674c465c243948b70e9681e73cc5f6ed81651
   captured_on: '2026-12-01'
 quote-changes-requested:
   digest: 7f93eac7764e91996095e29ec0eac347ddaa5d36cabe91805d76570a8009a089
   captured_on: '2026-12-01'
 quote-ready-for-review:
-  digest: 86752bf5de83bb5a61d0a58a57182bc068dffe8b97d3fcd9417b9826d377e937
+  digest: defd429c37053a1457f75a527de7bee080d1f6b65985c6ad86f41d173453e7d5
   captured_on: '2026-12-01'
 quotes-list:
   digest: d0c71fdb2522e4b0556c9ef0a114ee7ec97294f5f567744e6e2c605ef612196f
@@ -135,7 +135,7 @@ send-quote-page:
   digest: 8671f62c8a2cae0f91653d38cf159376f9b84c3d79e810b93434218c949b6398
   captured_on: '2026-12-01'
 services-list:
-  digest: 64cd880313e5ebf380a973dcccb8f722b4afd511227ed01c649d4132d3772884
+  digest: 13abcbda8d90cd59ad1e3e14aed6785d6544b9d2bd28aca785217056de98e68a
   captured_on: '2026-12-01'
 support-access:
   digest: 0c2d42f92d77840af596cc4de2abe652ad65aa4559a15509aa67171ecbdf574c

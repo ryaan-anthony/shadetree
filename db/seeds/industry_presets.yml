@@ -27,7 +27,8 @@ landscaping:
   items:
     - { name: Lawn mowing, unit: visit, duration_minutes: 45, category: Lawn care,
         description: "Mow, edge walkways and blow clippings off hard surfaces." }
-    - { name: Hedge and shrub trimming, unit: hour, category: Lawn care }
+    - { name: Hedge and shrub trimming, unit: visit, duration_minutes: 60, category: Lawn care,
+        description: "Trim hedges and shrubs to shape and haul away the clippings." }
     - { name: Leaf cleanup, unit: visit, duration_minutes: 120, category: Seasonal,
         description: "Rake or blow leaves from lawn and beds and haul away." }
     - { name: Spring cleanup, unit: visit, duration_minutes: 180, category: Seasonal }

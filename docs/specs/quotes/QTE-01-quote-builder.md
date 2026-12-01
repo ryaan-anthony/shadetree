@@ -55,6 +55,10 @@ catalog, adjusting quantities and prices, and seeing totals update live.
 
 ## Decisions
 
+- #495, 2026-12-01: with several properties a new quote (or a quote moved to that client) starts
+  on none and asks the owner to choose; it isn't sent until one is chosen (the issue's
+  recommendation, accepted by the owner, 2026-12-01). One property is still filled in for them.
+  The line's boxes say what to type: Unit's hint is "e.g. hour" and Price reads "Price per unit".
 - #289, 2026-11-22: the quote and invoice builders save one way, as you go. "Save draft" only
   shows if autosave isn't running. Leaving within the app waits for the save, and asks first if
   it can't be saved; failures show in red by the header and by "Changes save as you go", worded

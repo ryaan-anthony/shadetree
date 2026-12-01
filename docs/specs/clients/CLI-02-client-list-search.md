@@ -38,6 +38,12 @@ twenty clients or five thousand, and from a phone in a truck as easily as a desk
 
 - Saved views, bulk actions (bulk tag/archive) — backlog unless trivial.
 
+## Decisions
+
+- #495: a client picker lists the eight most recently active clients when opened, under "Recent
+  clients", then narrows as the owner types (the issue's recommendation, accepted by the owner,
+  2026-12-01).
+
 ## Open questions
 
 - ~~Is fuzzy matching (typos) required, or is substring matching enough?~~ Resolved: substring

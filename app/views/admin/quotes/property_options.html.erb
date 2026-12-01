@@ -1,4 +1,6 @@
+<%# #495: a quote for a client with several properties starts on none (the owner picks); other forms keep the billing property. %>
+<% default = @client.properties.one? || @field_name != "quote[property]" ? (@client.billing_property || @client.properties.first) : nil %>
 <%= turbo_frame_tag "quote_property" do %>
-  <%= render "property_select", client: @client, selected: @selected.presence || (@client.billing_property || @client.properties.first)&.uid,
+  <%= render "property_select", client: @client, selected: @selected.presence || default&.uid,
                                 name: @field_name %>
 <% end %>

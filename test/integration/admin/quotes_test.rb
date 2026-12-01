@@ -168,6 +168,33 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
     assert_equal lake, fresh(quote, &:property)
   end
 
+  # #495 (owner, 2026-12-01): with several properties nothing is guessed, and it can't go out
+  # until one is chosen.
+  test "a client with several properties: the quote starts on none and isn't sent until one is chosen" do
+    lake = as_business(@business) { @maria.properties.create!(address_line1: "77 Lake Rd") }
+    quote = draft
+    assert_nil fresh(quote, &:property)
+    as_business(@business) { quote.sync_line_items([ { "key" => "a", "name" => "Mowing", "quantity" => "1", "unit_price" => "50" } ]) && quote.save! }
+
+    get edit_admin_quote_path(quote)
+    assert_select "select#quote_property_select option[value='']", "Choose a property"
+    assert_select "#quote-property-choose", /2 properties\. Choose the one this quote is for\./
+    get property_options_admin_quotes_path(client: @maria.uid)
+    assert_select "select#quote_property_select option[selected]", false
+
+    get new_admin_quote_send_path(quote)
+    assert_redirected_to edit_admin_quote_path(quote)
+    assert_equal "Maria Lopez has more than one property. Choose the one this quote is for before sending.", flash[:alert]
+
+    patch admin_quote_path(quote), params: builder_params(quote, property: lake.uid, lines: [ { key: "a", name: "Mowing", quantity: "1", unit_price: "50" } ])
+    assert_equal lake, fresh(quote, &:property)
+    get new_admin_quote_send_path(quote)
+    assert_response :success
+    get edit_admin_quote_path(quote)
+    assert_select "select#quote_property_select option[value='']", false
+    assert_select "#quote-property-choose", false
+  end
+
   test "changing the client resets the property and the taxes when exemption differs" do
     as_business(@business) { TaxRate.create!(name: "State", percent: "6.25") }
     quote = draft
