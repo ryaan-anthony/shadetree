@@ -51,6 +51,9 @@ and manage clients and work.
 
 To change someone's role, choose a new one beside their name on **Team** and press **Save**.
 
+If you have more than one location, each person shows **Works at** with the locations they work
+at. Change those on **Settings**, **Locations**.
+
 ## When someone leaves
 
 Press **Deactivate** beside their name. They lose access straight away, and their name stays on
