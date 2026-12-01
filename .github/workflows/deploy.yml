@@ -398,6 +398,25 @@ jobs:
           echo "$gems/bin" >> "$GITHUB_PATH"
           GEM_HOME="$gems" "$gems/bin/kamal" version
 
+      - name: Show what Kamal's SSH library trusts (only when SSH_LOG_LEVEL is debug)
+        if: ${{ vars.SSH_LOG_LEVEL == 'debug' }}
+        run: |
+          # The same lookup net-ssh makes before it accepts a host key, run with Kamal's own gems and SSH config.
+          ruby -rnet/ssh -rsocket -ropenssl -rbase64 -e '
+            host = ENV.fetch("DEPLOY_HOST")
+            cfg = Net::SSH::Config.for(host, [ENV.fetch("SSH_CONFIG")])
+            puts "config: user_known_hosts_file=#{cfg[:user_known_hosts_file].inspect} verify_host_key=#{cfg[:verify_host_key].inspect}"
+            puts "files consulted: #{Net::SSH::KnownHosts.hostfiles(cfg).inspect}"
+            ips = Addrinfo.getaddrinfo(host, 22, nil, :STREAM).map(&:ip_address).uniq
+            puts "#{host} resolves to #{ips.inspect}"
+            ips.each do |ip|
+              keys = Net::SSH::KnownHosts.search_for("#{host},#{ip}", cfg)
+              puts "keys found for #{host},#{ip}:"
+              keys.each { |k| puts "  #{k.ssh_type} SHA256:#{Base64.strict_encode64(OpenSSL::Digest::SHA256.digest(k.to_blob)).delete("=")}" }
+            end
+          '
+          echo "trust file:"; ssh-keygen -lf "$(dirname "$SSH_CONFIG")/known_hosts"
+
       - name: Ship the ops scripts
         run: |
           # Kamal keeps the Origin CA private key under ~/.kamal and uploads it world-readable (0644):
