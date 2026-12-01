@@ -22,7 +22,7 @@ service up once with its usual price; you can still change the price on any quot
 2. Type its **Name**, like "Lawn mowing".
 3. Add a **Description for clients**. It's shown under the service on quotes and invoices.
 4. Enter the **Default price**, and choose what it's **Per**: each, hour, visit, sq ft, linear ft,
-   or custom for your own unit. Leave the price blank to price it on each quote.
+   or something else for your own unit. Leave the price blank to price it on each quote.
 5. Choose a **Category**, or type a new one, to keep the list tidy.
 6. Add a **Typical duration (minutes)** if you know it. It helps fill in visit lengths.
 7. Press **Add service**.
