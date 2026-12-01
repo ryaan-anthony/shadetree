@@ -51,6 +51,19 @@ class Admin::RequestSearchTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, @theirs.uid
   end
 
+  test "accents are ignored both ways, for the client and what they asked for (#494)" do
+    jose = as_business(@business) do
+      client = Client.create!(display_name: "José Núñez", contact_methods_attributes: [ { kind: "phone", value: "5550100199" } ])
+      ServiceRequest.create!(client:, source: "phone", description: "Réparation de clôture")
+    end
+    post search_admin_service_requests_path, params: { q: "jose nunez", status: "new" }, headers: { "Turbo-Frame" => "request_results" }
+    assert_equal [ jose.uid ], shown
+    post search_admin_service_requests_path, params: { q: "cloture", status: "new" }, headers: { "Turbo-Frame" => "request_results" }
+    assert_equal [ jose.uid ], shown
+    post search_admin_service_requests_path, params: { q: "Gütter", status: "new" }, headers: { "Turbo-Frame" => "request_results" }
+    assert_equal [ @gutters.uid ], shown
+  end
+
   test "the search keeps the assignee filter" do
     as_business(@business) { RequestFollowUp.assign!(@gutters, { user: users(:one), scheduled_on: @business.today }, by: users(:one)) }
     post search_admin_service_requests_path, params: { q: "sam", status: "in_progress", assignee: "mine" }, headers: { "Turbo-Frame" => "request_results" }

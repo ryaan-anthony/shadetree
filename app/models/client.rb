@@ -60,7 +60,7 @@ class Client < ApplicationRecord
   scope :tagged, ->(tag) { tag.present? ? where("clients.tags @> ARRAY[?]::varchar[]", tag.to_s.downcase) : all }
 
   # Clients matching every word of `query` anywhere in their name, company, email, phone or
-  # address (CLI-02). A number-like word ("(555)", "010-01", "+1 555…") also matches its
+  # address (CLI-02), accents ignored both ways (#494: SearchFolding). A number-like word ("(555)", "010-01", "+1 555…") also matches its
   # digits, and a phone typed with the North American 1 matches without it, so phone
   # formatting doesn't matter while "12-14" or "28801-1234" still match addresses as typed.
   # Uses the trigram index on search_text.
@@ -73,9 +73,9 @@ class Client < ApplicationRecord
 
   # Words to match. A phone number written with spaces ("+1 (555) 010 0100") is one word.
   def self.search_terms(query)
-    query.to_s.downcase
-         .gsub(/[+(]?\d[\d()\-. ]*\d\)?/) { |number| number.count("0-9") >= 7 ? number.delete(" ") : number }
-         .split.first(MAX_SEARCH_TERMS)
+    SearchFolding.fold(query)
+                 .gsub(/[+(]?\d[\d()\-. ]*\d\)?/) { |number| number.count("0-9") >= 7 ? number.delete(" ") : number }
+                 .split.first(MAX_SEARCH_TERMS)
   end
 
   def self.search_variants(term)
@@ -89,19 +89,22 @@ class Client < ApplicationRecord
   end
 
   # Rebuilds search_text for the given clients in one statement, from what's committed, so
-  # concurrent edits can't leave a stale digest. The migration's backfill uses the same SQL.
+  # concurrent edits can't leave a stale digest. The migrations' backfills use the same SQL.
   def self.refresh_search_text(ids)
     ids = Array(ids).compact
     return if ids.empty?
 
-    unscoped.where(id: ids).update_all(<<~SQL.squish)
-      search_text = lower(concat_ws(' ', clients.display_name, clients.company_name,
-        (SELECT string_agg(concat_ws(' ', m.value, CASE WHEN m.kind = 'phone' THEN m.normalized END), ' ')
-           FROM client_contact_methods m WHERE m.client_id = clients.id),
-        (SELECT string_agg(concat_ws(' ', p.label, p.address_line1, p.address_line2, p.city, p.region, p.postal_code), ' ')
-           FROM properties p WHERE p.client_id = clients.id)))
-    SQL
+    unscoped.where(id: ids).update_all("search_text = #{SEARCH_TEXT_SQL}")
   end
+
+  # The digest: everything searchable, folded (lower case, no accents) as the typed words are.
+  SEARCH_TEXT_SQL = SearchFolding.sql(<<~SQL.squish).freeze
+    concat_ws(' ', clients.display_name, clients.company_name,
+      (SELECT string_agg(concat_ws(' ', m.value, CASE WHEN m.kind = 'phone' THEN m.normalized END), ' ')
+         FROM client_contact_methods m WHERE m.client_id = clients.id),
+      (SELECT string_agg(concat_ws(' ', p.label, p.address_line1, p.address_line2, p.city, p.region, p.postal_code), ' ')
+         FROM properties p WHERE p.client_id = clients.id))
+  SQL
 
   # Tags in use, for the filter.
   def self.tag_options(limit: 200)

@@ -48,11 +48,12 @@ class CatalogItem < ApplicationRecord
   scope :active, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
   scope :ordered, -> { order(:position, :name) }
+  # By name or description, accents ignored (#494, as CLI-02).
   scope :search, ->(query) {
     next all if query.blank?
 
-    term = "%#{sanitize_sql_like(query.strip)}%"
-    where("catalog_items.name ILIKE :term OR catalog_items.description ILIKE :term", term:)
+    query = query.strip
+    where(SearchFolding.matches(arel_table[:name], query).or(SearchFolding.matches(arel_table[:description], query)))
   }
 
   before_create { self.position = (self.class.where(category_id:).maximum(:position) || -1) + 1 }

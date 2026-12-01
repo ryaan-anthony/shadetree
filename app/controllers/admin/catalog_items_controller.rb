@@ -14,7 +14,7 @@ class Admin::CatalogItemsController < Admin::BaseController
   leaves_session_alone only: :search
 
   def index
-    @query = params[:q].to_s.strip
+    @query = params[:q].to_s.strip.first(100)
     @showing_archived = params[:archived] == "1"
     scope = @showing_archived ? CatalogItem.archived : CatalogItem.active
     @items = scope.search(@query).includes(:category).ordered
@@ -100,7 +100,7 @@ class Admin::CatalogItemsController < Admin::BaseController
         uids = params[:uids].to_s.split(",").first(RECENT_LIMIT)
         scope.where(uid: uids).sort_by { uids.index(_1.uid) }
       else
-        scope.search(params[:q]).order(:name).limit(SEARCH_LIMIT)
+        scope.search(params[:q].to_s.first(100)).order(:name).limit(SEARCH_LIMIT)
       end
     # CAT-08: priced for the document's location when the builder says which.
     location = Location.find_by(uid: params[:location].to_s) if params[:location].present?
