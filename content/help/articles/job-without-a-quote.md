@@ -27,8 +27,9 @@ yourself.
 6. Press **Create job**.
 
 Your crew logs what they did on each visit, under **The work** in **My day**. See
-[Run your day from your phone with My day](run-your-day). When it's done, press **Complete** and
-confirm how much of each item was done.
+[Run your day from your phone with My day](run-your-day). When the last visit is done, you get an
+**All visits done** alert and the job shows a banner: press **Complete** and confirm how much of
+each item was done.
 
 Then book it: press **Schedule visit** on the job. See
 [Book visits on the schedule](book-visits-on-the-schedule).

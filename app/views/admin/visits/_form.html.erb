@@ -78,7 +78,7 @@
       </fieldset>
 
       <%= f.field :instructions, as: :textarea, optional: true, rows: 3, maxlength: 2_000, label: "Instructions for this visit",
-                  help: "Added to the job's instructions for the people going. The client doesn't see these." %>
+                  help: "Shown on this visit for the people going, with the job's instructions. The client doesn't see these." %>
       <%= f.field :client_note, as: :textarea, optional: true, rows: 2, maxlength: 1_000, label: "Note for the client",
                   help: "Shown in their visit emails and on their visit page, such as \"Please leave the side gate unlocked.\"" %>
     </div>

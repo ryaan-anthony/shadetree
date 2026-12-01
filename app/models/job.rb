@@ -237,7 +237,7 @@ class Job < ApplicationRecord
       line_items.reset
       update!(status: "completed", completed_at: Time.current, completed_by: by)
       ActiveRecord.after_all_transactions_commit { Automation.trigger("job_completed", self) } unless Current.automation_run # NTF-04
-      ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: "Job completed", notify: false) }
+      ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false) }
       tell_crew_job_ended(ended, "completed", by:)
       ended.find { _1.status == "cancelled" }&.tell_client(notify_client, ended, by:)
     end
@@ -296,6 +296,10 @@ class Job < ApplicationRecord
 
     upcoming.first.notify_crew("visit_cancelled", crew, "#{title} (#{number}) was #{how}: your #{upcoming.size == 1 ? "visit is" : "#{upcoming.size} visits are"} cancelled", by:)
   end
+
+  # JOB-04 (#496): the crew has finished: nothing left to happen and some of it was done. An open
+  # job then waits for the office's Complete.
+  def all_visits_done? = !visits.open.exists? && visits.where(status: "completed").exists?
 
   # Visits it still has to happen: scheduled or under way.
   def open_visit_count = visits.open.count

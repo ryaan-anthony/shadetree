@@ -30,7 +30,7 @@ client-quote-page:
   digest: c51f43811d9f3419bc067a732fb95405a519c67153abfad58bf11dc8b697f1f3
   captured_on: '2026-12-01'
 email-settings:
-  digest: 9157fca59691add56268f62e6c6f41d50b0cb8bd475f28e4027038d2be6806cf
+  digest: 49c0283de6fd24aa7cb9c4c22ba1489193ff4071d0ee913f11f7d3f26238997d
   captured_on: '2026-12-01'
 emails-to-clients:
   digest: 9e4eee82da3ec1754186974b55ea8d4643c2d17d62aedcb12ae676f394a064de
@@ -126,7 +126,7 @@ roles-page:
   digest: 5f3f4ce7bfbf68955047b3b3b936f6642389f3012a39dbe246da89fa5c1271c9
   captured_on: '2026-12-01'
 schedule-a-visit:
-  digest: b0805a33ff17ffec933a3778009ffdcaca88bcf522629454e036a6cea840876b
+  digest: 4993bf052b04bc942282607c3e854cd0f4581dea2c5e70abb995032f7dc35f62
   captured_on: '2026-12-01'
 schedule-week:
   digest: 850b80a3e6bdb43ec6072a20917159a525192886debc5bf9b43e796ceb2eba98

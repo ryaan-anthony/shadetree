@@ -39,6 +39,7 @@ the visits they're on in **My day** on their phone.
 5. Set the **Estimated hours**.
 6. Tick **Who's going**.
 7. Add **Instructions for this visit** for your crew, and a **Note for the client** if you like.
+   The instructions show on that visit, beside the job's own.
 8. Press **Schedule visit**.
 
 ![Schedule a visit: pick the date and arrival, tick who's going, add instructions, then press Schedule visit](schedule-a-visit)

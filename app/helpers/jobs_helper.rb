@@ -47,7 +47,11 @@ module JobsHelper
     when "reassigned"
       [ ("Added #{data["added"].to_sentence}" if data["added"].present?), ("removed #{data["removed"].to_sentence}" if data["removed"].present?) ].compact.join(", ").upcase_first
     when "updated" then "Changed the #{data["changed"].map { { "duration_minutes" => "duration", "instructions" => "instructions" }.fetch(_1, _1) }.to_sentence}"
-    when "cancelled" then data["reason"] ? "Cancelled: “#{data["reason"]}”" : "Cancelled"
+    when "cancelled"
+      if data["reason"] == Visit::JOB_COMPLETED then "Not needed: job completed" # #496
+      elsif data["reason"] then "Cancelled: “#{data["reason"]}”"
+      else "Cancelled"
+      end
     when "on_the_way" then "On the way, arriving about #{event.visit.on_the_way_time_label(Time.iso8601(data["arrives_at"]))} (#{ON_THE_WAY_EMAIL.fetch(data["why_not"])})"
     else event.kind.humanize
     end

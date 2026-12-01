@@ -1,6 +1,7 @@
 <%# JOB-01: everything about a job: its visits (JOB-02) and its invoices (PAY-01). %>
 <% job = @job %>
 <% totals = job.totals %>
+<% visits_done = job.open? && job.all_visits_done? %><%# JOB-04 (#496) %>
 <% billable = WorkBilling.billable?(job) %><%# PAY-06: worked out once for the banner and the Invoices card %>
 <%# PAY-08: what's been billed of the quote's work, read once: progress, the discount left. %>
 <% ledger = BillingLedger.new(quote: job.quote, job:) %>
@@ -21,7 +22,8 @@
     <% if unbooked %>
       <%= link_to new_admin_job_visit_path(job), class: button_classes(:primary) do %><%= icon "calendar" %> Schedule visit<% end %>
     <% end %>
-    <%= render "admin/jobs/complete", job:, rank: unbooked ? :secondary : :primary %>
+    <%# #496: once every visit is done, Complete sits in the banner below instead. %>
+    <%= render "admin/jobs/complete", job:, rank: unbooked ? :secondary : :primary unless visits_done %>
     <div class="contents" data-controller="modal">
       <button type="button" class="<%= button_classes(:destructive) %>" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog">Cancel job</button>
       <%= modal id: "job-cancel", title: "Cancel #{job.number}?", description: "It moves to Cancelled, with any open visits. You can reopen it later." do %>
@@ -45,7 +47,11 @@
   <% end %>
 <% end %>
 
-<% if job.status == "completed" %>
+<% if visits_done %><%# JOB-04 (#496): the job doesn't complete itself; this is the next step %>
+  <div class="banner banner-info mb-4" id="job-visits-done"><%= icon "check-circle" %>
+    <p class="flex-1">All visits are done. Complete the job to confirm what was done and bill it.</p>
+    <%= render "admin/jobs/complete", job:, rank: :primary, size: :sm %></div>
+<% elsif job.status == "completed" %>
   <div class="banner banner-success mb-4"><%= icon "check-circle" %>
     <%# PAY-06: ready while some of its lines aren't billed. %>
     <% uninvoiced = billable %>

@@ -87,7 +87,9 @@ class Admin::MyDayTest < ActionDispatch::IntegrationTest
     as_business(@business) { @not_mine.cancel!(by: office) }
     ready = as_business(@business) { Notification.where(kind: "job_ready_to_invoice").to_a }
     assert_equal [ @owner ], ready.map(&:user), "cancelling the last open visit, with work done, means it's ready (not told: whoever cancelled)"
-    assert_equal "Spring cleanup (#{@job.number}) is ready to invoice", ready.sole.title
+    assert_equal "All visits on #{@job.number} are done. Complete the job to bill it.", ready.sole.title # #496
+    assert_equal "Spring cleanup: #{office.full_name} cancelled the last open visit.", ready.sole.body
+    assert_equal admin_job_path(@job), ready.sole.path
     patch reopen_admin_my_visit_path(@tomorrow)
     patch complete_admin_my_visit_path(@tomorrow)
     assert_equal 2, as_business(@business) { Notification.where(kind: "job_ready_to_invoice", user: @owner).count }, "reopened, then done again: told again"
