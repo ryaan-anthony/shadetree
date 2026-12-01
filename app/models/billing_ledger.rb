@@ -502,16 +502,14 @@ class BillingLedger
   end
 
   # What a progress line charged, with its share of its invoice's tax: shared over every line on
-  # that invoice at the rate, so a line that isn't the work's (a custom line from before #504, a
-  # final bill) keeps its own tax, and the figures add up to what the client was charged.
+  # that invoice at the rate, as the client has it (the sent version while revised), so a line
+  # that isn't the work's (a custom line from before #504, a final bill) keeps its own tax.
   def charged_with_tax(line)
     return amount_cents(line) if line.invoice.prices_include_tax
 
     amount_cents(line) + charged_taxes(line.invoice).sum do |rate, tax|
-      next 0 unless rates_of(line).include?(rate)
-
-      keys = line.invoice.line_items.select { rates_of(_1).include?(rate) }.map(&:key) | [ line.key ]
-      self.class.largest_remainder(tax, keys.to_h { [ _1, charged(line.invoice).fetch(_1, 0) ] })[line.key]
+      weights = taxed_at(line.invoice, rate)
+      weights.key?(line.key) ? self.class.largest_remainder(tax, weights)[line.key] : 0
     end
   end
 
@@ -558,7 +556,7 @@ class BillingLedger
     invoice = progress.invoice
     taxes = charged_taxes(invoice)
     rates_of(progress).filter_map do |rate|
-      base = @progress.select { _1.invoice_id == invoice.id && rates_of(_1).include?(rate) }.sum { amount_cents(_1) }
+      base = taxed_at(invoice, rate).values.sum # every line's, as the panel shares it (#504)
       tax = taxes.fetch(rate, 0)
       before = @tax_credited[[ invoice.id, rate ]]
       # What all its credits so far should carry, less what they do (B17), so its credits carry
@@ -568,6 +566,14 @@ class BillingLedger
       @tax_credited[[ invoice.id, rate ]] += amount
       { "name" => rate.name, "percent" => rate.percent.to_d.to_s("F"), "cents" => cents }
     end
+  end
+
+  # { key => net charged } of every line an invoice charged at a rate, the work's or not (a custom
+  # line from before #504, a final), as the client has it: the base its tax at that rate is shared
+  # over, so the work's lines carry only their own tax.
+  def taxed_at(invoice, rate)
+    lines = (@charged_lines ||= {})[invoice.id] ||= invoice.charged_line_items
+    (@taxed_at ||= {})[[ invoice.id, rate ]] ||= lines.select { rates_of(_1).include?(rate) }.to_h { [ _1.key, charged(invoice).fetch(_1.key, 0) ] }
   end
 
   # { rate => cents } a progress invoice charged in tax (the version the client has).

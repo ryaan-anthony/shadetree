@@ -275,5 +275,11 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_match "Roof is billed on #{invoice.number}. Void the invoice first to remove it.", response.body
     assert_equal [ "Roof" ], as_business(@business) { job.reload.line_items.map(&:name) }
+
+    patch admin_job_path(job), params: { job: { lock_version: as_business(@business) { job.reload.lock_version },
+                                                line_items_attributes: { "0" => { id: roof.id, name: "Roof", quantity: "1", unit_price: "900" } } } }
+    assert_response :unprocessable_content
+    assert_match "Roof is billed on #{invoice.number} for $1,000.00 of progress, more than it would now be worth. Void the invoice first to lower it.", response.body
+    assert_equal 1000_00, as_business(@business) { roof.reload.unit_price_cents }
   end
 end

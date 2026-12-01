@@ -1565,7 +1565,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
     draft = progress(make(a: 1, b: 1))
     as_business(@business) { draft.line_items.find_by!(name: "Line 1").update_columns(job_line_item_id: nil, quote_line_item_id: nil) }
     error = assert_raises(ActiveRecord::RecordInvalid) { send!(draft) }
-    assert_match "Line 1 isn't part of the job", error.message
+    assert_match "Line 1 is no longer on the job. A progress invoice only bills the work, so take it off.", error.message
     assert_nil as_business(@business) { draft.reload.sent_at }
   end
 
@@ -1579,6 +1579,34 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal 848_00, as_business(@business) { early.reload.total_cents }
     summary = as_business(@business) { BillingLedger.new(job: job.reload).summary(job:) }
     assert_equal 530_00, summary[:billed], "$500 and its $30 tax; the $300 line's $18 tax isn't counted as the roof's"
+
+    final = send!(bill_job(complete(job)))
+    assert_equal [ [ early.number, 530_00 ] ], client_credits(final), "the credit carries the roof's $30, never the custom line's tax too"
+    assert_equal [ [ 500_00, 30_00 ] ], as_business(@business) { final.reload.credits.map { [ _1.amount_cents, _1.tax_cents ] } }
+    assert_equal 0, total(final), "the roof is paid for once, its tax once"
+  end
+
+  test "#504: while a progress invoice is revised, a line's tax share is from what the client was sent" do
+    approved_quote([ [ "r", "Roof", 1, 500 ], [ "g", "Gutters", 1, 500 ] ], tax: "6")
+    job = make(r: 1, g: 1)
+    early = send!(progress(job))
+    as_business(@business) { early.reload.revise!(by: @owner) }
+    lower(early, "Gutters" => nil) # the draft drops Gutters; the client still has both, $60 tax
+    summary = as_business(@business) { BillingLedger.new(job: job.reload).summary(job:) }
+    assert_equal 530_00, summary[:billed], "the roof's $500 and its own $30, not the sent version's whole $60"
+  end
+
+  test "#504: a job line's price or quantity can't go below the progress it holds; to what's held, it can" do
+    approved_quote([ [ "r", "Roof", 2, 500 ] ])
+    job = make(r: 2)
+    early = send!(lower(progress(job), "Roof" => 300))
+    change = lambda do |**attributes|
+      as_business(@business) { job.reload.tap { |j| j.update(line_items_attributes: [ { id: j.line_items.sole.id, **attributes } ]) } }
+    end
+    assert_equal [ "Roof is billed on #{early.number} for $300.00 of progress, more than it would now be worth. Void the invoice first to lower it." ],
+                 change.(unit_price: "250", quantity: "1").errors[:base]
+    assert_equal [ 2, 500_00 ], as_business(@business) { job.reload.line_items.sole.then { [ _1.quantity.to_i, _1.unit_price_cents ] } }
+    assert change.(unit_price: "300", quantity: "1").errors.empty?, "down to what's held is fine"
   end
 end
 

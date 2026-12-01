@@ -461,19 +461,39 @@ class Job < ApplicationRecord
 
   # PAY-06: invoiced work can't be changed without first cancelling the invoice (owner, 2026-11-23),
   # so a line billed on an invoice that isn't void stays: its final bill, or progress on it (PAY-08,
-  # owner, 2026-12-01), a draft too, which would otherwise lose its link and escape the cap.
+  # owner, 2026-12-01), a draft too, which would otherwise lose its link and escape the cap. Nor
+  # can its price or quantity go below the progress it holds (#504). Completing for less than
+  # booked isn't this: that shortfall is over-billing, credited next (PAY-08).
   def keeps_billed_lines
     removed = line_items.select(&:marked_for_destruction?).map(&:id).compact
-    return if removed.empty?
+    InvoiceLineItem.where(job_line_item_id: removed).where.not(invoice_status: "void").includes(:invoice, :job_line_item).group_by(&:job_line_item).each do |line, bills|
+      where, fix = billed_on(bills)
+      errors.add(:base, "#{line.name} #{where}. #{fix} first to remove it.")
+    end
+    keeps_progress_held
+  end
 
-    billed = InvoiceLineItem.where(job_line_item_id: removed).where.not(invoice_status: "void").includes(:invoice, :job_line_item).to_a
-    billed.group_by(&:job_line_item).each do |line, bills|
-      sent, drafts = bills.map(&:invoice).uniq.partition(&:sent_at).map { |list| list.map(&:number).to_sentence.presence }
-      message = if sent && drafts then "is billed on #{sent} and on draft #{drafts}. Void the invoice and delete the draft"
-      elsif sent then "is billed on #{sent}. Void the invoice"
-      else "is on draft #{drafts}. Delete the draft"
-      end
-      errors.add(:base, "#{line.name} #{message} first to remove it.")
+  def keeps_progress_held
+    changed = line_items.reject(&:marked_for_destruction?).select { _1.persisted? && _1.changed? }.index_by(&:id)
+    return if changed.empty?
+
+    progress = InvoiceLineItem.where(job_line_item_id: changed.keys, final: false).where.not(invoice_status: "void").includes(invoice: %i[line_items revisions])
+    progress.group_by(&:job_line_item_id).each do |id, bills|
+      line = changed[id]
+      held = bills.sum { _1.invoice.charged_by_key.fetch(_1.key, 0) }
+      next if BillingLedger.subtotal_cents(line, currency) >= held
+
+      where, fix = billed_on(bills)
+      errors.add(:base, "#{line.name} #{where} for #{Money.new(held, currency).format} of progress, more than it would now be worth. #{fix} first to lower it.")
+    end
+  end
+
+  # Where a line is billed, and what to do first: void what went out, delete a draft.
+  def billed_on(bills)
+    sent, drafts = bills.map(&:invoice).uniq.partition(&:sent_at).map { |list| list.map(&:number).to_sentence.presence }
+    if sent && drafts then [ "is billed on #{sent} and on draft #{drafts}", "Void the invoice and delete the draft" ]
+    elsif sent then [ "is billed on #{sent}", "Void the invoice" ]
+    else [ "is on draft #{drafts}", "Delete the draft" ]
     end
   end
 

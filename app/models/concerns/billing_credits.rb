@@ -180,6 +180,9 @@ module BillingCredits
   # before tax. While a sent invoice is being revised, what the version the client has charged.
   def charged_by_key = (version = sent_version) ? charges_from(version.snapshot) : current_charges
 
+  # The lines the client has (the sent version's while revised): the base its tax is shared over.
+  def charged_line_items = (version = sent_version) ? copy_from(version.snapshot).current_line_items : current_line_items
+
   # B1: a discard puts back the version the client has; refused if that charges a credited line
   # less than was credited (credits follow the sent version, so this only guards).
   def check_discard_against_credits!(previous)
@@ -537,9 +540,11 @@ module BillingCredits
   # on it. A line of its own (or one whose job line has gone) is refused until change orders let the
   # client approve extra work (QTE-10; owner, 2026-12-01).
   def progress_bills_only_the_work
+    work = job ? "job" : "quote"
     current_line_items.reject { _1.job_line_item_id || _1.quote_line_item_id }.each do |item|
-      errors.add(:base, "#{item.name.presence || "An item"} isn't part of the #{job ? "job" : "quote"}. " \
-                        "A progress invoice only bills the work, so take it off.")
+      # Saved unlinked, it's from before #504: its job line was removed (or it was typed in then).
+      where = item.persisted? ? "is no longer on the #{work}" : "isn't part of the #{work}"
+      errors.add(:base, "#{item.name.presence || "An item"} #{where}. A progress invoice only bills the work, so take it off.")
     end
   end
 
