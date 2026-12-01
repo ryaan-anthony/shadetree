@@ -104,8 +104,8 @@ class Admin::InvoiceListTest < ActionDispatch::IntegrationTest
   test "#508: a part-paid invoice says how to correct it, and each recorded payment has Edit payment (owner, 2026-12-01)" do
     payment = as_business(@business) { @sent.record_payment!(by: @owner, amount: "50", received_on: @today, payment_method: "check") }
     get admin_invoice_path(@sent)
-    assert_select "#invoice-has-payments", /can't be voided\. To change it, first edit or delete the payment below, or issue a new invoice for the difference\./
-    assert_select "#payment-#{payment.uid} a[href=?]", edit_admin_invoice_payment_path(@sent, payment), text: "Edit payment of $50.00"
+    assert_select "#invoice-has-payments", /can't be voided\. To change it, first edit or delete the payment under Payments, or issue a new invoice for the difference\./
+    assert_select "#payment-#{payment.uid} a[href=?]", edit_admin_invoice_payment_path(@sent, payment), text: "Edit payment of $50.00, check, #{@today.strftime("%b %-d, %Y")}"
     assert_select "form[action=?]", revise_admin_invoice_path(@sent), 0
     assert_select "form[action=?]", void_admin_invoice_path(@sent), 0
 

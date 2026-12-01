@@ -126,9 +126,10 @@ class Admin::InvoicesController < Admin::BaseController
     @filter = params[:filter].presence_in(Invoice::FILTERS.keys) || "all"
     @query = params[:q].to_s.strip.first(100)
     scope = Invoice.filtered(@filter, today:).search(@query)
-    @total_count = scope.count
+    by_status = scope.group(:status).count
+    @total_count = by_status.values.sum
+    @drafts = by_status.fetch("draft", 0) # #520: said apart, as they aren't owed yet
     @owed = scope.owed(today:)
-    @drafts = scope.where(status: "draft").count # #520: said apart, as they aren't owed yet
     @total_pages = [ (@total_count.to_f / PER_PAGE).ceil, 1 ].max
     @page = params[:page].to_i.clamp(1, @total_pages)
     @invoices = scope.includes(:business, :client, :location, sends: :email_message).order(created_at: :desc, id: :desc).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a

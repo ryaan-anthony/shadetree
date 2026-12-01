@@ -65,8 +65,8 @@ their own phone. This is the moment that counts toward plan usage.
 ## Decisions
 
 - #520: a sent quote or invoice has **Copy client link**, a secondary button beside View as client,
-  for accounts that may send; it copies the active link without opening it, so no client view is
-  recorded (owner, 2026-12-01; PAY-02).
+  for accounts that may send (not on a void invoice); it copies the active link without opening
+  it, so no client view is recorded (owner, 2026-12-01; PAY-02).
 - Owner, 2026-11-21: an undelivered email doesn't change the status. The quote stays Sent (its
   link still works), with the warning, the reason and Resend. An approval of a later revision
   still counts; where that revision's own email didn't arrive, the response says so quietly.

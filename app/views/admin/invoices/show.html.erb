@@ -1,6 +1,7 @@
 <%# PAY-01: an invoice that's no longer a draft, with the client's view and its PDF (PAY-02), and its payments (PAY-05). %>
 <% invoice = @invoice %>
 <% totals = invoice.totals %>
+<% payments = invoice.payments.includes(:recorded_by, :email_messages).to_a %><%# once, for the banner and the Payments card %>
 <% content_for :title, "#{invoice.kind_label} #{invoice.number}" %>
 <%= page_header "#{invoice.kind_label} #{invoice.number}", lede: safe_join([ "For ", link_to(invoice.client.display_name, admin_client_path(invoice.client), class: "font-medium text-ink hover:underline"), location_badge(invoice) ].compact) do %>
   <% if invoice.payable? %>
@@ -25,9 +26,9 @@
     <p>Voided <%= local_time(invoice.voided_at) %><%= " by #{invoice.voided_by.full_name}" if invoice.voided_by %>: “<%= invoice.void_reason %>”</p></div>
 <% elsif invoice.payments? && !invoice.paid? %>
   <%# #508: the rule stays (PAY-01); say the way out: change the payment first, or bill the difference. %>
-  <% editable = invoice.payments.to_a.count(&:recorded?) %>
+  <% editable = payments.count(&:recorded?) %>
   <div class="banner banner-info mb-4" id="invoice-has-payments"><%= icon "info" %>
-    <p>It has payments, so its items can't change and it can't be voided. To change it, <%= editable.positive? ? "first edit or delete the #{"payment".pluralize(editable)} below, or " : "" %>issue a new invoice for the difference.</p></div>
+    <p>It has payments, so its items can't change and it can't be voided. To change it, <%= editable.positive? ? "first edit or delete the #{"payment".pluralize(editable)} under Payments, or " : "" %>issue a new invoice for the difference.</p></div>
 <% end %>
 
 <% if (undelivered = invoice.undelivered_email) %>
@@ -76,7 +77,7 @@
   </div>
 
   <aside class="rail space-y-4">
-    <% unless invoice.void? && invoice.payments.none? %><%= render "payments", invoice: %><% end %>
+    <% unless invoice.void? && payments.none? %><%= render "payments", invoice:, payments: %><% end %>
     <% if invoice.revisions.any? %>
       <%= card title: "Revisions", flush: true do %>
         <ol class="list"><% invoice.revisions.each do |revision| %>

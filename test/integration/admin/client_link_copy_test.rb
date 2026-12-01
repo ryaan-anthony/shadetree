@@ -45,6 +45,20 @@ class Admin::ClientLinkCopyTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
     get admin_invoice_path(@invoice)
     assert_select "#copy-client-link", 0
+    assert_select "#copy-client-link-confirm", "Confirm your email address to see the link."
     assert_no_match link.token, response.body
+  end
+
+  test "a void invoice has no link to copy (its Send page is closed); a paid one keeps it" do
+    as_business(@business) do
+      @invoice.mark_sent!(by: users(:one), channel: "link")
+      @invoice.client_link!
+    end
+    as_business(@business) { @invoice.update_columns(status: "paid") }
+    get admin_invoice_path(@invoice)
+    assert_select "#copy-client-link", 1
+    as_business(@business) { @invoice.reload.void!(reason: "Billed twice", by: users(:one)) }
+    get admin_invoice_path(@invoice)
+    assert_select "#copy-client-link", 0
   end
 end
