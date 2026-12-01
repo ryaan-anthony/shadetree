@@ -102,12 +102,23 @@ module ArrivalTiming
 
   # The form's wall-clock times on the record's date, in the place's zone (so moving it to
   # another day keeps its clock time). A time that can't be read leaves none, and validation says so.
+  # A save that leaves the day, timing and clock times as they were keeps the stored times: after
+  # the place's zone changes, re-reading them could land on another day (a 10 pm Honolulu visit is
+  # 3 am the next day in New York).
   def place_times
     return unless scheduled_on && business
+    return if times_unchanged?
 
     read = ->(value) { CLOCK.match?(value.to_s.strip) ? place.local_time(scheduled_on, value.to_s.strip.first(5)) : nil }
     self.starts_at = anytime? ? nil : read.(start_time)
     self.window_ends_at = window? ? read.(window_end_time) : nil
+  end
+
+  def times_unchanged?
+    return false if new_record? || (changes.keys & %w[scheduled_on timing starts_at window_ends_at]).any?
+
+    same = ->(value, stored) { value.to_s.strip.first(5) == clock(stored).to_s }
+    anytime? || (same.(start_time, starts_at) && (!window? || same.(window_end_time, window_ends_at)))
   end
 
   def times_make_sense

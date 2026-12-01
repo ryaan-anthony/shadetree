@@ -57,6 +57,13 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
 
 ## Implementation notes
 
+- When a business or location changes time zone, existing visits keep their moment, not their
+  clock time (neither this spec nor CAT-07 says otherwise; CAT-07's "keeps its visits' clock
+  times" is about moving a job to another location). So nothing moves on its own: a 10 pm visit
+  booked in Honolulu shows as 3 am the next day after a switch to New York, still under its
+  booked date. A save that leaves the day, timing and clock times as they were (a crew or
+  instructions change, starting or finishing it) keeps the stored times exactly; changing the
+  day or a time reads the clock times on that day in the new zone.
 - #289: when exactly one active member works visits (`Business#sole_member_who_can`), "Who's
   going" starts with them ticked and says why. An owner plus an office admin who both can work
   visits pre-ticks nobody, until default assignees arrive (#284). The date stays the browser's own
