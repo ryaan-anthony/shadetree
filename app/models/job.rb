@@ -450,17 +450,13 @@ class Job < ApplicationRecord
     quote_lines if association(:line_items).loaded? && line_items.any?(&:changed_for_autosave?)
   end
 
-  # CAT-07: a job moved to a location in another time zone keeps its visits' clock times (9 am
-  # stays 9 am, on the new location's clock), rather than the same moments.
+  # CAT-07: a job moved to a location in another time zone keeps its open visits' clock times (9 am
+  # stays 9 am, on the new location's clock), rather than the same moments (ClockTimes). Finished
+  # visits keep the moment they happened.
   def keep_visit_clock_times
-    before, after = Location.find_by(id: location_id_before_last_save), location
-    from, to = before&.time_zone, after.time_zone
-    return if from.nil? || from.tzinfo.identifier == to.tzinfo.identifier
+    from = Location.find_by(id: location_id_before_last_save)&.time_zone or return
 
-    move = ->(time) { time && to.local(*time.in_time_zone(from).then { [ _1.year, _1.month, _1.day, _1.hour, _1.min ] }) }
-    visits.where.not(starts_at: nil).find_each do |visit|
-      visit.update_columns(starts_at: move.(visit.starts_at), window_ends_at: move.(visit.window_ends_at))
-    end
+    ClockTimes.keep(visits.open, from:, to: location.time_zone)
   end
 
   # PAY-06: invoiced work can't be changed without first cancelling the invoice (owner, 2026-11-23),

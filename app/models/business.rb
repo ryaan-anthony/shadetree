@@ -75,6 +75,7 @@ class Business < ApplicationRecord
   after_create :add_owner_to_business_users
   after_create :create_primary_location # CAT-07
   after_create :start_trial # BIL-05
+  after_update :keep_booked_clock_times, if: :saved_change_to_timezone? # owner, 2026-12-01
 
   # Validations
   validates :name, presence: true, length: { maximum: 120 }
@@ -329,6 +330,20 @@ class Business < ApplicationRecord
 
   def default_currency_from_country
     self.currency = Country.currency_for(country) if currency.blank? || (currency == "USD" && country != "US" && !currency_changed?)
+  end
+
+  # Owner, 2026-12-01: after a time zone change, open visits and request follow-ups on the
+  # business's clock (the main location's, and locations left on "same as the business") keep
+  # their clock times on their own date (ClockTimes). Past ones not yet completed or cancelled move
+  # too (they're still to be done or recorded); finished ones keep the moment they happened.
+  def keep_booked_clock_times
+    from = ActiveSupport::TimeZone[timezone_before_last_save.to_s] || ActiveSupport::TimeZone["UTC"]
+    Tenancy.with_business(self) do
+      here = Location.where(primary: true).or(Location.where(timezone: [ nil, "" ])).select(:id)
+      ClockTimes.keep(Visit.open.where(job_id: Job.where(location_id: here).or(Job.where(location_id: nil)).select(:id)), from:, to: time_zone)
+      ClockTimes.keep(RequestFollowUp.where(done_at: nil, service_request_id: ServiceRequest.where(location_id: here).or(ServiceRequest.where(location_id: nil)).select(:id)),
+                      from:, to: time_zone)
+    end
   end
 
   def timezone_must_be_known

@@ -20,7 +20,9 @@ Your clients see your business details on every quote, invoice and email, so sta
 3. Under **Contact details**, add your **Business email**, **Phone** and **Website**. Clients use
    these to reach you.
 4. Under **Address**, add where clients and documents can reach you.
-5. Check your **Time zone** and **Currency**. Visit times and due dates use your time zone.
+5. Check your **Time zone** and **Currency**. Visit times and due dates use your time zone. If you
+   change it, visits already booked keep their time on the clock: 10 pm stays 10 pm. Locations with
+   their own time zone keep theirs.
 6. Press **Save changes**.
 
 ## What else is in Settings

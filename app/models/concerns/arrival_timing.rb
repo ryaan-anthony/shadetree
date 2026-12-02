@@ -86,6 +86,16 @@ module ArrivalTiming
       "starts_at" => starts_at&.utc&.iso8601, "window_ends_at" => window_ends_at&.utc&.iso8601 }
   end
 
+  # Whether the day, timing and clock times asked for are those saved, on the record's own clock
+  # (never for a new record). A changed zone reads the same clock times into other moments, which
+  # isn't a change of time, so such a save keeps the stored times (and warnings, JOB-02, don't count it).
+  def times_unchanged?
+    return false if new_record? || (changes.keys & %w[scheduled_on timing starts_at window_ends_at]).any?
+
+    same = ->(value, stored) { value.to_s.strip.first(5) == clock(stored).to_s }
+    anytime? || (same.(start_time, starts_at) && (!window? || same.(window_end_time, window_ends_at)))
+  end
+
   # Its own time zone, and its start on another clock (the calendar's, CAT-07).
   def time_zone = place.time_zone
   def start_time_in(zone) = starts_at&.in_time_zone(zone)&.strftime("%H:%M")
@@ -102,8 +112,11 @@ module ArrivalTiming
 
   # The form's wall-clock times on the record's date, in the place's zone (so moving it to
   # another day keeps its clock time). A time that can't be read leaves none, and validation says so.
+  # A save that leaves the day, timing and clock times as they were keeps the stored times exactly
+  # (a safety net: a zone change already moved them, #keep_clock_times!).
   def place_times
     return unless scheduled_on && business
+    return if times_unchanged?
 
     read = ->(value) { CLOCK.match?(value.to_s.strip) ? place.local_time(scheduled_on, value.to_s.strip.first(5)) : nil }
     self.starts_at = anytime? ? nil : read.(start_time)

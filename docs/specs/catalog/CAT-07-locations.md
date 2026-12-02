@@ -61,6 +61,11 @@ businesses never see any of it.
   the business's clock, names a visit's zone when it differs, and converts drops to the visit's
   clock. Moving a job to a location in another zone keeps its visits' clock times.
 - A location's time zone left as "same as the business" follows later changes to it.
+- A location's or the business's time zone change keeps the clock times of visits and request
+  follow-ups booked on that clock, on the same date (owner, 2026-12-01); a location with its own
+  zone isn't affected by the business's.
+- Moving a job, or changing a time zone, moves only open visits (and follow-ups not yet done);
+  completed and cancelled visits keep the moment they happened (owner, 2026-12-01).
 - NTF-04's deferred "location" condition is added to automations.
 - Scope after QA (owner, 2026-12-01, #515): clients keep no location (they can be served by
   several); the data export stays one file with a Location column on document tables; only
@@ -73,6 +78,9 @@ businesses never see any of it.
 - `Location` (`primary`, address, phone, email, timezone, weekly_hours, archived_at) and
   `LocationMember`; `business_users.default_location_id` and `location_filter`. `Business#primary_location`,
   `#multiple_locations?` (archived count), `BusinessUser#document_location`. Plan feature `locations`.
+- `ClockTimes.keep` re-reads booked times in one UPDATE per table, for a job move and for a
+  business's or location's zone change; what the client was told is re-read too, so a job move no
+  longer leaves the client "not up to date" and its day-before reminder held back.
 - `OpeningHours.new(location)`; closures without a location are the main location's. Settings →
   Locations (`Admin::LocationsController`); the Hours tab takes `?location=`.
 - `AtLocation` on `ServiceRequest`, `Quote`, `Job`, `Invoice`: from the source document, else the

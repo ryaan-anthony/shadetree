@@ -22,6 +22,21 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
 
   def visits = as_business(@business) { @job.visits.in_order.to_a }
 
+  test "after the business changes time zone, a visit keeps its clock time and saving only the crew keeps it" do
+    @business.update!(timezone: "Pacific/Honolulu")
+    schedule(scheduled_on: "2026-12-05", timing: "exact", start_time: "22:00", assignee_ids: [ "" ])
+    visit = visits.first
+    patch admin_business_path, params: { business: { timezone: "America/New_York" } }
+    assert_equal Time.utc(2026, 12, 6, 3), visit.reload.starts_at, "10 pm in New York, the same date"
+
+    get edit_admin_job_visit_path(@job, visit)
+    assert_select "input[name='visit[start_time]'][value='22:00']"
+    patch admin_job_visit_path(@job, visit), params: { visit: { scheduled_on: "2026-12-05", timing: "exact", start_time: "22:00", window_end_time: "",
+                                                                duration_hours: "2", assignee_ids: [ "", @tech.id ], lock_version: visit.lock_version } }
+    assert_redirected_to admin_job_path(@job)
+    assert_equal [ Time.utc(2026, 12, 6, 3), [ @tech.id ] ], as_business(@business) { [ visit.reload.starts_at, visit.assignments.map(&:user_id) ] }
+  end
+
   test "only Owners and Admins schedule, and another business's jobs and visits aren't found" do
     sign_out :user
     assert_permission_matrix(owner: true, admin: true, technician: false) { get new_admin_job_visit_path(@job) }
