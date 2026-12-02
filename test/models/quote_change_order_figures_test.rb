@@ -363,6 +363,9 @@ class QuoteChangeOrderFiguresTest < ActiveSupport::TestCase
     assert_raises(QuoteChangeOrder::Refused) { as_business(@business) { mixed.reload.mark_sent!(by: @owner, channel: "link") } }
     as_business(@business) { mixed.reload.destroy! }
     assert_one_figure("R3: nothing applied")
+    as_business(@business) { @quote.update_columns(prices_include_tax: true) }
+    taxed = change({}, quote_discount: [ "percent", "50" ])
+    assert_match(/already billed \$1,200\.00, more than/, as_business(@business) { taxed.problems }.join, "tax-included figures aren't \"before tax\"")
   end
 
   test "R4 a fixed quote discount larger than what's left after a final bill is refused" do

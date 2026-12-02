@@ -540,7 +540,7 @@ class QuoteChangeOrder < ApplicationRecord
     now = KeptPrices.new(quote).totals
     return [] unless net < now.subtotal.cents - now.discount.cents && net < ledger.billed_net_cents
 
-    [ "Quote #{quote.number} is already billed #{Money.new(ledger.billed_net_cents, currency).format} before tax, more than it would then be worth " \
+    [ "Quote #{quote.number} is already billed #{Money.new(ledger.billed_net_cents, currency).format}#{" before tax" unless quote.prices_include_tax}, more than it would then be worth " \
       "(#{Money.new(net, currency).format}). Void or lower those invoices first, or make the discount smaller." ]
   end
 

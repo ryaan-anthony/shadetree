@@ -26,11 +26,12 @@ replaces "an approved quote can't be revised" for work in progress (QTE-06).
 
 - [x] **Change quote** on an approved quote that isn't closed opens the builder on a proposed
       change: quantities, prices, discounts, added lines. A line can't go below what's claimed,
-      done or billed on it (JOB-09, PAY-06); dropping work is QTE-09's Not going ahead.
+      done or billed on it (JOB-09, PAY-06), nor the whole quote below what's billed on it;
+      dropping work is QTE-09's Not going ahead.
 - [x] A change with any added line, or any raised quantity or price, is a **change order**: sent
       like a quote (QTE-04), approved or declined on the same page (QTE-05: typed name, terms,
       evidence and a snapshot). Until approved the current version applies; declined or expired,
-      it lapses. One change order waits at a time.
+      it lapses. One change order waits at a time; an approval that can't apply alerts the office.
 - [x] A pure reduction (lower quantities or prices, a new or larger discount, nothing raised)
       applies at once and emails the client "Your quote was updated", with the old and new total.
 - [ ] **Overrun work already done** (more done than quoted, JOB-09; capped hours, JOB-11): when
