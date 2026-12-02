@@ -67,20 +67,23 @@ module BillingCredits
     if quote && !quote.recurring?
       figures = quote.progress.totals
       quoted, total, extra, billed = figures.approved, figures.work_total, figures.extra_discount, figures.billed
+      over, owed = figures.over_billed, figures.owed
       sent = quote.progress.sent_invoices.reject { _1.id == id }
       before = sent.select { sent_at.nil? || _1.sent_at < sent_at || (_1.sent_at == sent_at && _1.id < id) }.sum { _1.charged_document.totals.total.cents }
       billed += this unless sent_at
     else
       quoted = quote&.total_cents
       total = quote ? quoted : job.totals.total.cents
-      extra = 0
+      extra = over = owed = 0
       earlier = quote ? Invoice.where(quote_id: quote.id) : Invoice.where(id: InvoiceJob.where(job_id: job.id).select(:invoice_id))
       earlier = earlier.where(kind: KINDS).where.not(id:).where.not(status: "void").where.not(sent_at: nil).includes(:revisions, :line_items, :credits).to_a
       before = earlier.select { sent_at.nil? || _1.sent_at < sent_at }.sum { _1.charged_document.totals.total.cents }
       billed = earlier.sum { _1.charged_document.totals.total.cents } + this
     end
     after = billed - before - this
-    { source:, quoted: (money.(quoted) if quoted), changes: money.(quoted ? total + extra - quoted : 0), extra: money.(extra), total: money.(total), before: money.(before),
+    # Changes since the quote leave out over-billing and what's owed back: their own rows (QTE-09).
+    { source:, quoted: (money.(quoted) if quoted), changes: money.(quoted ? total + extra - over - owed - quoted : 0), over_billed: money.(over), owed: money.(owed),
+      extra: money.(extra), total: money.(total), before: money.(before),
       this: money.(this), after: money.(after), billed: money.(billed), left: money.([ total - billed, 0 ].max),
       percent: total.positive? ? (billed * 100 / total.to_d).floor.clamp(0, 100) : nil }
   end

@@ -500,8 +500,7 @@ class Invoice < ApplicationRecord
   # 2: terms in words, for clients too (owner, 2026-11-22), so sent invoices' stored PDFs redo.
   # 3: a long property address wraps instead of running into the next column (#412).
   # 4: emoji and non-Latin scripts drawn instead of boxes (#489).
-  # 5: progress invoices say where the work stands (#506, QTE-09), so stored ones get the summary.
-  PDF_VERSION = 5
+  PDF_VERSION = 4
   def pdf_fingerprint
     # #492: how to pay, as it is now (only when there is some, so other stored files stay as they are).
     how_to_pay = (Zlib.crc32(business.payment_instructions) if business.payment_instructions && outstanding? && balance.positive?)
@@ -512,7 +511,7 @@ class Invoice < ApplicationRecord
   # its figures are part of what a stored PDF must match.
   def progress_fingerprint
     summary = progress_summary or return []
-    summary.values_at(:quoted, :changes, :extra, :total, :before, :this, :after, :billed, :left, :percent).map { _1.respond_to?(:cents) ? _1.cents : _1 }
+    summary.values_at(:quoted, :changes, :over_billed, :owed, :extra, :total, :before, :this, :after, :billed, :left, :percent).map { _1.respond_to?(:cents) ? _1.cents : _1 }
   end
 
   def pdf_footer

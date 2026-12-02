@@ -47,7 +47,8 @@ you billed before, this invoice, anything billed since, **Billed so far** and wh
 bill**, with the share billed so far. It's on their invoice page and in the PDF. If the work
 changed since the quote (items added on site, a different tax, work not going ahead or done short),
 a **Changes since the quote** row and the **Total for the work** show it, so the numbers add up. A
-discount you gave on an invoice yourself shows as **Extra discount on invoices**.
+discount you gave on an invoice yourself shows as **Extra discount on invoices**, and progress
+billed for work that won't be done as **Over-billed** (or **Owed back to you**).
 
 These are the same figures as on the client's quote page: **Billed so far** is the same amount, and
 **Left to bill** is its **Still expected**. See

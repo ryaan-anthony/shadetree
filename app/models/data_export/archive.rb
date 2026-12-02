@@ -34,7 +34,7 @@ class DataExport::Archive
     start_part
     DataExport.tables.each { |table| add("csv/#{table.filename}", table.generate.first) }
     Quote.find_each { add_pdf("documents/quotes", _1) }
-    Invoice.find_each { add_pdf("documents/invoices", _1) }
+    Invoice.includes(:quote).find_each { add_pdf("documents/invoices", _1) } # a quote's progress invoices share its figures (QTE-09)
     attachments("files/quotes", Quote, :attachments, &:number)
     attachments("files/invoices", Invoice, :attachments, &:number)
     attachments("files/jobs", Job, :attachments, &:number)

@@ -432,6 +432,8 @@ class QuoteProgressTest < ActiveSupport::TestCase
       end
       rows = figures.approved + figures.added - figures.not_going_ahead - figures.shortfall - figures.billed - figures.extra_discount
       assert_equal figures.still_expected, rows, "#{step}: the rows add up"
+      shown = figures.approved + figures.changes - figures.not_going_ahead - figures.shortfall - figures.billed + figures.over_billed + figures.owed - figures.extra_discount
+      assert_equal figures.still_expected, shown, "#{step}: the rows as shown add up"
       quote.jobs.each { |job| assert_equal Job.find(job.id).totals.total.cents, job.reload.total_cents, "#{step}: #{job.number}'s cached Value" }
       figures
     end
@@ -474,10 +476,14 @@ class QuoteProgressTest < ActiveSupport::TestCase
     drop("s", note: "keep the shed")
     figures = check!("shed dropped after progress")
     assert_equal [ 100_00, 275_00 ], [ figures.still_expected, figures.over_billed ], "the gutters' untaxed $100 can't take the shed's taxed progress"
+    assert_equal 0, figures.changes, "nothing was added: over-billing has its own row"
+    summary = as_business(@business) { Invoice.where(kind: "progress").find_by!(quote_id: @quote.id).progress_summary }
+    assert_equal [ -550_00, 275_00 ], [ summary[:changes].cents, summary[:over_billed].cents ], "the progress invoice: the shed off, over-billing apart"
     gutters = bill(complete(make(g: 1)))
     send!(gutters)
     figures = check!("gutters billed")
     assert_equal [ 0, 275_00, 100_00 ], [ figures.still_expected, figures.owed, gutters.reload.total_cents ], "told $100, charged $100"
+    assert_equal [ 0, 0 ], [ figures.changes, figures.over_billed ], "what's owed back has its own row"
   end
 
   test "a line typed on an invoice keeps its tax in the list when credits exceed the charge (S5b)" do
@@ -490,7 +496,8 @@ class QuoteProgressTest < ActiveSupport::TestCase
     end
     send!(invoice)
     assert_equal 44_00, as_business(@business) { @quote.reload.progress.added.sole.billed_cents }
-    check!("typed line under credits")
+    figures = check!("typed line under credits")
+    assert_equal 44_00, figures.changes, "the typed line is the only change"
   end
 
   test "a line added on site takes none of its job's share of the quote's discount (ADR 0031)" do

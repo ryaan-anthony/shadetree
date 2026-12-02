@@ -38,6 +38,8 @@ class QuoteLockOrderTest < ActiveSupport::TestCase
 
   # Nothing here is rolled back: everything it made goes, and the business is as it was.
   teardown do
+    return unless @quote
+
     as_business(@business) do
       client_id = @quote.client_id
       ids = Job.where(client_id:).ids

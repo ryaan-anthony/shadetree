@@ -58,7 +58,13 @@ class QuoteProgress
   Added = Data.define(:line, :job, :billed_cents, :invoice)
 
   # Cents, each with tax. deposits: nil until PAY-07.
-  Totals = Data.define(:approved, :added, :not_going_ahead, :shortfall, :billed, :extra_discount, :work_total, :over_billed, :owed, :deposits, :still_expected)
+  Totals = Data.define(:approved, :added, :not_going_ahead, :shortfall, :billed, :extra_discount, :work_total, :over_billed, :owed, :deposits, :still_expected) do
+    # What the pages show as "Added during the work" (or "Changes"): the balancing row without
+    # over-billing and what's owed back, which get rows of their own (both are in Billed so far for
+    # money that pays for no work). approved + changes - not going ahead - shortfall - billed
+    # + over_billed + owed - extra = still expected.
+    def changes = added - over_billed - owed
+  end
 
   attr_reader :quote
 
@@ -167,14 +173,17 @@ class QuoteProgress
 
     invoice = Invoice.new(business: quote.business, client: quote.client, quote:, currency: quote.currency, kind: "work", tax_rates: quote.tax_rates,
                           prices_include_tax: quote.prices_include_tax)
-    items = invoice.sync_line_items(BuiltDocument.rows_from(job_lines + to_do))
-    items.zip(job_lines + to_do) do |item, line|
-      if line.is_a?(JobLineItem)
-        item.assign_attributes(job_line_item_id: line.id, quote_line_item_id: line.claim&.quote_line_item_id, final: true, tax_rates: live[line.job_id].tax_rates)
-      else
-        item.assign_attributes(quantity: line.to_do_quantity, quote_line_item_id: line.id, final: true)
-      end
-      item.set_discount(nil, nil) if item.discount_kind == "amount" # a fixed discount comes as a share
+    # Built straight from the source lines (catalog item by id, nothing looked up), so the forecast
+    # costs the same few queries however many lines there are.
+    (job_lines + to_do).each_with_index do |line, position|
+      job_line = line if line.is_a?(JobLineItem)
+      item = invoice.line_items.build(key: SecureRandom.uuid, position:, name: line.name, description: line.description, unit: line.unit, taxable: line.taxable,
+                                      unit_price_cents: line.unit_price_cents, catalog_item_id: line.catalog_item_id, final: true,
+                                      quantity: job_line ? line.quantity : line.to_do_quantity,
+                                      job_line_item_id: job_line&.id, quote_line_item_id: job_line ? line.claim&.quote_line_item_id : line.id,
+                                      tax_rates: (live[line.job_id].tax_rates if job_line))
+      # A percent discount is copied; a fixed one comes as a share.
+      item.assign_attributes(discount_kind: "percent", discount_percent: line.discount_percent) if line.discount_kind == "percent"
     end
     invoice.quote_discount_applied = "all"
     invoice.forecast = true

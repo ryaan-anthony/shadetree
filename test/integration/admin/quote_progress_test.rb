@@ -182,4 +182,50 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     assert_select ".banner-success", /This quote is closed.\s*None of its work is going ahead/
     assert_no_match "what was done and billed", response.body
   end
+
+  test "the client's quote page costs the same queries however many lines, jobs and lines added on site it has" do
+    count = lambda do |lines|
+      quote = as_business(@business) do
+        client = Client.create!(display_name: "Scale #{lines}", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
+        items = lines.times.map { |i| CatalogItem.create!(name: "Service #{lines}-#{i}", unit: "each", unit_price: "10", taxable: true) }
+        quote = Quote.start(client:, created_by: @owner)
+        quote.set_discount("amount", "5")
+        quote.sync_line_items(items.each_with_index.map { |item, i| { "key" => "l#{i}", "name" => item.name, "quantity" => "2", "unit_price" => "10", "catalog_item" => item.uid } })
+        quote.save!
+        quote.update_columns(status: "approved")
+        quote.reload.line_items.each_slice(2) do |pair|
+          job = Job.from_quote!(quote.reload, by: @owner, picks: pair.to_h { [ _1.id, "1" ] })
+          job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, catalog_item: items.first)
+        end
+        quote
+      end
+      link = as_business(@business) { ClientLink.issue!(quote) }
+      get client_link_path(link.token)
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached] }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get client_link_path(link.token) }
+      assert_response :success
+      queries
+    end
+    sign_out @owner
+    assert_equal count.(4), count.(12), "4 lines and 12 take the same queries"
+  end
+
+  test "over-billing shows as its own row, not as work added (S5)" do
+    as_business(@business) { @quote.update_columns(tax_rates: [ { "name" => "State", "percent" => "10" } ]); @quote.reload.save! }
+    as_business(@business) { @quote.line_items.find_by!(key: "g").update!(taxable: false) }
+    early = as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner, percent: "50").tap { _1.mark_sent!(by: @owner, channel: "link") } }
+    as_business(@business) { Invoice.from_job!(Job.find(make(t: 10).id).tap { _1.complete!(by: @owner) }, by: @owner).mark_sent!(by: @owner, channel: "link") }
+    post admin_quote_not_going_ahead_path(@quote, key: "s")
+    link = as_business(@business) { ClientLink.issue!(@quote) }
+    sign_out @owner
+    get client_link_path(link.token)
+    assert_select "#quote-progress-totals" do
+      assert_select "#quote-progress-added-total", 0, "nothing was added"
+      assert_select "#quote-over-billed", /Over-billed.*\+\$275\.00/m
+      assert_select "#quote-still-expected", "$100.00"
+    end
+    get client_link_path(as_business(@business) { early.client_link! }.token)
+    assert_select "#invoice-progress-summary", /Changes since the quote\s*−\$550\.00.*Over-billed, comes off a later bill where it can\s*\+\$275\.00.*Left to bill\s*\$100\.00/m
+  end
 end

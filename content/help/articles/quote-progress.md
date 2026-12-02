@@ -46,21 +46,22 @@ Below that are the money totals, with tax:
   invoices included. Drafts don't count until you send them.
 - **Added during the work**: work your crew added on site, a job priced or taxed differently,
   and lines you typed on an invoice or priced higher there. It counts as soon as it's on the job,
-  and it doesn't pay for work still to do. (If the changes bring the total down, it reads
-  **Changes during the work**.)
+  and it doesn't pay for work still to do. Over-billing isn't counted here: it has its own row. (If
+  the changes bring the total down, it reads **Changes during the work**.)
 - **Extra discount on invoices**: shown only when you took something off an invoice yourself (a
   discount on the invoice or one of its lines, a lower price, or a line with a minus price), so it
   isn't counted as still owed.
+- **Over-billed**: progress billed for work that's now not going ahead or was done short. It's
+  part of **Billed so far** but pays for no work, so it's added back here. It comes off a later
+  invoice for the quote when there's matching work left to take it off (work taxed the same way).
+- **Owed back to you**: over-billing that nothing left on the quote can take off. Refund it to your
+  client yourself.
 - **Still expected**: what your client will still be billed, worked out the way their invoices
   will be: what's left of the work, the quote's discount left, and less what progress invoices
-  already charged for it. Once everything's billed it's $0.00. A progress invoice shows the same
-  amount as **Left to bill**.
-
-If progress was billed for work that's now not going ahead or was done short, a line under
-**Billed so far** says how much was over-billed. It comes off a later invoice for the quote when
-there's matching work left to take it off (work taxed the same way), and **Still expected** already
-counts that. When nothing left can take it off, it says it's **owed back** to your client instead:
-refund it yourself.
+  already charged for it. A progress invoice shows the same amount as **Left to bill**. While work
+  is still going, it's an estimate that can move by a few cents when jobs are taxed differently,
+  because each invoice works out where the quote's discount and tax land. Once everything's billed
+  it's exactly $0.00.
 
 Your client never sees job numbers, your reasons for cancelling, or internal notes. The quote's
 PDF stays as it was approved.

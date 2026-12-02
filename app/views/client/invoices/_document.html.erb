@@ -46,10 +46,16 @@
         <% if !progress[:changes].zero? %><%# work added on site, prices or tax changed, less work done %>
           <div><dt>Changes since the quote</dt><dd class="money"><%= progress[:changes].positive? ? "+" : "−" %><%= money(progress[:changes].abs) %></dd></div>
         <% end %>
+        <% if progress[:over_billed].positive? %><%# QTE-09: billed for work that won't be done %>
+          <div><dt>Over-billed, comes off a later bill where it can</dt><dd class="money">+<%= money(progress[:over_billed]) %></dd></div>
+        <% end %>
+        <% if progress[:owed].positive? %>
+          <div><dt>Owed back to you</dt><dd class="money">+<%= money(progress[:owed]) %></dd></div>
+        <% end %>
         <% if progress[:extra].positive? %><%# a discount staff gave on an invoice itself, as QTE-09 shows it %>
           <div><dt>Extra discount on invoices</dt><dd class="money">−<%= money(progress[:extra]) %></dd></div>
         <% end %>
-        <% if !progress[:changes].zero? || progress[:extra].positive? %>
+        <% if !progress[:changes].zero? || progress[:extra].positive? || progress[:over_billed].positive? || progress[:owed].positive? %>
           <div><dt>Total for the work</dt><dd class="money"><%= money(progress[:total]) %></dd></div>
         <% end %>
       <% else %>
