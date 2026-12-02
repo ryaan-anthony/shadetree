@@ -282,6 +282,7 @@ Rails.application.routes.draw do
       end
       # Visits (JOB-02)
       resources :visits, only: %i[new create edit update] do
+        patch :complete_ticked, on: :collection # #518: several at once
         member do
           patch :cancel
           patch :restore

@@ -12,7 +12,8 @@ export default class extends Controller {
     const keys = (url.searchParams.get("focus") || this.stored() || "").split(",").filter(Boolean)
     if (!keys.length) return
     const candidates = [...this.element.querySelectorAll("[data-schedule-focus]")].filter((element) => element.checkVisibility())
-    const target = keys.map((key) => candidates.find((element) => element.dataset.scheduleFocus === key)).find(Boolean)
+    // A "+N more" block names every visit it hides, space-separated (#518).
+    const target = keys.map((key) => candidates.find((element) => element.dataset.scheduleFocus.split(" ").includes(key))).find(Boolean)
     if (target) requestAnimationFrame(() => target.focus())
     if (url.searchParams.has("focus")) {
       url.searchParams.delete("focus")

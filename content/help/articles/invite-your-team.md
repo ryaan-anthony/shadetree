@@ -24,6 +24,8 @@ Everyone on your team signs in as themselves. Their role decides what they can s
 
 They get an email with a link to join. Until they do, the invitation is listed under
 **Invitations**, where you can **Resend** it, **Copy link** to send it yourself, or **Revoke** it.
+You can put them on visits once they've accepted; until then the visit form says how many
+invitations are waiting.
 
 ## Roles
 
