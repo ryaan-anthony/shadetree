@@ -116,7 +116,7 @@ class Admin::CatalogItemsController < Admin::BaseController
 
   def item_params
     params.require(:catalog_item).permit(:name, :description, :unit, :custom_unit, :unit_price, :taxable,
-                                         :duration_minutes, :show_on_request_form, :send_without_review, :category_id, location_price_inputs: {}).tap do |permitted|
+                                         :duration_minutes, :show_on_request_form, :send_without_review, :category_id, :confirm_large, location_price_inputs: {}).tap do |permitted|
       # Categories arrive as uids from the form.
       if permitted.key?(:category_id)
         permitted[:category_id] = CatalogCategory.find_by(uid: permitted[:category_id].to_s)&.id

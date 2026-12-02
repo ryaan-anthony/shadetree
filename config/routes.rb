@@ -211,6 +211,7 @@ Rails.application.routes.draw do
         patch :extend_expiry
         post :revise
         patch :reprice # CAT-08
+        patch :update_tax_rates # #586
         get "revisions/:number", action: :revision, as: :revision, constraints: { number: /\d+/ }
       end
       resources :attachments, only: :destroy, controller: "quote_attachments"
@@ -252,6 +253,7 @@ Rails.application.routes.draw do
         post :discard_revision
         patch :void
         patch :reprice # CAT-08
+        patch :update_tax_rates # #586
         patch :release # PAY-07: stop asking for the rest of a deposit
       end
       resources :attachments, only: :destroy, controller: "invoice_attachments"

@@ -44,6 +44,16 @@ Use the arrows beside a line to move it up or down, and the bin to remove it.
 **Unit** is what you count, like hour, visit or sq ft. Leave it blank for a single item.
 **Price** is for one unit: 2 hours at $40 comes to $80.
 
+Type prices with a dot for cents, like 12.50. A comma before the cents, like 12,50, isn't
+saved: it could be 1,250 with a digit missing. Commas for thousands, like 1,250.00, are fine.
+
+**Qty** keeps up to 4 decimal places. A longer one is rounded, and the line says so, like
+"Rounded to 0.6667". A quantity smaller than 0.0001 isn't saved.
+
+A price over $1,000,000 or a quantity over 100,000 is usually a typo, so the quote asks
+"Is $2,000,000.00 right?" before saving it. If it is, tick **Yes, that's right** under the line.
+The same goes for invoices, the items on a job and your service prices.
+
 ## Discounts and tax on the whole quote
 
 Under **Totals**:

@@ -55,3 +55,11 @@ rates and a default, so taxable line items are taxed correctly and documents sho
   already started keep their taxes; when only some lines are taxed, the client's page and PDF say
   "Taxed" under those lines. No "no tax added" prompt on the send page (the issue's
   recommendation, accepted by the owner, 2026-12-01).
+- #586 (owner, 2026-12-02): editing a rate's percent keeps the same rate (defaults and locations
+  still use it) and records a history entry (who, when, old → new), listed on the rate's page.
+  A draft holding a rate's old percent shows only its own copy of that name, with a one-click
+  "Use the new rate (1.5%, was 1%)"; it isn't changed silently. A draft never holds two rates of
+  one name: if both arrive (an old tab), only the current one is kept and the builder says so. An
+  archived rate on an old draft can stay. A draft saved earlier with one name twice charges only
+  the current one, says so, and is saved with one. A name with a different percent in it ("County 1%" at
+  1.5%) is warned about, not refused.

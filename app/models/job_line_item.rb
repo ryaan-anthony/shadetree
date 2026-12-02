@@ -23,6 +23,14 @@ class JobLineItem < ApplicationRecord
   # JOB-09: a line added on site is priced when a price is typed for it (not by saving the form as is).
   before_update { self.price_pending = false if price_pending && will_save_change_to_unit_price_cents? }
 
+  # #587: the job form's "Yes, that's right" box (DocumentLine#check_large_values); the form always
+  # sends it, so only lines typed there are asked.
+  def confirm_large=(value)
+    check_large_values(value)
+  end
+
+  def confirm_large = nil # the box starts unticked
+
   # Done so far: the sum of its log.
   def logged_quantity = WorkEntry.where(job_line_item_id: id).sum(:quantity)
 

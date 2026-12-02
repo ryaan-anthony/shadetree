@@ -176,6 +176,7 @@ class Job < ApplicationRecord
       holders = quote.jobs.where.not(status: "cancelled").pluck(:number)
       raise NotOpen, picks.nil? && holders.any? ? "Everything on quote #{quote.number} is already in #{holders.to_sentence}." : "Choose at least one line to do."
     end
+    taken.each { |line, quantity| QuoteWork.check_quantity!(line.name, quantity) } # #587
     taken.each { |line, quantity| raise QuoteWork::Refused, QuoteWork.refusal(line, quantity) if quantity > line.to_do_quantity }
     taken
   end
@@ -277,12 +278,12 @@ class Job < ApplicationRecord
   # JOB-09: completing confirms what was done (`done`: { job line id =>
   # quantity }, else each line's logged total, else what it booked); it's final. Lines added on
   # site without a price get one first (`prices`: { job line id => amount }; $0 typed on purpose).
-  def complete!(by:, notify_client: false, done: nil, prices: nil)
+  def complete!(by:, notify_client: false, done: nil, prices: nil, confirm_large: false)
     under_quote_lock do
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?
 
       price_site_lines!(prices.to_h.transform_keys(&:to_i))
-      overrun = QuoteWork.confirm!(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)), quote_lines)
+      overrun = QuoteWork.confirm!(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)), quote_lines, confirm_large:)
       line_items.reset
       update!(status: "completed", completed_at: Time.current, completed_by: by)
       QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: the quote may close
@@ -439,7 +440,7 @@ class Job < ApplicationRecord
       totals.to_h.transform_keys(&:to_i).filter_map do |line_id, total|
         next unless (line = lines[line_id])
 
-        total = total.to_d
+        total = QuoteWork.check_quantity!(line.name, total) # #587: never a 500 at the column's limit
         raise QuoteWork::Refused, "#{line.name}: what was done can't be less than zero." if total.negative?
 
         change = total - had.fetch(line_id, 0).to_d
@@ -480,7 +481,11 @@ class Job < ApplicationRecord
     missing = unpriced.reject { prices[_1.id].to_s.strip.match?(/\A\d+(\.\d{1,2})?\z/) }
     raise QuoteWork::Refused, "Price #{missing.map(&:name).to_sentence} before completing (type 0 for no charge)." if missing.any?
 
-    unpriced.each { _1.update!(unit_price: prices[_1.id].to_s.strip, price_pending: false) }
+    unpriced.each do |line|
+      line.update!(unit_price: prices[line.id].to_s.strip, price_pending: false)
+    rescue ActiveRecord::RecordInvalid # #587: past what a line holds, said plainly
+      raise QuoteWork::Refused, "#{line.name}: #{line.errors.map(&:full_message).to_sentence.sub(/\A./, &:downcase)}."
+    end
     line_items.reset
   end
 

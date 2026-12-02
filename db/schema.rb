@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1642,6 +1642,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'waiting'::character varying::text, 'resolved'::character varying::text])", name: "support_tickets_status"
   end
 
+  create_table "tax_rate_changes", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.bigint "tax_rate_id", null: false
+    t.bigint "changed_by_id"
+    t.decimal "from_percent", precision: 7, scale: 4, null: false
+    t.decimal "to_percent", precision: 7, scale: 4, null: false
+    t.datetime "created_at", null: false
+    t.index ["business_id"], name: "index_tax_rate_changes_on_business_id"
+    t.index ["tax_rate_id"], name: "index_tax_rate_changes_on_tax_rate_id"
+  end
+
   create_table "tax_rates", force: :cascade do |t|
     t.bigint "business_id", null: false
     t.string "uid", null: false
@@ -2008,6 +2019,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
   add_foreign_key "support_tickets", "businesses", on_delete: :cascade
   add_foreign_key "support_tickets", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "support_tickets", "users", column: "opened_by_id", on_delete: :nullify
+  add_foreign_key "tax_rate_changes", "businesses", on_delete: :cascade
+  add_foreign_key "tax_rate_changes", "tax_rates", on_delete: :cascade
+  add_foreign_key "tax_rate_changes", "users", column: "changed_by_id", on_delete: :nullify
   add_foreign_key "tax_rates", "businesses", on_delete: :cascade
   add_foreign_key "usage_events", "businesses"
   add_foreign_key "user_sessions", "users", on_delete: :cascade
