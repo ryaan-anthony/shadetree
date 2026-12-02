@@ -1,27 +1,47 @@
-<%# locals: (url:, label:, left:, currency:, id:, button_class: nil, menu: false, confirm: nil, whole: false, unused: 0) -%>
+<%# locals: (url:, label:, left:, currency:, id:, button_class: nil, menu: false, confirm: nil, whole: false, unused: 0, percent: false) -%>
 <%# PAY-08 (owner, 2026-11-23): billing part of a quote with a discount asks how much of it to apply
     now. $0 is "Apply later": what isn't used carries forward, and the last invoice takes the rest.
-    The draft shows the range again, with any minimum the work left needs. %>
+    The draft shows the range again, with any minimum the work left needs.
+    #506 (owner, 2026-12-01): a progress invoice (percent: true) also asks "Bill N% of what's left";
+    with no discount left, only that. %>
 <% if whole %><%# it finishes the quote: it takes all that's left, nothing to ask %>
-  <%= button_to url, class: button_class, id:, form: { class: "contents", data: { turbo_confirm: "#{"#{confirm} " if confirm}This invoice takes the whole #{money(Money.new(left, currency))} of the quote's discount left.", turbo_confirm_button: label } } do %><%= icon "invoice" %> <%= label %><% end %>
+  <%# #507: progress already billed comes off too, so the invoice can come to less, even $0.00. %>
+  <%= button_to url, class: button_class, id:, form: { class: "contents", data: { turbo_confirm: "#{"#{confirm} " if confirm}This invoice finishes the quote, so it applies the rest of its discount, #{money(Money.new(left, currency))}. Anything billed earlier as progress is taken off too.", turbo_confirm_button: label } } do %><%= icon "invoice" %> <%= label %><% end %>
 <% else %>
-<div class="contents" data-controller="modal">
+<% refused = (flash[:progress_percent] if percent).presence %><%# #506: a percent refused comes back to its dialog %>
+<div class="contents" data-controller="modal"<%= tag.attributes(data: { modal_open_value: ("true" if refused) }) %>>
   <button type="button" class="<%= menu ? "menu-item" : button_class %>" id="<%= id %>" data-action="modal#open<%= " menu#close" if menu %>" data-modal-target="return" aria-haspopup="dialog"><%= icon(label.include?("progress") ? "plus" : "invoice") %> <%= label %></button>
   <%= modal id: "#{id}-dialog", title: label, description: confirm do %>
     <%= form_with url:, class: "space-y-4", data: { controller: "fill", fill_value_value: "all", fill_submit_value: true } do %>
-      <div class="field">
-        <label class="label" for="<%= id %>-discount">Quote discount: <%= money(Money.new(left, currency)) %> left. Apply now</label>
-        <%# Empty with a 0.00 placeholder ($0: Apply later), focused when the dialog opens, and what's
-            typed replaces what's there, so a click never leaves "50" typed before "0.00". %>
-        <%= text_field_tag :discount, "", id: "#{id}-discount", inputmode: "decimal", placeholder: "0.00", autofocus: true, class: "input text-right tabular",
-                           aria: { describedby: "#{id}-discount-hint" }, data: { fill_target: "field", action: "focus->fill#select" } %>
-        <p class="help" id="<%= id %>-discount-hint">$0 applies it later. What isn't used carries forward, and the last invoice takes the rest; the draft shows any minimum the work left needs.<% if unused.positive? %> <%= money(Money.new(unused, currency)) %> isn't used: less work was done than quoted.<% end %></p>
-      </div>
-      <%# The Primary is the only submit button, so Enter sends the amount typed; Apply all fills
-          the field with "all" and submits (the fill controller). Visual order matches tab order. %>
+      <% if percent %>
+        <div class="field">
+          <label class="label" for="<%= id %>-percent">Bill this much of what's left (%)</label>
+          <%# The first field, focused when the dialog opens; the browser keeps what's typed and says
+              what's wrong before anything is sent (the server refuses the same). %>
+          <div class="input-group w-32">
+            <%= number_field_tag :percent, refused ? refused["value"] : "100", id: "#{id}-percent", min: 1, max: 100, step: 0.01, required: true, autofocus: true, class: "input text-right tabular",
+                                 aria: { describedby: "#{id}-percent-hint", invalid: ("true" if refused) }, data: { action: "focus->fill#select" } %>
+            <span class="input-addon" aria-hidden="true">%</span>
+          </div>
+          <% if refused %><p class="error-text" role="alert"><%= icon "alert-circle" %><%= refused["message"] %></p><% end %>
+          <p class="help" id="<%= id %>-percent-hint">Each line starts at this share of what's left to bill, like 30 for a 30% deposit. You can change the amounts on the draft.</p>
+        </div>
+      <% end %>
+      <% if left.positive? %>
+        <div class="field">
+          <label class="label" for="<%= id %>-discount">Quote discount not applied yet: <%= money(Money.new(left, currency)) %>. Apply now</label>
+          <%# Empty with a 0.00 placeholder ($0: Apply later), focused when the dialog opens, and what's
+              typed replaces what's there, so a click never leaves "50" typed before "0.00". %>
+          <%= text_field_tag :discount, "", id: "#{id}-discount", inputmode: "decimal", placeholder: "0.00", autofocus: !percent, class: "input text-right tabular",
+                             aria: { describedby: "#{id}-discount-hint" }, data: { fill_target: "field", action: "focus->fill#select" } %>
+          <p class="help" id="<%= id %>-discount-hint">$0 applies it later. What isn't used carries forward, and the last invoice takes the rest; the draft shows any minimum the work left needs.<% if percent %> Progress prices already leave it out, so your client is never charged it meanwhile.<% end %><% if unused.positive? %> <%= money(Money.new(unused, currency)) %> isn't used: less work was done than quoted.<% end %></p>
+        </div>
+      <% end %>
+      <%# The Primary is the only submit button, so Enter sends what's typed; Apply all fills the
+          discount with "all" and submits (the fill controller). Visual order matches tab order. %>
       <div class="flex flex-wrap justify-end gap-2">
         <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Cancel</button>
-        <button type="button" class="<%= button_classes(:secondary) %>" data-action="fill#fill">Apply all</button>
+        <% if left.positive? %><button type="button" class="<%= button_classes(:secondary) %>" data-action="fill#fill">Apply all</button><% end %>
         <%= button_tag label, name: nil, class: button_classes(:primary) %>
       </div>
     <% end %>

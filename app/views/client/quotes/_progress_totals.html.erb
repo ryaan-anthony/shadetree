@@ -4,8 +4,11 @@
 <% cash = ->(cents) { money(Money.new(cents, quote.currency)) } %>
 <dl class="space-y-1.5 text-sm" id="quote-progress-totals">
   <div class="flex justify-between gap-4"><dt class="text-subtle">Approved</dt><dd class="money text-ink"><%= cash.(totals.approved) %></dd></div>
-  <% if totals.added.positive? %><%# lines billed that weren't on the quote %>
-    <div class="flex justify-between gap-4"><dt class="text-subtle">Added during the work</dt><dd class="money text-ink">+<%= cash.(totals.added) %></dd></div>
+  <%# Work added on site or typed on an invoice, prices and tax changed during the work (QuoteValue) %>
+  <% if totals.added.positive? %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Added during the work</dt><dd class="money text-ink" id="quote-progress-added-total">+<%= cash.(totals.added) %></dd></div>
+  <% elsif totals.added.negative? %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Changes during the work</dt><dd class="money text-ink" id="quote-progress-added-total">−<%= cash.(-totals.added) %></dd></div>
   <% end %>
   <% if totals.not_going_ahead.positive? %>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Not going ahead</dt><dd class="money text-ink">−<%= cash.(totals.not_going_ahead) %></dd></div>
@@ -13,7 +16,7 @@
   <% if totals.shortfall.positive? %>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Done short of the quote</dt><dd class="money text-ink">−<%= cash.(totals.shortfall) %></dd></div>
   <% end %>
-  <div class="flex justify-between gap-4"><dt class="text-subtle">Billed so far</dt><dd class="money text-ink"><%= cash.(totals.billed) %></dd></div>
+  <div class="flex justify-between gap-4"><dt class="text-subtle">Billed so far</dt><dd class="money text-ink" id="quote-billed-so-far"><%= cash.(totals.billed) %></dd></div>
   <% if totals.extra_discount.positive? %><%# owner, 2026-12-02: a discount given on an invoice itself %>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Extra discount on invoices</dt><dd class="money text-ink">−<%= cash.(totals.extra_discount) %></dd></div>
   <% end %>

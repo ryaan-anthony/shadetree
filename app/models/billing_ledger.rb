@@ -233,10 +233,13 @@ class BillingLedger
   def progress_group(id) = group_of(@progress.find { _1.id == id })
 
   # A job line's expected part of its quote line's fixed discount d: d × its quantity ÷ the line's.
-  def expected_line_share(job_line, quote_line)
-    return 0 unless shares? && quote_line&.discount_kind == "amount" && quote_line.quantity.to_d.positive?
+  def expected_line_share(job_line, quote_line) = shares? ? self.class.expected_line_share(job_line.quantity, quote_line) : 0
 
-    [ round(quote_line.discount_amount_cents.to_i * job_line.quantity.to_d / quote_line.quantity.to_d), quote_line.discount_amount_cents.to_i ].min
+  # The same for a quantity of a quote line (a job's Value uses it too, #507).
+  def self.expected_line_share(quantity, quote_line)
+    return 0 unless quote_line&.discount_kind == "amount" && quote_line.quantity.to_d.positive?
+
+    [ (quote_line.discount_amount_cents.to_i * quantity.to_d / quote_line.quantity.to_d).round(0, Money::ROUNDING).to_i, quote_line.discount_amount_cents.to_i ].min
   end
 
   # The live jobs doing a quote line, whose rates its final bills will be taxed at.

@@ -40,6 +40,16 @@
   <% elsif unbilled || direct %>
     <%= button_to admin_quote_invoices_path(quote), class: button_classes(unbilled ? :primary : :secondary), form: { class: "contents" } do %><%= icon "invoice" %> Create invoice<% end %>
   <% end %>
+  <%# PAY-08: before the work is done, part of it can be billed as progress (credited on the final
+      invoice). Not offered when nothing is left to bill as progress, or (B11) when the work left is
+      needed for the quote's discount: the Invoices card says why, as the job page does. #506 (owner,
+      2026-12-01): a Secondary beside Create invoice, as on the job page, asking "Bill N% of what's
+      left"; the draft asks for the quote's discount (PAY-08). %>
+  <% if quote.approved? && !quote.recurring? && (quote.line_items.any? { _1.to_do_quantity.positive? } || jobs.any?(&:open?)) && ledger.progress_left? && !ledger.progress_blocked? %>
+    <%= render "admin/invoices/create_with_discount", url: admin_quote_invoices_path(quote, progress: 1), label: "Create progress invoice", left: 0, currency: quote.currency, percent: true,
+                                                      id: "quote-progress-invoice", button_class: button_classes(:secondary),
+                                                      confirm: "Bill part of #{quote.number} before it's done. A progress invoice is credited when the work is billed.#{" The draft asks how much of the quote's discount to apply now." if discount_left.to_i.positive?}" %>
+  <% end %>
   <% if quote.revisable? %>
     <%= button_to revise_admin_quote_path(quote), class: button_classes(:secondary),
                   form: { class: "contents", data: { turbo_confirm: "Until you send the new version, #{quote.client.display_name}'s link says the quote is being updated, and they can't answer it. Sending it again unchanged also restores it.", turbo_confirm_button: "Revise" } } do %><%= icon "edit-3" %> Revise<% end %>
@@ -51,13 +61,6 @@
   <%= render "admin/sends/copy_client_link", document: quote %>
   <div class="contents" data-controller="modal">
   <%= menu label: "More actions", button: { data: { modal_target: "return" } } do %>
-    <%# PAY-08: before the work is done, part of it can be billed as progress (credited on the final invoice). %>
-    <%# Not offered when nothing is left to bill as progress, or (B11) when the work left is needed
-        for the quote's discount: the Invoices card says why, as the job page does. %>
-    <% if quote.approved? && !quote.recurring? && (quote.line_items.any? { _1.to_do_quantity.positive? } || jobs.any?(&:open?)) && ledger.progress_left? && !ledger.progress_blocked? %>
-      <%= button_to admin_quote_invoices_path(quote, progress: 1), class: "menu-item", id: "quote-progress-invoice",
-                    form: { class: "contents", data: { turbo_confirm: "Bill part of #{quote.number} before it's done? A progress invoice is credited when the work is billed.#{" The draft asks how much of the quote's discount to apply now." if discount_left.to_i.positive?}", turbo_confirm_button: "Create progress invoice" } } do %><%= icon "plus" %> Create progress invoice<% end %>
-    <% end %>
     <%= link_to pdf_admin_quote_path(quote), class: "menu-item", data: { turbo: false } do %><%= icon "download" %> Download PDF<% end %>
     <%= button_to duplicate_admin_quote_path(quote), class: "menu-item", form: { class: "contents" } do %><%= icon "copy" %> Duplicate<% end %>
     <button type="button" class="menu-item" data-action="modal#open menu#close" aria-haspopup="dialog"><%= icon "users" %> Duplicate for another client</button>

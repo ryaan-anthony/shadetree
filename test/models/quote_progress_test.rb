@@ -343,6 +343,64 @@ class QuoteProgressTest < ActiveSupport::TestCase
     assert_equal [ 1_243_00, 1_243_00, 0, 0 ], [ totals.approved, totals.billed, totals.extra_discount, totals.still_expected ]
   end
 
+  # The reviewer's merged scenario (#571 + #572): a progress invoice's Left to bill is the quote
+  # page's Still expected at every step, and the quote page's rows add up.
+  test "one definition: Left to bill on a progress invoice is Still expected, step by step" do
+    approved_quote(tax: "6.25", discount: "100", lines: [ { "key" => "a", "name" => "Panels", "quantity" => "4", "unit_price" => "250" },
+                                                       { "key" => "b", "name" => "Brackets", "quantity" => "2", "unit_price" => "100" } ])
+    j1 = make(a: 2)
+    j2 = make(a: 1)
+    early = as_business(@business) { WorkBilling.bill_progress!(j1.reload, by: @owner, percent: "50") }
+    send!(early)
+    check = lambda do |step|
+      as_business(@business) do
+        figures = @quote.reload.progress.totals
+        summary = early.reload.progress_summary
+        assert_equal figures.still_expected, summary[:left].cents, "#{step}: Left to bill is Still expected"
+        assert_equal figures.billed, summary[:billed].cents, "#{step}: the same Billed so far"
+        rows = figures.approved + figures.added - figures.not_going_ahead - figures.shortfall - figures.billed - figures.extra_discount
+        assert_equal figures.still_expected, [ rows, 0 ].max, "#{step}: the quote page's rows add up"
+        @quote.jobs.each { |job| assert_equal job.reload.totals.total.cents, job.total_cents, "#{step}: #{job.number}'s cached Value is current" }
+        figures
+      end
+    end
+    start = check.("50% progress on J1")
+    assert_equal 1_168_75 - early.reload.total_cents, start.still_expected, "($1,200 - $100) + 6.25%, less the progress"
+
+    drop("b")
+    after_drop = check.("Brackets not going ahead")
+    assert_operator after_drop.still_expected, :<, start.still_expected
+
+    as_business(@business) { j2.reload.update!(tax_rate_list: [ Pricing::TaxRate.new(name: "State", percent: "9") ]) }
+    taxed = check.("J2 taxed at 9%")
+    assert_operator taxed.still_expected, :>, after_drop.still_expected, "J2's own tax counts"
+
+    as_business(@business) { j1.reload.update!(line_items_attributes: [ { name: "Extra bracing", quantity: "1", unit_price: "80" } ]) }
+    added = check.("$80 added on site to J1")
+    assert_equal 85_00, added.still_expected - taxed.still_expected, "$80 + 6.25%"
+
+    j3 = make(a: 1)
+    [ j1, j2, j3 ].each { complete(_1) }
+    check.("all completed")
+    first = as_business(@business) { Invoice.from_job!(j1.reload, by: @owner, discount: "all") }
+    as_business(@business) { first.reload.tap { _1.set_discount("amount", "20") }.save! }
+    send!(first)
+    check.("J1 billed with $20 off")
+    [ j2, j3 ].each { |job| send!(as_business(@business) { Invoice.from_job!(job.reload, by: @owner, discount: "all") }) }
+    done = check.("everything billed")
+    assert_equal [ 0, true ], [ done.still_expected, done.extra_discount >= 20_00 ]
+    assert as_business(@business) { @quote.reload.closed? }
+  end
+
+  test "a price raised on an invoice line is added work: it doesn't pay for work not done (J)" do
+    approved_quote
+    job = complete(make(g: 1))
+    invoice = as_business(@business) { Invoice.from_job!(job.reload, by: @owner) }
+    as_business(@business) { invoice.reload.line_items.sole.update!(unit_price: "2000"); invoice.reload.save! }
+    send!(invoice)
+    assert_equal [ 2_200_00, 1_650_00 ], [ totals.billed, totals.still_expected ], "the trees and shed are still expected"
+  end
+
   test "progress and its final bill: Billed is what the two charged, with the quote's discount and tax" do
     approved_quote(discount: "170") # $1,530 + 10%
     job = make(t: 10, g: 1, s: 1)

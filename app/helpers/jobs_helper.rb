@@ -3,6 +3,16 @@ module JobsHelper
   # #496: a visit closed by completing its job reads "Not needed", not "Cancelled".
   def visit_status_badge(visit) = status_badge(:visit, visit.status, ("Not needed" if visit.ended_by_job?))
 
+  # JOB-09: what a job holds of a quote line, on the quote's Jobs card: "10 (scheduled)"; a job
+  # completed short, what was done of it, with the line's unit (PLT-18): "2 of 10 visits done" (#473).
+  def claim_quantity(claim, job, quote_line)
+    held = claim.quantity.to_d
+    done = claim.job_line_item
+    return "#{QuoteWork.number(held)} (#{job.status_label.downcase})" unless job.status == "completed" && done && done.quantity.to_d < held
+
+    "#{done.quantity_number} of #{QuoteLineItem.new(quantity: held, unit: quote_line.unit).quantity_label} done" # DocumentLine's units, as PLT-18 writes them
+  end
+
   # CAT-07: " MST" after a time on My day when the work is in another zone than the business's
   # (My day names the business's zone once at the top).
   def other_zone_label(item)

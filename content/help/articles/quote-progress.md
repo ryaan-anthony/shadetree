@@ -44,16 +44,18 @@ Below that are the money totals, with tax:
 - **Not going ahead** and **Done short of the quote**: work that won't be billed, if any.
 - **Billed so far**: exactly what the invoices you've sent for this quote charged, progress
   invoices included. Drafts don't count until you send them.
-- **Added during the work**: what you billed for things that weren't on the quote, like a line
-  you typed on an invoice or something your crew added on site. It doesn't count toward the work
-  still to do.
+- **Added during the work**: work your crew added on site, a job priced or taxed differently,
+  and lines you typed on an invoice or priced higher there. It counts as soon as it's on the job,
+  and it doesn't pay for work still to do. (If the changes bring the total down, it reads
+  **Changes during the work**.)
 - **Extra discount on invoices**: shown only when you took something off an invoice yourself (a
-  discount on the invoice or one of its lines, or a line with a minus price), so it isn't counted
-  as still owed.
+  discount on the invoice or one of its lines, a lower price, or a line with a minus price), so it
+  isn't counted as still owed.
 - **Over-billed**: progress billed for work that's now not going ahead or was done short. It's
   taken off the next invoice for the quote. Once nothing is left to bill, it shows as **Owed back
   to you** instead: refund it to your client yourself.
-- **Still expected**: what's left for your client to pay.
+- **Still expected**: what's left for your client to pay. A progress invoice shows the same amount
+  as **Left to bill**.
 
 Your client never sees job numbers, your reasons for cancelling, or internal notes. The quote's
 PDF stays as it was approved.

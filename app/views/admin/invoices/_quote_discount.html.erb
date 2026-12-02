@@ -5,7 +5,7 @@
     once it's left (never under the caret), and the hint's news is read out (PLT-21). %>
 <% if range %>
   <div class="field" id="quote_discount_field" data-controller="fill" data-fill-value-value="all">
-    <label class="label" for="invoice_quote_discount_applied" id="quote_discount_label">Quote discount: <%= money(Money.new(range[:left], invoice.currency)) %> left. Apply now</label>
+    <label class="label" for="invoice_quote_discount_applied" id="quote_discount_label">Quote discount not applied yet: <%= money(Money.new(range[:left], invoice.currency)) %>. Apply now</label>
     <div class="flex items-center gap-2">
       <%= text_field_tag "invoice[quote_discount_applied]", format("%.2f", range[:applied] / 100.0), id: "invoice_quote_discount_applied", inputmode: "decimal",
                          class: "input min-w-0 flex-1 text-right tabular", aria: { describedby: "quote_discount_hint" },

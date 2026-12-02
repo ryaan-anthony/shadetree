@@ -7,26 +7,30 @@
 # (a final bill on an invoice that went out, never a draft) or not going ahead (with its note). A
 # completed job that did less than it booked shows "Done: 5 of 6" (a shortfall).
 #
-# The money, each with tax, after discounts (a line's own, and its part of the quote's discount as
-# the quote spreads it, PAY-08), from invoices that went out only:
+# The money, each with tax, from invoices that went out only. One definition, shared with a progress
+# invoice's "Left to bill" (BillingCredits#progress_summary), built on QuoteValue: the quote's live
+# jobs' Values (work added on site, their own prices and tax rates, a shortfall) and the work not
+# in a job, discounts shared exactly, work marked not going ahead left out.
 #
-#   approved         the quote valued on PAY-08's base (completed or billed quantity at the price
-#                    kept, the rest at the current price; QTE-10 changes prices)
-#   not_going_ahead  work marked not going ahead, at the current price
-#   shortfall        what completed jobs did short of what they booked, at the current price
+#   approved         the approved quote's total
+#   not_going_ahead  work marked not going ahead, at the quote's price (shown; QuoteValue leaves it out)
+#   shortfall        what completed jobs did short of what they booked (shown; the same)
+#   added            the rest of the change: work added on site, prices and tax changed on jobs, and
+#                    lines typed on invoices or priced above their job or quote line there
 #   billed           what the quote's sent invoices (work and progress, as the client has them)
-#                    charged, after every discount, with tax; deposits aren't billing (PAY-07)
-#   added            what work invoices charged for lines that aren't the quote's work (typed on
-#                    the invoice, or added on site), with tax, before staff's own discounts
+#                    charged, after every discount
 #   extra_discount   what staff took off work invoices themselves, with the tax it saved (owner,
-#                    2026-12-02): the invoice's own discount, a line's discount beyond what its job
-#                    or quote line carries, and a typed negative line
-#   still_expected   max(0, approved + added - not going ahead - shortfall - billed - extra)
+#                    2026-12-02): the invoice's own discount, a line's discount or price below what
+#                    its job or quote line carries, and a typed negative line
+#   work_total       QuoteValue's total + what invoices added - extra: "Total for the work"
+#   still_expected   max(0, work_total - billed); the rows add up: approved + added - not going
+#                    ahead - shortfall - billed - extra
 #
-# Each work invoice, as the client has it, is priced three ways: as charged; its "base" (no
-# document discount, each line at its job or quote line's discount, no typed negative lines); and
-# the base without the lines that aren't the quote's work. extra = base - charged (never below 0),
-# added = base - that last one.
+# Each work invoice, as the client has it, is priced as charged; with each line tied to the quote's
+# work at its job or quote line's price and discount ("origin"); and "up": tied lines at the higher
+# of their price and the origin's, the origin's discount, typed positive lines, no own discount.
+# Its added = up - origin, its extra = up - charged (never below 0). So a price raised on an invoice
+# is added work, never a payment toward work not done.
 #
 # Later specs hook in here: PAY-07 adds deposits (paid, applied, left) and caps a deposit at
 # `still_expected_cents` less deposits not yet applied; JOB-10 gives recurring quotes a series view
@@ -57,7 +61,7 @@ class QuoteProgress
   Added = Data.define(:line, :job, :billed_cents, :invoice)
 
   # Cents, each with tax. deposits: nil until PAY-07.
-  Totals = Data.define(:approved, :added, :not_going_ahead, :shortfall, :billed, :extra_discount, :over_billed, :owed, :deposits, :still_expected)
+  Totals = Data.define(:approved, :added, :not_going_ahead, :shortfall, :billed, :extra_discount, :work_total, :over_billed, :owed, :deposits, :still_expected)
 
   attr_reader :quote
 
@@ -123,15 +127,16 @@ class QuoteProgress
 
   def totals
     @totals ||= begin
-      approved = with_tax(@lines.map { [ ledger.kept_value_cents(_1) - quote_part(_1), _1.taxable ] })
+      approved = quote_totals.total.cents
       dropped = with_tax(@lines.map { [ value(_1, _1.not_going_ahead_quantity), _1.taxable ] })
       short = with_tax(@lines.map { [ value(_1, shortfall_quantity(_1)), _1.taxable ] })
       billed = sent_invoices.sum { _1.charged_document.totals.total.cents }
-      added = work_invoices.sum { pricing(_1)[:added] }
+      typed = work_invoices.sum { pricing(_1)[:added] }
       extra = work_invoices.sum { pricing(_1)[:extra] }
+      work_total = QuoteValue.new(quote).total_cents + typed - extra
       summary = ledger.summary
-      Totals.new(approved:, added:, not_going_ahead: dropped, shortfall: short, billed:, extra_discount: extra, over_billed: summary[:over_billed], owed: summary[:owed],
-                 deposits: nil, still_expected: [ approved + added - dropped - short - billed - extra, 0 ].max)
+      Totals.new(approved:, added: work_total + extra - (approved - dropped - short), not_going_ahead: dropped, shortfall: short, billed:, extra_discount: extra,
+                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], deposits: nil, still_expected: [ work_total - billed, 0 ].max)
     end
   end
 
@@ -146,6 +151,14 @@ class QuoteProgress
   def invoice_links
     @invoice_links ||= ClientLink.active.where(linkable_type: "Invoice", linkable_id: sent_finals.map(&:invoice).select { _1.client_id == quote.client_id }.map(&:id))
                                  .order(:created_at).index_by(&:linkable_id)
+  end
+
+  # Public for a progress invoice's summary (BillingCredits#progress_summary).
+  # The quote's work and progress invoices that went out and aren't void: its own, and its jobs'.
+  def sent_invoices
+    @sent_invoices ||= Invoice.where(quote_id: quote.id).or(Invoice.where(id: InvoiceJob.where(job_id: @jobs.keys).select(:invoice_id)))
+                              .where(kind: %w[work progress]).where.not(status: "void").where.not(sent_at: nil)
+                              .includes(:line_items, :revisions, credits: :source_invoice).order(:id).to_a
   end
 
   private
@@ -273,35 +286,38 @@ class QuoteProgress
       document = invoice.charged_document
       links = invoice.charged_links
       rows = document.current_line_items.map { |line| [ line, *origin(links.fetch(line.key, {})) ] }
-      kept = rows.reject { |line, tied, _| !tied && line.unit_price_cents.to_i.negative? }
-      priced = lambda do |list|
-        Pricing::DocumentTotals.new(currency: invoice.currency, discount: nil, prices_include_tax: document.prices_include_tax, share: document.share_parts, prior: document.prior_tax,
-                                    lines: list.map { |line, _, discount| line.to_pricing(document.tax_rate_list).with(discount:) } + document.pre_tax_credits.map(&:to_pricing)).total.cents
+      priced = lambda do |list, own: nil|
+        Pricing::DocumentTotals.new(currency: invoice.currency, discount: own, prices_include_tax: document.prices_include_tax, share: document.share_parts, prior: document.prior_tax,
+                                    lines: list.map { |line, discount, price| priced_line(document, line, discount, price) } + document.pre_tax_credits.map(&:to_pricing)).total.cents
       end
-      base = priced.(kept)
-      untied = kept.reject { _2 }.map(&:first)
-      { extra: [ base - document.totals.total.cents, 0 ].max, added: base - priced.(kept.select { _2 }),
-        typed: untied.select { (links.fetch(_1.key, {})["job_line_item_id"]).nil? },
-        lines: untied.to_h { |line| [ line.key, base - priced.(kept.reject { _1.first.equal?(line) }) ] } }
+      tied, typed = rows.partition { _2 }
+      typed = typed.map(&:first).select { _1.unit_price_cents.to_i.positive? }
+      origin = priced.(tied.map { |line, _, discount, price| [ line, discount, price ] })
+      up = priced.(tied.map { |line, _, discount, price| [ line, discount, [ line.unit_price_cents.to_i, price ].max ] } + typed.map { [ _1, nil, nil ] })
+      as_charged = rows.map { |line, *| [ line, line.pricing_discount, nil ] }
+      charged = priced.(as_charged, own: document.pricing_discount)
+      # What each line added on site or typed on it charged, with tax: the total with and without it.
+      added_lines = rows.select { |line, tied_line, *| !tied_line || ledger.job_line(links.dig(line.key, "job_line_item_id"))&.claim.nil? }.map(&:first)
+      { added: up - origin, extra: [ up - charged, 0 ].max, typed: rows.reject { _2 }.map(&:first),
+        lines: added_lines.to_h { |line| [ line.key, charged - priced.(as_charged.reject { _1.first.equal?(line) }, own: document.pricing_discount) ] } }
     end
   end
 
-  # [tied to the quote's work?, the discount it carries from there] for an invoice line's links:
-  # a job line's own discount; a quote line billed directly, its percent (a fixed one comes as a
-  # share); a line typed on the invoice or added on site, none.
+  def priced_line(document, line, discount, price)
+    pricing = line.to_pricing(document.tax_rate_list).with(discount:)
+    price ? pricing.with(unit_price: Money.new(price, document.currency)) : pricing
+  end
+
+  # [tied to the quote's work?, the discount and price (cents) it carries from there] for an invoice
+  # line's links: a job line's own (lines added on site too: they're in the job's Value); a quote
+  # line billed directly, its price and percent (a fixed one comes as a share); a line typed on the
+  # invoice, not tied.
   def origin(links)
     job_line = ledger.job_line(links["job_line_item_id"]) if links["job_line_item_id"]
-    if job_line then [ job_line.claim.present?, job_line.pricing_discount ]
-    elsif (quote_line = ledger.quote_line(links["quote_line_item_id"])) then [ true, (quote_line.pricing_discount if quote_line.discount_kind == "percent") ]
-    else [ false, nil ]
+    if job_line then [ true, job_line.pricing_discount, job_line.unit_price_cents.to_i ]
+    elsif (quote_line = ledger.quote_line(links["quote_line_item_id"])) then [ true, (quote_line.pricing_discount if quote_line.discount_kind == "percent"), quote_line.unit_price_cents.to_i ]
+    else [ false, nil, nil ]
     end
-  end
-
-  # The quote's work and progress invoices that went out and aren't void: its own, and its jobs'.
-  def sent_invoices
-    @sent_invoices ||= Invoice.where(quote_id: quote.id).or(Invoice.where(id: InvoiceJob.where(job_id: @jobs.keys).select(:invoice_id)))
-                              .where(kind: %w[work progress]).where.not(status: "void").where.not(sent_at: nil)
-                              .includes(:line_items, :revisions, credits: :source_invoice).order(:id).to_a
   end
 
   def round(value) = value.to_d.round(0, Money::ROUNDING).to_i

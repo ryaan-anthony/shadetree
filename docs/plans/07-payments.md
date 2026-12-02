@@ -66,6 +66,8 @@ Nothing implemented. The original plan bundled client payments with a large set 
 | D2 | No saved cards, autopay, payment plans or tips at launch. | Each is valuable but not required to close the loop. |
 | D3 | Offline payments are first-class. | Cash and check are still common in the target market. |
 | D4 | Refunds initiated in the provider dashboard at launch. | Rare, high-risk operation; avoid building UI until needed. |
+| D5 | Every progress invoice shows the client the quote's total, any changes since (its jobs' Values and the work not in a job), what went out before it (the sent version of one being revised), this invoice and what's left, with the share billed, on the page and PDF; none on a void one. "Create progress invoice" asks "Bill N% of what's left" (each line keeps its quantity at N%, its price lowered to the cent if that charges more than N% of what's left) and is a visible Secondary on the quote page (owner, 2026-12-01, #506). | Customers always see what is being done and what it costs; owners bill a deposit without quantity maths. Explanation only: PAY-08's arithmetic is unchanged. |
+| D6 | Discount labels on progress (#507, the issue's expectations): progress prices "include your share of the quote's discount" while some is still to come and no "Quote discount" row shows it; the field reads "Quote discount not applied yet"; a finishing invoice's confirm says progress billed earlier is taken off too. | The totals were right; the words misled. |
 
 ## Specifications
 

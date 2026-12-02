@@ -31,7 +31,7 @@
 
   <%# The work to do: the job's own copy of the items (the quote it came from doesn't change). %>
   <% currency = Money.currency(@job.currency).symbol %>
-  <%= card title: "Work to do", subtitle: (@job.quote ? "Changes here don't change quote #{@job.quote.number}; the invoice will use these items." : "Optional. The invoice will use these items.") do %>
+  <%= card title: "Work to do", subtitle: (@job.quote ? "Changes here don't change quote #{@job.quote.number}, and the client isn't asked to approve them. Invoices use these items; a price above the quote's is billed on the final invoice." : "Optional. The invoice will use these items.") do %>
     <div class="space-y-3" id="job-items" data-controller="nested-fields job-lines" data-action="catalog-picker:pick->job-lines#addFromCatalog">
       <%= f.fields_for :line_items do |line| %>
         <%= render "admin/jobs/line_fields", f: line, currency:, number: line.index + 1 %>
@@ -46,9 +46,10 @@
         <button type="button" class="<%= button_classes(:secondary) %>" data-action="nested-fields#add" data-nested-fields-kind-param="line"><%= icon "plus" %> Add a custom item</button>
       </div>
     </div>
-    <% if @job.discount_kind || @job.tax_rates.any? %>
+    <% if @job.discount_kind || @job.quote&.discount_kind == "amount" || @job.tax_rates.any? %>
       <p class="mt-3 text-sm2 text-muted">
         <%= safe_join([ ("The quote's #{@job.discount_kind == "percent" ? "#{@job.discount_value}%" : money(@job.discount_amount)} discount still applies." if @job.discount_kind),
+                        ("The quote's #{money(@job.quote.discount_amount)} discount comes off its invoices." if @job.quote&.discount_kind == "amount"),
                         ("Taxable items are taxed at #{@job.tax_rate_list.map(&:name).to_sentence}." if @job.tax_rates.any?) ].compact, " ") %>
       </p>
     <% end %>

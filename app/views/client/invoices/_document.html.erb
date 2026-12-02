@@ -22,6 +22,9 @@
 <% end %>
 
 <%= render "client/documents/lines", document: invoice, totals: %>
+<% if invoice.includes_quote_discount_share? %><%# #507 %>
+  <p class="quote-doc-message" id="invoice-discount-share">These prices include your share of the quote's discount.</p>
+<% end %>
 
 <%# What's been paid and what's left; with nothing paid, the total above is what's due. %>
 <% if invoice.payments? || invoice.void? %>
@@ -31,6 +34,37 @@
     <% end %>
     <div class="quote-totals-total"><dt><%= invoice.void? ? "Nothing due (void)" : "Balance due" %></dt><dd class="money"><%= money(invoice.void? ? Money.zero(invoice.currency) : invoice.balance) %></dd></div>
   </dl></div>
+<% end %>
+
+<% if (progress = invoice.progress_summary) %><%# #506 (owner, 2026-12-01): how much of the work is billed %>
+  <% work = progress[:source].is_a?(Quote) ? "quote" : "job" %>
+  <div class="quote-doc-totals" id="invoice-progress-summary">
+    <p class="quote-doc-kicker">Where the work stands</p>
+    <dl class="quote-totals mt-1">
+      <% if progress[:quoted] %>
+        <div><dt>Quote <%= progress[:source].number %> total</dt><dd class="money"><%= money(progress[:quoted]) %></dd></div>
+        <% if !progress[:changes].zero? %><%# work added on site, prices or tax changed, less work done %>
+          <div><dt>Changes since the quote</dt><dd class="money"><%= progress[:changes].positive? ? "+" : "−" %><%= money(progress[:changes].abs) %></dd></div>
+        <% end %>
+        <% if progress[:extra].positive? %><%# a discount staff gave on an invoice itself, as QTE-09 shows it %>
+          <div><dt>Extra discount on invoices</dt><dd class="money">−<%= money(progress[:extra]) %></dd></div>
+        <% end %>
+        <% if !progress[:changes].zero? || progress[:extra].positive? %>
+          <div><dt>Total for the work</dt><dd class="money"><%= money(progress[:total]) %></dd></div>
+        <% end %>
+      <% else %>
+        <div><dt>Job <%= progress[:source].number %> total</dt><dd class="money"><%= money(progress[:total]) %></dd></div>
+      <% end %>
+      <div><dt>Billed before this invoice</dt><dd class="money"><%= money(progress[:before]) %></dd></div>
+      <div><dt>This invoice</dt><dd class="money"><%= money(progress[:this]) %></dd></div>
+      <% if progress[:after].positive? %><%# QTE-09: invoices sent since, so the figures match the quote page %>
+        <div><dt>Billed since this invoice</dt><dd class="money"><%= money(progress[:after]) %></dd></div>
+      <% end %>
+      <div><dt>Billed so far</dt><dd class="money" id="invoice-billed-so-far"><%= money(progress[:billed]) %></dd></div>
+      <div><dt>Left to bill</dt><dd class="money" id="invoice-left-to-bill"><%= money(progress[:left]) %></dd></div>
+    </dl>
+    <% if progress[:percent] %><p class="quote-doc-kicker mt-2"><%= progress[:percent] %>% of the <%= !progress[:changes].zero? || progress[:extra].positive? ? "work" : work %> is billed so far.</p><% end %>
+  </div>
 <% end %>
 
 <% if invoice.terms %>

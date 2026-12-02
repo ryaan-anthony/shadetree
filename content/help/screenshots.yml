@@ -30,7 +30,7 @@ client-quote-page:
   digest: 6e317fdc5b986988c83d35f80e800504792b3588035a16ef9f2764a32518c835
   captured_on: '2026-12-01'
 client-quote-progress:
-  digest: 6400b18f66e6c2bf8042387404d9dbf87d955d81b9ef596481672899c61acdfe
+  digest: 55d79f6c6b335c68ffed7ec8c42e6b318a547680fa85844a8d6e5a2999524f0e
   captured_on: '2026-12-02'
 email-settings:
   digest: 49c0283de6fd24aa7cb9c4c22ba1489193ff4071d0ee913f11f7d3f26238997d
@@ -42,7 +42,7 @@ erase-client:
   digest: 3c71650897c537bd8f1a0788ed94c2c9ba243dc2024c95af5ff27137b580a5e5
   captured_on: '2026-12-01'
 final-invoice-credit:
-  digest: 58646ce970470c3de5a504902d1202804b709cd2162dcff96014aedfdee68930
+  digest: 0510bf60411df6e63a1371d0b2f90feca84e6cb4f0ed9198ee68a8ac7a8f85d0
   captured_on: '2026-12-02'
 home-get-set-up:
   digest: d00098f324a58d8e1618b8089938ea0ec6615c5c5a0c5712f92fb8fc9aa5d8b1
@@ -63,7 +63,7 @@ invoice-sent:
   digest: b3677fd4028fdacc9af4f840c9bc5ebca7916588cadf466851414188d3e2a3bf
   captured_on: '2026-12-02'
 job-page:
-  digest: 57bbd88d915d9ec325bf71996b19cb1c06c423adecf78e38f035311005006bea
+  digest: 170ea8d277ae8a883b599a3550d7025a270dcfde1b70b757819b010dece00be7
   captured_on: '2026-12-02'
 job-picker:
   digest: 8df7100777001f8f2097f6a1e17741872a7dfb8dee5c4816026b8ce005877236
@@ -98,6 +98,9 @@ notifications:
 plan-page:
   digest: 1e4fc8fe9a33bbca3eda6733d4796bedf02f6086d968deacf9cb7cb86d9f09ea
   captured_on: '2026-12-02'
+progress-client-summary:
+  digest: 6d55c5acc6a73de852e4eb0671fe71ba88e18cc3b1fdf3198859ce5c205d3fc6
+  captured_on: '2026-12-02'
 progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-01'
@@ -108,7 +111,7 @@ quote-changes-requested:
   digest: 6f349eb7f786bf676fa961ae4295c47a1d492e92191683b1c4e1a1343d8f66ce
   captured_on: '2026-12-02'
 quote-progress-card:
-  digest: 15724a95cbaab241f497526cdbd7da9a17f1d5a0f4638a9c3c015af612573762
+  digest: 815c4392a648f93ba7f353aafedf137ebfb40e38687505706d11045b925abf6c
   captured_on: '2026-12-02'
 quote-ready-for-review:
   digest: 5e0b22000d31121a1e3f43ad39e857ef814b33449d8781d06875bd7d0e659e07

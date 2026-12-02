@@ -79,3 +79,4 @@ completed. It's the first growth item in 06-jobs and the biggest driver of reten
   reporting one business's error and going on, as `AutomationsDueJob` does. The horizon is
   `business.today` + 60 days, and a missed run catches up, but never makes an occurrence dated
   before today: those are recorded as missed for the office.
+- From JOB-09: exclude recurring quotes from `Job.from_quote!`, the automatic job and the picker.

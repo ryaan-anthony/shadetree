@@ -49,7 +49,8 @@ work back. Billing: PAY-06, PAY-08; the client's view: QTE-09; changes: QTE-10; 
 - [x] A quote line's live claims never exceed its quantity, enforced by the database: two people
       can't both take the same trees.
 - [x] Job pages say "From Q-0004: 2 of 3 services"; the quote page lists each line's jobs and
-      statuses ("Jobs (2)"). Every use of a quote's single job changes (list in #356).
+      statuses ("Jobs (2)"), a job completed short as "2 of 10 visits done" (#473). Every use of
+      a quote's single job changes (list in #356).
 - [x] Making, completing, cancelling and reopening jobs stay with office access; QTE-07/08 members
       see no job; another business's lines aren't found (tested). Works at 360 px.
 - [x] Tests: splits, the race, a resubmitted picker, two people logging, shortfalls, overruns,
@@ -82,6 +83,7 @@ work back. Billing: PAY-06, PAY-08; the client's view: QTE-09; changes: QTE-10; 
   is the Primary only while completed work is unbilled (owner, 2026-11-23).
 - The `split_jobs` flag and the old one-job-per-quote path are deleted: the picker, work logging
   and confirmed completion are on for everyone, with PAY-08's help articles (owner, 2026-11-27).
+- A notice above the quote (#505) and the Value (#507): 06-jobs D8, D9 (owner, 2026-12-01).
 
 ## Implementation notes
 
@@ -93,8 +95,6 @@ work back. Billing: PAY-06, PAY-08; the client's view: QTE-09; changes: QTE-10; 
 - `work_entries` is append-only and keeps `item_name` (the line's key nullifies). Migration: jobs'
   and directly billed invoices' claims, matched and clamped; down refuses two jobs. Export:
   flagged columns, `job_claims`, `work_log`. "Work not booked" links to Approved until QTE-09.
-- Later specs: JOB-11 writes source "time" (log_work! diffs typed entries only) and needs a path
-  after completion; PAY-08 counts pre-JOB-09 jobs' fixed discounts; JOB-10 excludes recurring
-  quotes from `from_quote!`, the automatic job and the picker; PAY-06 takes over direct claims
+- Fit: PAY-08 counts pre-JOB-09 jobs' fixed discounts; PAY-06 takes over direct claims
   (`QuoteWork.claim_direct!`/`release_direct!`) and frees one before deleting its invoice line.
 - Dev seeds: "Backyard trees and gutters" (6 of 10 trees, logged work, an unpriced stump).

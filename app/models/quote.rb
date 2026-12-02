@@ -143,6 +143,7 @@ class Quote < ApplicationRecord
   def refresh_progress!(by: nil)
     return unless approved?
 
+    Job.refresh_values!(self) # #507: work dropped or back, or a job's work changing, moves its jobs' shares
     reload
     finished = progress.finished_count
     closing = progress.all_finished? && !recurring?

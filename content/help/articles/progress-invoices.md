@@ -2,7 +2,7 @@
 title: Progress invoices and the quote discount
 summary: Bill part of a job before it's finished, share a quote's discount across invoices, and what to do when you've billed too much.
 category: invoices-payments
-topics: []
+topics: [progress_billing]
 reviewed: 2026-12-02
 screenshots:
   - name: progress-summary
@@ -12,6 +12,10 @@ screenshots:
   - name: final-invoice-credit
     path: /admin/invoices/:invoice/edit
     invoice: INV-0007
+  - name: progress-client-summary
+    path: /admin/invoices/:invoice/preview
+    invoice: INV-0006
+    region: "#invoice-progress-summary"
 ---
 
 Some jobs are big enough that you want paid before they're done. A **progress invoice** bills part
@@ -20,11 +24,15 @@ of the work early. When you invoice the finished work, what the client already p
 ## Bill part of the work early
 
 1. Open the job (or the quote) before the work is done.
-2. On a job, press **Create progress invoice** under **Invoices**. On a quote, open **More
-   actions** and choose **Create progress invoice**.
-3. The invoice opens as a draft. Each line starts at everything that's left to bill.
-   Lower the amounts to what you want to charge now, like half of the roof.
-4. Send it as you would any invoice.
+2. Press **Create progress invoice**. On a job it's under **Invoices**; on a quote it's at the top,
+   beside the other buttons.
+3. Type how much of what's left to bill in **Bill this much of what's left**, like **30** for a
+   30% deposit. Leave **100** to start with everything that's left.
+4. Press **Create progress invoice**. The invoice opens as a draft, each line at that share of
+   what's left: 30% of 10 trees starts at 3 trees. If that would charge more than 30% of what's
+   left (the quote's discount still to come, or progress you billed before), the price is
+   lowered to fit. Change any amount you like, such as half of the roof.
+5. Send it as you would any invoice.
 
 You can't bill more of a line than is left. A progress invoice that comes to $0.00 can't be sent.
 
@@ -32,18 +40,53 @@ A progress invoice only bills the work on the job or quote, so you can't add oth
 Once a line has been billed, even as progress, you can't remove it from the job, or lower it
 below what you've billed. Void the invoice first, or delete it if it's still a draft.
 
+## What your client sees
+
+Every progress invoice tells your client how far along the billing is: the quote's total, what
+you billed before, this invoice, anything billed since, **Billed so far** and what's **Left to
+bill**, with the share billed so far. It's on their invoice page and in the PDF. If the work
+changed since the quote (items added on site, a different tax, work not going ahead or done short),
+a **Changes since the quote** row and the **Total for the work** show it, so the numbers add up. A
+discount you gave on an invoice yourself shows as **Extra discount on invoices**.
+
+These are the same figures as on the client's quote page: **Billed so far** is the same amount, and
+**Left to bill** is its **Still expected**. See
+[Show your client how the work is going](quote-progress).
+
+![A progress invoice shows the client the quote's total, what was billed before, this invoice and what's left to bill](progress-client-summary)
+
+If the quote has a discount, a progress invoice's prices are lower than the quote's: they leave
+out the client's share of the discount, so your client is never charged it. The invoice says
+"These prices include your share of the quote's discount." The discount itself shows as its own
+row on a later invoice.
+
+## When the job costs more than the quote
+
+You can change a job's items under **Edit items**, or your crew can add work on site. Your client
+isn't asked to approve those changes. When the job comes to more than the quote they approved,
+the job and its invoices show a notice with the difference, so you can talk to your client
+before you bill it. Once it's billed, the notice says so.
+
+- An item you add is billed like any other work, on a progress invoice or the final one.
+- If you raise the price of an item from the quote, a progress invoice still bills it at the
+  quote's price. The rest is billed on the final invoice.
+
 ## Share the quote's discount
 
 A quote's discount is shared across all its invoices, never taken twice. Whenever an invoice bills
-part of a discounted quote, you're asked **Apply now**: how much of the discount to take on this
-invoice.
+part of a discounted quote, you're asked how much of the discount to take on this invoice, beside
+**Quote discount not applied yet**. On a quote's progress invoice, the draft asks.
 
 - It starts at **$0.00**, which means "later". What you don't use carries forward.
 - **Apply all** takes everything that's left.
 - Sometimes there's a minimum, because the work that's left can't take much more. The page tells
   you.
 - The last invoice that finishes the quote takes the rest, so your client always gets the whole
-  discount.
+  discount. It also takes off what progress invoices billed, so it can come to very little, even
+  $0.00, when progress already billed the rest.
+
+Progress invoices leave the discount out of their prices, so it still shows as not applied yet
+after you send one. That's expected: it comes off as its own row later.
 
 A percent discount works the same way, in dollars.
 

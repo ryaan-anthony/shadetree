@@ -46,6 +46,50 @@ module BillingCredits
   # What it's called wherever it's named: "Progress invoice INV-0004", as on the client's page.
   def kind_label = progress? ? "Progress invoice" : "Invoice"
 
+  # #506 (owner, 2026-12-01): what a progress invoice is part of, for the client's page and PDF: the
+  # quote's total and how the work changed since, what the quote's invoices that went out billed
+  # (before this one, this one, since), and what's left, all with tax. For a quote these are QTE-09's
+  # figures (QuoteProgress#totals: one definition, so "Left to bill" here is the quote page's "Still
+  # expected"); a job without a quote, or a recurring quote, counts its own. Explanation only:
+  # PAY-08 does the billing. Nil for a work invoice or a void one. A draft (staff only) shows what's
+  # left once it goes out.
+  def progress_summary
+    return unless progress? && !void? && (source = quote || job)
+
+    this = charged_document.totals.total.cents
+    money = ->(cents) { Money.new(cents, currency) }
+    if quote && !quote.recurring?
+      figures = quote.progress.totals
+      quoted, total, extra, billed = figures.approved, figures.work_total, figures.extra_discount, figures.billed
+      sent = quote.progress.sent_invoices.reject { _1.id == id }
+      before = sent.select { sent_at.nil? || _1.sent_at < sent_at || (_1.sent_at == sent_at && _1.id < id) }.sum { _1.charged_document.totals.total.cents }
+      billed += this unless sent_at
+    else
+      quoted = quote&.total_cents
+      total = quote ? quoted : job.totals.total.cents
+      extra = 0
+      earlier = quote ? Invoice.where(quote_id: quote.id) : Invoice.where(id: InvoiceJob.where(job_id: job.id).select(:invoice_id))
+      earlier = earlier.where(kind: KINDS).where.not(id:).where.not(status: "void").where.not(sent_at: nil).includes(:revisions, :line_items, :credits).to_a
+      before = earlier.select { sent_at.nil? || _1.sent_at < sent_at }.sum { _1.charged_document.totals.total.cents }
+      billed = earlier.sum { _1.charged_document.totals.total.cents } + this
+    end
+    after = billed - before - this
+    { source:, quoted: (money.(quoted) if quoted), changes: money.(quoted ? total + extra - quoted : 0), extra: money.(extra), total: money.(total), before: money.(before),
+      this: money.(this), after: money.(after), billed: money.(billed), left: money.([ total - billed, 0 ].max),
+      percent: total.positive? ? (billed * 100 / total.to_d).floor.clamp(0, 100) : nil }
+  end
+
+  # #507: a progress invoice's prices leave out the client's share of the quote's discount (PAY-08:
+  # progress never charges more than the final would), so they're lower than the quote's. Said on
+  # the client's page while there's some of it (a line's fixed discount, or the quote's not yet
+  # applied) and no "Quote discount" row shows it.
+  def includes_quote_discount_share?
+    return false unless progress? && quote.present? && !quote.recurring? && share_parts.empty?
+
+    quote.line_items.any? { _1.discount_kind == "amount" } ||
+      (quote.discount_kind.in?(%w[amount percent]) && BillingLedger.for(self).outstanding_cents.positive?)
+  end
+
   # Prices the lines with the shares, and the pre-tax credits as negative lines (credits: false is
   # the total before credits, which the $0 rule looks at and the client sees: its tax is this
   # invoice's tax plus what its credits carry, so lines, tax and "Credit from" rows add up).

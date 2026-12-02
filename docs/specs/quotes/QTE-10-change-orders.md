@@ -76,6 +76,8 @@ replaces "an approved quote can't be revised" for work in progress (QTE-06).
 - Technicians proposing change orders from the field is a later spec (owner, 2026-11-22).
 - Changed prices reach to-do work and open jobs (staff see which changed); completed jobs keep
   theirs (owner, 2026-11-22).
+- Until this ships, a job above its approved quote shows a plain notice on the job and its
+  invoices (#505, JOB-09); this spec replaces it with the client's approval (owner, 2026-12-01).
 
 ## Implementation notes
 
