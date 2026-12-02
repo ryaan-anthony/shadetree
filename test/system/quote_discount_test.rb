@@ -34,7 +34,7 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     visit admin_job_path(@deck)
     find("#job-banner-invoice").click
     within("#job-banner-invoice-dialog") do
-      assert_text "Quote discount: $300.00 left. Apply now"
+      assert_text "Quote discount not applied yet: $300.00. Apply now"
       fill_in "job-banner-invoice-discount", with: "250"
       find_field("job-banner-invoice-discount").send_keys(:enter)
     end

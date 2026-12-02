@@ -73,12 +73,16 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
   test "the pages: progress buttons before the work is done; credits and the share on the invoice; progress, with tax" do
     as_business(@business) { @quote.update_columns(discount_kind: "amount", discount_amount_cents: 100_00, tax_rates: [ { "name" => "State", "percent" => "10" } ]) }
     get admin_quote_path(@quote)
-    assert_select "form[action=?] button#quote-progress-invoice", admin_quote_invoices_path(@quote, progress: 1), /Create progress invoice/
+    assert_select "button#quote-progress-invoice.btn-secondary", /Create progress invoice/ # #506: visible, Secondary
+    assert_select "#quote-progress-invoice-dialog form[action=?]", admin_quote_invoices_path(@quote, progress: 1) do
+      assert_select "input#quote-progress-invoice-percent[name=percent][value=?]", "100"
+      assert_select "input[name=discount]", 0 # the draft asks (PAY-08)
+    end
     job = make
     get admin_job_path(job)
     assert_select "button#job-progress-invoice", /Create progress invoice/
     assert_select "#job-progress-invoice-dialog form[action=?]", admin_job_invoices_path(job, progress: 1) do
-      assert_select "label", /Quote discount: \$100\.00 left\. Apply now/
+      assert_select "label", /Quote discount not applied yet: \$100\.00\. Apply now/
       assert_select "button[data-action=\"fill#fill\"]", "Apply all"
     end
 
@@ -179,7 +183,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     invoice = as_business(@business) { Invoice.last }
     assert_equal 250_00, invoice.quote_discount_share_cents
     get edit_admin_invoice_path(invoice)
-    assert_select "#quote_discount_field label", /Quote discount: \$300\.00 left\. Apply now/
+    assert_select "#quote_discount_field label", /Quote discount not applied yet: \$300\.00\. Apply now/
     assert_select "#invoice_quote_discount_applied[value=?]", "250.00"
 
     patch admin_invoice_path(invoice), params: { invoice: { quote_discount_applied: "0" } }, as: :turbo_stream
@@ -282,5 +286,95 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_match "Roof is billed on #{invoice.number} for $1,000.00 of progress, more than it would now be worth. Void the invoice first to lower it.", response.body
     assert_equal 1000_00, as_business(@business) { roof.reload.unit_price_cents }
+  end
+
+  test "#506: Bill N% of what's left starts each line at that share; a percent that isn't one is refused" do
+    job = make
+    get admin_job_path(job)
+    assert_select "#job-progress-invoice-dialog input#job-progress-invoice-percent[name=percent][value=?]", "100"
+    post admin_job_invoices_path(job, progress: 1, percent: "30%")
+    invoice = as_business(@business) { Invoice.last }
+    assert_equal [ [ 0.3.to_d, 1000_00 ] ], as_business(@business) { invoice.line_items.map { [ _1.quantity, _1.unit_price_cents ] } }
+    assert_equal 300_00, invoice.total_cents
+    as_business(@business) { invoice.mark_sent!(by: users(:one), channel: "link") }
+
+    post admin_job_invoices_path(job, progress: 1, percent: "50") # half of the $700 left
+    assert_equal 350_00, as_business(@business) { Invoice.last.total_cents }
+    %w[0 101 abc 1e2].each do |bad|
+      post admin_job_invoices_path(job, progress: 1, percent: bad)
+      assert_equal "Couldn't start an invoice: Bill from 1% to 100% of what's left, like 30.", flash[:alert], bad
+    end
+    post admin_quote_invoices_path(@quote, progress: 1, percent: "200")
+    assert_equal "Couldn't start an invoice: Bill from 1% to 100% of what's left, like 30.", flash[:alert]
+  end
+
+  test "#506: a progress invoice tells the client how much of the quote is billed (the page and PDF share the document)" do
+    as_business(@business) { @quote.update_columns(tax_rates: [ { "name" => "State", "percent" => "10" } ]); @quote.reload.save! }
+    job = make
+    first = as_business(@business) { WorkBilling.bill_progress!(job, by: users(:one), percent: "30").tap { _1.mark_sent!(by: users(:one), channel: "link") } }
+    second = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: users(:one), percent: "50") }
+    as_business(@business) { second.reload.mark_sent!(by: users(:one), channel: "link") }
+    get client_link_path(as_business(@business) { second.client_link! }.token)
+    assert_select "#invoice-progress-summary" do
+      assert_select "div", /Quote #{@quote.number} total\s*\$1,100\.00/
+      assert_select "div", /Billed before this invoice\s*\$330\.00/
+      assert_select "div", /This invoice\s*\$385\.00/
+      assert_select "div", /Left to bill\s*\$385\.00/
+      assert_select "p", "65% of the quote is billed, with this invoice."
+    end
+    get client_link_path(as_business(@business) { first.client_link! }.token)
+    assert_select "#invoice-progress-summary", /Billed before this invoice\s*\$0\.00/
+    assert_select "#invoice-discount-share", 0, "no discount on this quote"
+  end
+
+  test "#507: a job's Value is what its invoices bill, and progress prices say they include the discount" do
+    as_business(@business) do
+      @quote.line_items.sole.update!(discount_kind: "amount", discount_amount: "100")
+      @quote.update!(discount_kind: "percent", discount_percent: 10)
+      @quote.update_columns(tax_rates: [ { "name" => "State", "percent" => "10" } ])
+      @quote.reload.save!
+    end
+    job = make
+    get admin_job_path(job)
+    assert_select "#job-value", "$891.00" # ($1,000 − $100) × 90% + 10% tax: the quote's total
+    assert_select "#job-value + dd", "After the quote's discount"
+    assert_equal 891_00, as_business(@business) { @quote.reload.total_cents }
+    assert_equal 891_00, as_business(@business) { job.reload.total_cents }, "the jobs list reads the same"
+
+    invoice = as_business(@business) { WorkBilling.bill_progress!(job, by: users(:one)).tap { _1.mark_sent!(by: users(:one), channel: "link") } }
+    get client_link_path(as_business(@business) { invoice.client_link! }.token)
+    assert_select "#invoice-discount-share", "These prices include your share of the quote's discount."
+  end
+
+  test "#505: items above the approved quote are flagged on the job and its invoices, not blocked" do
+    job = make
+    get admin_job_path(job)
+    assert_select "#job-above-quote", 0
+    as_business(@business) do
+      job.line_items.sole.update!(unit_price: "1200")
+      job.line_items.create!(name: "Change order extra", quantity: 1, unit_price: "1000", taxable: true, position: 2)
+      job.reload.save!
+    end
+    get admin_job_path(job)
+    assert_select "#job-above-quote", /#{job.number} comes to \$1,200\.00 more than the client approved on quote #{@quote.number}, before tax\.\s*They haven't approved the extra/
+    assert_select "#job-above-quote a[href=?]", admin_help_article_path("progress-invoices")
+
+    post admin_job_invoices_path(job, progress: 1)
+    invoice = as_business(@business) { Invoice.last }
+    assert_equal [ 1000_00, 1000_00 ], as_business(@business) { invoice.line_items.map(&:unit_price_cents) }, "the raised price waits for the final invoice (#505)"
+    get edit_admin_invoice_path(invoice)
+    assert_select "#invoice-above-quote-#{job.uid}", /\$1,200\.00 more than the client approved/
+    get edit_admin_job_path(job, items: 1)
+    assert_select "#job-items", 1
+    assert_match "a price above the quote&#39;s is billed on the final invoice", response.body
+  end
+
+  test "#473: a job completed short shows what was done on the quote's Jobs card" do
+    as_business(@business) { @quote.line_items.sole.update!(quantity: 10, unit_price: "100", unit: "visit") }
+    job = make
+    other = as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "4" }) }
+    as_business(@business) { other.reload.complete!(by: users(:one), done: { other.line_items.sole.id => "2" }) }
+    get admin_quote_path(@quote)
+    assert_select "#quote-line-jobs td", /#{job.number} 1 \(unscheduled\), #{other.number} 2 of 4 visits done/
   end
 end

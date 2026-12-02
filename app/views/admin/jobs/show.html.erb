@@ -70,13 +70,20 @@
     <p>Cancelled <%= local_time(job.cancelled_at) %><%= " by #{job.cancelled_by.full_name}" if job.cancelled_by %><%= job.cancel_reason ? ": “#{job.cancel_reason}”" : "." %></p></div>
 <% end %>
 
+<% if job.status != "cancelled" && (above = job.above_quote).positive? %><%# #505 (owner, 2026-12-01): until change orders (QTE-10) %>
+  <%= render "admin/jobs/above_quote", job:, above:, id: "job-above-quote" %>
+<% end %>
+
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="min-w-0 space-y-4">
     <%= card do %>
       <dl class="grid gap-4 text-sm sm:grid-cols-3">
         <div><dt class="text-sm2 text-muted">Status</dt><dd class="mt-1"><%= job_status_badge(job) %></dd></div>
         <div><dt class="text-sm2 text-muted">Created</dt><dd class="mt-1 text-ink"><%= local_date(job.created_at.in_time_zone(current_business.time_zone).to_date) %></dd></div>
-        <div><dt class="text-sm2 text-muted">Value</dt><dd class="money mt-1 font-semibold text-ink"><%= money(totals.total) %></dd></div>
+        <div><dt class="text-sm2 text-muted">Value</dt><dd class="money mt-1 font-semibold text-ink" id="job-value"><%= money(totals.total) %></dd>
+          <% if job.quote && (totals.discount.positive? || totals.lines.any? { _1.discount.positive? }) %><%# #507: as its invoices will bill it %>
+            <dd class="text-sm2 text-muted">After the quote's discount</dd>
+          <% end %></div>
       </dl>
     <% end %>
 
@@ -90,14 +97,15 @@
     <%# PAY-08: with some of the quote's discount left, each asks how much to apply now (owner, 2026-11-23). %>
     <% progress_blocked = job.open? && ledger.progress_blocked? %><%# B11: nothing it could bill would leave room for the discount %>
     <% progress_ok = job.open? && !job.quote&.recurring? && !progress_blocked && ledger.progress_left?(job:) %><%# nothing left: a draft may bill it all %>
+    <%# #506 (owner, 2026-12-01): it asks "Bill N% of what's left", with the discount when some is left. %>
+    <% progress_button = (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job, progress: 1), label: "Create progress invoice", left: discount_left, currency: job.currency, percent: true,
+                                 id: "job-progress-invoice", button_class: button_classes(:tertiary, :sm), confirm: "Bill part of #{job.number} before it's done. A progress invoice is credited when the work is billed.") if progress_ok) %>
     <% create = if discount_left.positive?
-                  safe_join([ (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job, progress: 1), label: "Create progress invoice", left: discount_left, currency: job.currency,
-                                      id: "job-progress-invoice", button_class: button_classes(:tertiary, :sm), confirm: "Bill part of #{job.number} before it's done. A progress invoice is credited when the work is billed.") if progress_ok),
+                  safe_join([ progress_button,
                               (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job), label: "Create invoice", left: discount_left, unused: ledger.unused_discount_cents, currency: job.currency,
                                       id: "job-create-invoice", button_class: button_classes(:secondary, :sm), whole: takes_whole) if billable) ].compact, " ").presence
                 else
-                  safe_join([ (button_to(admin_job_invoices_path(job, progress: 1), class: button_classes(:tertiary, :sm), id: "job-progress-invoice",
-                                         form: { class: "contents", data: { turbo_confirm: "Bill part of #{job.number} before it's done? A progress invoice is credited when the work is billed.", turbo_confirm_button: "Create progress invoice" } }) { icon("plus") + " Create progress invoice" } if progress_ok),
+                  safe_join([ progress_button,
                               (button_to(admin_job_invoices_path(job), class: button_classes(:secondary, :sm), form: { class: "contents" }) { icon("plus") + " Create invoice" } if billable) ].compact, " ").presence
                 end %>
     <%= card title: "Invoices", id: "invoices", flush: true, actions: create do %>

@@ -34,7 +34,7 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
       "Over-billed $X" and the next invoice for the quote credits it the same way (progress, then
       over-billed, before tax; deposits after tax, PAY-07).
 - [x] Any invoice billing part of a quote with a discount (a job's, the quote's, progress) asks
-      how much of it to apply now: "Quote discount: $X left. Apply now: [$0]", with Apply all.
+      how much of it to apply now: "Quote discount not applied yet: $X. Apply now: [$0]", Apply all.
       A percent discount counts as the quote's discount in dollars. It starts at $0 and goes up
       to what's left; a minimum applies when the work left after it can't absorb the rest ("At
       least $X now: the work left after this invoice can take only $Y"), so the last invoice
@@ -52,8 +52,7 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
 - [x] Shares are kept apart from a staff discount. After a void or a send, drafts work shares and
       credits out again (progress drafts refit, noted in history); sent invoices don't change.
       Recurring quotes don't share (JOB-10). The $0 rule (PAY-01) looks at the total before
-      credits; nothing due is Paid at once. The quote and job pages show progress billed,
-      credited, over-billed.
+      credits; nothing due is Paid at once. Quote and job pages show progress billed, credited.
 - [x] Tests: #356's examples 1–4, progress, over-billing, credits, tax, discounts, voids, tenancy.
 
 ## Out of scope
@@ -85,16 +84,17 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
 - Credited progress is voided after the invoice crediting it (void-first, owner, 2026-11-23).
   Credits count only from invoices that went out, capped by the bill's line.
 - Progress bills only the work's lines: no custom line until QTE-10 (#504, owner, 2026-12-01).
+- Every progress invoice shows the client the quote's total (a lone job's), billed before it, this
+  invoice and what's left, with the share billed (page and PDF). "Create progress invoice" asks
+  "Bill N% of what's left" and is a Secondary on the quote page (#506, owner, 2026-12-01).
+- #507's labels (the issue's expectations): progress prices "include your share of the quote's
+  discount"; dialogs say "not applied yet", and a finishing invoice that progress comes off too.
 
 ## Implementation notes
 
 - `invoices.kind`, `invoice_credits`; `BillingLedger` reads a quote's (or lone job's) bills under
-  PAY-06's lock; `BillingCredits` works shares and credits out on each draft save, and again on
-  any send or void. A credit is what progress charged, with its tax (`invoice_credits.tax_charged`;
-  `invoices.tax_prior`: what went out before an invoice, net, per rate).
+  PAY-06's lock; `BillingCredits` works shares and credits out on each draft save, send and void;
+  a credit carries the tax its progress charged (`tax_charged`; `invoices.tax_prior`, net per rate).
 - Fit: PAY-07 adds deposit/take_back credits; JOB-10 skips `quote_discount_off!`; QTE-09 adds Not
-  going ahead to `nothing_left?`/`done?`/`all_done?`. Dev seeds: "Roof replacement".
-- `quote_discount_chosen_cents` (nil: $0) is held to [min, max] in `quote_discount_share_cents`;
-  `QuoteDiscountPlan` places it by group, then line (needs, credit room first): `…_parts`.
-- Done with `split_jobs`'s removal (owner, 2026-11-27): run-your-day, turn-a-quote-into-a-job,
-  invoice-finished-work and job-without-a-quote are updated and recaptured; new: progress-invoices.
+  going ahead to `nothing_left?`/`done?`/`all_done?`. Dev seeds: "Roof replacement". Chosen
+  discount held to [min, max]; `QuoteDiscountPlan` places it by group, then line. Help: progress-invoices.

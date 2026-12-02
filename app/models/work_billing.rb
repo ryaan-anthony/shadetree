@@ -138,7 +138,10 @@ module WorkBilling
   # each line of an open job, or of a quote's lines not yet done, which staff can lower. Its lines
   # aren't final bills; each is credited when its line is billed for real. The quote's discount
   # comes off as staff choose (`discount`). Not for recurring quotes (JOB-10).
-  def bill_progress!(source, by: nil, discount: nil)
+  # #506 (owner, 2026-12-01): `percent` ("Bill N% of what's left", blank for all of it) starts each
+  # line at that share of what's left: its quantity scaled, held to that share of its net.
+  def bill_progress!(source, by: nil, discount: nil, percent: nil)
+    share = progress_percent(percent)
     Invoice.transaction do
       job = source if source.is_a?(Job)
       quote = job ? job.quote : source
@@ -174,14 +177,26 @@ module WorkBilling
       items.zip(rows) do |item, (line, _)|
         item.assign_attributes(job_line_item_id: (line.id if job), quote_line_item_id: (job ? line.claim&.quote_line_item_id : line.id), final: false)
         item.set_discount(nil, nil) if item.discount_kind == "amount"
+        item.quantity = (item.quantity.to_d * share / 100).round(4, BigDecimal::ROUND_HALF_UP) if share < 100
       end
-      fit_progress!(invoice, items.zip(rows.map(&:last)))
+      fit_progress!(invoice, items.zip(rows.map { |_, left| share < 100 ? (left * share / 100).round(0, BigDecimal::ROUND_HALF_UP).to_i : left }))
       invoice.quote_discount_applied = discount
       leave_room_for_the_discount!(invoice, ledger, items) if quote && invoice.quote_discount_chosen_cents.to_i.zero?
       invoice.save!
       invoice.record!(:created, by:, from: job ? "job" : "quote", number: source.number)
       invoice
     end
+  end
+
+  # "Bill N% of what's left": blank is all of it; else a number from 1 to 100 ("30", "30%", "12.5").
+  def progress_percent(text)
+    text = text.to_s.strip.delete_suffix("%").strip
+    return 100.to_d if text.empty?
+
+    value = text.match?(/\A\d{1,3}(\.\d{1,2})?\z/) ? text.to_d : nil
+    raise Refused, "Bill from 1% to 100% of what's left, like 30." unless value&.between?(1, 100)
+
+    value
   end
 
   # Each progress line charges, net of the invoice's discounts, at most what's left of its line (the
