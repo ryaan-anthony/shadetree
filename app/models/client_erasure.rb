@@ -125,7 +125,8 @@ class ClientErasure
       drop_files(document.attachments_attachments)
       @blob_ids << document.pdf_blob_id
       scrub_columns(document, :title, :terms)
-      document.class.where(id: document.id).update_all(message: nil, internal_notes: nil, pdf_blob_id: nil, pdf_digest: nil)
+      document.class.where(id: document.id).update_all(message: nil, internal_notes: nil, pdf_blob_id: nil, pdf_digest: nil,
+                                                       sent_details: scrub_data(document.sent_details)) # #581: the client's name and property as sent
       document.line_items.each { scrub_columns(_1, :name, :description) }
       # QTE-09: "Not going ahead" notes the client saw, scrubbed as the documents' text is.
       document.line_items.each { scrub_columns(_1, :not_going_ahead_note) } if document.is_a?(Quote)

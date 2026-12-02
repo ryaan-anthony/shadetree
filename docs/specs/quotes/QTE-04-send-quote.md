@@ -64,6 +64,15 @@ their own phone. This is the moment that counts toward plan usage.
 
 ## Decisions
 
+- #581 (owner, 2026-12-02: freeze at send): a sent quote or invoice keeps the business's name, logo,
+  brand colour, phone, email and address (its location's, CAT-07) and the client's name, company and
+  property address as they were when it went out. Its client page, emails and PDF all read them, so
+  later edits only affect documents sent afterwards; drafts read the live records, and each send of a
+  revision takes them again. Links and later emails go to the client's current address. There's no
+  "refresh details" (Revise re-sends), and documents sent before this read the live records.
+- #580 (owner, 2026-12-02): after a business that has sent documents is renamed, its client emails are
+  held for a quick check by Shadetree ("Held for a quick check by Shadetree (usually within a few
+  hours)"); Copy link waits until then. Operators release (the emails go) or suspend (OPS-04).
 - #520: a sent quote or invoice has **Copy client link**, a secondary button beside View as client,
   for accounts that may send (not on a void invoice); it copies the active link without opening
   it, so no client view is recorded (owner, 2026-12-01; PAY-02).

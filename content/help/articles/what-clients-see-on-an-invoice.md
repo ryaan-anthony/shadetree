@@ -55,4 +55,9 @@ When they've paid, record it: see
 - Once it's paid, it says **Paid in full. Thank you!**
 - If you void it, it says the invoice was cancelled, so nothing is due, and how to contact you.
 - If you revise it, the page says you're updating the invoice, and they'll get the new version at
-  the same link.
+  the same link. Once you send it, the page and email say "Updated invoice", with the new and old
+  total when it changed.
+- If you delete a payment, the page says a payment was removed. If your client had been emailed
+  a receipt for it, they're emailed that it was removed, with what's left to pay.
+- The invoice keeps your business details and your client's name and address as they were when
+  you sent it, so later changes in Settings or to the client don't alter it.

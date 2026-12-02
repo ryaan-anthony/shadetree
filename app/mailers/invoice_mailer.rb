@@ -17,5 +17,6 @@ class InvoiceMailer < ClientMailer
     client_mail subject:, cc: params[:cc].presence
   end
 
-  def self.default_subject(invoice) = "#{invoice.kind_label} #{invoice.number} from #{invoice.business.name}#{": #{invoice.title}" if invoice.title}"
+  # #582: a revision says it's an updated version.
+  def self.default_subject(invoice) = "#{"Updated " if invoice.revision > 1}#{invoice.revision > 1 ? invoice.kind_label.downcase : invoice.kind_label} #{invoice.number} from #{invoice.business.name}#{": #{invoice.title}" if invoice.title}"
 end

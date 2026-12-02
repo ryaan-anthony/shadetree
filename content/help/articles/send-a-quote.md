@@ -45,12 +45,18 @@ Once a quote is sent, press **Copy client link** on its page to copy the same li
 The link opens your quote with your name, logo and colors, buttons to call or email you, and your
 address. Your client doesn't need an account or an app.
 
+The quote keeps your business details and your client's name and address as they were when you
+sent it. If you change your phone number, logo or business name later, or edit the client, quotes
+already sent don't change: the page, the emails and the PDF all still show what was sent. To send
+the new details, revise the quote and send it again.
+
 ![The quote as your client sees it: they press Approve quote, Ask for changes or Decline quote](client-quote-page)
 
 They can:
 
 - **Approve quote**: they type their full name to sign, and you're told straight away. The record
-  of exactly what they agreed to is kept with the quote.
+  of exactly what they agreed to is kept with the quote. If you press **Mark approved** for them
+  instead, their page says it was approved by them and recorded by your business.
 - **Ask for changes**: they tell you what to change, and you're told. Their page then shows what
   they asked for and that you'll send an updated quote.
 - **Decline quote**: they can say why.
@@ -71,8 +77,17 @@ by mistake. If your client said yes on the phone, press **Mark approved** on the
 
 Open the quote and press **Revise**. The quote opens as a new revision you can edit. Until you
 send it, your client sees that the quote is being updated, so they won't approve the old price.
-When it's right, press **Send quote** again. Earlier versions are kept, and **See what was sent**
-shows the last one.
+When it's right, press **Send quote** again. Your client's page and email then say "Updated quote"
+with its revision number, so they know it replaces the earlier one. Earlier versions are kept,
+and **See what was sent** shows the last one.
+
+## Renamed your business?
+
+If you change your business name after you've sent quotes or invoices, Shadetree takes a quick
+look before your next emails to clients go out. It usually takes a few hours. Until then, sends say
+**Held for a quick check by Shadetree** and go out as soon as it's checked, and **Get the link**
+waits. This stops anyone from posing as another company. Names can't include the name of a
+payment app, a bank or a card company.
 
 Your plan's quote count goes up when a quote is first sent. Sending a revision or a copy doesn't
 count again.

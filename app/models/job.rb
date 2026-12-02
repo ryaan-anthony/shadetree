@@ -466,13 +466,26 @@ class Job < ApplicationRecord
       attributes = { position: line_items.maximum(:position).to_i + 1, quantity: }
       attributes.merge!(catalog_item ? catalog_item.line_attributes.except("catalog_item_uid").merge("catalog_item_id" => catalog_item.id, "unit_price_cents" => catalog_item.price_at(location)&.cents || 0)
                                      : { name: name.to_s.squish.first(200), unit_price_cents: 0, price_pending: true })
-      line = line_items.create!(attributes)
+      line = line_items.create!(attributes.merge(added_on_site_by: by))
       WorkEntry.create!(job: self, job_line_item: line, visit:, user:, recorded_by: by, quantity:)
       line_items.reset
       save!
       offer_work_done_later!(by:) unless line.price_pending # QTE-10: priced work the quote doesn't have
+      notify_priced_site_line(line, by:) if line.unit_price_cents.positive?
       line
     end
+  end
+
+  # #582 (owner, 2026-12-02): a technician may add a catalog service at its price from a visit,
+  # but the office hears about it, since it changes what's billed: a notice on the job
+  # (site_priced_lines) and a team notification.
+  def site_priced_lines = line_items.select { _1.added_on_site_by_id && _1.catalog_item_id && _1.unit_price_cents.positive? }
+
+  def notify_priced_site_line(line, by:)
+    NotificationType.deliver("site_line_priced", business:, subject: self, actor: by,
+                             title: "#{by&.full_name || "A teammate"} added #{line.name} to #{number} on site",
+                             body: "#{line.quantity.to_d.to_s("F").delete_suffix(".0")} × #{Money.new(line.unit_price_cents, currency).format} at the catalog price",
+                             path: Rails.application.routes.url_helpers.admin_job_path(self))
   end
 
   # Each unpriced line added on site needs a price typed for it (owner, 2026-11-23).

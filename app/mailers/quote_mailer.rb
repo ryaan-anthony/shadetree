@@ -27,7 +27,7 @@ class QuoteMailer < ClientMailer
     pdf = @quote.current_pdf
     attachments[@quote.pdf_filename] = { mime_type: "application/pdf", content: pdf.is_a?(ActiveStorage::Blob) ? pdf.download : pdf }
     values = MessageTemplate::Values.quote(@quote, link: @link).merge("signer_name" => @approval.signer_name)
-    client_mail subject: custom_subject("quote_approved", values) || "You approved quote #{@quote.number} from #{@business.name}"
+    client_mail subject: custom_subject("quote_approved", values) || "You approved quote #{@quote.number} from #{@sender.name}"
   end
 
   # QTE-10: a change order for the client to approve or decline on the quote's page.
@@ -55,6 +55,7 @@ class QuoteMailer < ClientMailer
   def self.change_order_subject(quote, order) = "Please approve a change to quote #{quote.number} from #{quote.business.name} (#{order.label.downcase})"
 
   def self.default_subject(quote)
-    "#{quote.approved? ? "Your approved quote" : "Quote"} #{quote.number} from #{quote.business.name}#{": #{quote.title}" if quote.title}"
+    kind = if quote.approved? then "Your approved quote" elsif quote.revision > 1 then "Updated quote" else "Quote" end # #582
+    "#{kind} #{quote.number} from #{quote.business.name}#{": #{quote.title}" if quote.title}"
   end
 end

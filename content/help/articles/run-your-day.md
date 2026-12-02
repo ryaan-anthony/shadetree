@@ -63,8 +63,9 @@ Your teammates log their own. The office sees everyone's totals, and uses them w
 completed.
 
 Did something the job didn't list? Open **Add something done on site**. Pick a **Service**, or
-type **What was done**, like "Removed a wasp nest". Set **How many**, and press **Add it**. The
-office adds the price before it's invoiced.
+type **What was done**, like "Removed a wasp nest". Set **How many**, and press **Add it**. A
+service comes with its usual price, and the office is told so they can check it before invoicing.
+For something you typed, the office adds the price before it's invoiced.
 
 Made a mistake? **Reopen it** puts the visit back so you can change it.
 

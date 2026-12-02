@@ -10,6 +10,7 @@ class JobLineItem < ApplicationRecord
 
   belongs_to :job, inverse_of: :line_items
   belongs_to_business_record :catalog_item, optional: true
+  belongs_to :added_on_site_by, class_name: "User", optional: true # #582: who added it from a visit
   # JOB-09: the quote line it does (through its claim), and what was logged on it.
   has_one :claim, class_name: "JobClaim", inverse_of: :job_line_item, dependent: nil # the key nullifies
   has_one :quote_line_item, through: :claim

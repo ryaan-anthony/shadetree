@@ -51,6 +51,11 @@ current multi-tab setup screen with one clear settings area.
 
 ## Decisions
 
+- #580 (owner, 2026-12-02): a business name or request-page handle can't include a payment, bank or
+  platform brand (PayPal, Stripe, Venmo, Cash App, Zelle, Square, Apple Pay, Google Pay, Chase, Bank
+  of America, Wells Fargo, Citi, Capital One, American Express, Visa, Mastercard, IRS, Shadetree),
+  matched despite case, spacing, punctuation and look-alike characters; names saved earlier are
+  checked again only when changed. The list is kept in the code.
 - #289, 2026-11-22: Settings has one entry point (/admin/settings, the first page the member can
   open) and four groups: Business (details, hours, locations, branding, request form), Money
   (quotes, jobs & invoices; taxes; card payments), Messages (emails to clients, automations) and

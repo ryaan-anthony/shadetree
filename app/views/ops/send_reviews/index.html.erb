@@ -1,0 +1,72 @@
+<% content_for :title, "Trust" %>
+<%= page_header "Trust", lede: "Keeping clients safe from businesses posing as someone else: emails held after a rename, what clients reported, and email templates that link away from Shadetree." %>
+
+<%= card title: "Held sends", flush: true, class: "mt-4", id: "held-sends" do %>
+  <% if @held.any? %>
+    <ul class="list">
+      <% @held.each do |business| %>
+        <% emails = @held_emails.fetch(business.id, []) %>
+        <li id="held-<%= business.uid %>" class="flex-wrap items-start gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-ink"><%= link_to business.name, ops_business_path(business), class: "hover:underline" %>
+              <span class="font-normal text-muted">was <%= business.send_review_previous_name.presence || "unnamed" %></span></p>
+            <p class="text-sm2 text-muted">Renamed <%= local_time(business.send_review_requested_at) %> · <%= emails.empty? ? "nothing held yet: the next client email will be" : pluralize(emails.size, "email") + " held" %></p>
+            <% emails.each do |email| %>
+              <p class="text-sm2 text-subtle"><%= EmailCatalog.find(email.kind).name %> to <%= email.to %><%= " · #{email.related.try(:number)}" if email.related.try(:number) %> · <%= local_time(email.created_at) %></p>
+            <% end %>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <%= button_to "Release", ops_send_review_path(business.uid), method: :patch, params: { decision: "release" }, class: button_classes(:primary, :sm) %>
+            <%= form_with url: ops_send_review_path(business.uid), method: :patch, class: "flex flex-wrap items-center gap-2",
+                          data: { turbo_confirm: "Suspend #{business.name}? Its members lose access, its client links stop working and the held emails are never sent.", turbo_confirm_button: "Suspend", turbo_confirm_variant: "destructive" } do %>
+              <%= hidden_field_tag :decision, "suspend", id: nil %>
+              <label class="sr-only" for="reason-<%= business.uid %>">Reason for suspending</label>
+              <%= text_field_tag :reason, nil, id: "reason-#{business.uid}", placeholder: "Reason for suspending", required: true, maxlength: 500, class: "input w-48" %>
+              <%= submit_tag "Suspend", class: button_classes(:destructive, :sm), name: nil %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="px-5 py-4 text-sm text-muted">Nothing held. A business renamed after it has sent documents shows here until you release it.</p>
+  <% end %>
+<% end %>
+
+<%= card title: "Reports from clients", flush: true, class: "mt-6", id: "reports" do %>
+  <% if @reports.any? %>
+    <ul class="list">
+      <% @reports.each do |report| %>
+        <li id="report-<%= report.uid %>" class="flex-wrap items-start gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-ink"><%= link_to report.business.name, ops_business_path(report.business), class: "hover:underline" %>
+              <span class="font-normal text-muted">· <%= report.source == "email" ? "an email" : "a page" %><%= " about #{report.document_label}" if report.document_label %></span></p>
+            <p class="whitespace-pre-line break-words text-sm text-body"><%= report.note %></p>
+            <p class="text-sm2 text-muted"><%= local_time(report.created_at) %><%= " · reply to #{report.reporter_email}" if report.reporter_email %></p>
+          </div>
+          <%= button_to "Mark handled", handle_report_ops_send_reviews_path, method: :patch, params: { report: report.uid }, class: button_classes(:secondary, :sm) %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="px-5 py-4 text-sm text-muted">No open reports.</p>
+  <% end %>
+<% end %>
+
+<%= card title: "Template links", flush: true, class: "mt-6", id: "template-links" do %>
+  <% if @template_links.any? %>
+    <ul class="list">
+      <% @template_links.each do |template, links| %>
+        <li id="template-<%= template.uid %>">
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-ink"><%= link_to template.business.name, ops_business_path(template.business), class: "hover:underline" %>
+              <span class="font-normal text-muted">· <%= template.label %></span></p>
+            <% links.each do |link| %><p class="break-all text-sm2 text-subtle"><%= link %></p><% end %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="px-5 py-4 text-sm text-muted">No templates link away from Shadetree.</p>
+  <% end %>
+<% end %>

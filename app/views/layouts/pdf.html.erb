@@ -7,7 +7,7 @@
     <title><%= content_for(:title) %></title>
     <style><%== PdfDocument.stylesheet %></style>
   </head>
-  <body class="pdf" style="<%= Branding.new(@business).css_variables %>">
+  <body class="pdf" style="<%= Branding.new(@details&.business || @business).css_variables %>">
     <%= yield %>
   </body>
 </html>

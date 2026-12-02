@@ -6,7 +6,8 @@ class EmailMessage < ApplicationRecord
   # bounced: the mail server refused the address; suppressed: not sent, the address is blocked;
   # complained: the client marked it as spam (NTF-05), which blocks the address but isn't a
   # delivery problem to warn about or resend.
-  STATUSES = %w[queued sent bounced failed suppressed complained].freeze
+  # held (#580): waiting for Shadetree's quick check after the business was renamed; released, it's queued.
+  STATUSES = %w[queued held sent bounced failed suppressed complained].freeze
   PROBLEMS = %w[bounced failed suppressed].freeze
 
   belongs_to :related, polymorphic: true, optional: true
@@ -114,9 +115,26 @@ class EmailMessage < ApplicationRecord
     end
   end
 
+  # #580: a client email held while Shadetree checks a renamed business (ClientMailer.send_later):
+  # what to send is kept, and releasing it sends it as it would have gone.
+  scope :held, -> { where(status: "held") }
+
+  def release!
+    data = held_delivery.to_h
+    mailer = data["mailer"].to_s.safe_constantize
+    raise ArgumentError, "not a client email" unless mailer.is_a?(Class) && mailer <= ClientMailer && mailer.action_methods.include?(data["action"].to_s)
+
+    params = ActiveJob::Arguments.deserialize(data["params"].to_a).first.to_h
+    update!(status: "queued", held_delivery: nil)
+    mailer.with(**params.symbolize_keys, business_id:, email_message_id: id).public_send(data["action"]).deliver_later
+  end
+
+  # Not sent: the business was suspended after review.
+  def cancel_hold!(reason) = update!(status: "failed", held_delivery: nil, failed_at: Time.current, error: reason)
+
   # Plain words for staff.
   def status_label
-    { "queued" => "Sending", "sent" => "Sent", "bounced" => "Address refused", "failed" => "Couldn't send",
+    { "queued" => "Sending", "held" => "Held for a quick check", "sent" => "Sent", "bounced" => "Address refused", "failed" => "Couldn't send",
       "suppressed" => "Not sent: address blocked", "complained" => "Marked as spam" }.fetch(status)
   end
 

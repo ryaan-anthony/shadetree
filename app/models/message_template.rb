@@ -150,6 +150,22 @@ class MessageTemplate < ApplicationRecord
     [ self.class.render_subject(subject, values), self.class.render(body, values) ]
   end
 
+  # #580: web links typed into the template that don't point at Shadetree (the business's own
+  # client links and pages are added by placeholders and the email's button). Not refused: shown
+  # to operators, as a fake "Pay now" link would be.
+  URL = %r{(?:https?://|www\.)[^\s<>"']+}i
+  def offsite_links = self.class.offsite_links("#{subject} #{body}")
+
+  def self.offsite_links(text)
+    own = PdfDocument.url_options[:host].to_s.downcase
+    text.to_s.scan(URL).uniq.reject do |url|
+      host = URI.parse(url.start_with?("www.") ? "https://#{url}" : url).host.to_s.downcase
+      host == own || host.end_with?(".#{own}")
+    rescue URI::InvalidURIError
+      false
+    end
+  end
+
   private
 
   def known_placeholders

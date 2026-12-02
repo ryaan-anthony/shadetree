@@ -41,7 +41,10 @@ module ClientLinkAccess
     @business = @client_link.business
     Current.business = @business
     @document = Tenancy.across_businesses(reason: "client link document") { @client_link.linkable }
-    @contact = @document.try(:contact) # CAT-07: the document's location's details
+    # #581: a quote's or invoice's page shows the business and location as the document was sent.
+    @details = @document.try(:details, live: false)
+    @contact = @details ? @details.contact : @document.try(:contact) # CAT-07: the document's location's details
+    @sender = @details&.business || @business
     render_link_unavailable unless @client_link.usable?
   end
 
