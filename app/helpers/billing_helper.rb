@@ -18,6 +18,34 @@ module BillingHelper
   # (owner, 2026-12-01), and a general sentence for the rest. Free's limits and features with the
   # business's overrides on top, as Entitlements resolves them. A trial counts quotes by calendar
   # month, as Free does.
+  # #579: what a smaller team size would do on the day it applies (TeamLimit#preview), in words:
+  # invitations withdrawn, then the most recently joined deactivated, never an Owner.
+  # #579: the team size a business would have on `plan` (its overrides still apply), or nil.
+  def team_limit_on(business, plan)
+    limits = business.plan_overrides.fetch("limits", {})
+    limits.key?("team_members") ? limits["team_members"] : plan.limits["team_members"]
+  end
+
+  # #579: the smaller plans that would change the team, with what each would do, for the warning
+  # before a downgrade on Settings → Plan.
+  def team_downgrades(business, plans)
+    used = business.entitlements.used(:team_members)
+    plans.reject { _1 == business.plan }.filter_map do |option|
+      limit = team_limit_on(business, option)
+      [ option, TeamLimit.new(business, limit:).preview ] if limit && limit < used
+    end
+  end
+
+  def team_reduction_sentence(outcome)
+    parts = []
+    parts << "#{pluralize(outcome.withdraw.size, "pending invitation")} (#{outcome.withdraw.map(&:email).to_sentence}) would be withdrawn" if outcome.withdraw.any?
+    parts << "#{outcome.deactivate.map { _1.user.full_name }.to_sentence} would be deactivated, as the most recently joined" if outcome.deactivate.any?
+    sentence = parts.any? ? "On that day #{parts.join(", and ")}#{"; their open visits would be left unassigned" if outcome.deactivate.any?}." : ""
+    sentence += " Owners are never deactivated, so new quotes and visits would wait until there's room." if outcome.still_over
+    sentence += " To choose who stays, deactivate others on the Team page first." if outcome.deactivate.any?
+    sentence.strip
+  end
+
   def trial_free_changes(business)
     free = free_plan
     overrides = business.plan_overrides
@@ -36,7 +64,8 @@ module BillingHelper
     if (limit = free_limit.call("team_members"))
       people = entitlements.used(:team_members)
       lines << if people == 1 then "Team: just you so far; #{free.name} allows #{limit}."
-      else "Team: #{pluralize(people, "person")}, counting you and pending invitations, and #{free.name} allows #{limit}.#{" Nobody is removed, but you can't invite more." if people >= limit}"
+      elsif people > limit then "Team: #{pluralize(people, "person")}, counting you and pending invitations, and #{free.name} allows #{limit}. #{team_reduction_sentence(TeamLimit.new(business, limit:).preview)}"
+      else "Team: #{pluralize(people, "person")}, counting you and pending invitations, and #{free.name} allows #{limit}.#{" You can't invite more." if people >= limit}"
       end
     end
     lost = Plan::FEATURES.keys.select { entitlements.feature?(_1) && !free_feature.call(_1) }

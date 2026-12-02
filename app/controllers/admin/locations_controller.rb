@@ -48,8 +48,10 @@ class Admin::LocationsController < Admin::BaseController
   end
 
   def archive
-    @location.archive!
-    redirect_to admin_locations_path, notice: "#{@location.name} archived. Its quotes, jobs and invoices stay as they are."
+    moved = @location.archive!.select(&:active?).map { _1.user.full_name }.sort_by(&:downcase)
+    # #583: whose new documents now start somewhere else, said rather than changed silently
+    moved_note = " New documents from #{moved.to_sentence} now start at #{current_business.primary_location.name}." if moved.any?
+    redirect_to admin_locations_path, notice: "#{@location.name} archived. Its quotes, jobs and invoices stay as they are.#{moved_note}"
   rescue ActiveRecord::RecordInvalid
     redirect_to admin_locations_path, alert: @location.errors.full_messages.to_sentence
   end

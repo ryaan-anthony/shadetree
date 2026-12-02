@@ -56,6 +56,11 @@ class Entitlements
 
   def remove_powered_by? = feature?(:remove_powered_by)
 
+  # #579: more seats used (active members and pending invitations) than the plan includes, as
+  # after a downgrade whose Owners alone are over, or a lower limit Shadetree set. New quotes and
+  # new visits wait while it's true (TeamLimit).
+  def over_team_limit? = !unlimited?(:team_members) && used(:team_members) > limit(:team_members)
+
   # BIL-03: sending quotes. A notice from WARN_AT percent of the limit, and always when one is
   # left (so small limits still get a heads-up before the block); once the limit is reached, new quotes can't be sent until the period resets or the plan changes (no grace
   # send: owner, 2026-11-22). Resending or revising a quote that already went out never counts.

@@ -58,6 +58,9 @@ class NotificationType
                    permission: :office, email_by_default: true, icon: "alert-circle"),
     Definition.new(kind: "invitation_accepted", label: "Someone joins the team", hint: "An invitation you or a teammate sent is accepted.",
                    permission: :manage_team, email_by_default: false, icon: "user-plus"),
+    # BIL-05 (#579): a smaller plan took effect and the team was brought within it.
+    Definition.new(kind: "team_limit_applied", label: "Team changed to fit your plan", hint: "A smaller plan deactivates people or withdraws invitations.",
+                   permission: :billing, email_by_default: true, icon: "users"),
     # JOB-02: to the people going on a visit.
     Definition.new(kind: "visit_assigned", label: "You're put on a visit", hint: "A visit is booked with you on it, or you're added to one.",
                    permission: :field_work, email_by_default: true, icon: "calendar", audience: :named),

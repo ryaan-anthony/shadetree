@@ -15,6 +15,8 @@ class Admin::TeamController < Admin::BaseController
     @profile_history = ProfileEvent.where(business_user_id: memberships.map(&:id)).includes(:user).order(occurred_at: :desc, id: :desc).group_by(&:business_user_id)
     @support_visits = AuditEntry.support_visits(current_business) if current_membership.owner? # OPS-03
     @member_locations = member_locations if current_business.multiple_locations? # CAT-07
+    # #583: who is on open visits, so their Deactivate first asks what happens to them
+    @open_visits = VisitAssignment.joins(:visit).merge(Visit.open).group(:user_id).count
   end
 
   private

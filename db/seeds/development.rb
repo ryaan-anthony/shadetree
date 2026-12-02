@@ -32,6 +32,9 @@ end
 # BIL-01: the demo business is on Starter (three people; "Powered by Shadetree" off). Run
 # `bin/rails plans:comp` or change it in the console to see other plans.
 business.update!(plan: Plan.find_by!(key: "starter"), billing_cycle_anchor: 40.days.ago.change(hour: 15)) if business.plan.key == "free" # BIL-02: a billing cycle
+# #579: the demo crew is bigger than Starter's three people, so Shadetree "comped" room for ten
+# (OPS-04's per-business limit); without it new quotes and visits would be on hold.
+business.update!(plan_overrides: business.plan_overrides.merge("limits" => business.plan_overrides.fetch("limits", {}).merge("team_members" => 10)))
 
 { admin => "admin", technician => "technician" }.each do |user, role|
   BusinessUser.find_or_create_by!(business: business, user: user) { |m| m.role = role }

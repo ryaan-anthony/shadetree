@@ -181,6 +181,8 @@ class Visit < ApplicationRecord
       end
       VisitEvent.record!(self, :updated, by:, changed: details, duration_from: before_duration, duration_to: duration_minutes) if details.any?
 
+      # #583 (R3-17): who hears about the change of crew, for the page to say so
+      @crew_told = (added + removed).reject { _1.id == by&.id }.map(&:full_name)
       notify_crew("visit_assigned", added, "You're on #{job.title} (#{job.number}): #{when_label}", by:)
       notify_crew("visit_changed", removed, "You're no longer on #{job.title} (#{job.number}) on #{before["when"].sub(/, #{business.today.year} ·/, " ·")}", by:,
                   path: Rails.application.routes.url_helpers.admin_my_day_path) # the visit isn't theirs to open any more
@@ -387,6 +389,14 @@ class Visit < ApplicationRecord
   end
 
   def crew_names = assignees.map(&:full_name)
+
+  # After reschedule!: the people added to or taken off the crew who were notified ("Ana and
+  # Ben were notified."), or nil when the crew didn't change.
+  def crew_told_sentence
+    return if @crew_told.blank?
+
+    "#{@crew_told.to_sentence} #{@crew_told.one? ? "was" : "were"} notified."
+  end
 
   # Called by schedule_all! for each visit it saves.
   def sync_assignments

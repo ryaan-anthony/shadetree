@@ -52,6 +52,9 @@ class InvitationsController < ApplicationController
 
   def join_and_switch(user)
     membership = @invitation.accept!(user)
+  rescue Invitation::NoSeats => error # #579
+    @no_seats = error.message
+    render "invitations/unavailable", status: :conflict
   rescue Invitation::NotAcceptable
     render "invitations/unavailable", status: :gone
   else

@@ -56,6 +56,7 @@
         <main id="main" class="content">
           <%= render "layouts/app/confirm_email_banner" if current_user && !current_user.confirmed? %>
           <%= render "layouts/app/billing_banner" if Current.membership&.can?(:billing) && current_business %>
+          <%= render "layouts/app/team_limit_banner" if current_business && Current.membership %><%# #579 %>
           <% if (tip = first_time_tip_here) %><%= render "layouts/app/tip", tip: %><% end %><%# ACC-08 %>
           <%= yield %>
         </main>

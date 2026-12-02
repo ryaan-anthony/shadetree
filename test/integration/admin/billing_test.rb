@@ -269,7 +269,8 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
       as_business(@business) { UsageEvent.insert_all(Array.new(5) { |i| { business_id: @business.id, kind: "quote_sent", subject_type: "Quote", subject_id: i + 1, occurred_at: Time.current, created_at: Time.current, updated_at: Time.current } }) }
       get admin_plan_path
       assert_select "#trial-on-free li", "Quotes: you've sent 5 this month, and Free allows 5 a month. New quotes wait for next month."
-      assert_select "#trial-on-free li", "Team: 3 people, counting you and pending invitations, and Free allows 2. Nobody is removed, but you can't invite more."
+      # #579: what the day would do: invitations go first, newest first; owners never.
+      assert_select "#trial-on-free li", "Team: 3 people, counting you and pending invitations, and Free allows 2. On that day 1 pending invitation (crew1@example.com) would be withdrawn."
 
       # a trial ending next month: Free's count starts afresh then
       @business.update_columns(trial_ends_at: 25.days.from_now)

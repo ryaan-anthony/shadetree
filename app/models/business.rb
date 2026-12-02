@@ -76,6 +76,7 @@ class Business < ApplicationRecord
   after_create :create_primary_location # CAT-07
   after_create :start_trial # BIL-05
   after_update :keep_booked_clock_times, if: :saved_change_to_timezone? # owner, 2026-12-01
+  after_update_commit(if: -> { saved_change_to_plan_overrides? || saved_change_to_plan_id? }) { TeamLimit.sync!(self) } # #579: the console's "over the team limit since"
 
   # Validations
   validates :name, presence: true, length: { maximum: 120 }

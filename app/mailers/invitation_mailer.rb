@@ -10,4 +10,11 @@ class InvitationMailer < ApplicationMailer
     mail to: @invitation.email, reply_to: @inviter&.email,
          subject: "#{@inviter&.full_name || "Someone"} invited you to #{@business.name} on Shadetree"
   end
+
+  # BIL-05 (#579): a pending invitation that no longer fits after the plan's team size went down.
+  # Plain values, since the invitation itself can't be opened any more.
+  def withdrawn
+    @business_name, @role_name = params.values_at(:business_name, :role_name)
+    mail to: params[:email], subject: "Your invitation to #{@business_name} was withdrawn"
+  end
 end

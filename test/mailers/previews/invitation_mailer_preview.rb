@@ -7,4 +7,9 @@ class InvitationMailerPreview < ActionMailer::Preview
 
     InvitationMailer.with(business_id: business.id, invitation_id: invitation.id).invite
   end
+
+  # #579: a pending invitation withdrawn when a smaller plan has no place for it.
+  def withdrawn
+    InvitationMailer.with(email: "sam@example.com", business_name: Business.order(:id).first&.name || "Oakline Lawn & Landscape", role_name: "Technician").withdrawn
+  end
 end

@@ -24,6 +24,7 @@ module HelpCentre::Screenshots
   BUSINESS = "Oakline Lawn & Landscape"
   # A path's placeholders, each found by the value the screenshot gives for it.
   RECORDS = {
+    "member" => ->(value) { BusinessUser.joins(:user, :business).find_by!(users: { email: value }, businesses: { name: BUSINESS }) }, # #583: by email
     "client" => ->(value) { Client.find_by!(display_name: value) },
     "quote" => ->(value) { Quote.where(title: value).order(:id).first! },
     "job" => ->(value) { Job.where(title: value).order(:id).first! },

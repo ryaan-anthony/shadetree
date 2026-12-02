@@ -61,6 +61,7 @@ class Admin::TeamFacesTest < ActionDispatch::IntegrationTest
   end
 
   test "a deactivated member on a visit keeps their face and title for staff" do
+    as_business(@business) { @visit.complete!(by: @owner) } # #583: finished work keeps them; open visits are handed over
     @business.business_users.find_by!(user: @tech).deactivate!
     as_member(@owner)
     get admin_job_path(@job)

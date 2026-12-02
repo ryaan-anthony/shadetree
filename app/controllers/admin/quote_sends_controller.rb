@@ -24,6 +24,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   before_action :require_confirmed_sender, only: :create
   before_action -> { require_reachable_business(@quote, new_admin_quote_send_path(@quote)) }, only: :create # #519
   before_action :require_quote_allowance, only: :create
+  before_action :require_team_within_plan, only: :create # #579
   zero_total_guard :@quote, path: :new_admin_quote_send_path
 
   def new
@@ -40,6 +41,8 @@ class Admin::QuoteSendsController < Admin::BaseController
     return redirect_to(edit_admin_quote_path(@quote), alert: quote_limit_message) if without_review?
 
     redirect_to new_admin_quote_send_path(@quote, from: ("setup" if from_setup?)), alert: quote_limit_message
+  rescue TeamOverPlan
+    redirect_to (without_review? ? edit_admin_quote_path(@quote) : new_admin_quote_send_path(@quote)), alert: TeamLimit.frozen_message(current_business)
   rescue NeedsReview => error
     redirect_to edit_admin_quote_path(@quote), alert: needs_review_message(error.message)
   rescue AlreadySent # a double submit: the first one sent it
@@ -59,6 +62,14 @@ class Admin::QuoteSendsController < Admin::BaseController
   end
 
   class QuoteLimitReached < StandardError; end
+  class TeamOverPlan < StandardError; end
+
+  # #579: while the team is over the plan's size, new quotes wait (resends of sent ones don't).
+  def require_team_within_plan
+    return if !@quote.counts_toward_usage? || !TeamLimit.frozen?(current_business)
+
+    redirect_to (without_review? ? edit_admin_quote_path(@quote) : new_admin_quote_send_path(@quote)), alert: TeamLimit.frozen_message(current_business)
+  end
 
   # Re-checked inside the send's transaction with the business row locked, so two first sends
   # at the boundary can't both take the last allowance.
@@ -66,7 +77,9 @@ class Admin::QuoteSendsController < Admin::BaseController
     return unless @quote.counts_toward_usage?
 
     current_business.lock!
-    raise QuoteLimitReached unless Entitlements.for(current_business).can_send_new_quote?
+    entitlements = Entitlements.for(current_business)
+    raise QuoteLimitReached unless entitlements.can_send_new_quote?
+    raise TeamOverPlan if entitlements.over_team_limit? # #579, under the same lock an accept or reactivation takes
   end
 
   def quote_limit_message

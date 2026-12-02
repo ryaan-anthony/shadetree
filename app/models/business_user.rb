@@ -46,6 +46,9 @@ class BusinessUser < ApplicationRecord
     UpdateBillingEmailJob.perform_later(business_id) if business.stripe_customer_id
   end
 
+  # #579: the operator console's "over the team limit since" follows who's on the team.
+  after_commit(if: -> { previously_new_record? || destroyed? || saved_change_to_active? }) { TeamLimit.sync!(business) unless destroyed_by_association }
+
   # Scopes
   scope :active, -> { where(active: true) }
   scope :deactivated, -> { where(active: false) }
@@ -79,9 +82,41 @@ class BusinessUser < ApplicationRecord
   end
 
   # Ends access to this business immediately (BusinessContext checks every request). The user
-  # and their name on past records stay; reactivate! restores the same role.
-  def deactivate! = update!(active: false, deactivated_at: Time.current)
+  # and their name on past records stay (finished visits and work entries keep it); reactivate!
+  # restores the same role.
+  #
+  # #583: their open visits are handed over first: to `reassign_to` (another active member), or
+  # left without them (a visit nobody else is on then shows under "Not assigned"). Each visit's
+  # history records the change and the person now on it is notified (JOB-02); the person
+  # leaving isn't, since they have no access by then. One transaction: a refusal (the last Owner)
+  # changes nothing. Returns the visits handed over.
+  def deactivate!(by: nil, reassign_to: nil)
+    raise ArgumentError, "Reassign to an active member of this business" if reassign_to && !reassignable_to?(reassign_to)
+
+    Tenancy.with_business(business) do
+      transaction do
+        visits = open_visits
+        visits.each do |visit|
+          crew = (visit.assignments.map(&:user_id) - [ user_id ]) | [ reassign_to&.user_id ].compact
+          visit.reschedule!({ assignee_ids: crew }, by:, notify_client: false)
+        end
+        update!(active: false, deactivated_at: Time.current)
+        visits
+      end
+    end
+  end
+
   def reactivate! = update!(active: true, deactivated_at: nil)
+
+  # #583: the visits not yet done or cancelled that this member is on, soonest first.
+  def open_visits
+    Tenancy.with_business(business) do
+      Visit.open.where(id: VisitAssignment.where(user_id:).select(:visit_id)).includes(:assignments, job: :client).in_order.to_a
+    end
+  end
+
+  # Who this member's open visits can go to: anyone else active on the team.
+  def reassignable_to?(member) = member.is_a?(BusinessUser) && member.business_id == business_id && member.active? && member.id != id
 
   # Named permissions (ACC-04). Inactive memberships grant nothing; a custom role grants what
   # it lists, never an Owner-only permission (ACC-07).

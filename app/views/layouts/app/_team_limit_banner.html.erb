@@ -1,0 +1,16 @@
+<%# #579: while the team is over its plan's size, new quotes and visits wait; this says how to fix it.
+    The column is the cheap check; the count confirms it. %>
+<% business = current_business %>
+<% if business.team_over_limit_since && !business.suspended? && business.entitlements.over_team_limit? && (can?(:office) || can?(:schedule) || can?(:manage_team)) %>
+  <div class="banner banner-danger mb-5 flex-wrap items-center" id="team-limit-banner">
+    <%= icon "danger" %>
+    <p class="min-w-0 flex-1"><span class="font-semibold">New quotes and visits are on hold.</span>
+      <%= business.name %> has <%= business.entitlements.used(:team_members) %> people (counting pending invitations) and its <%= business.entitlements.plan.name %> plan includes <%= business.entitlements.limit(:team_members) %>.
+      <% if can?(:manage_team) || can?(:billing) %>Deactivate someone or revoke an invitation<%= ", or upgrade" if can?(:billing) %>, and everything goes back to normal straight away.<% else %>Ask <%= business.owner.first_name.presence || "the owner" %> to make room on the team.<% end %>
+      Visits already booked, reminders, invoices and payments keep working.</p>
+    <div class="flex shrink-0 flex-wrap gap-2">
+      <% if can?(:manage_team) %><%= link_to "Open Team", admin_team_path, class: button_classes(:secondary, :sm) %><% end %>
+      <% if can?(:billing) %><%= link_to "See plans", admin_plan_path(anchor: "compare-plans"), class: button_classes(:secondary, :sm) %><% end %>
+    </div>
+  </div>
+<% end %>

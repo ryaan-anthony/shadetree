@@ -38,6 +38,7 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
   end
 
   test "only Owners and Admins schedule, and another business's jobs and visits aren't found" do
+    @business.update!(plan_overrides: { "limits" => { "team_members" => nil } }) # the matrix's people fit (#579)
     sign_out :user
     assert_permission_matrix(owner: true, admin: true, technician: false) { get new_admin_job_visit_path(@job) }
     assert_permission_matrix(owner: true, admin: true, technician: false) { schedule }

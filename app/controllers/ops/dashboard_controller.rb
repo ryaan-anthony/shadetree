@@ -6,5 +6,6 @@ class Ops::DashboardController < Ops::BaseController
     @open_messages = ContactMessage.not_spam.unhandled.count # MKT-02
     @job_health = JobHealth.current # PLT-10
     @email_events = EmailEventTally.recent(days: 7) # NTF-05
+    @over_team_limit = Ops::TeamLimitReport.rows # #579
   end
 end

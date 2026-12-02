@@ -8,6 +8,9 @@ class Admin::VisitsController < Admin::BaseController
   before_action :set_job
   before_action :set_visit, only: %i[edit update cancel restore complete]
   before_action :require_open_job, only: %i[new create]
+  # #579: while the team is over the plan's size, new visits wait (staff booking them here); existing
+  # ones still change, and a recurring quote's series keeps booking what the client agreed to.
+  before_action(only: %i[new create]) { redirect_to admin_job_path(@job), alert: TeamLimit.frozen_message(current_business) if TeamLimit.frozen?(current_business) }
 
   def new
     on = Visit.parse_date(params[:on]) # from the calendar's "Needs scheduling" (JOB-03); never a past day
@@ -57,7 +60,7 @@ class Admin::VisitsController < Admin::BaseController
     return render(:edit, status: :unprocessable_content) if @visit.when_or_crew_changed? && warn?([ @visit ])
 
     @visit.reload.reschedule!(visit_params, by: current_user, notify_client: notify_client?)
-    redirect_to after_visit_path, notice: "Visit saved: #{@visit.when_label}."
+    redirect_to after_visit_path, notice: [ "Visit saved: #{@visit.when_label}.", @visit.crew_told_sentence ].compact.join(" ")
   rescue ActiveRecord::RecordInvalid
     render :edit, status: :unprocessable_content
   rescue ActiveRecord::StaleObjectError

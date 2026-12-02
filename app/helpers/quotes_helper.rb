@@ -6,7 +6,7 @@ module QuotesHelper
   def send_without_review_now?(quote)
     check = without_review_check(quote)
     check&.qualifies? && !quote.needs_property? && quote.unnamed_lines_problem.nil? &&
-      current_business.entitlements.can_send_new_quote? && current_user.can_send_to_clients? && quote.contact_reachable?
+      current_business.entitlements.can_send_new_quote? && !current_business.entitlements.over_team_limit? && current_user.can_send_to_clients? && quote.contact_reachable?
   end
 
   # Where a quote opens for staff: the builder for a draft, its own page once it's sent (QTE-06).

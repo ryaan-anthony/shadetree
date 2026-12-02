@@ -30,6 +30,11 @@ class Invitation < ApplicationRecord
     end
   end
 
+  # #579: pending invitations take places on the team (the console's "over the limit since").
+  after_commit(if: -> { previously_new_record? || saved_change_to_accepted_at? || saved_change_to_revoked_at? || saved_change_to_expires_at? }) do
+    TeamLimit.sync!(business) unless destroyed?
+  end
+
   scope :pending, -> { where(accepted_at: nil, revoked_at: nil).where("expires_at > ?", Time.current) }
   scope :expired, -> { where(accepted_at: nil, revoked_at: nil).where("expires_at <= ?", Time.current) }
 
@@ -99,18 +104,27 @@ class Invitation < ApplicationRecord
   def for?(user) = user.email.casecmp?(email)
 
   class NotAcceptable < StandardError; end
+  # #579: the plan has no place for them (after a downgrade, or another place taken meanwhile).
+  class NoSeats < NotAcceptable; end
 
   # Joins the user to the business with the invited role. Reactivates a deactivated member.
-  # Re-reads the invitation under a lock, so a revoke that commits first wins.
+  # Takes the business's lock first (the order a downgrade and reactivation use), then re-reads
+  # the invitation under its own, so a revoke that commits first wins, and the plan's team size
+  # is checked against what's committed: this invitation already holds a place, so it fits
+  # unless the team is over (#579).
   def accept!(user)
     raise NotAcceptable, "This invitation is for #{email}" unless for?(user)
 
     Tenancy.with_business(business) do
       transaction do
+        Business.lock.find(business_id)
         lock!
         raise NotAcceptable, "This invitation is no longer valid" unless pending?
 
         membership = BusinessUser.find_or_initialize_by(business:, user:)
+        if (membership.new_record? || !membership.active?) && !Entitlements.for(business).within?(:team_members, adding: 0)
+          raise NoSeats, "#{business.name} has no free seats on its plan. Ask the owner."
+        end
         # ACC-07: on a plan without custom roles, nobody new gets one: the invitation's becomes Technician.
         granted = role == BusinessUser::CUSTOM && !business.entitlements.feature?(:custom_roles) ? { role: "technician", role_id: nil } : { role:, role_id: }
         membership.assign_attributes(**granted, active: true, deactivated_at: nil) if membership.new_record? || !membership.active?

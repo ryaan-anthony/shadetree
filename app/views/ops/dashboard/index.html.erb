@@ -27,6 +27,20 @@
       <% end %>
     </dl>
   <% end %>
+  <%= card title: "Over their team limit", subtitle: "More people (with pending invitations) than their plan includes. New quotes and visits wait.", flush: true, id: "over-team-limit" do %><%# #579 %>
+    <% if @over_team_limit.any? %>
+      <ul class="list">
+        <% @over_team_limit.each do |row| %>
+          <li class="text-sm">
+            <%= link_to row.business.name, ops_business_path(row.business), class: "min-w-0 flex-1 truncate font-medium text-ink hover:underline" %>
+            <span class="tabular shrink-0 text-sm2 text-muted"><%= row.used %> of <%= row.limit %> seats · <%= row.days_over.zero? ? "today" : pluralize(row.days_over, "day") %> over · <%= pluralize(row.held_drafts, "draft") %> held</span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="px-5 py-4 text-sm text-muted">Every business is within its plan's team size.</p>
+    <% end %>
+  <% end %>
   <%= card title: "Access" do %>
     <p class="text-sm text-subtle">Operators reach every business. Grant access only to people who run Shadetree.</p>
     <%= link_to "Operators", ops_operators_path, class: "#{button_classes(:secondary)} mt-3" %>

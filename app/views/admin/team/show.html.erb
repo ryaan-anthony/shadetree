@@ -48,7 +48,10 @@
                 <% end %>
                 <td class="text-muted"><%= member.last_active_at ? local_date_ago(member.last_active_at) : "Not yet" %></td>
                 <td class="text-right">
-                  <% if member != current_membership && current_membership.can_change_access?(member) %>
+                  <% if member != current_membership && current_membership.can_change_access?(member) && @open_visits[member.user_id].to_i.positive? %>
+                    <%# #583: their open visits need an answer first %>
+                    <%= link_to "Deactivate", deactivation_admin_member_path(member), class: button_classes(:destructive, :sm), "aria-label": "Deactivate #{member.user.full_name}" %>
+                  <% elsif member != current_membership && current_membership.can_change_access?(member) %>
                     <%= button_to "Deactivate", deactivate_admin_member_path(member), method: :patch, class: button_classes(:destructive, :sm), "aria-label": "Deactivate #{member.user.full_name}",
                                   form: { data: { turbo_confirm: "#{member.user.full_name} will lose access to #{current_business.name} right away. Their name stays on past work.", turbo_confirm_button: "Deactivate", turbo_confirm_variant: "destructive" } } %>
                   <% elsif member == current_membership %>
