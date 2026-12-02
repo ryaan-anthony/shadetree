@@ -31,6 +31,21 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_permission_matrix(owner: true, admin: true, technician: false) { get admin_plan_path }
   end
 
+  test "your own column shows what Shadetree gave you on top of the plan; the other plans show their own" do
+    @business.update!(plan_overrides: { "features" => { "locations" => true }, "limits" => { "team_members" => 7 } })
+    get admin_plan_path
+    free = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Free (yours)") }
+    starter = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Starter") }
+    cells = ->(row) { css_select("#compare-plans tr#{row} > *").map { _1.text.squish } }
+    assert_equal "Included", cells.call("#feature-locations")[free], "the override shows in Free's own column"
+    assert_equal "Not included", cells.call("#feature-locations")[starter]
+    team_row = css_select("#compare-plans tbody tr").find { _1.at("th").text == "Team members" }
+    assert_equal "7", team_row.css("> *")[free].text.squish
+    assert_equal "3", team_row.css("> *")[starter].text.squish
+    assert_select "#current-plan .figures #limit-team_members dd.figure", "1 of 7"
+    assert_select "#current-plan .figures #limit-quotes_sent dd.figure-note#usage-resets", /resets on/
+  end
+
   test "a comp's end date is shown as a date, not as markup" do
     @business.update_columns(comp_plan_id: plans(:starter).id, comp_ends_at: 30.days.from_now)
     Billing::PlanResolver.apply!(@business)
