@@ -89,11 +89,17 @@ jobs:
           fi
           # CI and Deploy CI both passed on main for the commit. Staging is started by whichever
           # finishes second; the first one's run finds the other still running and does nothing.
+          # GitHub's run search (head_sha=, branch=, event=) misses runs (seen: a finished Deploy CI run for the
+          # commit was never returned), so find the commit's runs from its own check runs and read each one.
+          run_ids="$(gh api --paginate "repos/$REPO/commits/$sha/check-runs?per_page=100" -q '.check_runs[].details_url' \
+            | sed -n 's#.*/actions/runs/\([0-9][0-9]*\)/job.*#\1#p' | sort -u)"
+          found=""
+          for id in $run_ids; do
+            found+="$(gh api "repos/$REPO/actions/runs/$id" -q '[.path, .event, .head_branch, .head_sha, .status + ":" + (.conclusion // "")] | join(" ")')"$'\n'
+          done
           for workflow in ci.yml deploy-ci.yml; do
-            # GitHub's filtered run search can miss a run for a while (seen: head_sha=, branch= and event= all
-            # returned nothing for a finished run that the plain list shows), so read the newest runs and match here.
-            runs="$(gh api "repos/$REPO/actions/workflows/$workflow/runs?per_page=100" \
-              -q "[.workflow_runs[] | select(.head_sha == \"$sha\" and .event == \"push\" and .head_branch == \"main\") | .status + \":\" + (.conclusion // \"\")] | join(\" \")")"
+            runs="$(awk -v path=".github/workflows/$workflow" -v sha="$sha" '$1 == path && $2 == "push" && $3 == "main" && $4 == sha { printf "%s ", $5 }' <<< "$found")"
+            runs="${runs% }"
             if [[ " $runs " == *" completed:success "* ]]; then continue; fi
             if [ "$environment" = staging ] && [[ "$runs" =~ (queued|in_progress|waiting|pending|requested) ]]; then skip "$workflow is still running for $sha"; fi
             echo "::error::$workflow has not passed on main for $sha (runs: ${runs:-none})"; exit 1
