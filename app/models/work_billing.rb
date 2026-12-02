@@ -21,9 +21,11 @@ module WorkBilling
     Job.where(id: Array(jobs).map { _1.is_a?(Job) ? _1.id : _1 }).order(:id).lock.pluck(:id)
   end
 
-  # Of these job lines, the ones with a final bill.
-  def billed_job_line_ids(ids) = InvoiceLineItem.final_bills.where(job_line_item_id: ids).distinct.pluck(:job_line_item_id).to_set
-  def billed_quote_line_ids(ids) = InvoiceLineItem.final_bills.where(job_line_item_id: nil, quote_line_item_id: ids).distinct.pluck(:quote_line_item_id).to_set
+  # Of these job lines, the ones with a final bill. The ids are sorted so the same set always makes the same
+  # query: callers collect them in whatever order the database returned rows, and a page asking twice
+  # in two orders missed the query cache (a flaky query-count test).
+  def billed_job_line_ids(ids) = InvoiceLineItem.final_bills.where(job_line_item_id: ids.compact.uniq.sort).distinct.pluck(:job_line_item_id).to_set
+  def billed_quote_line_ids(ids) = InvoiceLineItem.final_bills.where(job_line_item_id: nil, quote_line_item_id: ids.compact.uniq.sort).distinct.pluck(:quote_line_item_id).to_set
 
   # A job's completed work not billed yet: what its Create invoice and NTF-04 bill.
   def unbilled_lines(job)
