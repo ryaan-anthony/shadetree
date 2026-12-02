@@ -57,6 +57,8 @@ which quote it came from.
 - Your crew adds photos and notes on each visit from **My day**, and logs what they did under
   **The work**. Their totals show beside each item, and in **Work log**.
 - **Add to-do work** takes more of the quote's work into the job.
+- When your crew completes the last visit, you get an **All visits done** alert, and the job shows
+  a banner with **Complete**. The job doesn't complete itself.
 - When the work is done, press **Complete**. It asks how much of each item was done, starting from
   what the crew logged. Completing is final: work not done stays off this job. If your crew added
   something on site, give it a price here.
@@ -65,6 +67,8 @@ which quote it came from.
 
 ## Plans change
 
+- Completing a job early closes visits that haven't started. They show as "Not needed: job
+  completed", and the client isn't emailed about them.
 - **Cancel job** stops a job the client no longer wants, with a reason. Its open visits are
   cancelled too. You can **Reopen** it later.
 - **Reopen** a completed job if you need to go back.

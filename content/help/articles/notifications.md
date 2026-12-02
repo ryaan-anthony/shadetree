@@ -24,7 +24,8 @@ how many you haven't read.
 3. **Mark as read** marks one without opening it; **Mark all as read** marks them all.
 
 Notifications are kept for 90 days. You only get the ones your role can act on: technicians hear
-about their own visits and follow-ups, the office about requests, quotes and payments.
+about their own visits and follow-ups, the office about requests, quotes, jobs whose visits are
+all done, and payments.
 
 ## Choose what comes by email
 

@@ -94,6 +94,48 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
     assert_match "already completed", flash[:alert]
   end
 
+  # JOB-04 (#496): the job doesn't complete itself; its page says what's next, with Complete.
+  test "once every visit is done, a banner offers Complete; visits a completed job closed read as not needed" do
+    schedule
+    schedule(scheduled_on: "2026-11-25")
+    first, second = visits
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", count: 0
+    patch complete_admin_job_visit_path(@job, first)
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", count: 0, message: "one visit still to happen"
+    patch complete_admin_job_visit_path(@job, second)
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", /All visits are done. Complete the job/ do
+      assert_select "button[aria-haspopup=dialog]", /Complete/
+    end
+    assert_select "#job-complete", count: 1, message: "one Complete, in the banner"
+    assert_equal "in_progress", @job.reload.status
+
+    schedule(scheduled_on: "2026-11-30")
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", count: 0, message: "more booked"
+    patch complete_admin_job_path(@job)
+    follow_redirect!
+    assert_select "#job-visits-done", count: 0
+    assert_select ".list li", text: /Cancelled: “Job completed”/, count: 0
+    assert_select ".list li", /Not needed: job completed/
+    assert_select "[data-status='visit:cancelled']", "Not needed"
+  end
+
+  test "a visit cancelled by hand with the reason \"Job completed\" still reads as cancelled" do
+    schedule
+    patch cancel_admin_job_visit_path(@job, visits.sole), params: { reason: "Job completed" }
+    get admin_job_path(@job)
+    assert_select ".list li", /Cancelled: “Job completed”/
+    assert_select "[data-status='visit:cancelled']", "Cancelled"
+  end
+
+  test "the visit form says where its instructions show" do
+    get new_admin_job_visit_path(@job)
+    assert_select ".help", /Shown on this visit for the people going/
+  end
+
   test "the job list offers to schedule jobs that need it" do
     get admin_jobs_path(filter: "unscheduled")
     assert_select "#job-#{@job.uid} a[href=?]", new_admin_job_visit_path(@job), "Schedule"

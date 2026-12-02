@@ -21,7 +21,8 @@
             <p class="text-sm2 text-muted">About <%= visit.duration_label %><%= " · Not assigned" if visit.assignees.empty? %></p>
             <% if visit.assignees.any? %><div class="mt-1.5 text-sm2"><%= render "admin/team/crew", users: visit.assignees.to_a %></div><% end %><%# ACC-09 %>
             <% if visit.instructions %><p class="mt-1 whitespace-pre-line text-sm2 text-subtle"><%= visit.instructions %></p><% end %>
-            <% if visit.cancel_reason %><p class="mt-1 text-sm2 text-subtle">Cancelled: “<%= visit.cancel_reason %>”</p><% end %>
+            <% if visit.ended_by_job? %><p class="mt-1 text-sm2 text-subtle">Not needed: job completed.</p><%# #496: calm, not a cancellation %>
+            <% elsif visit.cancel_reason %><p class="mt-1 text-sm2 text-subtle">Cancelled: “<%= visit.cancel_reason %>”</p><% end %>
             <% if (photos = visit.photos.to_a).any? %>
               <ul class="mt-2 flex flex-wrap gap-1.5">
                 <% photos.each.with_index(1) do |photo, number| %>

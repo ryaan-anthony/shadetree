@@ -68,7 +68,8 @@ class NotificationType
     # JOB-06: to whoever assigned a request, when the assignee marks the follow-up done.
     Definition.new(kind: "request_follow_up_done", label: "A follow-up you gave is done", hint: "Someone you gave a request to did the site visit or call.",
                    permission: :office, email_by_default: true, icon: "check-circle", audience: :named),
-    Definition.new(kind: "job_ready_to_invoice", label: "A job is ready to invoice", hint: "The last visit on a job is completed.",
+    # JOB-04 (#496): "All visits done"; the kind keeps its first name (stored email choices).
+    Definition.new(kind: "job_ready_to_invoice", label: "All visits done", hint: "The last visit on a job is done, so it's ready to complete and bill.",
                    permission: :office, email_by_default: true, icon: "check-circle"),
     Definition.new(kind: "visit_cancelled", label: "A visit you're on is cancelled", hint: "With the reason, if one was given.",
                    permission: :field_work, email_by_default: true, icon: "x-circle", audience: :named),
