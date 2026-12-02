@@ -14,7 +14,7 @@ class Admin::HoursController < Admin::BaseController
 
     @place.weekly_hours = params[:preset] == "weekdays" ? WeeklyHours::WEEKDAYS_8_TO_5 : WeeklyHours.from_form(hours_params)
     if @place.save
-      redirect_to hours_path, notice: params[:preset] == "weekdays" ? "Hours set to weekdays, 8 am to 5 pm." : "Hours saved."
+      redirect_after_setup_step hours_path, notice: params[:preset] == "weekdays" ? "Hours set to weekdays, 8 am to 5 pm." : "Hours saved."
     else
       load_closures
       render :show, status: :unprocessable_content

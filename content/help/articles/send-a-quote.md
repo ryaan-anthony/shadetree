@@ -17,14 +17,18 @@ screenshots:
 When your quote is ready, press **Send quote** at the top of it. You choose how it gets to your
 client: by email from Shadetree, or by a link you send yourself.
 
+Your client needs a way to reach you, so add your business **Phone** or **Business email** in
+**Settings** first. Until you do, the send page says so and the send buttons wait.
+
 ![Email it: check To, Subject and Message, then press Send quote](send-quote-page)
 
 ## Email it
 
 1. Check the **To** address. It's your client's email, if you have it.
 2. Add anyone else under **CC**: up to three addresses, separated by commas.
-3. Change the **Subject** and **Message** if you like. If you've added your own templates, pick
-   one under **Start from** to fill them in.
+3. Change the **Subject** and **Message** if you like. If you wrote a **Message to client** on
+   the quote, the message starts with it, then your usual wording. If you've added your own
+   templates, pick one under **Start from** to fill them in.
 4. Press **Send quote**.
 
 Your client gets your message, a button to open the quote and the quote as a PDF. If they reply,
@@ -37,8 +41,8 @@ then **Copy link**, and paste it into your own message. Getting the link marks t
 
 ## What your client sees
 
-The link opens your quote with your name, logo and colors. Your client doesn't need an account
-or an app.
+The link opens your quote with your name, logo and colors, and buttons to call or email you.
+Your client doesn't need an account or an app.
 
 ![The quote as your client sees it: they press Approve quote, Ask for changes or Decline quote](client-quote-page)
 
@@ -48,6 +52,8 @@ They can:
   of exactly what they agreed to is kept with the quote.
 - **Ask for changes**: they tell you what to change, and you're told.
 - **Decline quote**: they can say why.
+
+Once they've approved, the page tells them to contact you if they need to change something.
 
 You're also told when they first open it. **Sent so far** on the send page lists every time you
 sent it, and how.

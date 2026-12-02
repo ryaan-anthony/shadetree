@@ -10,6 +10,12 @@ class MessageTemplateTest < ActiveSupport::TestCase
     assert_equal "Hi Maria, Q-1 !", MessageTemplate.render("Hi {{ client_first_name }}, {{quote_number}} {{missing}}!", { "client_first_name" => "Maria", "quote_number" => "Q-1" })
   end
 
+  test "a document's own note goes above the wording, once; no note leaves the wording as is (#488)" do
+    assert_equal "See you Tuesday.\nBring the dog in.\n\nHi Maria", MessageTemplate.with_note(" See you Tuesday.\r\nBring the dog in.\n", "Hi Maria")
+    assert_equal "Hi Maria", MessageTemplate.with_note(nil, "Hi Maria")
+    assert_equal "Hi Maria", MessageTemplate.with_note(" \n ", "Hi Maria")
+  end
+
   test "an unknown placeholder or any markup is refused, with a message that says which" do
     record = template(body: "Hi {{client_first_name}} {{nope}} {{link}}")
     assert_not record.valid?

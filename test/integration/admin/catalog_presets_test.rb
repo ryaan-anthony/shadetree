@@ -34,8 +34,8 @@ class Admin::CatalogPresetsTest < ActionDispatch::IntegrationTest
     assert_select "li", /Deep clean.*In your services/m
 
     post admin_catalog_presets_path, params: { industry: "cleaning", names: [ "Standard clean", "Inside fridge" ] }
-    assert_redirected_to admin_catalog_items_path
-    assert_equal "Added 2 services to your catalog. Set your prices next.", flash[:notice]
+    assert_redirected_to admin_catalog_prices_path # #483: priced next, on one page
+    assert_equal "Added 2 services. Now type the prices you know.", flash[:notice]
     assert_equal [ "Deep clean", "Inside fridge", "Standard clean" ], as_business(@business) { CatalogItem.order(:name).pluck(:name) }
 
     post admin_catalog_presets_path, params: { industry: "cleaning", names: [ "Standard clean" ] }

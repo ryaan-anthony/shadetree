@@ -17,6 +17,9 @@ when, and photos. Their request lands in **Requests**, and everyone with office 
 
 ## Turn it on
 
+Your form is off until you turn it on. On a new business, **Turn it on** under **Take requests
+online** in **Get set up** on **Home** does it in one press. Or:
+
 1. Open **Settings**, then **Request form**.
 2. Tick **Take requests online**. When it's off, the page shows your phone and email instead.
 3. Tick **Let search engines find your request page** if you want people searching for your
