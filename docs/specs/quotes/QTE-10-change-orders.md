@@ -26,7 +26,7 @@ replaces "an approved quote can't be revised" for work in progress (QTE-06).
 
 - [x] **Change quote** on an approved quote that isn't closed opens the builder on a proposed
       change: quantities, prices, discounts, added lines. A line can't go below what's claimed,
-      done or billed on it (JOB-09, PAY-06), nor the whole quote below what's billed on it;
+      done or billed on it (JOB-09, PAY-06), nor the whole quote below what's billed or paid in deposits;
       dropping work is QTE-09's Not going ahead.
 - [x] A change with any added line, or any raised quantity or price, is a **change order**: sent
       like a quote (QTE-04), approved or declined on the same page (QTE-05: typed name, terms,
