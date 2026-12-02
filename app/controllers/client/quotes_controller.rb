@@ -78,6 +78,8 @@ class Client::QuotesController < ApplicationController
     render "client_links/show", status: :unprocessable_content
   rescue Quote::Changed
     redirect_to client_link_path(@client_link.token), alert: "This quote was updated after you opened it. Check this version, then #{{ approve: "approve", decline: "decline", request_changes: "send your changes" }.fetch(action)} again."
+  rescue Quote::SchedulePassed => error # JOB-10
+    redirect_to client_link_path(@client_link.token), alert: error.message
   rescue Quote::NotOpen
     @document.reload
     alert = if @document.revising? then "#{@business.name} is updating this quote. You'll get the new version soon."

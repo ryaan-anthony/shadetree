@@ -53,10 +53,9 @@ the quote closes once everything is done or not going ahead.
 - [x] The staff client timeline (CLI-05) records a job made from a quote (which services), a job
       cancelled (what was freed or dropped), work marked not going ahead or undone, and the quote
       closing.
-- [ ] Recurring quotes show JOB-10's series view instead: Approved is the per-occurrence total
+- [x] Recurring quotes show JOB-10's series view instead: Approved is the per-occurrence total
       times the occurrences (per occurrence with no end), skipped ones are Not going ahead, and
-      the quote closes when the series ends.
-      *Recurring quotes come with JOB-10, which depends on this spec and adds the series view.*
+      the quote closes when the series ends. *(JOB-10: `SeriesProgress`.)*
 - [x] Erasing a client (INS-02) scrubs the "Not going ahead" notes with the documents' text.
 - [x] The quote PDF (QTE-02) stays as approved; progress is on the page only.
 - [x] Owners, Admins and ACC-07 roles with office access mark work not going ahead; technicians

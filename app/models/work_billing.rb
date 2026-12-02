@@ -68,7 +68,7 @@ module WorkBilling
       invoice.copy_pricing_from(job, lines: [])
       quote_discount_off!(invoice)
       add_job_lines(invoice, lines)
-      invoice.quote_discount_applied = discount if invoice.quote_id
+      invoice.quote_discount_applied = discount if invoice.quote_id && !job.quote.recurring?
       invoice.save!
       invoice.record!(:created, by:, from: "job", number: job.number)
       invoice
@@ -83,6 +83,8 @@ module WorkBilling
       lock!(quote_id: quote.id, jobs:)
       quote.reload
       raise Invoice::NotApproved, "Only an approved quote can be invoiced." unless quote.approved?
+      # JOB-10: batch invoicing of several occurrences is for later (07-payments backlog).
+      raise Refused, "#{quote.number} repeats: bill each visit from its own job." if quote.recurring?
 
       invoice = if jobs.empty? then bill_directly(quote, by:, discount:)
       else bill_completed_jobs(quote, jobs, by:, discount:)
@@ -118,7 +120,7 @@ module WorkBilling
   # No live job: the quote's lines, as done and billed with no job, so no job can take them.
   # What's still to do of each line.
   def bill_directly(quote, by:, discount: nil)
-    raise Refused, "#{quote.number} is recurring: each occurrence is billed from its own job." if quote.recurring?
+    raise Refused, "#{quote.number} repeats: bill each visit from its own job." if quote.recurring?
 
     rows = directly_billable_lines(quote).map { [ _1, _1.to_do_quantity, true ] }
     raise Refused, "Everything on #{quote.number} is billed." if rows.empty?
@@ -154,7 +156,7 @@ module WorkBilling
         lock!(jobs: [ job ])
       end
       source.reload
-      raise Refused, "#{quote.number} is recurring: each occurrence is billed from its own job." if quote&.recurring?
+      raise Refused, "#{quote.number} repeats: bill each visit from its own job." if quote&.recurring?
 
       ledger = BillingLedger.new(quote:, job: (job unless quote))
       raise Refused, BillingLedger::PROGRESS_BLOCKED if ledger.progress_blocked?
@@ -262,9 +264,10 @@ module WorkBilling
   end
 
   # A quote's discount, fixed or percent, comes off its invoices as staff choose (PAY-08, owner
-  # 2026-11-23), so invoices for its work don't copy it.
+  # 2026-11-23), so invoices for its work don't copy it. JOB-10: an occurrence of a recurring quote
+  # carries the quote's discount in full on its job, and its invoice keeps it (nothing is shared).
   def quote_discount_off!(invoice)
-    invoice.set_discount(nil, nil) if invoice.quote_id
+    invoice.set_discount(nil, nil) if invoice.quote_id && !invoice.quote.recurring?
   end
 
   # Job lines (or [line, own tax rates]) as invoice lines that bill them: the final bill unless

@@ -59,8 +59,15 @@ class QuoteResponse < ApplicationRecord
       # In cents, as computed for the client page and PDF (Pricing::DocumentTotals).
       "totals" => { "subtotal_cents" => totals.subtotal.cents, "discount_cents" => quote.discount_total_cents,
                     "tax_cents" => totals.tax_total.cents, "total_cents" => totals.total.cents },
-      "terms" => quote.terms
+      "terms" => quote.terms,
+      # JOB-10: how a repeating quote repeats, as approved (only on repeating quotes).
+      **(quote.recurring? ? { "schedule" => schedule_of(quote.series, totals.total) } : {})
     }
+  end
+
+  def self.schedule_of(series, each)
+    { "summary" => series.summary(each), **series.attributes.slice(*%w[frequency interval_months ends occurrences_count timing start_time window_end_time duration_minutes]),
+      "starts_on" => series.starts_on&.iso8601, "ends_on" => series.ends_on&.iso8601 }
   end
 
   # Over canonical JSON (keys sorted at every level): jsonb stores keys in its own order, so

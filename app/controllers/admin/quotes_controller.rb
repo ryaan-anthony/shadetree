@@ -196,7 +196,7 @@ class Admin::QuotesController < Admin::BaseController
     @totals = scope.group(:currency).sum(:total_cents).map { |currency, cents| Money.new(cents, currency) }
     @total_pages = [ (@total_count.to_f / PER_PAGE).ceil, 1 ].max
     @page = params[:page].to_i.clamp(1, @total_pages)
-    @quotes = scope.includes(:business, :client, :property, :location, :responses, sends: :email_message).order(created_at: :desc, id: :desc)
+    @quotes = scope.includes(:business, :client, :property, :location, :responses, :series, sends: :email_message).order(created_at: :desc, id: :desc)
                    .offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
     @views = ClientLink.where(linkable: @quotes).group(:linkable_id).sum(:views_count)
     @line_counts = QuoteLineItem.where(quote_id: @quotes.select(&:approved?).map(&:id)).group(:quote_id).count # QTE-09: "2 of 3 done"
@@ -221,7 +221,9 @@ class Admin::QuotesController < Admin::BaseController
   def builder_params
     params.require(:quote).permit(
       :lock_version, :lines_present, :client, :property, :location, :title, :message, :internal_notes, :terms, :expires_on, :prices_include_tax,
-      :discount_kind, :discount_value, tax_rates: [], lines: [ %i[key catalog_item name description quantity unit unit_price taxable discount_kind discount_value] ],
+      :discount_kind, :discount_value, :recurring,
+      series: [ :frequency, :interval_months, :starts_on, :ends, :occurrences_count, :ends_on, :timing, :start_time, :window_end_time, :duration_hours, { crew_ids: [] } ],
+      tax_rates: [], lines: [ %i[key catalog_item name description quantity unit unit_price taxable discount_kind discount_value] ],
       attachments: []
     )
   end
@@ -243,6 +245,17 @@ class Admin::QuotesController < Admin::BaseController
     # that sent its (possibly empty) list, so removing every line works.
     @quote.sync_line_items((attrs[:lines] || {}).values) if attrs.key?(:lines) || attrs[:lines_present]
     @quote.attach_files(attrs[:attachments]) if attrs[:attachments].present?
+    assign_series(attrs) if attrs.key?(:recurring)
+  end
+
+  # JOB-10: "Repeat this work" ticked keeps the series (what's typed, even half done); unticked
+  # drops it.
+  def assign_series(attrs)
+    if attrs[:recurring] == "1"
+      (@quote.series || @quote.build_series).assign_builder(attrs[:series] || {})
+    elsif @quote.series
+      @quote.series.mark_for_destruction
+    end
   end
 
   def builder_document = @quote

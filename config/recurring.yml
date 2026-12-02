@@ -46,6 +46,9 @@ production:
   purge_inbound_emails: # OPS-05: raw support email older than 14 days
     class: PurgeInboundEmailsJob
     schedule: every day at 5:35am
+  series_jobs: # JOB-10: recurring quotes make the jobs now due (60 days ahead plus the next)
+    class: SeriesJobsJob
+    schedule: every day at 2:50am
   visit_reminders: # JOB-05: the day-before reminders, as each business's clock reaches the hour
     class: VisitRemindersJob
     schedule: every hour at minute 7

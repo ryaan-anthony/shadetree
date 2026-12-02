@@ -1,0 +1,60 @@
+<%# locals: (quote:, series:) -%>
+<%# JOB-10: a repeating quote's series: each visit done, booked, not booked yet, skipped or missed,
+    with Skip, Stop, and the figures the client sees. Office access manages it. %>
+<% occurrences = series.occurrences %>
+<% today = series.today %>
+<% subtitle = if quote.closed? then "Ended"
+   elsif series.stopped? then series.stop_reason == "client_erased" ? "Stopped: the client's details were erased" : "Stopped after #{local_date(series.stopped_after)}"
+   else series.summary(quote.totals.total)
+   end %>
+<%= card title: "Visits", subtitle:, id: "series", flush: true do %>
+  <% if series.failing? && !series.stopped? && !series.paused? %>
+    <div class="banner banner-danger mx-5 mt-4" id="series-failing" role="alert"><%= icon "alert-triangle" %>
+      <p>Visits couldn't be booked since <%= local_date(series.failed_at.in_time_zone(current_business.time_zone).to_date) %>: <%= series.failure %> Fix it and they're booked tonight.</p></div>
+  <% end %>
+  <% if series.paused? %>
+    <% left = occurrences.select { _1.state == :planned }.map { local_date(_1.on) } %>
+    <div class="banner banner-warning mx-5 mt-4" id="series-paused"><%= icon "alert-triangle" %>
+      <p><%= quote.client.display_name %> is archived, so no new visits are booked.<%= " Dates left: #{left.to_sentence}#{" and more" if series.last_number.nil? || series.last_number > occurrences.last.number}." if left.any? %> Restore the client to carry on; dates that pass meanwhile are missed.</p></div>
+  <% end %>
+  <% if series.missed.any? %>
+    <p class="mx-5 mt-4 text-sm2 text-muted" id="series-missed">Missed: visit<%= "s" if series.missed.many? %> <%= series.missed.to_sentence %>. Their dates passed before they could be booked.</p>
+  <% end %>
+  <ul class="list" aria-label="Visits in this series" id="series-visits">
+    <% occurrences.each do |occurrence| %>
+      <li id="series-visit-<%= occurrence.number %>">
+        <span class="w-8 shrink-0 text-sm2 tabular text-muted"><%= occurrence.number %></span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium text-ink"><%= local_date(occurrence.on) %></span>
+          <% if occurrence.job %><%= link_to occurrence.job.number, admin_job_path(occurrence.job), class: "text-sm2 text-subtle underline-offset-2 hover:underline" %><% end %>
+        </span>
+        <%= status_badge(:occurrence, occurrence.state) %>
+        <% if occurrence.state.in?(%i[upcoming planned]) && !series.stopped? && occurrence.on >= today %>
+          <%= button_to skip_admin_quote_series_path(quote), params: { occurrence: occurrence.number }, class: button_classes(:tertiary, :sm),
+                        form: { class: "contents", data: { turbo_confirm: occurrence.job ? "Skip the visit on #{local_date(occurrence.on)}? #{occurrence.job.number} is cancelled, and #{quote.client.display_name} is told as usual." : "Skip the visit on #{local_date(occurrence.on)}? It won't be booked.", turbo_confirm_button: "Skip visit" } },
+                        "aria-label": "Skip visit #{occurrence.number}" do %>Skip<% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <div class="border-t border-line px-5 py-4"><%= render "client/quotes/series_totals", quote:, totals: SeriesProgress.new(series).totals, id: "quote-series-figures" %></div>
+  <% unless series.stopped? || quote.closed? %>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3" data-controller="modal">
+      <p class="text-sm2 text-muted">Visits are booked <%= JobSeries::HORIZON_DAYS %> days ahead. To change the price or schedule, send a new quote and stop this one.</p>
+      <button type="button" class="<%= button_classes(:destructive, :sm) %>" data-action="modal#open" aria-haspopup="dialog" data-modal-target="return"><%= icon "square" %> Stop visits</button>
+      <%= modal id: "series-stop", title: "Stop these visits", description: "No more are booked after the date you choose. Booked visits after it that haven't started are cancelled, and #{quote.client.display_name} is told as usual." do %>
+        <%= form_with url: stop_admin_quote_series_path(quote), method: :post, class: "space-y-4" do %>
+          <div class="field">
+            <label class="label" for="series_stop_after">Last visit date</label>
+            <%= date_field_tag :after, series.earliest_stop_date, min: series.earliest_stop_date, class: "input", required: true, id: "series_stop_after" %>
+            <p class="help">Visits on this date still happen.</p>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Cancel</button>
+            <%= submit_tag "Stop visits", class: button_classes(:destructive_solid), name: nil %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

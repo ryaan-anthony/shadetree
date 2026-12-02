@@ -52,7 +52,12 @@ class BillingLedger
   # Done: nothing to do and every live job on it completed (progress billing is for work not done).
   def done?(line) = line.to_do_quantity <= 0 && live_job_lines(line).all? { @jobs_by_id[_1.job_id].status == "completed" }
 
-  def self.for(invoice) = new(quote: invoice.quote, job: (invoice.job unless invoice.quote), except: invoice, current: invoice.current_line_items, forecast: invoice.forecast?)
+  # JOB-10: each occurrence of a recurring quote is billed on its own, so its invoice reads its job's
+  # billing alone (its tax isn't rounded on the series' running total, PAY-08's prior).
+  def self.for(invoice)
+    quote = invoice.quote unless invoice.quote&.recurring? && invoice.job
+    new(quote:, job: (invoice.job unless quote), except: invoice, current: invoice.current_line_items, forecast: invoice.forecast?)
+  end
 
   # A line's subtotal in cents: quantity × price, less its own discount and share.
   def self.subtotal_cents(line, currency = line.document_currency) = Pricing::DocumentTotals.new(currency:, lines: [ line.to_pricing([]) ]).lines.first.subtotal.cents
