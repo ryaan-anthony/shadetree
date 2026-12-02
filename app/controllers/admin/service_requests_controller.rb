@@ -42,7 +42,10 @@ class Admin::ServiceRequestsController < Admin::BaseController
                                   location: picked_location(attrs[:location]))
     @request.client = Client.active.find_by(uid: attrs[:client])
     @request.property = @request.client&.properties&.find_by(uid: attrs[:property])
-    @request.services = CatalogItem.active.where(uid: Array(attrs[:service_ids])).map { { "catalog_item_id" => _1.id, "name" => _1.name } }
+    # In the order they were picked: an unordered where(uid:) returned them in any order (a flaky test).
+    ids = Array(attrs[:service_ids]).map(&:to_s)
+    @request.services = CatalogItem.active.where(uid: ids).sort_by { ids.index(_1.uid) }
+                                   .map { { "catalog_item_id" => _1.id, "name" => _1.name } }
     @request.errors.add(:client, "Choose a client, or add a new one.") unless @request.client
     fields = follow_up_fields
     assign = fields[:user_id].present?

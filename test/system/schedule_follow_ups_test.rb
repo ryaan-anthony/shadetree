@@ -43,11 +43,8 @@ class ScheduleFollowUpsTest < ApplicationSystemTestCase
       fill_in "Day", with: @monday + 6
       click_on "Move follow-up"
     end
-    within("dialog[open]") do
-      assert_text "You're closed on Sundays."
-      click_on "Move anyway"
-    end
-    assert_text "Moved: Site visit for Sam Ortiz"
+    within("dialog[open]") { assert_text "You're closed on Sundays." }
+    press_in_dialog_until "Move anyway", "Moved: Site visit for Sam Ortiz"
     assert_equal @monday + 6, moved.scheduled_on
   end
 end

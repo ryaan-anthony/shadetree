@@ -73,6 +73,8 @@ optimization before basic scheduling existed.
 | D3 | Conflicts warn, don't block. | Small teams double-book deliberately; blocking frustrates. |
 | D4 | No per-member weekly availability at launch. | Only needed for self-booking; business hours suffice for warnings. |
 | D5 | No two-way calendar sync; a read-only calendar feed is backlog. | Two-way sync is a support burden. |
+| D6 | Shifting many visits at once (a weather delay) is later; dragging each visit is enough for now (owner, 2026-12-01, #503). | Small teams have few visits a day; a bulk move needs one client email and one undo to be safe. |
+| D7 | Custom fields on jobs: not for Free and Starter; revisit for Pro or Business (owner, 2026-12-01, #503). | Keeps the job page simple for 1 to 10 person businesses. |
 
 ## Specifications
 
@@ -99,6 +101,7 @@ optimization before basic scheduling existed.
 - Materials used per visit (time tracking is JOB-11).
 - Route ordering for a day's visits.
 - Checklists per service.
+- Move all later visits of a job or a day by N days (D6).
 
 ## Open questions
 
