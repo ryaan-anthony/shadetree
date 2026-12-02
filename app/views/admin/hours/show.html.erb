@@ -28,27 +28,31 @@
             <ul class="mt-1 list-disc pl-5"><% problems.each do |problem| %><li><%= problem %></li><% end %></ul></div>
         </div>
       <% end %>
-      <ul class="divide-y divide-line-2">
+      <ul class="divide-y divide-line-2" data-controller="hours-copy">
         <% WeeklyHours::DAYS.each do |wday| %>
           <% name = Date::DAYNAMES[wday] %>
           <% opens, closes = hours.for(wday) %>
           <% open = hours.open?(wday) %>
           <% invalid = problem_days.key?(wday) || nil %>
+          <% weekday = (1..5).cover?(wday) %><%# SH-060: Copy to weekdays fills Monday to Friday only (owner, 2026-12-01) %>
           <li><div class="group flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2" role="group" aria-label="<%= name %>">
             <label class="check w-32 items-center">
               <%# Named "Monday: open", the visible word first: ticked means open that day. %>
-              <%= check_box_tag "hours[#{wday}][open]", "1", open, id: "hours_#{wday}_open", "aria-label": "#{name}: open" %>
+              <%= check_box_tag "hours[#{wday}][open]", "1", open, id: "hours_#{wday}_open", "aria-label": "#{name}: open", data: { hours_copy_target: ("open" if weekday) } %>
               <span class="font-medium text-ink"><%= name %></span>
             </label>
             <div class="hidden flex-wrap items-center gap-2 group-has-checked:flex">
               <label class="sr-only" for="hours_<%= wday %>_opens"><%= name %> opening time</label>
-              <%= time_field_tag "hours[#{wday}][opens]", open ? opens : "08:00", id: "hours_#{wday}_opens", class: "input w-32", step: 300, "aria-invalid": invalid %>
+              <%= time_field_tag "hours[#{wday}][opens]", open ? opens : "08:00", id: "hours_#{wday}_opens", class: "input w-32", step: 300, "aria-invalid": invalid, data: { hours_copy_target: ("opens" if weekday) } %>
               <span class="text-sm2 text-muted">to</span>
               <label class="sr-only" for="hours_<%= wday %>_closes"><%= name %> closing time</label>
-              <%= time_field_tag "hours[#{wday}][closes]", open ? closes : "17:00", id: "hours_#{wday}_closes", class: "input w-32", step: 300, "aria-invalid": invalid %>
+              <%= time_field_tag "hours[#{wday}][closes]", open ? closes : "17:00", id: "hours_#{wday}_closes", class: "input w-32", step: 300, "aria-invalid": invalid, data: { hours_copy_target: ("closes" if weekday) } %>
             </div>
             <span class="text-sm2 text-muted group-has-checked:hidden">Closed</span>
-          </div></li>
+            <% if wday == WeeklyHours::DAYS.first %><%# SH-060: Monday's times (8 am–5 pm if it's closed) on Monday to Friday, until saved %>
+              <button type="button" class="<%= button_classes(:tertiary, :sm) %>" data-action="hours-copy#copy" data-hours-copy-target="button" hidden>Copy to weekdays</button>
+            <% end %>
+          </div><% if wday == WeeklyHours::DAYS.first %><p class="text-sm2 text-subtle" role="status" data-hours-copy-target="status"></p><% end %></li>
         <% end %>
       </ul>
       <div class="mt-4 flex justify-end"><%= submit_tag "Save hours", class: button_classes(:primary), name: nil %></div>

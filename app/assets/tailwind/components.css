@@ -508,6 +508,9 @@
      mode draws where the ring (a box-shadow) is dropped. */
   .shell { min-height: 100vh; background: var(--color-canvas); }
   .staff svg { stroke-width: 1.75; }
+  /* SH-052: notes keep their line breaks (the whitespace-pre-line utility), and a long unbroken run
+     (a pasted link) wraps inside its card. An attribute selector, so the utility isn't a kit class. */
+  .staff [class~="whitespace-pre-line"] { overflow-wrap: anywhere; }
   .side {
     position: fixed;
     inset: 0 auto 0 0;
@@ -609,7 +612,8 @@
     letter-spacing: -0.02em;
   }
   .shell-main { display: flex; min-width: 0; flex-direction: column; }
-  /* The top bar keeps today's look (owner, 2026-11-23): the canvas tint over a hairline. */
+  /* The top bar keeps today's look (owner, 2026-11-23): the canvas over a hairline. Solid, so the
+     page doesn't show through it on scroll (SH-055). */
   .topbar {
     position: sticky;
     top: 0;
@@ -620,8 +624,7 @@
     height: var(--spacing-topbar);
     padding: 0 0.75rem;
     border-bottom: 1px solid var(--color-line);
-    background: color-mix(in srgb, var(--color-canvas) 86%, transparent);
-    backdrop-filter: saturate(1.4) blur(8px);
+    background: var(--color-canvas);
   }
   .content { width: 100%; max-width: 80rem; padding: 1rem 0.75rem 5.5rem; }
   .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }

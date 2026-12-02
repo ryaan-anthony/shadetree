@@ -47,6 +47,7 @@ class Admin::ClientSearchScaleTest < ActionDispatch::IntegrationTest
   # Each request runs once to warm up (templates, the planner, the first queries), then is timed.
   def timed
     yield
+    ActiveRecord::Base.connection.clear_query_cache # the test's shared connection would answer the repeat from it
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     yield
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started

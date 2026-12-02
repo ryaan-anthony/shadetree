@@ -3,7 +3,13 @@
 landscaping:
   name: Landscaping & lawn care
 cleaning:
-  name: Cleaning
+  name: House cleaning
+office_cleaning:
+  name: Office & commercial cleaning
+carpet_cleaning:
+  name: Carpet cleaning
+window_washing:
+  name: Window washing
 maintenance:
   name: Home maintenance & handyman
 hvac:
@@ -22,5 +28,9 @@ pest:
   name: Pest control
 pressure_washing:
   name: Pressure washing
+junk_removal:
+  name: Junk removal
+appliance_repair:
+  name: Appliance repair
 other:
   name: Something else

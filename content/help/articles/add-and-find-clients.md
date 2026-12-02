@@ -38,7 +38,7 @@ so you don't end up with the same client twice.
 ## Find a client
 
 Type part of a name, phone number, email or address in the search box on **Clients**. Results
-appear as you type.
+appear as you type. Accents don't matter: "nunez" finds Núñez.
 
 ## Everything about a client
 

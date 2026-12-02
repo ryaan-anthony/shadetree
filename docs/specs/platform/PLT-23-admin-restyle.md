@@ -64,12 +64,17 @@ stand in for it. The operator console, marketing site and client pages don't cha
 
 ## Implementation notes
 
+- #487 (QA): the top bar is the solid canvas (no see-through blur), so the page doesn't show
+  through it on scroll; Sign out is a labelled row in the menu's foot; the business name shows in
+  full on hover and the email wraps; notes (`whitespace-pre-line`) wrap long unbroken text.
 - Collapse menu is remembered per browser. While it's collapsed, the top bar shows the menu button
-  phones already have, on desktop too, to bring the menu back: the only change to the top bar.
+  phones already have, on desktop too, to bring the menu back: the only change to the top bar's
+  layout (#487 later made its background solid).
 
 ## Decisions
 
-- Top bar unchanged, no logo; PLT-15's 18px figure (owner, 2026-11-23).
+- Top bar layout unchanged, no logo; PLT-15's 18px figure (owner, 2026-11-23). Background made
+  solid for #487.
 - Approved: the light sidebar, figure strips, inset frame and collapsible menu (owner, 2026-11-30).
 - No warning-tone toast (owner, 2026-11-30).
 - Mockup data follows the dev seeds: Dana Whitaker owns Oakline, on Starter (3 of 30 quotes), and

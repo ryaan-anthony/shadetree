@@ -19,6 +19,13 @@ class Admin::AccessibilityAuditTest < ActionDispatch::IntegrationTest
     assert_select "aside#app-sidebar", 0
   end
 
+  test "the menu's foot: Sign out in words, the full business name on hover, the email not cut off (SH-051, N2-29)" do
+    get admin_root_path
+    assert_select "#app-sidebar > footer.side-foot form[action=?] button", destroy_user_session_path, text: "Sign out"
+    assert_select "#app-sidebar .biz-switch span.truncate[title=?]", @business.name
+    assert_select "#app-sidebar > footer.side-foot p.truncate", text: @owner.email, count: 0
+  end
+
   test "Documents settings: each field has its own label and id" do
     get edit_admin_business_path(tab: "documents")
     { "business_quote_number_prefix" => "Quote number prefix", "business_invoice_number_prefix" => "Invoice number prefix",

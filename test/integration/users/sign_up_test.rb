@@ -15,6 +15,8 @@ class Users::SignUpTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form input:not([type=hidden]):not([type=submit]):not([name=website])", 5 # first, last, email, password, terms
     assert_select "input#user_password[minlength='10'][autocomplete='new-password']"
+    assert_select "input#user_first_name[maxlength='100']" # SH-096: the browser stops at User's limit
+    assert_select "input#user_last_name[maxlength='100']"
     assert_select "[data-controller='password-strength']"
     assert_select "a[href='#{terms_path}']"
     assert_select "input[name='user[password_confirmation]']", count: 0
