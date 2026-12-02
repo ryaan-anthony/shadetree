@@ -29,10 +29,16 @@ module ClockTimes
   end
 
   # A stored UTC time's clock (to the minute) in `from`, put on `on` in `to`, as a UTC time.
+  # Postgres takes the second of a repeated clock time; the first is earlier by the zone's own
+  # fall-back shift (1 hour mostly, 30 minutes on Lord Howe Island): its offset 3 hours before,
+  # less its offset then. Transitions are months apart, so 3 hours before is before this one.
   def reread(on, time)
     local = "(#{on} + date_trunc('minute', (#{time}) AT TIME ZONE 'UTC' AT TIME ZONE :from)::time)"
-    later = "(#{local} AT TIME ZONE :to AT TIME ZONE 'UTC')" # Postgres takes the second of a repeated hour
-    "(CASE WHEN ((#{later} - interval '1 hour') AT TIME ZONE 'UTC' AT TIME ZONE :to) = #{local} THEN #{later} - interval '1 hour' ELSE #{later} END)"
+    later = "(#{local} AT TIME ZONE :to AT TIME ZONE 'UTC')"
+    offset = ->(utc) { "((#{utc}) AT TIME ZONE 'UTC' AT TIME ZONE :to - (#{utc}))" }
+    shift = "(#{offset.("#{later} - interval '3 hours'")} - #{offset.(later)})"
+    earlier = "(#{later} - #{shift})"
+    "(CASE WHEN #{shift} > interval '0' AND (#{earlier} AT TIME ZONE 'UTC' AT TIME ZONE :to) = #{local} THEN #{earlier} ELSE #{later} END)"
   end
 
   # What a client was told about a booked visit, re-read on its own "on" date.

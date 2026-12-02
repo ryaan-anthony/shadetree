@@ -99,6 +99,14 @@ class ZoneChangeClockTimesTest < ActiveSupport::TestCase
     assert_equal "in_progress", early.reload.status
   end
 
+  test "a clock time a 30-minute fall-back repeats is the first, as Business#local_time reads it" do
+    @business.update!(timezone: "Asia/Tokyo")
+    repeated = visit(scheduled_on: Date.new(2027, 4, 4), start_time: "01:45") # Lord Howe Island: 2 am back to 1:30 am
+    @business.update!(timezone: "Australia/Lord_Howe")
+    assert_equal Time.utc(2027, 4, 3, 14, 45), repeated.reload.starts_at, "01:45 at +11, not at +10:30"
+    assert_equal @business.local_time(Date.new(2027, 4, 4), "01:45"), repeated.starts_at
+  end
+
   test "a change waiting to be sent to the client stays one, and undoing it leaves the client up to date" do
     as_business(@business) { @client.contact_methods.create!(kind: "email", value: "maria@example.com") }
     late = visit(notify_client: false) # the client knows 10 pm
