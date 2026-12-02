@@ -51,7 +51,7 @@ business, the payment account and who's an Owner always stay with Owners. A role
 schedule visits can book and move them, but making a new job also needs the permission to see
 and manage clients and work.
 
-To change someone's role, choose a new one beside their name on **Team** and press **Save**.
+To change someone's role, choose a new one beside or under their name on **Team** and press **Save**.
 
 If you have more than one location, each person shows **Works at** with the locations they work
 at. Change those on **Settings**, **Locations**.

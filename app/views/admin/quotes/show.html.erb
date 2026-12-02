@@ -50,7 +50,7 @@
   <%= link_to preview_admin_quote_path(quote), class: button_classes(:secondary), target: "_blank", rel: "noopener" do %><%= icon "eye" %> View as client<% end %>
   <%= render "admin/sends/copy_client_link", document: quote %>
   <div class="contents" data-controller="modal">
-  <%= menu label: "More actions", button: { data: { modal_target: "return" } } do %>
+  <%= menu label: "More actions", class: "menu-boxed", button: { data: { modal_target: "return" } } do %>
     <%# PAY-08: before the work is done, part of it can be billed as progress (credited on the final invoice). %>
     <%# Not offered when nothing is left to bill as progress, or (B11) when the work left is needed
         for the quote's discount: the Invoices card says why, as the job page does. %>
@@ -89,38 +89,38 @@
     <%= link_to "Send it again", new_admin_quote_send_path(quote), class: "font-medium text-ink underline-offset-2 hover:underline" %></p>
 <% end %>
 <%= render "admin/quotes/from_request", quote: %>
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-  <div class="min-w-0 space-y-4">
-    <%= card do %>
-      <dl class="grid gap-4 text-sm sm:grid-cols-4" id="quote-summary">
-        <div><dt class="text-sm2 text-muted">Status</dt><dd class="mt-1"><%= quote_status_badge(quote) %></dd></div>
-        <div><dt class="text-sm2 text-muted">Sent</dt><dd class="mt-1 text-ink"><%= quote.sent_at ? local_date(quote.sent_at.in_time_zone(current_business.time_zone).to_date) : "Not sent" %></dd></div>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="min-w-0 space-y-6">
+    <%# PLT-23: the summary as a figure strip (#434). %>
+    <section class="card" aria-label="Summary">
+      <dl class="figures figures-pairs" id="quote-summary">
+        <div><dt>Status</dt><dd class="mt-1.5"><%= quote_status_badge(quote) %></dd></div>
+        <div><dt>Sent</dt><dd class="figure whitespace-nowrap"><%= quote.sent_at ? local_date(quote.sent_at.in_time_zone(current_business.time_zone).to_date) : "Not sent" %></dd></div>
         <div>
-          <dt class="text-sm2 text-muted">Valid until</dt>
-          <dd class="mt-1 text-ink"><%= quote.expires_on ? local_date(quote.expires_on) : "No end date" %>
-            <% if quote.expiry_extendable? %>
-              <span data-controller="modal">
-                <button type="button" class="text-action ml-1 text-sm2" data-action="modal#open" aria-haspopup="dialog">Change</button>
-                <%= modal id: "quote-extend-expiry", title: "Change the valid-until date", description: "The client can approve until the end of this day. Their link stays the same." do %>
-                  <%= form_with url: extend_expiry_admin_quote_path(quote), method: :patch, class: "space-y-4" do %>
-                    <div class="field">
-                      <label class="label" for="expires_on">Valid until</label>
-                      <%= date_field_tag :expires_on, [ [ quote.expires_on, current_business.today ].compact.max + 14, current_business.today + Quote::MAX_VALIDITY ].min,
-                                       min: current_business.today + 1, max: current_business.today + Quote::MAX_VALIDITY, class: "input", required: true %>
-                    </div>
-                    <div class="flex justify-end gap-2">
-                      <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Cancel</button>
-                      <%= submit_tag "Save date", class: button_classes(:primary), name: nil %>
-                    </div>
-                  <% end %>
+          <dt>Valid until</dt>
+          <dd class="figure whitespace-nowrap"><%= quote.expires_on ? local_date(quote.expires_on) : "No end date" %></dd>
+          <% if quote.expiry_extendable? %>
+            <dd data-controller="modal">
+              <button type="button" class="text-action text-sm2" data-action="modal#open" aria-haspopup="dialog">Change</button>
+              <%= modal id: "quote-extend-expiry", title: "Change the valid-until date", description: "The client can approve until the end of this day. Their link stays the same." do %>
+                <%= form_with url: extend_expiry_admin_quote_path(quote), method: :patch, class: "space-y-4" do %>
+                  <div class="field">
+                    <label class="label" for="expires_on">Valid until</label>
+                    <%= date_field_tag :expires_on, [ [ quote.expires_on, current_business.today ].compact.max + 14, current_business.today + Quote::MAX_VALIDITY ].min,
+                                     min: current_business.today + 1, max: current_business.today + Quote::MAX_VALIDITY, class: "input", required: true %>
+                  </div>
+                  <div class="flex justify-end gap-2">
+                    <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Cancel</button>
+                    <%= submit_tag "Save date", class: button_classes(:primary), name: nil %>
+                  </div>
                 <% end %>
-              </span>
-            <% end %>
-          </dd>
+              <% end %>
+            </dd>
+          <% end %>
         </div>
-        <div><dt class="text-sm2 text-muted">Total</dt><dd class="money mt-1 font-semibold text-ink"><%= money(totals.total) %></dd></div>
+        <div><dt>Total</dt><dd class="money figure"><%= money(totals.total) %></dd></div>
       </dl>
-    <% end %>
+    </section>
 
     <% if quote.automatic_job_waiting_for_property? %><%# #495: the automatic job was skipped; say so here %>
       <div class="banner banner-warning" id="quote-job-needs-property"><%= icon "alert-triangle" %>
@@ -151,7 +151,7 @@
     <% end %>
   </div>
 
-  <aside class="rail space-y-4">
+  <aside class="rail space-y-6">
     <% if quote.sends.any? %><%= render "admin/quotes/sent_panel", quote: %><% end %>
     <% if quote.revisions.any? %>
       <%# Each revision's sends, and whether each email arrived (QA #274). %>

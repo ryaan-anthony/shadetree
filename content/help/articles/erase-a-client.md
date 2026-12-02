@@ -3,7 +3,7 @@ title: Erase a client's details when they ask
 summary: When a client asks you to forget them, remove their personal details for good and keep your business records.
 category: clients-requests
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: erase-client
     path: /admin/clients/:client/erasure/new
