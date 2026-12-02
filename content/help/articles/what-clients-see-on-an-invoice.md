@@ -3,7 +3,7 @@ title: What your client sees on an invoice
 summary: The page your client opens from an invoice link, how they pay, and what it says once it's paid or cancelled.
 category: invoices-payments
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: client-invoice-page
     path: /admin/invoices/:invoice/preview
