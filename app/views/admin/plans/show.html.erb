@@ -3,36 +3,26 @@
 <%= render "admin/businesses/settings_header", current: "plan" %>
 <% plan = @entitlements.plan %>
 
-<div class="form-split">
-  <%= card title: "You're on #{plan.name}", subtitle: plan.description, id: "current-plan" do %>
-    <dl class="space-y-3 text-sm">
-      <% Plan::LIMITS.each do |key, label| %>
-        <% limit = @entitlements.limit(key) %>
-        <div class="flex items-baseline justify-between gap-3" id="limit-<%= key %>">
-          <dt class="text-subtle"><%= label %><% if key == "team_members" %><span class="block text-sm2 text-muted">Counting you and pending invitations</span><% end %></dt>
-          <dd class="font-semibold text-ink"><%= plan_limit_usage(limit, @entitlements.used(key), plan) %></dd>
-        </div>
-      <% end %>
-    </dl>
-    <%# Each feature and whether it's included, on one row: a term and its value, like the limits. %>
-    <dl class="mt-4 space-y-1.5 border-t border-line pt-4 text-sm" aria-label="Features" id="plan-features">
-      <% Plan::FEATURES.each do |key, label| %>
-        <% included = @entitlements.feature?(key) %>
-        <div class="flex flex-wrap items-center gap-x-2" id="feature-<%= key %>">
-          <%= icon(included ? "check" : "minus", class: "size-4 shrink-0 #{included ? "text-success" : "text-faint"}") %>
-          <dt class="min-w-0 flex-1 <%= included ? "text-ink" : "text-muted" %>"><%= label %></dt>
-          <dd class="shrink-0 text-sm2 <%= included ? "font-medium text-success" : "text-muted" %>"><%= included ? "Included" : "Not included" %></dd>
-          <%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>
-          <% if key == "locations" && !included && !current_business.multiple_locations? %>
-            <dd class="basis-full pl-6 text-sm2 text-muted" id="locations-explained">A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></dd>
-          <% end %>
-        </div>
-      <% end %>
-    </dl>
-    <p class="mt-4 text-sm2 text-muted" id="usage-resets">Your quote count resets on <%= local_date(@entitlements.period.resets_on) %>.</p>
-    <%= render "billing", subscription: @subscription, business: @business %>
+<%# The summary: the plan, what's used of each limit, and how it's paid for. Each feature is in
+    Compare plans below, beside the other plans (owner, 2026-12-01). %>
+<%= card title: "You're on #{plan.name}", subtitle: plan.description, id: "current-plan" do %>
+  <dl class="grid gap-4 text-sm sm:grid-cols-3" aria-label="What you've used" id="plan-usage">
+    <% Plan::LIMITS.each do |key, label| %>
+      <% limit = @entitlements.limit(key) %>
+      <div class="flex flex-col-reverse justify-end gap-1" id="limit-<%= key %>">
+        <dt class="text-subtle"><%= label %>
+          <% if key == "team_members" %><span class="block text-sm2 text-muted">Counting you and pending invitations</span><% end %>
+          <% if key == "quotes_sent" %><span class="block text-sm2 text-muted" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.</span><% end %></dt>
+        <dd class="figure text-ink"><%= plan_limit_usage(limit, @entitlements.used(key), plan) %></dd>
+      </div>
+    <% end %>
+  </dl>
+  <%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>
+  <% if !@entitlements.feature?("locations") && !current_business.multiple_locations? %>
+    <p class="mt-4 border-t border-line pt-4 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle"><%= Plan::FEATURES["locations"] %> isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
   <% end %>
-</div>
+  <%= render "billing", subscription: @subscription, business: @business %>
+<% end %>
 
 <%# Owners choose here; not while support views as them (OPS-03) or while suspended (OPS-04). %>
 <% choosing = can?(:billing) && !impersonation && !@business.suspended? %>
@@ -47,20 +37,33 @@
                           selected: yearly_now ? "yearly" : "monthly", label: "Pay", radio: { name: "interval" }, id: "interval-choice") %>
   <% end %>
 </div>
+<%# Each plan's column starts with its name, price and button, so the buttons come before the rows
+    of limits and features, on phones too (owner, 2026-12-01). %>
 <div class="card overflow-x-auto" tabindex="0" role="region" aria-label="Compare plans">
   <table class="w-full min-w-[40rem] text-sm" id="compare-plans">
     <caption class="sr-only">Limits and features of each plan</caption>
-    <thead>
-      <tr class="border-b border-line text-left">
+    <thead class="border-b border-line">
+      <tr class="text-left align-top">
         <th scope="col" class="p-3 font-medium text-muted"><span class="sr-only">What's included</span></th>
         <% @plans.each do |option| %>
-          <th scope="col" class="p-3 <%= "bg-sunken" if option == plan %>">
+          <th scope="col" class="p-3 <%= "pb-2" if choosing %> <%= "bg-sunken" if option == plan %>">
             <span class="block font-semibold text-ink"><%= option.name %><%= " (yours)" if option == plan %></span>
             <span class="block text-sm2 font-normal text-muted"><%= option.free? ? "No charge" : "#{money(option.monthly_price)}/month" %></span>
             <% unless option.free? || option.annual_price_cents.zero? %><span class="block text-sm2 font-normal text-muted">or <%= money(option.annual_price) %>/year</span><% end %>
           </th>
         <% end %>
       </tr>
+      <% if choosing %>
+        <tr id="choose-plan">
+          <td class="px-3 pb-3"><span class="sr-only">Choose a plan</span></td>
+          <% @plans.each do |option| %>
+            <td class="px-3 pb-3 align-top <%= "bg-sunken" if option == plan %>" id="choose-<%= option.key %>">
+              <%= render "choose", option:, plan:, subscription: @subscription, interval: "monthly", yearly: %>
+              <% if yearly %><%= render "choose", option:, plan:, subscription: @subscription, interval: "yearly", yearly: %><% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
     </thead>
     <tbody>
       <% Plan::LIMITS.each do |key, label| %>
@@ -70,7 +73,7 @@
         </tr>
       <% end %>
       <% Plan::FEATURES.each do |key, label| %>
-        <tr class="border-b border-line last:border-b-0">
+        <tr class="border-b border-line last:border-b-0" id="feature-<%= key %>">
           <th scope="row" class="p-3 text-left font-normal text-subtle"><%= label %></th>
           <% @plans.each do |option| %>
             <%# relative: keeps the visually hidden text inside the scrolling table, so it can't widen the page. %>
@@ -79,19 +82,6 @@
         </tr>
       <% end %>
     </tbody>
-    <% if choosing %>
-      <tfoot>
-        <tr class="border-t border-line" id="choose-plan">
-          <th scope="row" class="p-3 text-left font-normal text-subtle"><span class="sr-only">Choose a plan</span></th>
-          <% @plans.each do |option| %>
-            <td class="p-3 align-top <%= "bg-sunken" if option == plan %>" id="choose-<%= option.key %>">
-              <%= render "choose", option:, plan:, subscription: @subscription, interval: "monthly", yearly: %>
-              <% if yearly %><%= render "choose", option:, plan:, subscription: @subscription, interval: "yearly", yearly: %><% end %>
-            </td>
-          <% end %>
-        </tr>
-      </tfoot>
-    <% end %>
   </table>
 </div>
 <% if choosing %>

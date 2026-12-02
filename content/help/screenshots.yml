@@ -93,8 +93,8 @@ notifications:
   digest: 8e8cd62ed06e94731c9832a20d43b62965f1ee3c73bf967da83e0b668a03c70b
   captured_on: '2026-12-01'
 plan-page:
-  digest: 4b45f6c31b864905dbac101eae2fcb1372606f4fb516c8c11c8fb07461f7435a
-  captured_on: '2026-12-01'
+  digest: 4c90774adfb20e64db1637ce50fee2e5657189affc08337005a244bcef4b44cb
+  captured_on: '2026-12-02'
 progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-01'

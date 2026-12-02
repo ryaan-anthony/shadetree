@@ -21,6 +21,8 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     get admin_plan_path
     assert_select "#choose-starter form[action='#{admin_billing_checkout_path}'][data-turbo=false]", 2
     assert_select "#choose-free", /Your plan/
+    assert_select "#compare-plans thead #choose-plan #choose-starter form", 2, "the buttons head each plan's column, above the rows of features (owner, 2026-12-01)"
+    assert_select "#compare-plans tfoot", 0
     assert_match "form-action 'self' https://checkout.stripe.com https://billing.stripe.com", response.headers["Content-Security-Policy"]
 
     post admin_billing_checkout_path, params: { plan: "starter", interval: "yearly" }

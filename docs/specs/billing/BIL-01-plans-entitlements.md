@@ -60,6 +60,10 @@ change without a deploy, and give the whole app one way to ask "can this busines
   sentence with a link to its help article, and opening the Locations address says the plan
   doesn't include it instead of a silent redirect. A business on a plan with it, or with a
   second location already, sees no change (#513).
+- (owner, 2026-12-01) Plan page: compare plans is the main block, buttons in the header. The
+  top is a full-width summary of the plan, what's used of each limit, the locations sentence
+  and billing, with no feature list; under it Compare plans, each plan's column starting with
+  its name, price and button, then the limits and features.
 
 ## Implementation notes
 

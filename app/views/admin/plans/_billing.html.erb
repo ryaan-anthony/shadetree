@@ -1,5 +1,5 @@
 <%# BIL-04: how the plan is paid for, and the Owner's way into Stripe's customer portal. %>
-<div class="mt-4 border-t border-line pt-4 text-sm" id="billing">
+<div class="mt-4 border-t border-line pt-4 text-sm [&:not(:has(*))]:hidden" id="billing"><%# hidden when there is nothing to say %>
   <% grace_ends = subscription&.past_due? && subscription.past_due_since && subscription.past_due_since + Billing.grace_period %>
   <% if business.billing_status == "trialing" %>
     <% days = ((business.trial_ends_at - Time.current) / 1.day).ceil %>

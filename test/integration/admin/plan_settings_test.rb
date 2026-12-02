@@ -19,6 +19,9 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_select "#compare-plans th", /Starter.*\$19\.00\/month/m
     assert_select "#compare-plans th", /Free \(yours\)/
     assert_select "#compare-plans td", /Unlimited/
+    assert_select "#current-plan [id^=feature-], #current-plan #plan-features", 0, "the features are in Compare plans, not repeated in the summary"
+    assert_select "#current-plan #limit-quotes_sent #usage-resets", /resets on/
+    assert_select "#compare-plans #feature-locations th", "More than one location"
 
     plans(:starter).update!(public: false)
     @business.update!(plan: plans(:starter))
