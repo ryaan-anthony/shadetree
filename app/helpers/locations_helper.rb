@@ -5,6 +5,6 @@ module LocationsHelper
     location = record.try(:location) or return
     return unless current_business&.multiple_locations?
 
-    badge(location.name, dot: false, class: "ml-1 align-middle")
+    badge(location.archived? ? "#{location.name} (archived)" : location.name, dot: false, class: "ml-1 align-middle") # #514
   end
 end

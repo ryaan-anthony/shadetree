@@ -18,12 +18,18 @@ class ClientLinksController < ApplicationController
     return render_link_unavailable unless visible
 
     # A page saying the quote is being revised isn't a view of the quote.
-    # Nor is support viewing the app as a member (OPS-03).
-    @client_link.record_view!(device: client_device) unless @document.try(:revising?) || impersonation
+    # Nor is support viewing the app as a member (OPS-03), or someone signed in to the business (#491).
+    @client_link.record_view!(device: client_device) unless @document.try(:revising?) || impersonation || staff_viewer?
   end
 
   # From the "no longer active" page: tell the business the client wants a new link.
   def request_fresh
+    # #491: someone signed in to the business isn't the client asking.
+    if staff_viewer?
+      return redirect_to(client_link_path(@client_link.token),
+                         alert: "You're signed in to #{@business.name}, so no request was sent. To give your client a new link, send the document again.")
+    end
+
     @client_link.request_fresh_link!(device: client_device) unless @client_link.fresh_link_requested_at&.after?(1.hour.ago)
     @requested = true
     render "client_links/unavailable", status: :ok

@@ -114,6 +114,7 @@ class Business < ApplicationRecord
   money :without_review_cap, currency: -> { currency_code }
   validate { errors.add(:without_review_cap, "can't be negative") if without_review_cap_cents&.negative? }
   validates :quote_approved_message, length: { maximum: 500 }
+  validates :payment_instructions, length: { maximum: 1_000 }
   before_validation :default_currency_from_country, if: :new_record?
   # #493: trailing dashes (and spaces between them) are dropped ("ABC-Q -" is saved as "ABC-Q"):
   # numbers add their own.
@@ -200,6 +201,10 @@ class Business < ApplicationRecord
   # QTE-05: what a client is told after approving a quote (settings → documents).
   normalizes :quote_approved_message, with: ->(text) { text.to_s.strip.presence }
   def quote_next_steps = quote_approved_message || "#{name} has your approval and will be in touch to schedule the work."
+
+  # PAY-02 (#492): how clients can pay other than online (check, cash, bank transfer), in the
+  # owner's words, beside what's due on the invoice page and PDF.
+  normalizes :payment_instructions, with: ->(text) { text.to_s.gsub(/\r\n?/, "\n").strip.presence } # line breaks as one character, before the length check
 
   # ACC-05's product metric: seconds from setting the business up (straight after sign-up for a
   # new owner) to its first quote sent. From the business, not the owner, so a second business or

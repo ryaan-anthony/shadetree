@@ -46,6 +46,7 @@ class ClientEvent < ApplicationRecord
     ActiveRecord::Associations::Preloader.new(records: subjects.grep(Visit), associations: :job).call
     ActiveRecord::Associations::Preloader.new(records: subjects.grep(Payment), associations: :invoice).call
     ActiveRecord::Associations::Preloader.new(records: subjects.grep(EmailMessage), associations: :related).call # QA #274
+    ActiveRecord::Associations::Preloader.new(records: subjects.grep(ServiceRequest), associations: :client).call # #511: "typed as"
     [ events.first(PAGE_SIZE), events.size > PAGE_SIZE ]
   end
 end

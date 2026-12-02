@@ -7,6 +7,7 @@ class Client::QuotesController < ApplicationController
   include SendsPdf
 
   before_action :require_quote
+  before_action :refuse_staff_answer, only: %i[approve decline request_changes request_update] # #491
 
   # An expired quote: the client asks the business for an updated one. Recorded once per
   # quote (a repeat, a double tap or a second device changes nothing); the revision the

@@ -62,3 +62,6 @@ that location's.
 
 Quotes, invoices, jobs and requests have a **Location** field when you have more than one. Lists
 can be filtered by location with the menu at the top (**All locations**).
+
+If you archive a location, work that was already there keeps it. Its **Location** field and its
+lists say **(archived)** beside the name, and nothing else can be moved onto it.

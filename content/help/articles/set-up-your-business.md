@@ -32,8 +32,8 @@ Settings is grouped at the top of the page:
 - **Business**: **Details**, **Hours** (when you're open, and days you're closed), **Locations**
   (once you have more than one), **Branding**
   (your logo and color on what clients see) and **Request form** (your online form for new work).
-- **Money**: **Quotes, jobs & invoices** (how long quotes stay valid, numbering, terms and days
-  to pay), **Taxes** and **Card payments** (getting paid online).
+- **Money**: **Quotes, jobs & invoices** (how long quotes stay valid, numbering, terms, days
+  to pay and **How clients can pay**), **Taxes** and **Card payments** (getting paid online).
 - **Messages**: **Emails to clients** (the wording of each email) and **Automations**.
 - **Plan and data**: your **Plan**, and **Your data** to download it.
 

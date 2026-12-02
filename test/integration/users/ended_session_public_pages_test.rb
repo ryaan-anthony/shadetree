@@ -46,6 +46,14 @@ class Users::EndedSessionPublicPagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # #491: only a live session is someone from the business; an ended one is the client's page.
+  test "a client link opened in a browser whose session ended is the client's own page: no staff banner, the view counts" do
+    phone = ended_browser
+    phone.get client_link_path(@invoice_link.token), headers: { "User-Agent" => PHONE }
+    phone.assert_select "#staff-viewer-banner", false
+    assert_equal 1, as_business(@business) { @invoice_link.reload.views_count }
+  end
+
   test "the request form shows, and a message can be sent from the contact page" do
     @business.update!(handle: "oakline")
     phone = ended_browser

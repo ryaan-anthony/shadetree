@@ -33,14 +33,24 @@
 <% elsif state == :declined %>
   <div class="banner banner-info mb-4" role="status"><%= icon "info" %><p>You declined this quote.<%= " Questions? Contact #{quote.business_contact_name} below." if quote.contact_reachable? %></p></div>
 <% elsif state == :changes_requested %>
-  <div class="banner banner-info mb-4" role="status"><%= icon "message-square" %><p>You asked for changes. <%= @business.name %> will send an updated quote.</p></div>
+  <%# #490: their own words back, and what happens next, so the request doesn't seem lost. %>
+  <% change_request = quote.change_request %>
+  <div class="banner banner-info mb-4" role="status" id="change-request"><%= icon "message-square" %>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold">You asked for changes<% if change_request %> on <%= local_date(change_request.created_at.in_time_zone(@business.time_zone).to_date) %><% end %>.</p>
+      <% if change_request&.message %>
+        <blockquote class="mt-2 whitespace-pre-line border-l-2 border-current pl-3 [overflow-wrap:anywhere]"><%= change_request.message %></blockquote>
+      <% end %>
+      <p class="mt-2"><%= @business.name %> will send you an updated quote at this same link.<%= " To add something, contact #{quote.business_contact_name} below." if quote.contact_reachable? %></p>
+    </div>
+  </div>
 <% elsif state == :expired %>
   <div class="banner banner-warning mb-4" role="status"><%= icon "clock" %>
     <div class="flex-1">
       <p>This quote expired on <%= local_date(quote.expires_on) %>, so it can't be approved as is.</p>
       <% if quote.update_requested_at %>
         <p class="mt-1 font-medium">You asked for an updated quote. <%= @business.name %> has been told.</p>
-      <% elsif client_link %>
+      <% elsif client_link && !staff_viewer? %><%# #491: not for someone signed in to the business %>
         <%= button_to "Ask for an updated quote", request_quote_update_path(client_link.token), class: "#{button_classes(:secondary, :sm)} mt-2" %>
       <% end %>
     </div>
