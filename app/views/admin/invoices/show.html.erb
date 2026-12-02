@@ -42,8 +42,8 @@
     <section class="card" aria-label="Summary">
       <dl class="figures figures-pairs" id="invoice-summary">
         <div><dt>Status</dt><dd class="mt-1.5"><%= invoice_status_badge(invoice) %></dd></div>
-        <div><dt>Issued</dt><dd class="figure"><%= local_date(invoice.issued_on) %></dd></div>
-        <div><dt>Due</dt><dd class="figure"><%= local_date(invoice.due_on) %></dd><dd class="figure-note"><%= invoice.terms_label %></dd></div>
+        <div><dt>Issued</dt><dd class="figure whitespace-nowrap"><%= local_date(invoice.issued_on) %></dd></div>
+        <div><dt>Due</dt><dd class="figure whitespace-nowrap"><%= local_date(invoice.due_on) %></dd><dd class="figure-note"><%= invoice.terms_label %></dd></div>
         <div><dt>Balance</dt><dd class="money figure"><%= money(invoice.balance) %></dd></div>
       </dl>
       <% source = render("source", invoice:) %>

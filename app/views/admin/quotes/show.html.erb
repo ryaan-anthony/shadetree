@@ -95,10 +95,10 @@
     <section class="card" aria-label="Summary">
       <dl class="figures figures-pairs" id="quote-summary">
         <div><dt>Status</dt><dd class="mt-1.5"><%= quote_status_badge(quote) %></dd></div>
-        <div><dt>Sent</dt><dd class="figure"><%= quote.sent_at ? local_date(quote.sent_at.in_time_zone(current_business.time_zone).to_date) : "Not sent" %></dd></div>
+        <div><dt>Sent</dt><dd class="figure whitespace-nowrap"><%= quote.sent_at ? local_date(quote.sent_at.in_time_zone(current_business.time_zone).to_date) : "Not sent" %></dd></div>
         <div>
           <dt>Valid until</dt>
-          <dd class="figure"><%= quote.expires_on ? local_date(quote.expires_on) : "No end date" %></dd>
+          <dd class="figure whitespace-nowrap"><%= quote.expires_on ? local_date(quote.expires_on) : "No end date" %></dd>
           <% if quote.expiry_extendable? %>
             <dd data-controller="modal">
               <button type="button" class="text-action text-sm2" data-action="modal#open" aria-haspopup="dialog">Change</button>

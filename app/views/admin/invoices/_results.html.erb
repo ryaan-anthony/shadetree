@@ -70,6 +70,7 @@
       </table>
     </div>
 
-    <%= render "admin/shared/list_pagination", form: "invoice-filters", per_page: Admin::InvoicesController::PER_PAGE %>
+    <%= render "admin/shared/list_pagination", form: "invoice-filters", per_page: Admin::InvoicesController::PER_PAGE,
+      page: @page, total_count: @total_count, total_pages: @total_pages %>
   <% end %>
 <% end %>

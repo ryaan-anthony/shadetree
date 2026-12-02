@@ -76,7 +76,7 @@
     <section class="card" aria-label="Summary">
       <dl class="figures figures-pairs" id="job-summary">
         <div><dt>Status</dt><dd class="mt-1.5"><%= job_status_badge(job) %></dd></div>
-        <div><dt>Created</dt><dd class="figure"><%= local_date(job.created_at.in_time_zone(current_business.time_zone).to_date) %></dd></div>
+        <div><dt>Created</dt><dd class="figure whitespace-nowrap"><%= local_date(job.created_at.in_time_zone(current_business.time_zone).to_date) %></dd></div>
         <div><dt>Value</dt><dd class="money figure"><%= money(totals.total) %></dd></div>
       </dl>
     </section>

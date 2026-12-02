@@ -24,7 +24,8 @@
       <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="quote-builder#remove" aria-label="Remove this line"><%= icon "trash" %></button>
     </div>
   </div>
-  <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_6rem_7rem_minmax(0,1fr)_6rem] sm:items-end">
+  <%# #437: the fields line up at the top; when the line is narrow Taxed goes under the discount, so its value keeps room for "125.00". %>
+  <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_6rem_7rem_minmax(0,1fr)_6rem] sm:items-start">
     <div>
       <label class="label" for="line-qty-<%= line.key %>">Qty</label>
       <input type="text" inputmode="decimal" id="line-qty-<%= line.key %>" name="<%= base %>[quantity]" data-field="quantity"
@@ -41,14 +42,14 @@
              value="<%= line.unit_price_before_type_cast unless line.new_record? && line.unit_price_cents&.zero? %>" class="input text-right tabular" placeholder="0.00"
              aria-invalid="<%= line.errors[:unit_price].any? %>">
     </div>
-    <div class="col-span-2 flex items-end gap-2 sm:col-span-1">
+    <div class="col-span-2 flex flex-wrap items-end gap-x-2 gap-y-1 sm:col-span-1">
       <div class="w-24 shrink-0">
         <label class="label" for="line-discount-kind-<%= line.key %>">Discount</label>
         <select id="line-discount-kind-<%= line.key %>" name="<%= base %>[discount_kind]" data-field="discount_kind" class="select">
           <%= options_for_select([ [ "None", "" ], [ "%", "percent" ], [ "Amount", "amount" ] ], line.discount_kind.to_s) %>
         </select>
       </div>
-      <div class="min-w-10 flex-1"><%# #437: wide enough to show its value beside Taxed %>
+      <div class="min-w-[4.5rem] flex-1">
         <label class="sr-only" for="line-discount-<%= line.key %>">Discount value</label>
         <input type="text" inputmode="decimal" id="line-discount-<%= line.key %>" name="<%= base %>[discount_value]" data-field="discount_value"
                value="<%= line.discount_value %>" class="input text-right tabular" placeholder="0">
@@ -61,7 +62,7 @@
         <input type="checkbox" class="checkbox" name="<%= base %>[taxable]" value="1" data-field="taxable" <%= "checked" if line.taxable %>> Taxed
       </label>
     </div>
-    <p class="col-span-2 text-right sm:col-span-1 sm:pb-2">
+    <p class="col-span-2 text-right sm:col-span-1 sm:pt-[1.59375rem] sm:leading-9"><%# level with the fields, under their labels %>
       <span class="sr-only">Line total</span>
       <span class="money font-semibold text-ink" id="line-total-<%= line.key %>"><%= subtotal ? money(subtotal) : "—" %></span>
     </p>

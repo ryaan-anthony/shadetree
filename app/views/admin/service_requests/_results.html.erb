@@ -60,7 +60,8 @@
       </ul>
     <% end %>
     <% if @total_pages > 1 %>
-      <%= render "admin/shared/list_pagination", form: "request-filters", per_page: Admin::ServiceRequestsController::PER_PAGE %>
+      <%= render "admin/shared/list_pagination", form: "request-filters", per_page: Admin::ServiceRequestsController::PER_PAGE,
+        page: @page, total_count: @total_count, total_pages: @total_pages %>
     <% end %>
   <% end %>
 <% end %>

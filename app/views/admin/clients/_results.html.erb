@@ -73,6 +73,7 @@
     </div>
 
     <%# Pages are buttons of the filter form, so the current search and filters carry over. %>
-    <%= render "admin/shared/list_pagination", form: "client-filters", per_page: Admin::ClientsController::PER_PAGE %>
+    <%= render "admin/shared/list_pagination", form: "client-filters", per_page: Admin::ClientsController::PER_PAGE,
+      page: @page, total_count: @total_count, total_pages: @total_pages %>
   <% end %>
 <% end %>

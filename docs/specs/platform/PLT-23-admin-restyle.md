@@ -75,12 +75,11 @@ stand in for it. The operator console, marketing site and client pages don't cha
   layout (#487 later made its background solid).
 - Pages (#438): quote, job and invoice summaries are figure strips (two by two on phones); job
   and invoice totals sit in a right column; detail pages keep 24px gaps; visits show a calendar
-  leaf and titles beside names. Week blocks keep one line each and hide a partial line; staff
+  leaf and titles beside names. Week blocks keep one line each (narrow ones wrap time and name); staff
   checkboxes are the kit's. #468: after Previous or Next, focus returns to that button (or the
-  other, at either end). #462: a member's email wraps whole or truncates, its title the address.
+  other, at either end). #462: a member's email wraps as a unit, breaking only before the @.
   Not as drawn: no breadcrumb (unapproved copy); Plan keeps QA's later strip.
 
-## Decisions
 ## Decisions
 
 - Top bar layout unchanged, no logo; PLT-15's 18px figure (owner, 2026-11-23). Background made

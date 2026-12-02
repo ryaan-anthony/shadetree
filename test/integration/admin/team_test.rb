@@ -38,12 +38,17 @@ class Admin::TeamTest < ActionDispatch::IntegrationTest
     assert_select ".card", /Deactivated.*#{gone.full_name}/m
   end
 
-  # #462: an email address is kept whole (wrapped as a unit, or cut short with the whole address
-  # in its title), never broken mid-address.
+  # #462: an email address wraps as a unit, never mid-address; a very long one may break only
+  # before the @.
   test "a member's email address is kept whole" do
     as_member(@owner)
     get admin_team_path
-    assert_select "#member-#{business_users(:one).uid} .email-whole[title=?]", @owner.email, text: @owner.email
+    local, domain = @owner.email.split("@")
+    assert_select "#member-#{business_users(:one).uid} .email-whole", text: @owner.email do
+      assert_select "span", text: local
+      assert_select "wbr"
+      assert_select "span", text: "@#{domain}"
+    end
   end
 
   test "inviting sends an email naming the business and inviter" do

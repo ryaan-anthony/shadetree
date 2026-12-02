@@ -13,7 +13,8 @@ class TeamOverflowTest < ApplicationSystemTestCase
       { "dispatch@example.com" => [ "Dee", "Morgan", nil ], "tech@example.com" => [ "Marcus", "Reyes", "Lead technician" ],
         "admin@example.com" => [ "Priya", "Shah", "Office manager" ],
         "bartholomew.featherstonehaugh-montgomery@verylongcompanyname-landscaping.example.com" => [ "Bartholomew Alexander", "Featherstonehaugh-Montgomery", "Senior crew lead, irrigation" ],
-        "christopherjonathanmaximilianwashington@nohyphenslandscapingservices.example.com" => [ "Maximilianchristopher", "Wolfeschlegelsteinhausenbergerdorff", nil ] }
+        "christopherjonathanmaximilianwashington@nohyphenslandscapingservices.example.com" => [ "Maximilianchristopher", "Wolfeschlegelsteinhausenbergerdorff", nil ],
+        "jennifer.hernandez-garcia@gmail.com" => [ "Jennifer", "Hernandez-Garcia", "Office manager" ] }
         .each_with_index do |(email, (first_name, last_name, title)), i|
           user = User.create!(email:, first_name:, last_name:, password: "password123", confirmed_at: Time.current)
           BusinessUser.create!(business: @business, user:, role: i.even? ? "technician" : "admin", title:)
@@ -31,9 +32,10 @@ class TeamOverflowTest < ApplicationSystemTestCase
   test "the Members table doesn't scroll sideways at 1280 px, with the menu open or collapsed" do
     resize_window(1280, 900)
     visit admin_team_path
-    assert_selector "#main tbody select", count: 5 # a role picker and Save on every row but yours
+    assert_selector "#main tbody select", count: 6 # a role picker and Save on every row but yours
     assert_selector "#main .members-table td", text: "Works at: North yard and irrigation depot, Riverside commercial branch, and Westgate"
     assert_members_table_fits "1280 px, menu open"
+    assert_email_whole "1280 px, menu open"
     assert_invite_beside_members true, "1280 px"
 
     click_on "Collapse menu"
@@ -52,6 +54,7 @@ class TeamOverflowTest < ApplicationSystemTestCase
     end
     resize_window(390, 844)
     assert_members_table_fits "390 px"
+    assert_email_whole "390 px", one_line: true
   ensure
     page.current_window.resize_to(1400, 1400) # the browser is shared: later tests expect desktop width
   end
@@ -83,6 +86,23 @@ class TeamOverflowTest < ApplicationSystemTestCase
     else
       assert_operator invite_top, :>, members_bottom, "At #{where} Invite someone sits under Members"
     end
+  end
+
+  # #462: an address is never broken mid-part: before the @ and from it each stay whole, and the
+  # whole of it is in view. On a phone an everyday address keeps to one line; in the 640px
+  # Members column at 1280 it may break before the @.
+  def assert_email_whole(where, email = "jennifer.hernandez-garcia@gmail.com", one_line: false)
+    lines, tops, inside = evaluate_script(<<~JS)
+      (() => { const e = [...document.querySelectorAll("#main .email-whole")].find((n) => n.textContent === #{email.to_json});
+        const r = e.getBoundingClientRect(), cell = e.closest("td").getBoundingClientRect();
+        const parts = [...e.querySelectorAll("span")], line = parseFloat(getComputedStyle(e).lineHeight);
+        return [parts.map((part) => part.getBoundingClientRect().height < line * 1.5 ? 1 : 2),
+                parts.map((part) => Math.round(part.getBoundingClientRect().top)),
+                r.left >= cell.left - 1 && r.right <= cell.right + 1 && r.right <= document.documentElement.clientWidth] })()
+    JS
+    assert_equal [ 1, 1 ], lines, "At #{where} part of #{email} breaks over lines"
+    assert_equal 1, tops.uniq.size, "At #{where} #{email} breaks before the @" if one_line
+    assert inside, "At #{where} #{email} isn't fully in view"
   end
 
   def assert_members_table_fits(where)

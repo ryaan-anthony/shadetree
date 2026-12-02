@@ -805,9 +805,16 @@
     border-radius: 0.375rem; border: 1px solid var(--color-line); background: var(--color-sunken); padding: 0.1875rem 0;
     font-size: 0.75rem; line-height: 1.25; color: var(--color-ink); text-align: center; text-decoration: none; }
   /* #438: a block's lines stay one line each, cut short with an ellipsis, and a line that doesn't
-     fit the block's height whole wraps into a hidden second column instead of showing half. */
-  .staff .cal-visit { display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 1rem; }
+     fit the block's height whole wraps into a hidden second column instead of showing half. A
+     narrow block (several side by side) puts the time and the client on lines of their own and
+     lets them wrap at spaces, so the start time and the name's first word stay readable. */
+  .staff .cal-visit { display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 1rem; container-type: inline-size; }
   .staff .cal-visit > * { width: 100%; flex: none; }
+  .staff .cal-head { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 4rem) {
+    .staff .cal-head { white-space: normal; overflow: visible; } /* a word may run into the padding, as before */
+    .staff .cal-time, .staff .cal-who { display: block; }
+  }
   .staff .cal-more:hover, .staff .cal-more:focus-visible { filter: brightness(0.97); outline: 2px solid var(--color-ink); outline-offset: -2px; z-index: 2; }
   .cal-chip:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
   /* An empty hour: a link to a new visit there, under the visits drawn on top of it. */
@@ -970,19 +977,18 @@
   /* Team's Members table (.members-table): beside "Invite someone" at 1280px with the menu open
      it gets about 640px, less than its four columns need with the role picker and Save side by
      side (below 1280px the card moves under the lists). Save goes under the picker when the
-     column is short, and a long name or email wraps anywhere, as on phones; 9rem keeps an
-     everyday email on one line. Phones keep the stacked rows below. */
+     column is short, and a long name wraps anywhere, as on phones. The role picker is 8rem
+     (sm:w-32), so the person's line can keep 10.75rem: an everyday email address whole (#462). Phones keep the stacked rows below. */
   @media (width > 640px) {
     .staff .data-table.members-table td form { flex-wrap: wrap; }
     .staff .data-table.members-table td.primary { overflow-wrap: anywhere; }
-    .staff .data-table.members-table td.primary .sub { min-width: 9rem; }
+    .staff .data-table.members-table td.primary .sub { min-width: 10.75rem; }
   }
-  /* #462: an email address stays whole: it moves to a line of its own as a unit, and only an
-     address wider than the column is cut short (the whole address is in its title). */
-  .staff .email-whole { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; overflow-wrap: normal; }
-  @media (width > 640px) {
-    .staff .data-table .email-whole { max-width: 10rem; } /* a table column sizes to its content, so cap it: the Members table still fits at 1280 */
-  }
+  /* #462: an email address wraps onto its own line as a unit, never mid-address. Its two parts
+     (before and from the @, a <wbr> between) are each kept whole, and only a part wider than the
+     whole column breaks. */
+  .staff .email-whole { display: inline-block; max-width: 100%; overflow-wrap: normal; } /* moves to its own line as a unit */
+  .staff .email-whole > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
   .staff .list > li { padding: 0.625rem 1.125rem; }
   @media (max-width: 640px) {
     .staff .data-table-stack tr { padding: 0.75rem 1.125rem; }
