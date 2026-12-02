@@ -284,18 +284,14 @@ class Invoice < ApplicationRecord
   def amount_paid = Money.new(amount_paid_cents, currency)
   def balance = Money.new([ total_cents - covered_cents, 0 ].max, currency)
 
-  # What counts against the total: what's been paid. PAY-07: for a deposit, what's been paid plus
-  # take-backs billed for it, or the most work invoices have applied of it if more, plus any rest
-  # staff stopped asking for. A refund after applying is taken back once (the take-back is then
-  # part of what covers it) and is never owed again here; a void work invoice doesn't reopen it.
-  # Other invoices have none of these, so it's what's been paid. `paid`: as of a given payment.
-  def covered_cents(paid = amount_paid_cents)
-    [ paid.to_i + deposit_taken_back_cents.to_i, deposit_settled_cents.to_i ].max + deposit_released_cents.to_i
-  end
+  # What counts against the total: what's been paid. PAY-07: for a deposit, also what was refunded
+  # after it came off work invoices (take-backs bring that back, so it's never asked again here)
+  # and what it no longer asks for (DepositInvoice#deposit_settlement). Other invoices have none of
+  # these. `paid`: as of a given payment.
+  def covered_cents(paid = amount_paid_cents) = paid.to_i + deposit_refunded_applied_cents.to_i + deposit_released_cents.to_i
 
   # The same in SQL, for lists and totals: what an invoice still owes.
-  OWED_SQL = "GREATEST(invoices.total_cents - GREATEST(invoices.amount_paid_cents + invoices.deposit_taken_back_cents, invoices.deposit_settled_cents) " \
-             "- invoices.deposit_released_cents, 0)".freeze
+  OWED_SQL = "GREATEST(invoices.total_cents - invoices.amount_paid_cents - invoices.deposit_refunded_applied_cents - invoices.deposit_released_cents, 0)".freeze
 
   # The due date a choice of terms gives, from the issue date ("custom" keeps the one chosen).
   def due_on_for(terms, issued = issued_on)
@@ -434,7 +430,8 @@ class Invoice < ApplicationRecord
     paid_cents = payments.unscope(:order).counted_sum.to_i
     return update_columns(amount_paid_cents: paid_cents, updated_at: Time.current) if void?
 
-    covered = covered_cents(paid_cents) # PAY-07: a deposit applied or taken back is settled
+    settle_deposit!(paid_cents) if deposit? # PAY-07: what's refunded after applying, before the status
+    covered = covered_cents(paid_cents)
     status = if covered >= total_cents then "paid" elsif covered.positive? then "partially_paid" else "sent" end
     changed = status != self.status
     assign_attributes(amount_paid_cents: paid_cents, status:, paid_at: (status == "paid" ? (paid_at || Time.current) : nil))
@@ -523,7 +520,7 @@ class Invoice < ApplicationRecord
     how_to_pay = (Zlib.crc32(business.payment_instructions) if business.payment_instructions && outstanding? && balance.positive?)
     # PAY-07: a deposit's balance moves with what's applied, taken back and no longer asked (only
     # when there's some, so other stored files stay as they are).
-    deposit = ([ deposit_settled_cents, deposit_taken_back_cents, deposit_released_cents ] if deposit? && covered_cents != amount_paid_cents)
+    deposit = ([ deposit_refunded_applied_cents, deposit_released_cents ] if deposit? && covered_cents != amount_paid_cents)
     [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f, *how_to_pay, *progress_fingerprint, *deposit ].join(":")
   end
 

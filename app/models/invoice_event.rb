@@ -6,7 +6,8 @@
 # ({ "location", "changed" }); PAY-04's payment_received (paid online), payment_refunded and
 # payment_disputed ({ "refunded_cents", "dispute" }), from Stripe's notifications; PAY-08's
 # progress_refitted ({ "lowered", "removed" }: a progress draft fitted to what's left); PAY-07's
-# deposit_released ({ "amount_cents", "currency" }: staff stopped asking for the rest of a deposit).
+# deposit_released ({ "amount_cents", "currency", "after_void" }: staff stopped asking for the rest
+# of a deposit, or a void after a refund left money refunded after applying not asked again).
 class InvoiceEvent < ApplicationRecord
   include BusinessOwned
   include SupportAttribution # OPS-03

@@ -7,13 +7,14 @@
 #   take it: one untaxed line, at most what's over-applied on its deposit.
 # - Paying a deposit, or a refund on one, changes what the quote's work drafts apply: they're
 #   worked out again (BillingCredits#rework_drafts!).
-# - A deposit owes its total less what covers it (Invoice#covered_cents): max(paid + taken back,
-#   settled) + released. Once a work invoice that went out has applied it, that money is settled
-#   (`deposit_settled_cents`, the most ever applied: voiding the work invoice doesn't lower it, so a
-#   refund before the void isn't asked for again). A refund after applying is taken back once, by a
-#   take-back (credit or invoice, `deposit_taken_back_cents` once it's billed), and the deposit
-#   never reopens to ask for it again. Both follow each work invoice that applies or takes it back
-#   going out or being voided, and each take-back invoice being sent or voided.
+# - A deposit owes its total less what covers it (Invoice#covered_cents): paid + refunded after
+#   applying + released. Refunded after applying (`deposit_refunded_applied_cents`) is money that
+#   came off work invoices that went out and was then refunded or lost in a dispute: at least
+#   applied − paid, and it never shrinks when the client pays again, so a payment always lowers the
+#   balance. Take-backs (credit or invoice) bring it back once; the deposit never asks for it again.
+#   It's never more than what's applied or taken back: a void of the work invoice moves the rest to
+#   released, so the balance doesn't move. Worked out whenever its payments, or a work or take-back
+#   invoice for it, change (deposit_settlement).
 # - Stop asking (release!): a deposit with payments can't be voided, so when there's nothing left
 #   for the rest of it to come off, staff stop asking for the rest (`deposit_released_cents`).
 module DepositInvoice
@@ -29,27 +30,29 @@ module DepositInvoice
   end
 
   # PAY-07: each deposit this invoice applies or takes back (a take-back invoice: its deposit)
-  # follows what's been billed of it: settled (the most work invoices that went out have applied
-  # of it), taken back (credits on work invoices that went out, take-back invoices sent), and its
-  # status with them.
+  # works out what covers it again, and its status with it.
   def settle_deposits!
     ids = take_back? ? [ deposit_invoice_id ] : credits.select { _1.kind.in?(%w[deposit take_back]) }.map(&:source_invoice_id).uniq
-    DepositInvoice.settle!(ids)
+    Invoice.where(id: ids.compact, kind: "deposit").where.not(sent_at: nil).where.not(status: "void").order(:id).each do |deposit|
+      deposit.apply_payments! if deposit.deposit_settlement(deposit.amount_paid_cents) != [ deposit.deposit_refunded_applied_cents, deposit.deposit_released_cents ]
+    end
   end
 
-  def self.settle!(ids)
-    return if ids.compact.empty?
-
-    credits = InvoiceCredit.counted.where(source_invoice_id: ids, kind: %w[deposit take_back]).group(:source_invoice_id, :kind).sum(:amount_cents)
-    invoices = Invoice.where(deposit_invoice_id: ids, kind: "take_back").where.not(sent_at: nil).where.not(status: "void").group(:deposit_invoice_id).sum(:total_cents)
-    Invoice.where(id: ids, kind: "deposit").order(:id).each do |deposit|
-      settled = [ credits.fetch([ deposit.id, "deposit" ], 0), deposit.deposit_settled_cents ].max
-      taken_back = credits.fetch([ deposit.id, "take_back" ], 0) + invoices.fetch(deposit.id, 0)
-      next if [ deposit.deposit_settled_cents, deposit.deposit_taken_back_cents ] == [ settled, taken_back ]
-
-      deposit.update_columns(deposit_settled_cents: settled, deposit_taken_back_cents: taken_back)
-      deposit.apply_payments! if deposit.sent_at
-    end
+  # [refunded after applying, released] for a deposit paid `paid` cents, from what work invoices
+  # that went out apply of it and take-backs billed for it (credits on work invoices that went out,
+  # take-back invoices sent). Refunded after applying is at least applied − paid and what's taken
+  # back, and a new payment doesn't lower it (it lowers the balance instead), unless paid already
+  # covers the rest of the deposit (a refund put back, a dispute won). It's at most what's applied
+  # or taken back: past that (a void after the refund) the rest is released, not asked for again.
+  def deposit_settlement(paid)
+    credits = InvoiceCredit.counted.where(source_invoice_id: id, kind: %w[deposit take_back]).group(:kind).sum(:amount_cents)
+    applied = credits.fetch("deposit", 0)
+    taken_back = credits.fetch("take_back", 0) + Invoice.where(deposit_invoice_id: id, kind: "take_back").where.not(sent_at: nil).where.not(status: "void").sum(:total_cents)
+    released = deposit_released_cents.to_i
+    refunded = [ deposit_refunded_applied_cents.to_i, applied - paid, taken_back ].max
+    refunded = [ refunded, [ total_cents - paid - released, taken_back, 0 ].max ].min
+    most = [ applied, taken_back ].max
+    [ [ refunded, most ].min, released + [ refunded - most, 0 ].max ]
   end
 
   # What the rest of a deposit with payments is when staff stop asking for it: its balance, offered
@@ -62,6 +65,10 @@ module DepositInvoice
       rest = balance.cents
       raise ArgumentError, "#{number} isn't asking for anything." unless rest.positive?
 
+      ledger = QuoteDeposits.new(quote)
+      entry = ledger.deposits.find { _1.invoice.id == id }
+      raise ArgumentError, "#{quote.number} still has work to bill: what's paid of #{number} comes off it." unless entry && ledger.releasable?(entry)
+
       update_columns(deposit_released_cents: deposit_released_cents + rest)
       record!(:deposit_released, by:, amount_cents: rest, currency:)
       apply_payments!(by:)
@@ -72,9 +79,8 @@ module DepositInvoice
   # PAY-07: what covers a deposit beyond its payments, as rows under Paid so its page adds up:
   # money that came off work invoices and was then refunded (or lost in a dispute), and the rest
   # staff stopped asking for. Cents; zero for any other invoice.
-  def deposit_refunded_after_applying_cents = [ covered_cents - deposit_released_cents.to_i - amount_paid_cents, 0 ].max
   def deposit_released = Money.new(deposit_released_cents.to_i, currency)
-  def deposit_refunded_after_applying = Money.new(deposit_refunded_after_applying_cents, currency)
+  def deposit_refunded_after_applying = Money.new(deposit_refunded_applied_cents.to_i, currency)
 
   # "Deposit" on staff and client pages, beside its number.
   def kind_note
@@ -84,6 +90,13 @@ module DepositInvoice
   end
 
   private
+
+  # Invoice#apply_payments!: a deposit's settlement, before its status.
+  def settle_deposit!(paid)
+    refunded, released = deposit_settlement(paid)
+    record!(:deposit_released, amount_cents: released - deposit_released_cents, currency:, after_void: true) if released > deposit_released_cents
+    assign_attributes(deposit_refunded_applied_cents: refunded, deposit_released_cents: released)
+  end
 
   def deposit_is_one_untaxed_line
     noun = deposit? ? "A deposit" : "A take-back"

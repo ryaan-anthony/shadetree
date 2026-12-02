@@ -74,6 +74,8 @@ used up, so the client never pays twice and always sees how much of the deposit 
 - A refund after a deposit was applied is taken back on the next work invoice, shown as
   "Deposit refunded +$X". Deposits credit work invoices only, not progress invoices
   (owner, 2026-11-22).
+- A deposit with payments can't be voided: with nothing left for it to come off, staff press
+  **Stop asking for the rest**; it's never released on its own (owner, 2026-12-02).
 
 ## Implementation notes
 
@@ -83,11 +85,9 @@ used up, so the client never pays twice and always sees how much of the deposit 
 - `QuoteDeposits`: deposits, the cap, a work invoice's credits (at each draft save and at send,
   under the quote's lock; a deposit's payment or refund reworks the drafts). QTE-09's figures use
   `DocumentTotals#charged`, the total before deposits; deposits are their own rows.
-- A deposit owes total − max(paid + taken back, settled) − released (`Invoice#covered_cents`,
-  `OWED_SQL`, receipts). Settled: the most work invoices that went out have applied of it (a void
-  doesn't lower it); taken back: take-backs billed; released: **Stop asking for the rest**, for a
-  deposit with payments once nothing is left for it to come off. Kept by `DepositInvoice.settle!`.
-  Its pages add rows ("Taken off your invoices, then refunded", "No longer asked for").
+- A deposit owes total − paid − refunded after applying − released (`covered_cents`, `OWED_SQL`;
+  `DepositInvoice#deposit_settlement`): a refund after applying stays settled as paying lowers the
+  balance; past what's applied (a void) it's released. Its pages add rows for these.
 - Progress billing isn't capped by deposits; once one is paid the progress dialog says "Bill at
   most $X (still expected less deposits paid) or the rest of the deposit will be refunded".
 - The cap counts each deposit's owed and left. A deposit credit is held to the total before

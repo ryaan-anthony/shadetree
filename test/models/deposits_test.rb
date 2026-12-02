@@ -589,11 +589,8 @@ class DepositsTest < ActiveSupport::TestCase
     b = bill_job!(complete(make(b: 1)))
     assert_equal [ [ deposit.number, 100_00, false ] ], unpaid_when_last(b)
     pay!(deposit)
-    assert_equal [ "partially_paid", 50_00 ], balance(deposit), "paid again, the $50 isn't taken back: it's asked here instead"
-    assert_equal [ [ "deposit", deposit.number, 50_00 ] ], credits(b), "and what's paid beyond what came off A comes off B"
-    pay!(deposit)
-    assert_equal [ "paid", 0 ], balance(deposit)
-    assert_equal [ [ [ "deposit", deposit.number, 100_00 ] ], 700_00 ], [ credits(b), due(b) ]
+    assert_equal [ "paid", 0 ], balance(deposit), "paying the balance shown settles it"
+    assert_equal [ [ [ "deposit", deposit.number, 50_00 ] ], 750_00 ], [ credits(b), due(b) ], "the $50 paid beyond what came off A nets against its take-back"
     assert_empty unpaid_when_last(b)
     send!(b)
     check!
@@ -613,7 +610,7 @@ class DepositsTest < ActiveSupport::TestCase
       assert QuoteDeposits.new(@quote.reload).releasable?(QuoteDeposits.new(@quote).deposits.sole)
       deposit.reload.release!(by: @owner)
       assert_equal [ "paid", 0, 100_00 ], [ deposit.reload.status, deposit.balance.cents, deposit.deposit_released_cents ]
-      assert_equal [ 150_00, 50_00, 100_00 ], [ deposit.amount_paid_cents, deposit.deposit_refunded_after_applying_cents, deposit.deposit_released_cents ],
+      assert_equal [ 150_00, 50_00, 100_00 ], [ deposit.amount_paid_cents, deposit.deposit_refunded_applied_cents, deposit.deposit_released_cents ],
                    "its page adds up: $300 = paid + taken off then refunded + no longer asked"
       assert_equal "deposit_released", deposit.events.order(:id).last(2).first.kind
       assert_raises(ArgumentError) { deposit.reload.release!(by: @owner) }
@@ -685,6 +682,79 @@ class DepositsTest < ActiveSupport::TestCase
     send!(bill_quote!)
     check!
     settle!
+  end
+
+  test "X10: a full refund after applying, then the work invoice voided: paying the balance shown settles the deposit" do
+    approved_quote(tax: nil, lines: AB)
+    deposit = send!(deposit!("500"))
+    payment = pay_online!(deposit, 500_00, "pi_x10")
+    a = send!(bill_job!(complete(make(a: 1))))
+    refund!(deposit, payment, 500_00)
+    as_business(@business) { a.reload.void!(reason: "Redo", by: @owner) }
+    as_business(@business) do
+      deposit.reload
+      assert_equal [ 100_00, 0, 400_00, 0 ], [ deposit.balance.cents, deposit.deposit_refunded_applied_cents, deposit.deposit_released_cents, deposit.amount_paid_cents ],
+                   "the $400 refunded after it came off A isn't asked again; nothing is shown as still taken off a void invoice"
+      assert deposit.events.exists?(kind: "deposit_released")
+    end
+    pay!(deposit)
+    assert_equal [ "paid", 0 ], balance(deposit), "paying the balance shown settles it"
+    send!(bill_job!(as_business(@business) { Job.where(quote_id: @quote.id).order(:id).first }))
+    send!(bill_job!(complete(make(b: 1))))
+    check!
+    settle!
+  end
+
+  test "X4: two deposits, a refund and a lost dispute after applying, the work invoice voided and billed again" do
+    approved_quote(tax: nil, lines: AB)
+    first = send!(deposit!("200"))
+    first_payment = pay_online!(first, 200_00, "pi_x4a")
+    second = send!(deposit!("300"))
+    second_payment = pay_online!(second, 300_00, "pi_x4b")
+    a = send!(bill_job!(complete(make(a: 1))))
+    as_business(@business) { second.reload.reflect_dispute!(second_payment.reload, status: "lost", amount_cents: 300_00) }
+    refund!(first, first_payment, 50_00)
+    as_business(@business) { a.reload.void!(reason: "Redo", by: @owner) }
+    as_business(@business) do
+      assert_equal [ 150_00, 0, 50_00, 0 ], [ first.reload.amount_paid_cents, first.balance.cents, first.deposit_released_cents, first.deposit_refunded_applied_cents ]
+      assert_equal [ 0, 100_00, 200_00 ], [ second.reload.amount_paid_cents, second.balance.cents, second.deposit_released_cents ],
+                   "the $200 lost after it came off A isn't asked again; the $100 never applied is"
+    end
+    again = send!(bill_job!(as_business(@business) { Job.where(quote_id: @quote.id).order(:id).first }))
+    assert_equal [ [ "deposit", first.number, 150_00 ] ], credits(again)
+    b = bill_job!(complete(make(b: 1)))
+    assert_equal [ [ second.number, 100_00, true ] ], unpaid_when_last(b), "the last invoice warns; nothing is left paid of it, so it can be voided"
+    send!(b)
+    as_business(@business) { second.reload.void!(reason: "Not needed: the work is billed in full", by: @owner) }
+    check!
+    settle!
+  end
+
+  test "X2: paying a refunded deposit's balance before the next invoice lowers it, through a void and a rebill" do
+    approved_quote(tax: nil, lines: AB)
+    deposit = send!(deposit!("500"))
+    payment = pay_online!(deposit, 500_00, "pi_x2")
+    send!(bill_job!(complete(make(a: 1))))
+    refund!(deposit, payment, 300_00)
+    assert_equal [ "partially_paid", 100_00 ], balance(deposit), "$200 of the refund came off A (taken back), $100 never did"
+    b = bill_job!(complete(make(b: 1)))
+    pay!(deposit)
+    assert_equal [ "paid", 0 ], balance(deposit)
+    assert_equal [ [ "take_back", deposit.number, 100_00 ] ], credits(b), "the payment covers half of what came off A"
+    send!(b)
+    as_business(@business) { b.reload.void!(reason: "Redo", by: @owner) }
+    assert_equal [ "paid", 0 ], balance(deposit)
+    send!(bill_quote!)
+    check!
+    settle!
+  end
+
+  test "X7: Stop asking for the rest is refused while work is still to bill" do
+    approved_quote(tax: nil, lines: AB)
+    deposit = pay!(send!(deposit!("300")), 100_00)
+    error = assert_raises(ArgumentError) { as_business(@business) { deposit.reload.release!(by: @owner) } }
+    assert_equal "#{@quote.number} still has work to bill: what's paid of #{deposit.number} comes off it.", error.message
+    assert_equal [ "partially_paid", 200_00 ], balance(deposit)
   end
 
   test "another business's deposits aren't seen" do

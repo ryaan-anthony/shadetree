@@ -63,7 +63,8 @@ Refunds are made in your payment provider's dashboard, or the way you were paid.
 less paid than was already taken off invoices, those invoices stay as they are, and the deposit
 isn't asked for again, even if you void one of those invoices. The quote shows **Deposit
 over-applied**, and the next invoice for the work adds it back once, as **Deposit refunded**. On the
-deposit, your client sees it as **Taken off your invoices, then refunded**, so its page adds up.
+deposit, your client sees it as **Taken off your invoices, then refunded**, so its page adds up
+(or **No longer asked for**, if you voided the invoice it came off).
 
 Refunded more than was taken off? The part that wasn't taken off is asked for again on the deposit,
 as any refunded invoice is. If no invoice for the work is left for it to come off, press **Stop

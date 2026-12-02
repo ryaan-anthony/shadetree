@@ -13,12 +13,11 @@
 #                don't change; the next work invoice takes it back ("Deposit refunded +$X"), or
 #                with no work invoice left to come, Take back makes a take-back invoice for it.
 #   owed         what the deposit invoice still asks for, its balance (Invoice#covered_cents):
-#                amount − max(paid + taken back, settled) − released, never below zero. Taken back
-#                is take-backs billed (credits on work invoices that went out, take-back invoices
-#                sent); settled is the most work invoices that went out have applied of it (a void
-#                doesn't lower it). So a refund after applying is taken back once, never also owed
-#                again on the deposit, and with everything billed, amount − paid − taken back −
-#                over-applied, as the books need. Released: the rest staff stopped asking for.
+#                amount − paid − refunded after applying − released, never below zero. Refunded
+#                after applying is money that came off work invoices and was then refunded or
+#                lost (DepositInvoice#deposit_settlement): take-backs bring it back, so it's never
+#                also owed again on the deposit, and paying the balance always lowers it.
+#                Released: what it no longer asks for (Stop asking, or a void after the refund).
 #
 # The cap: a new deposit is at most QTE-09's still expected (`QuoteProgress#still_expected_cents`,
 # before deposits) less deposits not yet applied (what each asks for, paid or not, less what's

@@ -53,6 +53,8 @@ module InvoicesHelper
     how = " (#{money(Money.new(event.data["amount_cents"].to_i, event.data["currency"] || event.invoice.currency))})" if event.kind == "deposit_released" # PAY-07
     return "Nothing left to bill on #{Array(event.data["zeroed"]).to_sentence}#{by}" if event.kind == "progress_refitted" && Array(event.data["zeroed"]).any? && Array(event.data["lowered"]).empty? && Array(event.data["removed"]).empty?
     label = event.kind == "sent" && event.data["channel"] == "payment" ? "Marked sent" : EVENT_LABELS.fetch(event.kind)
+    # PAY-07: a void after a refund: what came off the void invoice and was refunded isn't asked again.
+    label = "No longer asked for, refunded after it came off an invoice since voided" if event.kind == "deposit_released" && event.data["after_void"]
     label = "Nothing due: marked paid" if event.kind == "paid" && event.data["nothing_due"] # PAY-08
     "#{label}#{how}#{revision}#{from}#{by}#{reason}"
   end

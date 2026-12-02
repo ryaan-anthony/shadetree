@@ -98,6 +98,8 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
   test "a part-paid deposit when the last of the work is billed: Stop asking for the rest" do
     deposit = send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) })
     as_business(@business) { deposit.reload.record_payment!(by: @owner, amount: "100", received_on: @business.today, payment_method: "cash") }
+    patch release_admin_invoice_path(deposit)
+    assert_equal "#{@quote.number} still has work to bill: what's paid of #{deposit.number} comes off it.", flash[:alert], "a stale or crafted request"
     post admin_quote_invoices_path(@quote)
     final = latest
     get edit_admin_invoice_path(final)
