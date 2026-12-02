@@ -93,6 +93,19 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
     assert_equal [ "cancelled", "Rain" ], [ visit.reload.status, visit.cancel_reason ]
   end
 
+  # #518 meets JOB-04 (#496): finishing every open visit at once tells the office once.
+  test "marking all open visits done together tells the office once, and the job offers Complete" do
+    office = member_with_role(:admin)
+    patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: @visits.map(&:uid) }
+    assert_equal "3 visits marked done.", flash[:notice]
+    alerts = as_business(@business) { Notification.where(kind: "job_ready_to_invoice").to_a }
+    assert_equal [ office.id ], alerts.map(&:user_id), "one alert, to the office member (not to the owner who did it)"
+    assert_equal "All visits on #{@job.number} are done. Complete the job to bill it.", alerts.sole.title
+
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", /All visits are done. Complete the job/
+  end
+
   test "waiting invitations for people who work visits are named on the visit form" do
     get new_admin_job_visit_path(@job)
     assert_select "#invited-crew-hint", 0
