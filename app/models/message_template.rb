@@ -50,7 +50,7 @@ class MessageTemplate < ApplicationRecord
                    "Hi {{client_first_name}},\n\nThanks for the chance to quote this work. You can see all the details with the button below. " \
                    "The PDF is attached too.\n\nAny questions, just reply to this email.\n\n{{your_name}}",
                    %w[client_first_name client_name business_name your_name quote_number quote_title total valid_until],
-                   "Fills the send form; you can still change it for each quote."),
+                   "Fills the send form, below the quote's own Message to client if it has one; you can still change it for each quote."),
     Definition.new("quote_approved", "You approved quote {{quote_number}} from {{business_name}}",
                    "Thanks, {{signer_name}}. You're all set.\n\n{{next_steps}}",
                    %w[client_first_name client_name signer_name business_name quote_number quote_title total next_steps link],
@@ -77,7 +77,8 @@ class MessageTemplate < ApplicationRecord
                    "Hi {{client_first_name}},\n\nThanks for your business. Your invoice is ready: you can see the details with the button below, " \
                    "and the PDF is attached.\n\nAny questions, just reply to this email.\n\n{{your_name}}",
                    %w[client_first_name client_name business_name your_name invoice_number invoice_title total balance due_date],
-                   "Fills the send form; you can still change it for each invoice. Sending a revised invoice uses the standard note."),
+                   "Fills the send form, below the invoice's own Message to client if it has one; you can still change it for each invoice. " \
+                   "Sending a revised invoice uses the standard note."),
     Definition.new("payment_receipt", "Receipt for invoice {{invoice_number}} from {{business_name}}",
                    "Thank you. We've received your payment.",
                    %w[client_first_name client_name business_name invoice_number invoice_title balance link], "When a payment is recorded and you choose to send a receipt.")
@@ -122,6 +123,10 @@ class MessageTemplate < ApplicationRecord
 
   # Placeholders filled in; an unknown or empty one becomes nothing.
   def self.render(text, values) = text.to_s.gsub(PLACEHOLDER) { values[Regexp.last_match(1)].to_s }
+
+  # #488: the quote's or invoice's own "Message to client", above the wording the send form
+  # starts with (the usual or a template), so the note the owner wrote is in the email.
+  def self.with_note(note, text) = [ note.to_s.gsub("\r\n", "\n").strip.presence, text ].compact.join("\n\n")
 
   # A subject is one line, and an empty placeholder takes the separator before it and any
   # brackets around it with it: "{{quote_number}}: {{quote_title}} ({{total}})" with no title is

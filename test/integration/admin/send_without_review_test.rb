@@ -190,6 +190,16 @@ class Admin::SendWithoutReviewTest < ActionDispatch::IntegrationTest
     assert_equal "draft", status
   end
 
+  test "#519: with no phone or email on the business: the notice asks the owner, and Ready for review" do
+    @business.update!(phone: nil, email: nil)
+    get edit_admin_quote_path(@quote)
+    assert_select "#send-without-review", 0
+    assert_select "#needs-contact", /Ask John to add them in Settings/
+    assert_select "#review-state button", /Ready for review/
+    post admin_quote_send_path(@quote), params: { channel: "link" }
+    assert_equal "draft", status
+  end
+
   test "roles: only members who quote requests and don't send their own; never a revision; the office is unaffected" do
     crew = as_business(@business) { Role.create!(name: "Crew", permissions: %w[field_work]) }
     @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil } })

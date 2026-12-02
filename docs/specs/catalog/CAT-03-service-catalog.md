@@ -52,6 +52,8 @@ per-location pricing, bundles or pricing rules.
 
 - #289: shown to owners as "Services & prices" (sidebar, page title, "Add a service" in the
   builders); routes and code keep "catalog".
+- #483: **Set your prices** (`/admin/catalog/prices`) prices every unpriced service on one page;
+  see CAT-05.
 - #495: the item picker lists the closest names first: names starting with the search, then names
   containing it, then items matched only by their description. Built on #494's accent folding
   (`SearchFolding.closeness`, the same folded expression as `CatalogItem.search`), so "nunez" puts

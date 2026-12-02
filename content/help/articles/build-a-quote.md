@@ -48,7 +48,8 @@ Under **Totals**:
 
 ## Add a message, terms and photos
 
-- **Message to client** appears at the top of the quote, like "Thanks for having us out."
+- **Message to client** appears at the top of the quote, like "Thanks for having us out." It
+  also starts the email when you send the quote.
 - **Terms** start from your settings. Change them here for this quote only.
 - **Internal notes** are for your team. They're never shown to the client.
 - **Attachments** adds photos or PDFs your client can see with the quote.

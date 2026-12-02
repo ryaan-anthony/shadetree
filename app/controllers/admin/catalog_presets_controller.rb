@@ -1,4 +1,4 @@
-# Add an industry's starter services to the catalog (CAT-05).
+# Add an industry's starter services to the catalog (CAT-05), then price them (#483).
 class Admin::CatalogPresetsController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
@@ -18,7 +18,13 @@ class Admin::CatalogPresetsController < Admin::BaseController
     end
 
     added = preset.add_to_catalog!(names)
-    message = added.any? ? "Added #{helpers.pluralize(added.size, "service")} to your catalog. Set your prices next." : "Nothing new to add: those services are already in your catalog."
-    redirect_after_setup_step admin_catalog_items_path, notice: message
+    if added.none?
+      return redirect_after_setup_step admin_catalog_items_path, notice: "Nothing new to add: those services are already in your catalog."
+    end
+
+    # #483: they come without prices, so price them all on one page next (the checklist's
+    # one-click add too, which returns Home from there).
+    redirect_to admin_catalog_prices_path(from: ("setup" if from_setup?)),
+                notice: "Added #{helpers.pluralize(added.size, "service")}. Now type the prices you know."
   end
 end

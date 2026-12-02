@@ -48,5 +48,13 @@ class Admin::RequestFormSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "test-business-one", business.handle
     assert_equal "test-business-one-2", Business.create!(name: "Test Business One!", owner: users(:one), plan: plans(:starter)).handle
     assert_equal "joe-s-lawn", Business.create!(name: "Joe_s Lawn", owner: users(:one), plan: plans(:starter)).handle
+    # #498: apostrophes go rather than becoming dashes; a handle already given is left alone.
+    assert_equal "big-sals-junk-hauling", Business.create!(name: "Big Sal's Junk Hauling", owner: users(:one), plan: plans(:starter)).handle
+    assert_equal "big-sals-junk-hauling-2", Business.create!(name: "Big Sal’s Junk Hauling", owner: users(:one), plan: plans(:starter)).handle
+    assert_equal "big-sals-yard", Business.create!(name: "Big Sal‘s Yard", owner: users(:one), plan: plans(:starter)).handle
+    assert_equal "big-sals-yard-2", Business.create!(name: "Big Sal`s Yard", owner: users(:one), plan: plans(:starter)).handle
+    assert_equal "big-sals-yard-3", Business.create!(name: "Big Sal´s Yard", owner: users(:one), plan: plans(:starter)).handle
+    business.update!(name: "Test's Business")
+    assert_equal "test-business-one", business.reload.handle
   end
 end

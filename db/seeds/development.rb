@@ -64,6 +64,10 @@ Tenancy.with_business(business) do
     item = CatalogItem.find_by(name:)
     item.update!(unit_price: price) if item && item.unit_price.nil?
   end
+  # #483: two more services on "Price on quote", so Set your prices shows a few rows.
+  { "Gutter cleaning" => [ "Seasonal", "visit" ], "Tree and stump removal" => [ "Landscaping", "each" ] }.each do |name, (category, unit)|
+    CatalogItem.find_or_create_by!(name:) { _1.assign_attributes(unit:, category: CatalogCategory.find_by(name: category)) }
+  end
   # CAT-08: North yard charges more for mowing and applies only the state tax by default.
   mowing = CatalogItem.find_by(name: "Lawn mowing")
   LocationPrice.find_or_create_by!(location: north, catalog_item: mowing) { _1.unit_price = "55" } if mowing

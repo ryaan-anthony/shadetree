@@ -50,7 +50,8 @@ with a live preview. Automations (NTF-04) send these same templates.
 - **Only the subject and opening text are editable.** The summary, the button to the client's
   page, attachments and footer are fixed, so the link can't be removed and the details always
   match the document. For quote and invoice emails, the template is the note the send form
-  starts with (still editable per send), since those already carry a personal message.
+  starts with (still editable per send), since those already carry a personal message. The
+  quote's or invoice's own "Message to client", if it has one, goes above it (#488).
 - **The "test email" isn't editable**: it exists to show the branding as Shadetree sends it.
 - **`{{link}}` is offered only where the email is about one link known when it's built** (quote
   approved, payment receipt). Elsewhere the button is the link: send-form notes are written
