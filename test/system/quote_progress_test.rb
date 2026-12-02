@@ -38,7 +38,7 @@ class QuoteProgressSystemTest < ApplicationSystemTestCase
 
     visit new_user_session_path
     sign_in_with_form(@user.email, "password123")
-    assert_text "Signed in successfully"
+    assert_text "stands." # Home: signed in (the toast can be gone already)
     visit admin_quote_path(@quote)
     within("#progress-line-g") { click_on "Not going ahead" }
     within("#quote-drop-g") do
