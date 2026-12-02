@@ -59,6 +59,9 @@ nobody loses data because a card expired.
   nothing more is done about repeat trials for now; operators watch trial sign-ups in the business
   directory and act if a pattern appears (owner, 2026-12-01, #517). The loss is small, and every
   measure risks getting in a real new owner's way.
+- Owners can't leave the trial early; while it runs, Settings → Plan says Free starts by itself
+  on the end date with no card needed, and what changes on Free: live numbers for quotes this
+  month and team size, a general sentence for the other features (#484) (owner, 2026-12-01).
 
 ## Implementation notes
 

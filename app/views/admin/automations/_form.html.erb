@@ -6,6 +6,11 @@
 <%= form_with model: rule, scope: :automation_rule, url:, method:, class: "form-split space-y-4",
               data: { controller: "automation-form" } do |f| %>
   <%= card do %>
+    <% unless current_user.can_send_to_clients? %><%# #516: said before anything is typed; saving waits for a confirmed sender %>
+      <div class="banner banner-warning mb-4" id="confirm-to-automate"><%= icon "alert-triangle" %>
+        <p class="flex-1">Automations can email your clients, so confirm your email address before saving one. Check your inbox for the link.</p>
+      </div>
+    <% end %>
     <% if rule.errors.any? %>
       <% messages = rule.errors.full_messages.uniq.map { _1.end_with?(".") ? _1 : "#{_1}." } %><%# #501: one full stop each; several as a list, as on quotes %>
       <div class="banner banner-danger mb-4" role="alert"><%= icon "alert-circle" %>
@@ -126,7 +131,7 @@
   <% end %>
 
   <div class="flex flex-wrap items-center gap-2">
-    <%= f.submit_button rule.persisted? ? "Save automation" : "Turn on automation" %>
+    <%= f.submit_button rule.persisted? ? "Save automation" : "Turn on automation", disabled: !current_user.can_send_to_clients? %>
     <%= link_to "Cancel", admin_automations_path, class: button_classes(:tertiary) %>
   </div>
 <% end %>

@@ -20,3 +20,5 @@ settings:
   pages: [admin/businesses#edit, admin/hours#show, admin/tax_rates#index]
 support:
   pages: [admin/support_tickets#index, admin/support_tickets#show]
+locations:
+  pages: [admin/locations#index, admin/locations#new, admin/locations#edit]

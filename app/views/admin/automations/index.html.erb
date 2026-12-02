@@ -3,6 +3,11 @@
 <% limit = @entitlements.limit(:active_automations) %>
 
 <div class="space-y-4">
+  <% if @editable && !current_user.can_send_to_clients? %><%# #516 %>
+    <div class="banner banner-warning" id="confirm-to-automate"><%= icon "alert-triangle" %>
+      <p class="flex-1">Automations can email your clients, so confirm your email address before turning one on. Check your inbox for the link.</p>
+    </div>
+  <% end %>
   <% unless @editable %>
     <div class="banner banner-info"><%= icon "info" %>
       <p><span class="font-semibold">View only on <%= current_business.plan.name %>.</span> Automations come with <%= comes_with(:automations) %>. <%= link_to "See plans", admin_plan_path, class: "font-semibold underline" %><%= ". Your automations are paused, and their history stays below." if @rules.any? %></p>
@@ -32,7 +37,8 @@
             </div>
             <% if @editable %>
               <%= button_to (rule.enabled? ? "Turn off" : "Turn on"), toggle_admin_automation_path(rule), method: :patch,
-                            class: button_classes(:secondary, :sm), form: { class: "shrink-0" }, "aria-label": "#{rule.enabled? ? "Turn off" : "Turn on"} #{rule.name}" %>
+                            class: button_classes(:secondary, :sm), form: { class: "shrink-0" }, "aria-label": "#{rule.enabled? ? "Turn off" : "Turn on"} #{rule.name}",
+                            disabled: !rule.enabled? && !current_user.can_send_to_clients? %>
             <% end %>
           </li>
         <% end %>
@@ -54,7 +60,7 @@
               <%= link_to edit_admin_automation_path(rule), class: "shrink-0", "aria-label": "#{recipe.name} is #{rule.enabled? ? "on" : "off"}: open it" do %><%= status_badge(:automation, rule.enabled? ? "on" : "off") %><% end %>
             <% else %>
               <%= button_to "Turn on", recipe_admin_automations_path(key: recipe.key), class: button_classes(:secondary, :sm), form: { class: "shrink-0" },
-                            "aria-label": "Turn on #{recipe.name}" %>
+                            "aria-label": "Turn on #{recipe.name}", disabled: !current_user.can_send_to_clients? %>
             <% end %>
           </li>
         <% end %>

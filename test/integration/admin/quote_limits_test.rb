@@ -90,8 +90,8 @@ class Admin::QuoteLimitsTest < ActionDispatch::IntegrationTest
   test "the team size shows an upgrade prompt, not the invite form; members stay" do
     as_business(@business) { Invitation.create!(email: "new@example.com", role: "technician", invited_by: @owner) }
     get admin_team_path
-    assert_select "#team-limit", /Free plan includes 2 people, counting you and pending invitations\..*See plans.*or revoke an invitation/m
-    assert_select "#team-limit a[href=?]", admin_plan_path
+    assert_select "#team-limit", /Free plan includes 2 people, counting you and pending invitations\..*Revoking an invitation that hasn't been accepted frees a place/m
+    assert_select "a#team-limit-plans[href=?]", admin_plan_path(anchor: "compare-plans"), "See bigger plans"
     assert_select "form[action=?]", admin_invitations_path, 0
   end
 

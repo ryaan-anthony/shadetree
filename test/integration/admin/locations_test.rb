@@ -25,12 +25,22 @@ class Admin::LocationsTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label=Location]", 0
     get admin_locations_path
     assert_redirected_to edit_admin_business_path
+    assert_nil flash[:alert], "a plan with locations needs no plan message"
+    get admin_plan_path
+    assert_select "#locations-explained", 0
 
     @business.update!(plan_overrides: {})
     get edit_admin_business_path
     assert_select "a[href='#{new_admin_location_path}']", 0
     get new_admin_location_path
     assert_redirected_to edit_admin_business_path
+    # #513: the Locations address says why; the plan page explains the feature
+    get admin_locations_path
+    assert_redirected_to edit_admin_business_path
+    assert_equal "More than one location isn't included in your plan.", flash[:alert]
+    get admin_plan_path
+    assert_select "#locations-explained", /A second base with its own address, hours, team and prices/
+    assert_select "#locations-explained a[href='#{admin_help_article_path("locations-and-prices")}']", /Learn more/
   end
 
   test "adding a location with its team shows the Locations tab" do

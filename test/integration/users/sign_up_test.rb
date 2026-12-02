@@ -20,6 +20,10 @@ class Users::SignUpTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller='password-strength']"
     assert_select "a[href='#{terms_path}']"
     assert_select "input[name='user[password_confirmation]']", count: 0
+    # #516: the confirmation link is said up front; #485: the "Did you mean …?" check is there
+    assert_select "#user_email_help", /email you a link to confirm it.*before anything goes to clients or teammates/
+    assert_select "form[data-controller='email-suggestion'] #user_email[data-email-suggestion-target='input']"
+    assert_select "#email-suggestion[hidden]", /Did you mean/
   end
 
   test "signing up signs you in, sends a confirmation and lands in business setup" do
@@ -99,7 +103,7 @@ class Users::SignUpTest < ActionDispatch::IntegrationTest
     guard = form_guard_params("sign-up", at: 30.seconds.ago)
     post user_registration_path, params: { user: { first_name: "Ana", email: "ana@example.com", password: "short", terms_of_service: "1" }, **guard }
     assert_response :unprocessable_content
-    assert_select ".error-text", /too short/
+    assert_select ".error-text", /Password needs at least 10 characters/ # #485: says how many
     token = css_select("input[name=form_token]").first["value"]
     assert_not_equal guard[:form_token], token
     assert_difference("User.count") do

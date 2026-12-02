@@ -25,4 +25,17 @@ module TeamHelper
   end
 
   def user_title(user) = team_profile(user)&.title
+
+  # #499: who has joined and who's invited, so the Members card isn't read as the plan's count.
+  def team_members_summary(active, invited) = [ pluralize(active, "person"), ("#{invited} invited" if invited.positive?) ].compact.join(", ")
+
+  # #499: places used of the plan's team size, which counts you and pending invitations (BIL-01),
+  # with a heads-up when one place is left. nil without a limit. invited: pending invitations.
+  def team_places(entitlements, invited:)
+    limit = entitlements.limit(:team_members) or return
+    used = entitlements.used(:team_members)
+    text = "#{used} of #{limit} people on your plan#{" (#{invited} invited, not yet joined)" if invited.positive?}."
+    left = tag.span(" 1 place left.", class: "font-medium text-warning", id: "team-places-left") if limit - used == 1
+    tag.span(safe_join([ text, left ].compact), id: "team-places")
+  end
 end
