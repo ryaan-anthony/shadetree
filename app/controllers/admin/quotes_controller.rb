@@ -143,6 +143,7 @@ class Admin::QuotesController < Admin::BaseController
       end
     end
   rescue ActiveRecord::StaleObjectError
+    @unsaved_text = unsaved_text(builder_params, @quote.reload) # #590: kept on screen to copy
     respond_to do |format|
       format.turbo_stream { render :stale, status: :conflict }
       format.html { redirect_to edit_admin_quote_path(@quote), alert: "This quote was changed in another tab or by someone else. Here's the latest version." }

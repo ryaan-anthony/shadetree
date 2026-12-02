@@ -345,11 +345,12 @@ export default class extends Controller {
     this.timer = setTimeout(() => this.save(), this.retryDelay)
   }
 
-  // Every status target shows it (the header's, and the one by "Changes save as you go");
-  // state "error" colours it (#289), so a failure doesn't look like "Saved".
+  // The header's status shows it; the one by "Changes save as you go" repeats it, except a
+  // failure, which it points up to instead of saying "Not saved" a second time (#590). State
+  // "error" colours both (#289), so a failure doesn't look like "Saved".
   setStatus(text, state = "ok") {
-    this.statusTargets.forEach((target) => {
-      target.textContent = text
+    this.statusTargets.forEach((target, index) => {
+      target.textContent = index > 0 && state === "error" ? "not saved yet, see the top of the page" : text
       target.dataset.state = state
     })
   }

@@ -56,7 +56,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
   # #493: a draft's lines all have names before it goes out (a client would see a nameless row).
   def require_named_lines
     problem = @invoice.editable? && @invoice.unnamed_lines_problem or return
-    redirect_to edit_admin_invoice_path(@invoice), alert: problem
+    redirect_to edit_admin_invoice_path(@invoice), alert: problem, flash: { line_names: true } # #590: an autosave with every line named clears it
   end
 
   def send_link

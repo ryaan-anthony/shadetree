@@ -59,5 +59,25 @@ module DocumentBuilder
     redirect_to edit_path, notice: "#{changed.map(&:to_s).join(" and ").capitalize} now match #{document.location.name}."
   end
 
+  UNSAVED_TEXT_FIELDS = { title: "Title", message: "Message to client", terms: "Terms", internal_notes: "Internal notes" }.freeze
+
+  # #590: the text a save refused as stale carried that the saved document doesn't have, shown in
+  # that tab as "Your unsaved text" so it can be copied before loading the latest version.
+  # [[label, text], ...], from the builder's params and the document as saved now.
+  def unsaved_text(attrs, saved)
+    found = UNSAVED_TEXT_FIELDS.filter_map do |key, label|
+      text = attrs[key].to_s.strip
+      [ label, text ] if text.present? && text != saved.public_send(key).to_s.strip
+    end
+    lines = saved.current_line_items.index_by(&:key)
+    (attrs[:lines] || {}).values.each_with_index do |row, index|
+      { name: "name", description: "description" }.each do |field, word|
+        text = row[field].to_s.strip
+        found << [ "Line #{index + 1} #{word}", text ] if text.present? && text != lines[row[:key].to_s]&.public_send(field).to_s.strip
+      end
+    end
+    found
+  end
+
   def tax_rate_key(rate) = "#{rate.name}|#{rate.percent.to_d.to_s("F")}"
 end

@@ -6,6 +6,7 @@
     <%= turbo_stream.update "line-total-#{line.key}", money(totals.lines[index].subtotal) %>
     <%= turbo_stream.update "line-name-note-#{line.key}", "" if line.name.present? %><%# #493: named now %>
   <% end %>
+  <%= turbo_stream.remove_all("[data-flash=line-names]") if @quote.unnamed_lines_problem.nil? %><%# #590: the refused send's toast goes once every line is named %>
   <%= turbo_stream.replace "discount_note" do %><%= render "admin/quotes/discount_note", document: @quote, totals: %><% end %>
 <% end %>
 <% if @location_changed %><%# CAT-08 %>

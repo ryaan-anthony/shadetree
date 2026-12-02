@@ -7,13 +7,14 @@
     them twice). Toasts are data-turbo-temporary: a page restored by Back doesn't bring them. %>
 <% undo = messages.delete("undo") %>
 <% sign_out = flash[:sign_out] == true && user_signed_in? %>
+<% line_names = flash[:line_names] == true %><%# #590: "Line 1 has no name", removed by the builder's autosave once every line is named %>
 <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-turbo-permanent></div>
 <div class="toast-stack" id="flash">
   <% messages.each do |key, message| %>
     <% tone = flash_tone(key) %>
     <% with_undo = undo.is_a?(Hash) && tone == :success %>
     <% with_sign_out = sign_out && tone == :success %>
-    <div class="toast <%= "toast-danger" if tone == :danger %>" <%= tag.attributes(role: ("alert" if tone == :danger)) %> data-turbo-temporary
+    <div class="toast <%= "toast-danger" if tone == :danger %>" <%= tag.attributes(role: ("alert" if tone == :danger), data: { flash: ("line-names" if line_names && tone == :danger) }) %> data-turbo-temporary
          data-controller="dismiss<%= " announce" unless tone == :danger %>" data-dismiss-after-value="<%= tone == :danger || with_undo || with_sign_out ? 0 : 10_000 %>">
       <%= icon tone %>
       <span data-announce-target="text"><%= message %></span>

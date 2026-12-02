@@ -1,0 +1,14 @@
+<%# locals: (texts:) -%>
+<%# #590: what a tab refused as stale had typed, to copy before loading the latest version. %>
+<% if texts.any? %>
+  <details class="mt-3 rounded-control border border-line bg-surface p-3 text-ink" id="unsaved-text" open>
+    <summary class="cursor-pointer text-sm font-medium">Your unsaved text</summary>
+    <p class="mt-1 text-sm2 text-muted">Copy anything you want to keep: loading the latest version replaces it.</p>
+    <dl class="mt-2 space-y-2">
+      <% texts.each do |label, text| %>
+        <div><dt class="text-sm2 font-medium"><%= label %></dt>
+          <dd><textarea class="textarea mt-1 text-sm" rows="<%= text.lines.size.clamp(1, 6) %>" readonly aria-label="<%= label %>, not saved"><%= text %></textarea></dd></div>
+      <% end %>
+    </dl>
+  </details>
+<% end %>
