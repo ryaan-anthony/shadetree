@@ -34,6 +34,8 @@ app.
 - Dates are written YYYY-MM-DD; times are in your business's time zone.
 - Requests, quotes, jobs and invoices have a **Location** column, and the **Locations** list
   has each of your locations. To see one location's work, filter by that column.
+- In the **Invoices** list, **Kind** says "deposit" for a deposit invoice, and **Deposits applied**
+  and **Deposits applied from** show what each invoice took off for deposits.
 - Columns stay the same over time, and new ones are added at the end, so a spreadsheet you build on
   them keeps working.
 - Spreadsheet apps drop the leading zero from postal codes like 02134. Import that column as text

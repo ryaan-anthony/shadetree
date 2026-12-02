@@ -24,3 +24,5 @@ locations:
   pages: [admin/locations#index, admin/locations#new, admin/locations#edit]
 progress_billing:
   pages: []
+deposits:
+  pages: []

@@ -171,6 +171,8 @@ class DepositsTest < ActiveSupport::TestCase
     send!(final)
     assert_equal 1_200_00, due(final)
     check!
+    owed = as_business(@business) { Invoice.where(client_id: @quote.client_id).owed(today: @business.today)[:outstanding].sum(&:cents) }
+    assert_equal 1_200_00, owed, "the client's balance: the paid deposit and the final net of it, nothing twice"
   end
 
   test "several deposits, oldest first, a deposit larger than later invoices, until used up" do

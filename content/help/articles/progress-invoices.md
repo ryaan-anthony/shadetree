@@ -20,14 +20,16 @@ screenshots:
 
 Some jobs are big enough that you want paid before they're done. A **progress invoice** bills part
 of the work early. When you invoice the finished work, what the client already paid is taken off.
+For money up front before any work starts, take a deposit instead (see "Take a deposit").
 
 ## Bill part of the work early
 
 1. Open the job (or the quote) before the work is done.
 2. Press **Create progress invoice**. On a job it's under **Invoices**; on a quote it's at the top,
-   beside the other buttons.
-3. Type how much of what's left to bill in **Bill this much of what's left**, like **30** for a
-   30% deposit. Leave **100** to start with everything that's left.
+   beside the other buttons, once a job is under way (before that, the quote offers **Take a
+   deposit**).
+3. Type how much of what's left to bill in **Bill this much of what's left**, like **30** for 30%.
+   Leave **100** to start with everything that's left.
 4. Press **Create progress invoice**. The invoice opens as a draft, each line at that share of
    what's left: 30% of 10 trees starts at 3 trees. If that would charge more than 30% of what's
    left (the quote's discount still to come, or progress you billed before), the price is
