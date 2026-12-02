@@ -85,6 +85,8 @@ or one person — spot gaps, and move work around quickly, on a desktop or a pho
 ## Decisions
 
 - #518: more than three visits at once in a column show as three and "+N more" (owner, 2026-12-01).
+- #518: the cap stays at 3 visits side by side in every view (`ScheduleView::MAX_LANES = 3`), not 2
+  in the week view (owner, 2026-12-01).
 
 ## Out of scope
 

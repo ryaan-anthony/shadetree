@@ -81,6 +81,7 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
   on its own date, so it stays current (JOB-05's reminder still goes) and a change waiting to be
   sent stays one. lock_version moves, so a form opened before is stale. Separately, a save that leaves the day, timing and clock times as
   they were keeps the stored times exactly, as a safety net (`ArrivalTiming#times_unchanged?`).
+  The #502 past and far-off warnings use the same test for "its time changed".
 - #289: when exactly one active member works visits (`Business#sole_member_who_can`), "Who's
   going" starts with them ticked and says why. An owner plus an office admin who both can work
   visits pre-ticks nobody, until default assignees arrive (#284). The date stays the browser's own
