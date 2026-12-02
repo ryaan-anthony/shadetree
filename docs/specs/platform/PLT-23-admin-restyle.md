@@ -29,7 +29,10 @@ stand in for it. The operator console, marketing site and client pages don't cha
       rows are 32px at 13px with count chips, and a white pill marks the current page. The business
       switcher and "Collapse menu" sit at its top, the quota card and account foot at its bottom.
       Content sits in a raised frame with the dialog radius (14px), padded 32/40px from the
-      mockups' 1440px width (24px sides below it, so wide tables fit).
+      mockups' 1440px width (24px sides below it, so wide tables fit). The Team page's Members
+      table fits beside "Invite someone" at 1280px with the menu open: a role's Save goes under its
+      picker when the column is short, and a long name or email wraps. Below 1280px "Invite
+      someone" moves under the lists, so the table has the full width.
 - [ ] **Collapse menu** hides the sidebar on desktop; phones keep the drawer, with 44px rows.
 - [ ] **Top bar** keeps today's look and controls (Help, Notifications), with no logo.
 - [ ] **Cards:** white, 10px corners, a 1px ring and a faint shadow in place of borders, a 15px
@@ -64,13 +67,20 @@ stand in for it. The operator console, marketing site and client pages don't cha
 
 ## Implementation notes
 
+- #487 (QA): the top bar is the solid canvas (no see-through blur), so the page doesn't show
+  through it on scroll; Sign out is a labelled row in the menu's foot; the business name shows in
+  full on hover and the email wraps; notes (`whitespace-pre-line`) wrap long unbroken text.
 - Collapse menu is remembered per browser. While it's collapsed, the top bar shows the menu button
-  phones already have, on desktop too, to bring the menu back: the only change to the top bar.
+  phones already have, on desktop too, to bring the menu back: the only change to the top bar's
+  layout (#487 later made its background solid).
 
 ## Decisions
 
-- Top bar unchanged, no logo; PLT-15's 18px figure (owner, 2026-11-23).
+- Top bar layout unchanged, no logo; PLT-15's 18px figure (owner, 2026-11-23). Background made
+  solid for #487.
 - Approved: the light sidebar, figure strips, inset frame and collapsible menu (owner, 2026-11-30).
 - No warning-tone toast (owner, 2026-11-30).
 - Mockup data follows the dev seeds: Dana Whitaker owns Oakline, on Starter (3 of 30 quotes), and
   *Backyard trees and gutters* is Grace Chen's (owner, 2026-11-30).
+- Team page: "Invite someone" sits beside the lists from 1280px and under them below it
+  (owner, 2026-12-01).

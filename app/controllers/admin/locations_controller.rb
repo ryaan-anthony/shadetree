@@ -8,7 +8,10 @@ class Admin::LocationsController < Admin::BaseController
   before_action :set_location, only: %i[edit update archive restore]
 
   def index
-    return redirect_to(edit_admin_business_path) unless current_business.multiple_locations?
+    unless current_business.multiple_locations?
+      # #513: without the plan's locations, say so rather than redirect silently (never had a second one).
+      return redirect_to(edit_admin_business_path, alert: ("More than one location isn't included in your plan." unless current_business.entitlements.feature?(:locations)))
+    end
 
     locations = Location.ordered.includes(:members).to_a
     @locations, @archived = locations.partition { !_1.archived? }

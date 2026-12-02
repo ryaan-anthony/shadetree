@@ -270,6 +270,12 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - Migrations run while the old release serves, so it briefly runs against the new schema. Keep
   them backward-compatible with the previous release (add, backfill, then remove in a later
   release); rollback relies on the same rule.
+- **After a release that changes how client search text is built** (#494, accent-blind search, is
+  one), rebuild it once the deploy has finished: `docker exec <container> bin/rails
+  clients:reindex_search` (the running `shadetree-web-<env>-…` container). The migration rebuilds it
+  too, but clients saved by the old release while the new one was starting keep the old form and
+  aren't found by some searches until then. There is no post-deploy hook; the release's PR says
+  when this is needed. Safe to run any time; it takes seconds for thousands of clients.
 - **The first Kamal deploy of an environment** replaces the container the earlier deploy script
   ran (`shadetree-<env>`, which holds port 443), so it stops it, with a short outage, once. Its
   storage volume `shadetree-<env>_storage` carries over. Before it: create the `kamal` network and
@@ -308,6 +314,10 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - The Origin CA key sits on the VM in `~/.kamal/proxy/apps-config/shadetree-<env>/tls/web/key.pem`,
   uploaded by Kamal world-readable inside `~/.kamal`, which the deploy closes to other users (0700).
 - A rollback doesn't undo migrations: restore (below) or write a follow-up migration.
+- **Rolling back past a release that changed how client search text is built** (#494): afterwards
+  run `bin/rails clients:reindex_search` in the running container, so the older release's search
+  finds clients saved in the newer form (accent-blind search: before it, "Núñez" wasn't found by
+  "núñez" until this is run).
 
 ## Backups
 

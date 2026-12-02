@@ -1,8 +1,19 @@
 <% content_for :title, @role.name %>
-<%= page_header @role.name, lede: "Changes apply to everyone with this role on their next click." do %>
+<% lede = if @editable then "Changes apply to everyone with this role on their next click."
+          elsif !can?(:manage_owners) then "Only an Owner can change roles or make new ones."
+          else "Roles of your own are part of a paid plan. This one keeps working, but can't be changed."
+          end %>
+<%= page_header @role.name, lede: do %>
   <%= link_to admin_roles_path, class: button_classes(:tertiary) do %><%= icon "arrow-left" %> Roles<% end %>
 <% end %>
-<%= render "form", role: @role, editable: @editable %>
+<% if @editable %>
+  <%= render "form", role: @role %>
+<% else %><%# read only: the same list as on Roles, with what's granted said in words (#500) %>
+  <%= card title: "What people with this role can do", class: "form-split", id: "role-permissions" do %>
+    <%= render "permissions", granted: @role.permissions %>
+    <p class="help mt-4">Billing and the plan, deleting the business, the payment account and who's an Owner stay with Owners.</p>
+  <% end %>
+<% end %>
 <% if @events.any? %>
   <%= card title: "History", flush: true, class: "mt-6 form-split" do %>
     <ul class="list">

@@ -46,8 +46,7 @@ businesses never see any of it.
 
 ## Out of scope
 
-- Per-location prices and taxes (CAT-08). Separate payment accounts per location. Restricting
-  members to only their own location's data.
+- Per-location prices and taxes (CAT-08) and payment accounts; limiting members to their location.
 
 ## Decisions
 
@@ -89,12 +88,13 @@ businesses never see any of it.
 - `LocationFilter` (`filters_by_location Model, only:`) scopes lists, the schedule (its grid in
   that location's zone) and the dashboard. `Visit#place`, `VisitWarnings` and `VisitReminders`
   use the job's location. `MarketingHelper::COMING_SOON` no longer lists locations.
-- Location badges on lists and document pages, a location on calendar cards and the visit panel,
-  and a Location column (plus a locations table) in the data export (INS-02).
-- Dev seeds: the feature comped for the demo business, a "North yard" location (Priya works
-  there) with a logged request.
+- Location badges on lists and documents, a location on calendar cards and the visit panel, and
+  Location columns plus a locations table in the data export (INS-02). Dev seeds: the feature
+  comped for the demo business, a "North yard" location (Priya) with a request.
+- Team page (#515), once there's a second location: read-only "Works at" (ticked active locations,
+  else active default, else "no location yet") beside the role, full-width on phones.
 
 ## Open questions
 
-- Is one payment account per business enough, or does each branch need its own payouts?
-  **(blocking for franchise-style customers)** Built with one per business for now.
+- One payment account per business, or payouts per branch? **(blocking for franchise-style
+  customers)** Built with one per business for now.

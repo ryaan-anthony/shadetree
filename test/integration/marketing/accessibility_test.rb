@@ -81,6 +81,13 @@ class MarketingAccessibilityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the 404 page leads signed-in people back to their dashboard (SH-098)" do
+    page = Nokogiri::HTML5(Rails.public_path.join("404.html").read)
+    assert_equal "Business owners: sign in to your dashboard", page.at_css("main a[href='/admin']")&.text
+    get "/admin"
+    assert_redirected_to new_user_session_path
+  end
+
   test "contact: one title, spaced optional labels, one Something else, and marked required fields" do
     get contact_path
     assert_select "title", "Contact · Shadetree"
