@@ -63,8 +63,7 @@ build custom rules from a fixed list of triggers, conditions and actions.
   full (for the review request), total at least, and client tag. Waits can also be in minutes.
 - **"Notify the team" goes to everyone with a permission** (running the office, or
   scheduling), so custom roles (ACC-07) are covered without naming roles.
-- **An overdue rule chases invoices that fall due after it's made**, not every old invoice the
-  moment it's switched on.
+- **An overdue rule chases invoices that fall due after it's made**, not ones already overdue.
 - **Logs and notices name the record (Q-1042), never the client**, so client erasure (INS-02)
   has nothing to scrub there; runs for an erased client are skipped.
 - **While a business is suspended**, new events start nothing and waiting runs stay waiting.
