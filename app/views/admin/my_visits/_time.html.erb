@@ -1,0 +1,63 @@
+<%# locals: (visit:, job:) -%>
+<%# JOB-11: my timer and my time on this visit, in hours (never money, JOB-04). Teammates start
+    their own. Each entry shows its changes; one billed can't change until its invoice is voided. %>
+<% zone = visit.time_zone %>
+<% mine = visit.time_entries.kept.where(user_id: current_user.id).includes(:job_line_item, changes_made: :user).to_a %>
+<% running = mine.find(&:running?) %>
+<% lines = TimeTracking.hourly_lines(job) %>
+<% seconds = mine.reject(&:running?).sum(&:seconds) %>
+<% team = visit.time_entries.stopped.where.not(user_id: current_user.id).includes(:user).group_by(&:user) %>
+<%= card title: "Time", id: "visit-time", flush: true,
+         subtitle: (lines.any? ? "Your hours here are what you did on #{lines.map(&:name).to_sentence}." : "Time on this visit, for the office."),
+         data: { controller: "timer", timer_started_value: running&.started_at&.iso8601, timer_now_value: Time.current.iso8601 } do %>
+  <div class="space-y-3 p-4">
+    <% if running %>
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="figure text-ink" data-timer-target="elapsed" id="visit-timer-elapsed"><%= TimeTracking.duration_label(running.seconds) %></p>
+          <p class="text-sm2 text-muted">Started <%= clock(running.started_at, zone) %><%= " on #{running.job_line_item.name}" if running.job_line_item && lines.many? %><%= " · recorded offline" if running.offline %></p>
+        </div>
+        <%= button_to admin_my_visit_timer_path(visit), method: :delete, class: "#{button_classes(:primary, :lg)} h-auto min-h-12 shrink-0" do %><%= icon "square" %> Stop timer<% end %>
+      </div>
+    <% elsif visit.open? && job.open? %>
+      <%= form_with url: admin_my_visit_timer_path(visit), class: "space-y-3", data: { action: "submit->timer#stamp" } do %>
+        <%= hidden_field_tag :at, nil, id: nil, data: { timer_target: "at" } %>
+        <% if lines.many? %>
+          <div class="field">
+            <label class="label" for="timer_line">Time for</label>
+            <%= select_tag :line, options_for_select(lines.map { [ _1.name, _1.id ] }, TimeTracking.default_line(job)&.id), class: "input", id: "timer_line" %>
+          </div>
+        <% end %>
+        <button type="submit" class="<%= button_classes(:secondary, :lg) %> h-auto min-h-12 w-full justify-center"><%= icon "play" %> Start timer</button>
+        <p class="text-sm2 text-muted" data-timer-target="waiting" hidden>No signal. Your timer starts from now as soon as you're back online.</p>
+      <% end %>
+    <% end %>
+    <p class="text-sm2 text-muted" id="visit-time-totals">
+      Your time here: <span class="font-medium text-ink"><%= seconds.positive? ? tracked_label(seconds) : "none yet" %></span><% if team.any? %>
+      · <%= team.map { |user, entries| "#{user.first_name.presence || user.full_name} #{TimeTracking.hours_label(TimeTracking.rounded_hours(entries.sum(&:seconds), current_business.time_rounding_minutes))}" }.join(", ") %><% end %>
+    </p>
+  </div>
+  <% if mine.any? %>
+    <ul class="list border-t border-line" id="visit-time-entries">
+      <% mine.each do |entry| %>
+        <li class="items-start gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm text-ink"><%= time_entry_span(entry) %><%= " · #{TimeTracking.duration_label(entry.seconds)}" unless entry.running? %></p>
+            <p class="mt-1 flex flex-wrap items-center gap-1.5 text-sm2 text-muted"><%= entry.job_line_item&.name || "No hourly item" %> <%= time_entry_badges(entry) %></p>
+            <% if entry.changes_made.size > 1 %>
+              <details class="mt-1 text-sm2 text-muted"><summary class="cursor-pointer">History</summary>
+                <ul class="mt-1 space-y-0.5"><% entry.changes_made.each do |change| %><li><%= time_entry_change_line(change, entry) %></li><% end %></ul>
+              </details>
+            <% end %>
+          </div>
+          <% unless TimeTracking.locked?(entry.job_line_item) || job.status == "cancelled" %>
+            <%= link_to "Edit", edit_admin_time_entry_path(entry, back: "visit"), class: "#{button_classes(:tertiary, :sm)} shrink-0", "aria-label": "Edit #{time_entry_span(entry)}" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if job.status != "cancelled" %>
+    <div class="border-t border-line p-4"><%= link_to new_admin_time_entry_path(visit: visit, back: "visit"), class: "#{button_classes(:tertiary, :sm)} h-auto min-h-11" do %><%= icon "plus" %> Add time<% end %></div>
+  <% end %>
+<% end %>

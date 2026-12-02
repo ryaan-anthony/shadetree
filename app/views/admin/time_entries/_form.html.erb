@@ -1,0 +1,43 @@
+<%# locals: (entry:, job:, date:, url:, method:) -%>
+<%# JOB-11: a stretch of time typed or changed, in the visit's location zone. A member's own;
+    office access chooses who and which visit. A stop earlier than the start is the next day. %>
+<% office = can?(:office) %>
+<% zone = (entry.visit || job.visits.first)&.time_zone || current_business.time_zone %>
+<% hourly = TimeTracking.hourly_lines(job) %>
+<%= form_with scope: :time_entry, url:, method:, class: "space-y-4", id: "time-entry-form" do |f| %>
+  <%= hidden_field_tag :back, params[:back], id: nil if params[:back].present? %>
+  <% if @error %>
+    <div class="banner banner-danger" role="alert"><%= icon "alert-circle" %><p><%= @error %></p></div>
+  <% end %>
+  <%= card do %>
+    <div class="space-y-4">
+      <% if entry.new_record? %>
+        <% if office %>
+          <% members = current_business.business_users.active.includes(:user).map(&:user).sort_by(&:full_name) %>
+          <%= f.field :user_id, as: :select, label: "Who", choices: options_for_select(members.map { [ _1.full_name, _1.id ] }, entry.user_id || entry.visit&.assignees&.first&.id) %>
+          <%= f.field :visit, as: :select, label: "Visit", choices: options_for_select(job.visits.order(:scheduled_on, :id).map { [ "#{local_date(_1.scheduled_on)} (#{_1.status_label.downcase})", _1.uid ] }, entry.visit&.uid) %>
+        <% else %>
+          <%= hidden_field_tag "time_entry[visit]", entry.visit.uid, id: nil %>
+        <% end %>
+      <% else %>
+        <p class="text-sm2 text-muted"><%= entry.user.full_name %> · visit <%= local_date(entry.visit.scheduled_on) %></p>
+      <% end %>
+      <% if hourly.many? || (entry.job_line_item_id && hourly.none? { _1.id == entry.job_line_item_id }) %>
+        <%= f.field :job_line_item_id, as: :select, label: "Time for", choices: options_for_select(hourly.map { [ _1.name, _1.id ] }, entry.job_line_item_id) %>
+      <% elsif hourly.one? %>
+        <%= hidden_field_tag "time_entry[job_line_item_id]", hourly.first.id, id: nil %>
+      <% end %>
+      <%= f.field :date, as: :date, label: "Day", value: date.iso8601 %>
+      <div class="grid grid-cols-2 gap-3">
+        <%= f.field :start, as: :time, label: "Started", value: (entry.started_at&.in_time_zone(zone)&.strftime("%H:%M")) %>
+        <%= f.field :stop, as: :time, label: "Stopped", value: (entry.stopped_at&.in_time_zone(zone)&.strftime("%H:%M")), required: !entry.running?,
+                    help: (entry.running? ? "Leave empty while it runs." : nil) %>
+      </div>
+      <p class="help mt-0">Times in <%= time_zone_label(zone) %>.<%= " Hours only: the office sees what they bill." unless office %></p>
+    </div>
+  <% end %>
+  <div class="flex flex-wrap justify-end gap-2">
+    <%= link_to "Cancel", (office && params[:back] != "visit" ? admin_job_path(job, anchor: "job-time") : admin_my_visit_path(entry.visit || job.visits.first, anchor: "visit-time")), class: button_classes(:tertiary) %>
+    <%= f.submit_button(entry.new_record? ? "Add time" : "Save changes") %>
+  </div>
+<% end %>

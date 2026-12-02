@@ -16,6 +16,17 @@
     <% end %>
   <% end %>
 
+  <% if (entry = @running_timer) %><%# JOB-11: the timer that's running, wherever it is %>
+    <div class="card flex flex-wrap items-center gap-3 p-4" id="my-running-timer" data-controller="timer" data-timer-started-value="<%= entry.started_at.iso8601 %>" data-timer-now-value="<%= Time.current.iso8601 %>">
+      <%= icon "clock", class: "size-5 shrink-0 text-canopy" %>
+      <%= link_to admin_my_visit_path(entry.visit, anchor: "visit-time"), class: "min-w-0 flex-1" do %>
+        <span class="block font-semibold text-ink">Timer running: <span data-timer-target="elapsed"><%= TimeTracking.duration_label(entry.seconds) %></span></span>
+        <span class="block truncate text-sm2 text-muted"><%= entry.visit.job.client.display_name %> · <%= entry.visit.job.title %></span>
+      <% end %>
+      <%= button_to admin_my_visit_timer_path(entry.visit, back: "day"), method: :delete, class: "#{button_classes(:secondary)} h-auto min-h-11 shrink-0" do %><%= icon "square" %> Stop<% end %>
+    </div>
+  <% end %>
+
   <% if @quote_drafts.present? %><%# QTE-07 %>
     <%= card title: "Your quotes", subtitle: "Drafts from requests you followed up, until they're sent.", flush: true, id: "my-quote-drafts" do %>
       <ul class="list">

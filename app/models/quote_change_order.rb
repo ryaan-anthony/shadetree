@@ -133,6 +133,7 @@ class QuoteChangeOrder < ApplicationRecord
                            .group(:quote_line_item_id).sum(:quantity)
     raises = lines.each_with_object({}) do |line, extras|
       next unless (claim = line.claim) && (quote_line = claim.quote_line_item) && (logged.key?(line.id) || claim.overrun_quantity.to_d.positive?)
+      next if claim.overrun_quantity.to_d.zero? && TimeTracking.bills_actual?(line) # JOB-11: past the estimate it bills as Extra hours
 
       room = job.status == "completed" ? line.quantity.to_d : claim.quantity.to_d + quote_line.to_do_quantity
       extra = logged[line.id].to_d - room - apart.fetch(quote_line.id, 0).to_d
@@ -141,7 +142,7 @@ class QuoteChangeOrder < ApplicationRecord
     end
     statuses = asked_again ? %w[draft sent approved applied] : %w[draft sent approved applied declined]
     covered = QuoteChangeOrderLine.joins(:change_order).where(quote_change_orders: { status: statuses }).where.not(job_line_item_id: nil).pluck(:job_line_item_id)
-    site_lines = lines.select { _1.claim.nil? && !_1.price_pending && _1.quantity.to_d.positive? && !covered.include?(_1.id) }
+    site_lines = lines.select { _1.claim.nil? && _1.extra_hours_for_id.nil? && !_1.price_pending && _1.quantity.to_d.positive? && !covered.include?(_1.id) }
     WorkDone.new(raises:, site_lines:)
   end
 

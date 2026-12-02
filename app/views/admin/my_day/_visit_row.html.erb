@@ -7,6 +7,10 @@
       <span class="block truncate font-semibold text-ink"><%= job.client.display_name %></span>
       <span class="block truncate text-sm2 text-muted"><%= job.property&.one_line || "No address on file" %></span>
       <span class="block truncate text-sm2 text-subtle"><%= job.title %> · about <%= visit.duration_label %></span>
+      <% if (tracked = @tracked.to_h[visit.id].to_i).positive? || @running_timer&.visit_id == visit.id %><%# JOB-11: my time here %>
+        <span class="mt-1 flex items-center gap-1 text-sm2 text-muted" id="my-visit-time-<%= visit.uid %>"><%= icon "clock", class: "size-3.5" %>
+          <%= @running_timer&.visit_id == visit.id ? "Timer running" : "Your time: #{tracked_label(tracked)}" %></span>
+      <% end %>
       <%# ACC-09: who's going, you first %>
       <% crew = visit.assignees.sort_by { _1.id == current_user.id ? 0 : 1 } %>
       <% if crew.any? %>

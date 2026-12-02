@@ -39,6 +39,7 @@ class Job < ApplicationRecord
   has_many :invoices, through: :invoice_jobs
   has_many :claims, class_name: "JobClaim", inverse_of: :job, dependent: :restrict_with_exception # JOB-09: its share of the quote
   has_many :work_entries, -> { order(:created_at, :id) }, inverse_of: :job, dependent: :restrict_with_exception # JOB-09
+  has_many :time_entries, -> { order(:started_at, :id) }, dependent: :restrict_with_exception # JOB-11
   accepts_nested_attributes_for :line_items, allow_destroy: true, reject_if: :blank_new_line?
 
   MAX_LINES = 100
@@ -282,8 +283,11 @@ class Job < ApplicationRecord
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?
 
       price_site_lines!(prices.to_h.transform_keys(&:to_i))
-      overrun = QuoteWork.confirm!(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)), quote_lines)
+      TimeTracking.stop_visits!(self, visits.open.to_a, by:) # JOB-11: the time counts (the visits' locks come later)
+      confirmed, extra_hours = TimeTracking.for_completion(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)))
+      overrun = QuoteWork.confirm!(self, confirmed, quote_lines)
       line_items.reset
+      TimeTracking.completed!(self, extra_hours) # JOB-11: "Bill actual hours" past the estimate
       update!(status: "completed", completed_at: Time.current, completed_by: by)
       QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: the quote may close
       offer_work_done!(by:, extras: overrun) if quote_id # QTE-10: overrun work and lines added on site
@@ -395,6 +399,7 @@ class Job < ApplicationRecord
         billing = invoices.where.not(status: "void").order(:id).pluck(:number)
         raise NotOpen, "#{number} can't be reopened while #{billing.to_sentence} bills it. Void #{billing.one? ? "it" : "them"} first." if billing.any?
 
+        TimeTracking.reopened!(self) # JOB-11: extra hours made at completion go
         QuoteWork.restore_booked!(self, quote_lines)
         line_items.reset
       end

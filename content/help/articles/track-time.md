@@ -1,0 +1,85 @@
+---
+title: Track time on a visit
+summary: "Start and stop a timer from My day, type time you forgot, and bill hourly work on the hours actually spent, rounded the way you choose."
+category: schedule-jobs
+topics: [time_tracking]
+reviewed: 2026-12-02
+screenshots:
+  - name: track-time-visit
+    path: /admin/my-day/visits/:visit
+    visit: Pruning by the hour
+    as: technician
+    region: "#visit-time"
+  - name: track-time-job
+    path: /admin/jobs/:job
+    job: Pruning by the hour
+    region: "#job-time"
+  - name: track-time-settings
+    path: /admin/business/edit?tab=documents
+    region: "#time-tracking-settings"
+---
+
+Some work is priced by the hour, like pruning at $80 an hour. Your crew times it on the visit,
+and the hours they track are what's billed. The office sees everyone's time on the job page.
+
+This is time on client work only. It isn't a timesheet or payroll.
+
+## Start and stop your timer
+
+1. Open the visit in **My day**.
+2. Press **Start visit**. **Start my timer too** is ticked, so your timer starts with it. Or press
+   **Start timer** under **Time** at any point.
+3. When you're done, press **Stop timer**. **Complete visit** stops it too.
+
+![Time on a visit: your timer counting, Stop timer, and the time you've tracked so far](track-time-visit)
+
+Teammates on the visit start their own timers. You can have one timer running at a time:
+starting one on another visit stops the first.
+
+If the job has more than one item priced by the hour, choose which one under **Time for** before
+you start.
+
+Forgot to stop it? You get a reminder when the business's hours end, and it stops by itself at 12
+hours, marked **Check this time**. Started with no signal? The timer keeps the time you tapped
+Start and is marked **Recorded offline**.
+
+## Add or fix your time
+
+1. Under **Time**, press **Add time**, or **Edit** next to an entry.
+2. Set the **Day**, when it **Started** and when it **Stopped**.
+3. Press **Add time** or **Save changes**.
+
+Each change is kept: **History** shows who changed it, when, and what it was before. **Remove this
+time** takes it out, and it stays in the history.
+
+Your crew see hours only, never prices.
+
+## How hours are billed
+
+Each person's time on a visit is added up first, then rounded once. With rounding to 15 minutes,
+3h 41m is 3.75 hours. On an item priced by the hour, those hours are what was done on it, and
+the invoice bills them at the item's rate.
+
+The office sees each visit's time per person on the job page, and can add or change anyone's.
+
+![The job's time: each person on each visit, tracked and rounded, with each entry's history](track-time-job)
+
+Once an invoice bills the hours, their time is locked for everyone. To change it, void the
+invoice (or delete a draft) first.
+
+## Choose the rounding, and what happens past the estimate
+
+Owners and admins choose these in **Settings** → **Quotes, jobs & invoices**, under **Jobs**.
+
+![Time tracking settings: the rounding, and what happens when the time goes past the estimate](track-time-settings)
+
+- **Round each person's time on a visit to**: the nearest minute, or 5, 6, 10, 15 or 30 minutes.
+- **When the time goes past the estimate**: the estimate is the hours booked on the job plus any
+  the quote has left.
+  - **Cap at the estimate** bills up to the estimate. The extra hours go to a
+    [change order](change-orders) for your client to approve.
+  - **Bill the actual hours** adds the extra hours to the job at the same rate, on a line of their
+    own, when it's completed.
+
+A change applies to time saved from then on. A job already completed keeps the choice it was
+completed with.

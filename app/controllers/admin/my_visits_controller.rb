@@ -10,7 +10,14 @@ class Admin::MyVisitsController < Admin::BaseController
     @note = VisitNote.new # not through @visit.notes, which would list it
   end
 
-  def start = transition("Started. Complete it when you're done.") { @visit.start!(by: current_user) }
+  # JOB-11: starting a visit offers to start my timer (ticked).
+  def start
+    transition("Started. Complete it when you're done.") do
+      @visit.start!(by: current_user)
+      start_timer if params[:timer] == "1"
+    end
+  end
+
   def complete = transition("Completed. Nice work.") { @visit.complete!(by: current_user) }
   def reopen = transition("Reopened.") { @visit.reopen!(by: current_user) }
 
@@ -51,6 +58,12 @@ class Admin::MyVisitsController < Admin::BaseController
     @visit = Visit.joins(:assignments).where(visit_assignments: { user_id: current_user.id })
                   .includes(:business, :assignees, :notes, job: [ :client, :property, { line_items: :catalog_item } ]).find_by_param!(params[:id])
     @job = @visit.job
+  end
+
+  def start_timer
+    TimeTracking.start!(@visit.reload, user: current_user, line: TimeTracking.hourly_lines(@job).find { _1.id.to_s == params[:line].to_s }, at: params[:at])
+  rescue TimeTracking::Refused => error
+    flash[:alert] = "Started, but your timer didn't: #{error.message}"
   end
 
   def transition(notice)

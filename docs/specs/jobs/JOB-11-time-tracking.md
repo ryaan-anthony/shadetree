@@ -23,32 +23,32 @@ work only: timesheets and payroll are out of scope.
 
 ## Acceptance criteria
 
-- [ ] On a scheduled visit, each assigned member can start and stop their own timer (visit Start
+- [x] On a scheduled visit, each assigned member can start and stop their own timer (visit Start
       and Complete: Decisions), and several can run on one visit or job. Time is only ever on a
       visit or the job it belongs to.
-- [ ] Each entry keeps who, when it started and stopped, and the visit and job. Rounding is a
+- [x] Each entry keeps who, when it started and stopped, and the visit and job. Rounding is a
       business setting (1, 5, 6, 10, 15 or 30 minutes, default 15): each technician's entries on a
       visit are added up first, then rounded once to the nearest interval (3h41m → 3.75 h).
-- [ ] Members add and edit their own entries until the work is invoiced; office staff add and edit
+- [x] Members add and edit their own entries until the work is invoiced; office staff add and edit
       anyone's. Every change keeps who, when and the previous value, shown on the entry.
-- [ ] On an hourly quote line (unit "hour"), each technician's rounded hours on a visit are their
+- [x] On an hourly quote line (unit "hour"), each technician's rounded hours on a visit are their
       done quantity in JOB-09's log, fractions allowed (estimated 5, tracked 3.75, billed 3.75 ×
       the rate). Each time change writes the difference as a new log entry, so the log stays
       append-only. Changes after completion, until invoiced, are the one exception to JOB-09's
       "can't change once completed", and go through its claim check and the rule below. The
       line it goes to: Decisions.
-- [ ] The **estimate** is what the job booked for the line plus the line's free to-do quantity.
+- [x] The **estimate** is what the job booked for the line plus the line's free to-do quantity.
       Over it, a business setting decides: **Cap at estimate** (done = min(tracked, estimate);
       the extra starts QTE-10's overrun change order) or **Bill actual hours** (the extra bills
       at the line's rate on an "Extra hours" line of the job's own, made at completion and
       recomputed on every time change until invoiced, so the claim check still holds).
-- [ ] Entries on invoiced work are locked: once a final bill (PAY-06) covers the hourly line, its
+- [x] Entries on invoiced work are locked: once a final bill (PAY-06) covers the hourly line, its
       entries can't change, for anyone; voiding the invoice unlocks them.
-- [ ] My day shows the running timer and the visit's tracked time; technicians see hours, not
+- [x] My day shows the running timer and the visit's tracked time; technicians see hours, not
       money (JOB-04). The job page shows the office hours per visit and person, with history.
-- [ ] Office access sees and edits everyone's time; a member sees only their own. Another
+- [x] Office access sees and edits everyone's time; a member sees only their own. Another
       business's entries are not found (tested). Timers and the entry form work at 360 px.
-- [ ] Tests: start and stop, several timers on a visit, manual entries, each rounding interval
+- [x] Tests: start and stop, several timers on a visit, manual entries, each rounding interval
       and its edges, both over-estimate settings, edits and their history, own-versus-office
       rights, the invoice lock and a void, roles, tenancy.
 
@@ -90,9 +90,11 @@ work only: timesheets and payroll are out of scope.
 
 ## Implementation notes
 
-- `time_entries` (user, job, visit, started, stopped, source: timer or typed) and
-  `time_entry_changes` (who, when, previous values). Each change recomputes that technician's
-  rounded visit total and writes the difference to JOB-09's `work_entries` (source: time), so
-  billing reads one ledger; quantities are decimal(12,4). Changes take JOB-09's lock order
-  (quote, job, lines); the invoice lock is PAY-06's.
-- From JOB-09: write source "time" (`log_work!` diffs typed entries only); needs a path after completion.
+- `time_entries` (removed ones kept), `time_entry_changes`. `TimeTracking` rounds each person's visit
+  total per hourly line and writes the difference to `work_entries` (source "time"), in JOB-09's lock
+  order; refused once PAY-06's final bill covers the line or its Extra hours line (void unlocks).
+- Cap reuses QTE-10 (`confirm!`, `draft_work_done!`); `reconfirm!` moves a completed line, its claim
+  and overrun. Bill actual: an `extra_hours_for_id` line, gone on reopen. A completed line keeps its
+  setting; new rounding applies to totals recomputed after a change. Timers stop with their visit.
+- No quote line (JOB-10 occurrences, jobs from scratch): the estimate is what it booked, and Cap
+  leaves the rest unbilled (coordinator; needs owner confirmation). `TimersDueJob`: reminder, 12 h.

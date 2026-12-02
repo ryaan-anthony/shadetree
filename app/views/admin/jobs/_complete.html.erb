@@ -11,10 +11,16 @@
         <ul class="space-y-3" aria-label="What was done">
           <% job.line_items.each do |line| %>
             <li class="flex items-center gap-3">
-              <label class="min-w-0 flex-1 text-sm text-ink" for="done_<%= line.id %>"><%= line.name %>
-                <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %></span></label>
-              <%= number_field_tag "done[#{line.id}]", QuoteWork.number(done.fetch(line.id, line.quantity)), min: 0, step: "any", inputmode: "decimal",
-                                   class: "input w-24 text-right", id: "done_#{line.id}" %>
+              <% if TimeTracking.time_driven?(line) %><%# JOB-11: hours come from tracked time; change the time to change them %>
+                <p class="min-w-0 flex-1 text-sm text-ink"><%= line.name %>
+                  <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %> · from tracked time<%= current_business.time_over_estimate == "bill_actual" ? ": hours past the estimate bill as extra hours" : ": hours past the estimate go to a change order" if done.fetch(line.id, 0).to_d > line.quantity.to_d %></span></p>
+                <p class="w-24 text-right text-sm font-medium tabular-nums text-ink" id="done_<%= line.id %>"><%= TimeTracking.hours_label(done.fetch(line.id, 0)) %></p>
+              <% else %>
+                <label class="min-w-0 flex-1 text-sm text-ink" for="done_<%= line.id %>"><%= line.name %>
+                  <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %></span></label>
+                <%= number_field_tag "done[#{line.id}]", QuoteWork.number(done.fetch(line.id, line.quantity)), min: 0, step: "any", inputmode: "decimal",
+                                     class: "input w-24 text-right", id: "done_#{line.id}" %>
+              <% end %>
             </li>
           <% end %>
         </ul>

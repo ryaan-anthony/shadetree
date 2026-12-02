@@ -104,6 +104,9 @@ class Business < ApplicationRecord
   validates :country, inclusion: { in: ->(_) { Country.codes }, message: "isn't supported yet" }
   validates :website, format: { with: %r{\Ahttps?://\S+\.\S+\z}i, message: "should start with https://" }, allow_blank: true
   validates :address_line1, :address_line2, :city, :region, :postal_code, length: { maximum: 255 }
+  # JOB-11: Settings → Jobs.
+  validates :time_rounding_minutes, inclusion: { in: TimeTracking::ROUNDING, message: "should be one of the choices" }
+  validates :time_over_estimate, inclusion: { in: TimeTracking::OVER_ESTIMATE, message: "should be one of the choices" }
   validates :quote_expiry_days, numericality: { only_integer: true, in: 1..365 }
   validates :invoice_due_days, numericality: { only_integer: true, in: 0..365 }
   validates :quote_number_prefix, :invoice_number_prefix,

@@ -846,3 +846,36 @@ Tenancy.with_business(business) do
     quote.client_link!
   end
 end
+
+# JOB-11: time tracking. "Pruning by the hour" (5 hours at $80) is under way today: Marcus timed
+# 7:05 to 8:20 and has his timer running again since 8:30; the owner's typed 7:00 to 8:41 was
+# corrected once by Priya, so its history shows.
+Tenancy.with_business(business) do
+  owner = User.find_by!(email: "owner@example.com")
+  tech = User.find_by(email: "tech@example.com")
+  priya = User.find_by(email: "admin@example.com")
+  client = Client.order(:id).second || Client.order(:id).first
+  if tech && client && !Quote.exists?(title: "Pruning by the hour")
+    quote = Quote.start(client:, created_by: owner)
+    quote.title = "Pruning by the hour"
+    quote.sync_line_items([ { "key" => "seed-0", "name" => "Tree pruning", "quantity" => "5", "unit" => "hour", "unit_price" => "80", "taxable" => "1" },
+                            { "key" => "seed-1", "name" => "Haul away branches", "quantity" => "1", "unit" => "visit", "unit_price" => "60", "taxable" => "1" } ])
+    quote.save!
+    quote.mark_sent!(by: owner, channel: "link")
+    auto = business.auto_create_jobs
+    business.update_columns(auto_create_jobs: false)
+    quote.record_response!(:approve, by: owner, signer_name: client.display_name, message: "Agreed by phone")
+    business.update_columns(auto_create_jobs: auto)
+    job = Job.from_quote!(quote.reload, by: owner)
+    visit = job.visits.new(scheduled_on: business.today, timing: "exact", start_time: "07:00", duration_minutes: 300,
+                           assignee_ids: [ tech.id, owner.id ], created_by: owner).tap { _1.schedule!(by: owner, notify_client: false) }
+    visit.update_columns(status: "in_progress", started_at: business.local_time(business.today, "07:00"))
+    job.refresh_status!
+    at = ->(clock) { visit.time_zone.parse("#{business.today} #{clock}") }
+    TimeTracking.add!(visit, user: tech, by: tech, started_at: at.("07:05"), stopped_at: at.("08:20"))
+    typed = TimeTracking.add!(visit, user: owner, by: owner, started_at: at.("07:00"), stopped_at: at.("08:30"))
+    TimeTracking.edit!(typed, by: priya || owner, started_at: at.("07:00"), stopped_at: at.("08:41"), line: typed.job_line_item)
+    running = TimeEntry.create!(job:, visit:, user: tech, job_line_item: typed.job_line_item, started_at: at.("08:30"), source: "timer", created_by: tech)
+    running.changes_made.create!(user: tech, action: "started")
+  end
+end
