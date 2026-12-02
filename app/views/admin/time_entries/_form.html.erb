@@ -30,8 +30,8 @@
       <%= f.field :date, as: :date, label: "Day", value: date.iso8601 %>
       <div class="grid grid-cols-2 gap-3">
         <%= f.field :start, as: :time, label: "Started", value: (entry.started_at&.in_time_zone(zone)&.strftime("%H:%M")) %>
-        <%= f.field :stop, as: :time, label: "Stopped", value: (entry.stopped_at&.in_time_zone(zone)&.strftime("%H:%M")), required: !entry.running?,
-                    help: (entry.running? ? "Leave empty while it runs." : nil) %>
+        <%= f.field :stop, as: :time, label: "Stopped", value: (entry.stopped_at&.in_time_zone(zone)&.strftime("%H:%M")), required: !(entry.persisted? && entry.running?),
+                    help: (entry.persisted? && entry.running? ? "Leave empty while it runs." : nil) %>
       </div>
       <p class="help mt-0">Times in <%= time_zone_label(zone) %>.<%= " Hours only: the office sees what they bill." unless office %></p>
     </div>
