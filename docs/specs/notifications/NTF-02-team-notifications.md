@@ -33,7 +33,8 @@ noise.
       changes requested, invitation accepted. Visits (JOB-02) and all visits done (JOB-04)
       are added; payments (PAY-*) add theirs when they're built. "Client email not delivered"
       (QA #274): a client email refused or not sent, emailed by default (not test emails or
-      failures on Shadetree's side, which go to operators).*
+      failures on Shadetree's side, which go to operators). "Repeating visits not booked" (JOB-10):
+      a series whose nightly run can't book visits, once per failure streak.*
 - [x] Recipients are role-aware: Owners/Admins get business events; Technicians only get events
       about their own visits. *By permission; `to:` names the people for visit events (JOB-02).*
 - [x] Each member can turn email on/off per type (in-app always on) in personal settings;

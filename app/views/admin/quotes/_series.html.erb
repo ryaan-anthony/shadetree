@@ -8,7 +8,7 @@
    else series.summary(quote.totals.total)
    end %>
 <%= card title: "Visits", subtitle:, id: "series", flush: true do %>
-  <% if series.failing? && !series.stopped? %>
+  <% if series.failing? && !series.stopped? && !series.paused? %>
     <div class="banner banner-danger mx-5 mt-4" id="series-failing" role="alert"><%= icon "alert-triangle" %>
       <p>Visits couldn't be booked since <%= local_date(series.failed_at.in_time_zone(current_business.time_zone).to_date) %>: <%= series.failure %> Fix it and they're booked tonight.</p></div>
   <% end %>

@@ -416,6 +416,8 @@ class JobSeriesTest < ActiveSupport::TestCase
 
   test "a series that can't make its jobs tells the office once, shows why, and clears when it works" do
     recurring_quote(count: 12)
+    technician = User.create!(email: "tech-series@example.com", password: "password123", first_name: "Tess", confirmed_at: Time.current)
+    BusinessUser.create!(user: technician, business: @business, role: "technician")
     as_business(@business) do
       @quote.client.properties.create!(address_line1: "9 Elm St")
       @quote.update_columns(property_id: nil)
@@ -427,6 +429,8 @@ class JobSeriesTest < ActiveSupport::TestCase
         assert_match "Property", series.failure
         assert_equal 1, @quote.events.where(kind: "series_failed").count, "once per failure streak"
         assert_equal 1, Notification.where(kind: "series_failed").count
+        assert_includes Notification.where(kind: "series_failed").pluck(:user_id), @owner.id, "the office is told"
+        assert_not Notification.exists?(kind: "series_failed", user_id: technician.id), "technicians aren't"
         @quote.update_columns(property_id: @quote.client.properties.first.id)
       end
       SeriesJobsJob.perform_now
