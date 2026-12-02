@@ -82,6 +82,7 @@ or one person — spot gaps, and move work around quickly, on a desktop or a pho
 - #289: "Needs scheduling" says "No jobs are waiting for a visit". A week (or day) with nothing
   booked (no visits, no request follow-ups) links to the next thing booked after it, from today on,
   for the same people filter: "Next visit: Mon, Nov 23" or "Next follow-up: Wed, Nov 25" (JOB-07).
+
 ## Decisions
 
 - #518: more than three visits at once in a column show as three and "+N more" (owner, 2026-12-01).
