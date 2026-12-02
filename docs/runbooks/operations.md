@@ -296,8 +296,10 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - **Production:** re-run the Deploy run of the last good tag (Actions → Deploy → the run → Re-run
   all jobs). Its image is in the registry, so nothing is built, and the roll-back is as gapless as
   a deploy. GitHub only re-runs runs from the last **30 days**; for an older release, push a new
-  tag on that commit (`git tag v1.4.1 <good sha>`); staging deployed it once, so the gate accepts it
-  (the image is rebuilt if the registry no longer holds it).
+  tag on that commit (`git tag v1.4.1 <good sha>`), which rebuilds it if the registry no longer holds
+  its image. A tag runs the tagged commit's own `deploy.yml`, so a commit from before promotion (PR
+  #578) is checked by its older gate (CI and Deploy CI passed), which may refuse it: then roll back by
+  hand (below).
 - **Staging:** revert on `main`. Staging always runs `main`'s newest commit.
 - **By hand**, when GitHub isn't available: from a checkout with Kamal installed (`gem install kamal`
   at the version in `Gemfile.lock`), export what the Deploy workflow's job gives Kamal: the

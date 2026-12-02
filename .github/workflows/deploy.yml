@@ -82,13 +82,21 @@ jobs:
           esac
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::could not resolve the commit"; exit 1; }
           if [ "$environment" = production ]; then
+            on_main="$(gh api "repos/$REPO/compare/$sha...main" -q .status)"
+            [[ "$on_main" =~ ^(ahead|identical)$ ]] || { echo "::error::$sha is not on main"; exit 1; }
             # Promotion: production deploys only a commit that staging deployed successfully. GitHub records a
             # deployment for each run of the deploy job; a later success marks earlier ones inactive, so any
-            # success among a deployment's statuses counts.
+            # success among a deployment's statuses counts. Deployments and statuses can also be written through
+            # the API, so a success counts only if the run it links to is this workflow's successful run on main
+            # for this very commit.
             promoted=""
             for id in $(gh api --paginate "repos/$REPO/deployments?environment=staging&sha=$sha&per_page=100" -q '.[].id'); do
-              states="$(gh api --paginate "repos/$REPO/deployments/$id/statuses?per_page=100" -q '.[].state')"
-              if grep -qx success <<< "$states"; then promoted=yes; break; fi
+              links="$(gh api --paginate "repos/$REPO/deployments/$id/statuses?per_page=100" -q '.[] | select(.state == "success") | .log_url // ""')"
+              runs_linked="$(sed -n 's#^https://github.com/'"$REPO"'/actions/runs/\([0-9][0-9]*\)/.*#\1#p' <<< "$links" | sort -u)"
+              for run in $runs_linked; do
+                info="$(gh api "repos/$REPO/actions/runs/$run" -q '[.path, .head_branch, .head_sha, .conclusion] | join(" ")')"
+                if [ "$info" = ".github/workflows/deploy.yml main $sha success" ]; then promoted=yes; break 2; fi
+              done
             done
             [ -n "$promoted" ] || { echo "::error::staging has not deployed $sha successfully: production only promotes a commit staging ran (tag main's commit once its staging deploy is green)"; exit 1; }
           else
