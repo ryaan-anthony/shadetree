@@ -25,6 +25,8 @@ class Admin::InvoicePaymentsController < Admin::BaseController
     return render(:new, status: :unprocessable_content) if @payment.errors.any?
 
     redirect_to admin_invoice_path(@invoice), notice: "#{helpers.money(@payment.amount)} recorded. #{balance_notice}#{send_receipt}#{send_nudge}"
+  rescue ActiveRecord::RecordInvalid => error # paid on the spot, a draft that can't be sent as it is (PAY-07: a deposit over its cap)
+    redirect_to helpers.staff_invoice_path(@invoice.reload), alert: "Fix the invoice before recording a payment: #{error.record.errors.full_messages.to_sentence}."
   rescue ArgumentError
     redirect_to helpers.staff_invoice_path(@invoice), alert: cannot_pay_message
   end

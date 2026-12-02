@@ -34,8 +34,12 @@ app.
 - Dates are written YYYY-MM-DD; times are in your business's time zone.
 - Requests, quotes, jobs and invoices have a **Location** column, and the **Locations** list
   has each of your locations. To see one location's work, filter by that column.
-- In the **Invoices** list, **Kind** says "deposit" for a deposit invoice, and **Deposits applied**
-  and **Deposits applied from** show what each invoice took off for deposits.
+- In the **Invoices** list, **Kind** is "work", "progress", "deposit" (money taken up front) or
+  "take_back" (a refunded deposit billed back). Four columns at the end follow deposits:
+  **Deposits applied** and **Deposits applied from** (what an invoice took off for deposits, and
+  which), **Deposits taken back** (a refunded deposit added back on it) and **Takes back deposit**
+  (the deposit a take-back invoice is for). **Credits before tax** and **Credits from** count
+  progress billed earlier only, never deposits.
 - Columns stay the same over time, and new ones are added at the end, so a spreadsheet you build on
   them keeps working.
 - Spreadsheet apps drop the leading zero from postal codes like 02134. Import that column as text

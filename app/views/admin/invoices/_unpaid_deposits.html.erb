@@ -1,0 +1,24 @@
+<%# locals: (invoice:) -%>
+<%# PAY-07: a work invoice that bills the last of a quote's work while a deposit is still unpaid: once
+    it goes out the deposit has nothing left to come off, so collecting it would charge the client
+    twice. Staff are warned and offered a void; nothing happens on its own. %>
+<% unpaid = invoice.kind == "work" && invoice.quote_id && invoice.sent_at.nil? ? QuoteDeposits.new(invoice.quote).unpaid_when_last(invoice) : [] %>
+<% if unpaid.any? %>
+  <div class="banner banner-warning mb-6" id="invoice-unpaid-deposits"><%= icon "alert-triangle" %>
+    <div class="min-w-0 space-y-2">
+      <p>This invoice bills the last of the work on <%= invoice.quote.number %>, but <%= unpaid.many? ? "deposits aren't" : "a deposit isn't" %> paid in full yet.
+        This invoice already charges for the work, so if you won't collect the deposit, void it.</p>
+      <ul class="space-y-1">
+        <% unpaid.each do |deposit| %>
+          <li class="flex flex-wrap items-center gap-2">
+            <%= link_to deposit.invoice.number, staff_invoice_path(deposit.invoice), class: "font-semibold underline" %>: <%= money(Money.new(deposit.owed, invoice.currency)) %> not paid
+            <% if deposit.invoice.voidable? %>
+              <%= button_to "Void #{deposit.invoice.number}", void_admin_invoice_path(deposit.invoice), method: :patch, params: { reason: "Not needed: the work is billed in full on #{invoice.number}" },
+                            class: button_classes(:secondary, :sm), form: { class: "contents", data: { turbo_confirm: "Void deposit #{deposit.invoice.number}? It stays on record as Void and can't be paid.", turbo_confirm_button: "Void deposit" } } %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>

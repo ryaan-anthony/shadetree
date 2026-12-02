@@ -38,7 +38,9 @@ after tax: **Deposit applied from INV-0005 −$300.00**. Progress invoices don't
 than one deposit, the oldest is used first. A deposit bigger than the invoice covers all of it, and
 the invoice is marked Paid when you send it; the rest comes off the next one.
 
-Only what's been paid comes off. A deposit that isn't paid yet stays owed on its own invoice.
+Only what's been paid comes off. A deposit that isn't paid yet stays owed on its own invoice. If
+you invoice the last of the work while a deposit is still unpaid, the invoice warns you and offers
+to void the deposit: the work's invoice already charges for everything.
 
 ![The Deposits card on the quote](quote-deposits-card)
 
@@ -55,8 +57,9 @@ what's left. **Billed so far** and **Still expected** are for the work, before d
 ## If you refund a deposit
 
 Refunds are made in your payment provider's dashboard, or the way you were paid. If a refund leaves
-less paid than was already taken off invoices, those invoices stay as they are. The quote shows
-**Deposit over-applied**, and the next invoice for the work adds it back as **Deposit refunded**.
+less paid than was already taken off invoices, those invoices stay as they are, and the deposit
+isn't asked for again. The quote shows **Deposit over-applied**, and the next invoice for the work
+adds it back once, as **Deposit refunded**.
 
 If no invoice for the work is left to come, press **Take back** on the quote. It starts an invoice
 for the amount, ready to send.

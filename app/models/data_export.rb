@@ -232,7 +232,7 @@ class DataExport < ApplicationRecord
       column("Tax", number: true) { money.(_1.tax_cents, _1.currency) }
       column("Total", number: true) { money.(_1.total_cents, _1.currency) }
       column("Paid", number: true) { money.(_1.amount_paid_cents, _1.currency) }
-      column("Balance", number: true) { money.(_1.total_cents.to_i - _1.amount_paid_cents.to_i, _1.currency) }
+      column("Balance", number: true) { money.(_1.total_cents.to_i - _1.covered_cents, _1.currency) } # PAY-07: a deposit applied is settled
       column("Issued", &:issued_on)
       column("Due", &:due_on)
       column("Sent", &:sent_at)
@@ -257,7 +257,7 @@ class DataExport < ApplicationRecord
       # PAY-07: deposits (Kind "deposit"; a refunded one billed back is "take_back", naming its
       # deposit), and the deposits a work invoice applied after tax and took back.
       column("Deposits applied", number: true) { money.(_1.credits.select { |credit| credit.kind == "deposit" }.sum(&:amount_cents), _1.currency) }
-      column("Deposits applied from") { _1.credits.select(&:after_tax?).map { |credit| credit.source_invoice.number }.uniq.join(", ") }
+      column("Deposits applied from") { _1.credits.select { |credit| credit.kind == "deposit" }.map { |credit| credit.source_invoice.number }.uniq.join(", ") }
       column("Deposits taken back", number: true) { money.(_1.credits.select(&:take_back?).sum(&:amount_cents), _1.currency) }
       column("Takes back deposit") { _1.deposit_invoice&.number }
     end,

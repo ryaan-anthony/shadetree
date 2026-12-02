@@ -66,7 +66,7 @@ invoice-sent:
   digest: 9a1ea6b1362c922a2d787a92d2b55fb0bcf52816fe6ac73cdb8639fcefe57456
   captured_on: '2026-12-02'
 job-page:
-  digest: 22ec468ee903b6bbb9ec130721fe2ed58561345f46ea43ab011069fb21f60680
+  digest: ca22a13a3ab7cca0800eaab316b8b920cd47b91f675c58e3d8da6be4ef6b9147
   captured_on: '2026-12-02'
 job-picker:
   digest: 8df7100777001f8f2097f6a1e17741872a7dfb8dee5c4816026b8ce005877236

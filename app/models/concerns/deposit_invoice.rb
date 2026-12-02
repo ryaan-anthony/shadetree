@@ -7,6 +7,10 @@
 #   take it: one untaxed line, at most what's over-applied on its deposit.
 # - Paying a deposit, or a refund on one, changes what the quote's work drafts apply: they're
 #   worked out again (BillingCredits#rework_drafts!).
+# - A deposit owes max(total − max(paid, applied), 0) (Invoice#covered_cents): once a work invoice
+#   that went out has applied it, that money is settled. A refund after applying is then taken back
+#   once, by a take-back (credit or invoice), and the deposit never reopens to ask for it again.
+#   `deposit_applied_cents` follows each work invoice that applies it going out or being voided.
 module DepositInvoice
   extend ActiveSupport::Concern
 
@@ -16,6 +20,23 @@ module DepositInvoice
     validate :deposit_is_one_untaxed_line, if: -> { deposit_kind? && status_in_database.in?([ nil, "draft" ]) }
     validate :deposit_within_the_cap, if: -> { deposit? && status_in_database.in?([ nil, "draft" ]) && errors.empty? }
     validate :take_back_within_what_is_over_applied, if: -> { take_back? && status_in_database.in?([ nil, "draft" ]) && errors.empty? }
+    after_save :settle_deposits!, if: -> { kind == "work" && quote_id && (saved_change_to_sent_at? || (saved_change_to_status? && void?)) }
+  end
+
+  # PAY-07: each deposit this invoice's credits point at takes what work invoices that went out have
+  # applied of it, and its status follows (an over-applied deposit is settled, not reopened).
+  def settle_deposits!
+    ids = credits.select { _1.kind == "deposit" }.map(&:source_invoice_id).uniq
+    return if ids.empty?
+
+    applied = InvoiceCredit.counted.where(source_invoice_id: ids, kind: "deposit").group(:source_invoice_id).sum(:amount_cents)
+    Invoice.where(id: ids, kind: "deposit").order(:id).each do |deposit|
+      cents = applied.fetch(deposit.id, 0)
+      next if deposit.deposit_applied_cents == cents
+
+      deposit.update_columns(deposit_applied_cents: cents)
+      deposit.apply_payments! if deposit.sent_at
+    end
   end
 
   # "Deposit" on staff and client pages, beside its number.

@@ -282,7 +282,14 @@ class Invoice < ApplicationRecord
   def overdue?(today = business.today) = outstanding? && due_on < today
 
   def amount_paid = Money.new(amount_paid_cents, currency)
-  def balance = Money.new([ total_cents - amount_paid_cents, 0 ].max, currency)
+  def balance = Money.new([ total_cents - covered_cents, 0 ].max, currency)
+
+  # What counts against the total: what's been paid, or for a deposit what's been taken off work
+  # invoices if more (PAY-07: a refund after applying is taken back once, never owed again here).
+  def covered_cents = [ amount_paid_cents, deposit_applied_cents.to_i ].max
+
+  # The same in SQL, for lists and totals: what an invoice still owes.
+  OWED_SQL = "GREATEST(invoices.total_cents - GREATEST(invoices.amount_paid_cents, invoices.deposit_applied_cents), 0)".freeze
 
   # The due date a choice of terms gives, from the issue date ("custom" keeps the one chosen).
   def due_on_for(terms, issued = issued_on)
@@ -313,6 +320,7 @@ class Invoice < ApplicationRecord
         record!(:sent, by:, channel: "payment", revision:)
         ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel: "payment", revision:) # CLI-05
         QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09
+        rework_drafts! # PAY-08, PAY-07: as mark_sent! does, the quote's other drafts credit what it now charges
       end
       payment.save!
       close_checkout_later # PAY-04: the balance changed under an open Checkout page
@@ -420,7 +428,8 @@ class Invoice < ApplicationRecord
     paid_cents = payments.unscope(:order).counted_sum.to_i
     return update_columns(amount_paid_cents: paid_cents, updated_at: Time.current) if void?
 
-    status = if paid_cents >= total_cents then "paid" elsif paid_cents.positive? then "partially_paid" else "sent" end
+    covered = [ paid_cents, deposit_applied_cents.to_i ].max # PAY-07: a deposit applied is settled
+    status = if covered >= total_cents then "paid" elsif covered.positive? then "partially_paid" else "sent" end
     changed = status != self.status
     assign_attributes(amount_paid_cents: paid_cents, status:, paid_at: (status == "paid" ? (paid_at || Time.current) : nil))
     save!(validate: false)
@@ -469,7 +478,7 @@ class Invoice < ApplicationRecord
   # What's owed on the outstanding invoices in a scope, per currency, and how much of it is overdue.
   def self.owed(today:)
     outstanding = where(status: OUTSTANDING)
-    sum_by = ->(scope) { scope.group(:currency).sum(Arel.sql("GREATEST(invoices.total_cents - invoices.amount_paid_cents, 0)")).map { |currency, cents| Money.new(cents.to_i, currency) } }
+    sum_by = ->(scope) { scope.group(:currency).sum(Arel.sql(OWED_SQL)).map { |currency, cents| Money.new(cents.to_i, currency) } }
     { outstanding: sum_by.(outstanding), overdue: sum_by.(outstanding.where(due_on: ...today)) }
   end
 

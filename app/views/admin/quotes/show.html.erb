@@ -2,7 +2,7 @@
 <% quote = @quote %>
 <% totals = quote.totals %>
 <% ledger = (BillingLedger.new(quote:) if quote.approved?) %><%# PAY-08: read once for the page %>
-<% deposits = (QuoteDeposits.new(quote, progress: quote.progress(ledger:)) if quote.approved?) %><%# PAY-07 %>
+<% deposits = (quote.progress(ledger:).deposits if quote.approved?) %><%# PAY-07: read once for the page %>
 <% jobs = quote.jobs.to_a %>
 <% content_for :title, "#{quote.number}#{" #{quote.title}" if quote.title}" %>
 <%= page_header (quote.title || "Quote #{quote.number}"), lede: safe_join([ "#{quote.number} for ", link_to(quote.client.display_name, admin_client_path(quote.client), class: "font-medium text-ink hover:underline"), (" (#{quote.client.company_name})" if quote.client.company_name.present? && quote.client.company_name != quote.client.display_name), (", #{quote.property.one_line}" if quote.property), location_badge(quote) ].compact) do %>
@@ -55,7 +55,7 @@
   <% end %>
   <% if under_way && quote.approved? && !quote.recurring? && (quote.line_items.any? { _1.to_do_quantity.positive? } || jobs.any?(&:open?)) && ledger.progress_left? && !ledger.progress_blocked? %>
     <%= render "admin/invoices/create_with_discount", url: admin_quote_invoices_path(quote, progress: 1), label: "Create progress invoice", left: 0, currency: quote.currency, percent: true,
-                                                      id: "quote-progress-invoice", button_class: button_classes(:secondary),
+                                                      id: "quote-progress-invoice", button_class: button_classes(:secondary), note: (deposits && deposit_cover_note(deposits)),
                                                       confirm: "Bill part of #{quote.number} before it's done. A progress invoice is credited when the work is billed.#{" The draft asks how much of the quote's discount to apply now." if discount_left.to_i.positive?}" %>
   <% end %>
   <% if quote.revisable? %>

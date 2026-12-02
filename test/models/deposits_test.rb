@@ -47,6 +47,21 @@ class DepositsTest < ActiveSupport::TestCase
   def due(invoice) = as_business(@business) { invoice.reload.total_cents }
   def credits(invoice) = as_business(@business) { invoice.reload.credits.select(&:after_tax?).map { [ _1.kind, _1.source_invoice.number, _1.amount_cents ] } }
 
+  # Once everything is billed and the client pays every invoice still owed, what they paid in all
+  # (refunds and lost disputes out) is the work's total: nothing twice, nothing missing.
+  def settle!(message = "everything paid: net paid = the work's total")
+    as_business(@business) do
+      Invoice.where(client_id: @quote.client_id, status: Invoice::OUTSTANDING).order(:id).each do |invoice|
+        invoice.record_payment!(by: @owner, amount: invoice.balance.to_s, received_on: @business.today, payment_method: "cash") if invoice.balance.positive?
+      end
+      t = @quote.reload.progress.totals
+      assert_equal 0, t.still_expected, "settle! needs everything billed"
+      net = Payment.where(invoice_id: Invoice.where(client_id: @quote.client_id).select(:id)).counted_sum.to_i
+      assert_equal t.work_total, net, message
+      assert_equal 0, Invoice.where(client_id: @quote.client_id).owed(today: @business.today)[:outstanding].sum(&:cents), "nothing left owed"
+    end
+  end
+
   # The books balance: what went out to the client (all invoices that went out, not void) is the
   # work billed plus the deposits asked, less what deposits paid for.
   def check!(message = nil)
@@ -56,6 +71,11 @@ class DepositsTest < ActiveSupport::TestCase
       sent = Invoice.where(quote_id: quote.id).where.not(sent_at: nil).where.not(status: "void").to_a
       assert_equal t.billed + t.deposits.asked - t.deposits.applied, sent.sum(&:total_cents), message || "invoices due = billed + deposits − applied (take-backs count against applied)"
       assert_equal t.work_total, t.billed + t.still_expected, message
+      # Everything billed and paid: what the client paid in all is the work's total.
+      if t.still_expected.zero? && Invoice.where(client_id: quote.client_id).where.not(status: %w[void draft paid]).none? && t.deposits.left.zero?
+        net = Payment.where(invoice_id: Invoice.where(client_id: quote.client_id).select(:id)).counted_sum.to_i
+        assert_equal t.work_total, net, message || "everything paid: net paid = the work's total"
+      end
       t
     end
   end
@@ -279,6 +299,8 @@ class DepositsTest < ActiveSupport::TestCase
     send!(draft)
     t = check!
     assert_equal [ 1_000_00, 0, 200_00, 0, 0 ], [ t.billed, t.still_expected, t.deposits.applied, t.deposits.left, t.deposits.over_applied ]
+    as_business(@business) { assert_equal [ "paid", 0 ], [ deposit.reload.status, deposit.balance.cents ], "settled: the take-back asks for it once, the deposit doesn't reopen" }
+    settle!
   end
 
   test "a refund with no work invoice left to come: Take back makes a take-back invoice" do
@@ -303,6 +325,8 @@ class DepositsTest < ActiveSupport::TestCase
     t = check!
     assert_equal [ 150_00, 150_00, 0 ], [ t.deposits.paid, t.deposits.applied, t.deposits.over_applied ]
     assert_raises(QuoteDeposits::Refused) { as_business(@business) { QuoteDeposits.take_back!(@quote.reload, by: @owner) } }
+    as_business(@business) { assert_equal "paid", deposit.reload.status }
+    settle!
   end
 
   test "a take-back can't take back more than is over-applied" do
@@ -380,19 +404,121 @@ class DepositsTest < ActiveSupport::TestCase
       final.reload.revise!(by: @owner)
       final.reload.set_discount("amount", "150")
       assert_not final.save
+      assert_equal [ "That takes #{final.number} below the deposit applied from #{deposit.number}. Void it and bill again instead." ], final.errors.full_messages
     end
   end
 
-  test "JOB-10: a series' still expected is the occurrences left, or the first one with no end" do
+  # JOB-10 (#575) isn't merged: a stand-in for its `quote.series` (JobSeries#planned_count, nil with no
+  # end) and SeriesProgress#totals.still_expected.
+  test "JOB-10 seam: a series' still expected is the occurrences left, or the first one with no end" do
     approved_quote(tax: nil) # $1,700 per occurrence
     as_business(@business) do
       quote = @quote.reload
       quote.define_singleton_method(:recurring?) { true }
-      series = Struct.new(:occurrences_left).new(3)
+      series = Struct.new(:planned_count).new(12)
       quote.define_singleton_method(:series) { series }
-      assert_equal 5_100_00, QuoteDeposits.new(quote).room_cents
-      series.occurrences_left = nil
+      deposits = QuoteDeposits.new(quote)
+      deposits.define_singleton_method(:series_progress) { |_| Struct.new(:totals).new(Struct.new(:still_expected).new(5_100_00)) }
+      assert_equal 5_100_00, deposits.room_cents
+      series.planned_count = nil
       assert_equal 1_700_00, QuoteDeposits.new(quote).room_cents, "no end: the first occurrence"
+    end
+  end
+
+  test "R1: a refund after applying, taken back on the next invoice, is paid once" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" },
+                                      { "key" => "b", "name" => "Phase B", "quantity" => "1", "unit_price" => "600" } ])
+    deposit = send!(deposit!("300"))
+    payment = as_business(@business) { deposit.reload.record_online_payment!(intent_id: "pi_r1", amount_cents: 300_00, currency: "usd").first }
+    pay!(send!(bill_job!(complete(make(a: 1)))))
+    draft = bill_job!(complete(make(b: 1)))
+    as_business(@business) { deposit.reload.reflect_refund!(payment.reload, refunded_cents: 100_00) }
+    as_business(@business) { assert_equal [ "paid", 0 ], [ deposit.reload.status, deposit.balance.cents ] }
+    send!(draft)
+    assert_equal 700_00, due(draft)
+    check!
+    settle!
+  end
+
+  test "R2: Take back with no work left, and the deposit doesn't reopen" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" } ])
+    deposit = pay!(send!(deposit!("300")))
+    pay!(send!(bill_quote!))
+    as_business(@business) { deposit.reload.change_payment!(deposit.payments.sole, by: @owner, reason: "Refunded", amount: "150") }
+    as_business(@business) { assert_equal [ "paid", 0 ], [ deposit.reload.status, deposit.balance.cents ] }
+    send!(as_business(@business) { QuoteDeposits.take_back!(@quote.reload, by: @owner).sole })
+    check!
+    settle!
+  end
+
+  test "S12: a lost dispute on a deposit after applying is taken back once" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" },
+                                      { "key" => "b", "name" => "Phase B", "quantity" => "1", "unit_price" => "600" } ])
+    deposit = send!(deposit!("300"))
+    payment = as_business(@business) { deposit.reload.record_online_payment!(intent_id: "pi_s12", amount_cents: 300_00, currency: "usd").first }
+    pay!(send!(bill_job!(complete(make(a: 1)))))
+    as_business(@business) { deposit.reload.reflect_dispute!(payment.reload, status: "lost", amount_cents: 300_00) }
+    t = check!
+    assert_equal [ 0, 300_00 ], [ t.deposits.paid, t.deposits.over_applied ]
+    as_business(@business) { assert_equal [ "paid", 0 ], [ deposit.reload.status, deposit.balance.cents ] }
+    final = send!(bill_job!(complete(make(b: 1))))
+    assert_equal [ [ "take_back", deposit.number, 300_00 ] ], credits(final)
+    assert_equal 900_00, due(final)
+    check!
+    settle!
+  end
+
+  test "T2: a take-back beside a second deposit's left: the deposit covers it too" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" },
+                                      { "key" => "b", "name" => "Phase B", "quantity" => "1", "unit_price" => "600" } ])
+    first = send!(deposit!("100"))
+    payment = as_business(@business) { first.reload.record_online_payment!(intent_id: "pi_t2", amount_cents: 100_00, currency: "usd").first }
+    pay!(send!(bill_job!(complete(make(a: 1)))))
+    second = pay!(send!(deposit!("600")))
+    as_business(@business) { first.reload.reflect_refund!(payment.reload, refunded_cents: 100_00) }
+    final = bill_job!(complete(make(b: 1)))
+    assert_equal [ [ "deposit", second.number, 600_00 ], [ "take_back", first.number, 100_00 ] ], credits(final),
+                 "the deposit's cap grows by the take-back, so none of it sits unused"
+    assert_equal 100_00, due(final)
+    send!(final)
+    t = check!
+    assert_equal [ 0, 0 ], [ t.deposits.left, t.deposits.over_applied ]
+    settle!
+  end
+
+  test "S8: paying a work draft on the spot works the other drafts out again" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" },
+                                      { "key" => "b", "name" => "Phase B", "quantity" => "1", "unit_price" => "600" } ])
+    deposit = pay!(send!(deposit!("300")))
+    a = bill_job!(complete(make(a: 1)))
+    b = bill_job!(complete(make(b: 1)))
+    assert_equal [ [ "deposit", deposit.number, 300_00 ] ], credits(b), "drafts don't count each other"
+    pay!(a, 100_00)
+    assert_equal "paid", as_business(@business) { a.reload.status }
+    assert_empty credits(b), "a paid it on the spot took the deposit"
+    assert_equal 600_00, due(b)
+    send!(b)
+    check!
+    settle!
+  end
+
+  test "a progress invoice's deposit row is at most Left to bill" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" },
+                                      { "key" => "b", "name" => "Phase B", "quantity" => "1", "unit_price" => "600" } ])
+    pay!(send!(deposit!("900")))
+    job = make(a: 1, b: 1)
+    progress = send!(as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner, percent: "50") })
+    summary = as_business(@business) { progress.reload.progress_summary }
+    assert_equal [ 500_00, 900_00, 500_00 ], [ summary[:left].cents, summary[:deposit_paid].cents, summary[:deposit_left].cents ]
+  end
+
+  test "unpaid deposits are flagged when a work draft bills the last of the work" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" } ])
+    deposit = send!(deposit!("300"))
+    final = bill_quote!
+    as_business(@business) do
+      assert_equal [ deposit.id ], QuoteDeposits.new(@quote.reload).unpaid_when_last(final.reload).map { _1.invoice.id }
+      assert_equal "sent", deposit.reload.status, "never voided on its own"
     end
   end
 

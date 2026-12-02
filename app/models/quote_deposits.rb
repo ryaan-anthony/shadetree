@@ -12,6 +12,9 @@
 #   over_applied applied − paid, never below zero: a refund after it was applied. Sent invoices
 #                don't change; the next work invoice takes it back ("Deposit refunded +$X"), or
 #                with no work invoice left to come, Take back makes a take-back invoice for it.
+#   owed         what the deposit invoice still asks for: max(amount − max(paid, gross applied), 0)
+#                (Invoice#covered_cents). Money applied is settled, so a refund after applying is
+#                taken back once, never also owed again on the deposit.
 #
 # The cap: a new deposit is at most QTE-09's still expected (`QuoteProgress#still_expected_cents`,
 # before deposits) less deposits not yet applied (what each asks for, paid or not, less what's
@@ -23,16 +26,18 @@
 class QuoteDeposits
   class Refused < StandardError; end
 
-  Deposit = Data.define(:invoice, :amount, :paid, :applied) do
+  # applied: net of take-backs; gross: its deposit credits alone (what settles the deposit).
+  Deposit = Data.define(:invoice, :amount, :paid, :applied, :gross) do
     def left = invoice.sent_at ? [ paid - applied, 0 ].max : 0
     def over_applied = [ applied - paid, 0 ].max
-    # What the cap still counts: what it asks for, less what's been applied of it.
-    def unapplied = [ amount - applied, 0 ].max
+    def owed = [ amount - [ paid, gross ].max, 0 ].max
+    # What the cap still counts: what's still to be paid of it, and what's paid and not yet applied.
+    def unapplied = owed + left
   end
 
-  # Cents. asked: what the sent deposits ask for; paid, applied, left and over_applied, summed
-  # (left and over_applied deposit by deposit); unused: left once the quote is closed.
-  Summary = Data.define(:count, :asked, :paid, :applied, :left, :over_applied, :unused) do
+  # Cents. asked: what the sent deposits ask for; paid, applied, left, over_applied and owed, summed
+  # (deposit by deposit); unused: left once the quote is closed.
+  Summary = Data.define(:count, :asked, :paid, :applied, :left, :over_applied, :owed, :unused) do
     def any? = count.positive?
   end
 
@@ -56,8 +61,9 @@ class QuoteDeposits
       # A take-back invoice not yet sent holds what it takes back, so a work draft doesn't take it too.
       take_backs = Invoice.where(deposit_invoice_id: ids, kind: "take_back").where.not(status: "void").where.not(id: @except_id).group(:deposit_invoice_id).sum(:total_cents)
       invoices.map do |invoice|
-        applied = credits.fetch([ invoice.id, "deposit" ], 0) - credits.fetch([ invoice.id, "take_back" ], 0) - take_backs.fetch(invoice.id, 0)
-        Deposit.new(invoice:, amount: invoice.total_cents.to_i, paid: invoice.sent_at ? invoice.amount_paid_cents.to_i : 0, applied:)
+        gross = credits.fetch([ invoice.id, "deposit" ], 0)
+        applied = gross - credits.fetch([ invoice.id, "take_back" ], 0) - take_backs.fetch(invoice.id, 0)
+        Deposit.new(invoice:, amount: invoice.total_cents.to_i, paid: invoice.sent_at ? invoice.amount_paid_cents.to_i : 0, applied:, gross:)
       end
     end
   end
@@ -69,7 +75,7 @@ class QuoteDeposits
       sent = deposits.select { _1.invoice.sent_at }
       left = sent.sum(&:left)
       Summary.new(count: sent.size, asked: sent.sum(&:amount), paid: sent.sum(&:paid), applied: sent.sum(&:applied), left:,
-                  over_applied: sent.sum(&:over_applied), unused: quote.closed? ? left : 0)
+                  over_applied: sent.sum(&:over_applied), owed: sent.sum(&:owed), unused: quote.closed? ? left : 0)
     end
   end
 
@@ -80,14 +86,17 @@ class QuoteDeposits
     @still_expected_cents ||= quote.recurring? ? series_still_expected_cents : progress.still_expected_cents
   end
 
-  # JOB-10: a series' still expected is its occurrences left (not yet billed or skipped) at the
-  # per-occurrence total (a fixed discount applies to each in full), or the first one when it has no
-  # end. JOB-10 supplies `quote.series` answering `occurrences_left` (an Integer, nil with no end).
+  # JOB-10 (#575): a series' still expected is the occurrences left, as its SeriesProgress counts them
+  # (drafts, made jobs not billed, and each occurrence still to be made), or with no end
+  # (`planned_count` nil) the first one: one occurrence at the quote's total.
   def series_still_expected_cents
-    each = quote.totals.total.cents
-    left = quote.try(:series)&.occurrences_left
-    left.nil? ? each : each * [ left.to_i, 0 ].max
+    series = quote.series
+    return quote.totals.total.cents if series.planned_count.nil?
+
+    series_progress(series).totals.still_expected
   end
+
+  def series_progress(series) = SeriesProgress.new(series)
 
   # Deposits not yet applied: what each asks for, paid or not, less what's been applied of it.
   def unapplied_cents = deposits.sum(&:unapplied)
@@ -98,9 +107,13 @@ class QuoteDeposits
   # --- Credits on a work invoice ----------------------------------------------------------
 
   # InvoiceCredit attributes for a work invoice whose total due before deposits is `cap` cents:
-  # each deposit's left, oldest first, until the cap is used; then each over-applied deposit taken
-  # back in full. Positions follow the pre-tax credits'.
+  # each over-applied deposit is taken back in full, and each deposit's left is applied, oldest
+  # first, up to the cap plus those take-backs (so a take-back never sits beside a deposit left
+  # unused, and the due never goes below zero). Listed deposits first, then take-backs. Positions
+  # follow the pre-tax credits'.
   def credits_for(cap, position: 0)
+    backs = deposits.select { _1.over_applied.positive? }.map { [ "take_back", _1.invoice.id, _1.over_applied ] }
+    cap += backs.sum(&:last)
     applied = deposits.filter_map do |deposit|
       amount = [ deposit.left, cap ].min
       next unless amount.positive?
@@ -108,7 +121,6 @@ class QuoteDeposits
       cap -= amount
       [ "deposit", deposit.invoice.id, amount ]
     end
-    backs = deposits.select { _1.over_applied.positive? }.map { [ "take_back", _1.invoice.id, _1.over_applied ] }
     (applied + backs).each_with_index.map do |(kind, source, amount), index|
       { kind:, source_invoice_id: source, source_line_item_id: nil, amount_cents: amount, tax_rates: [], tax_charged: [], position: position + index }
     end
@@ -192,6 +204,14 @@ class QuoteDeposits
   def work_under_way? = quote.jobs.any? { _1.status.in?(%w[in_progress completed]) } || progress.sent_invoices.any?
 
   def progress = @progress ||= QuoteProgress.new(quote)
+
+  # Sent deposits still asking for money when `invoice` (a work draft) bills the last of the work:
+  # once it goes out, nothing is left for them to come off, so staff are warned (never voided for them).
+  def unpaid_when_last(invoice)
+    return [] if progress.forward_invoice.present? || (progress.unsent_work_drafts.map(&:id) - [ invoice.id ]).any?
+
+    deposits.select { _1.invoice.sent_at && _1.owed.positive? }
+  end
 
   # Take back is offered: something over-applied and no work invoice left to take it.
   def take_back? = summary.over_applied.positive? && !work_to_come?

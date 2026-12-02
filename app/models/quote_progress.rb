@@ -150,7 +150,7 @@ class QuoteProgress
       work_total = billed + still
       summary = ledger.summary
       Totals.new(approved:, added: work_total + extra + dropped + short - approved, not_going_ahead: dropped, shortfall: short, billed:, extra_discount: extra,
-                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], deposits: QuoteDeposits.new(quote, progress: self).summary, still_expected: still)
+                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], deposits: deposits.summary, still_expected: still)
     end
   end
 
@@ -208,6 +208,9 @@ class QuoteProgress
   def still_expected_cents = totals.still_expected
 
   def ledger = @ledger ||= BillingLedger.new(quote:)
+
+  # PAY-07: the quote's deposits, read once for the page (they share this progress).
+  def deposits = @deposits ||= QuoteDeposits.new(quote, progress: self)
 
   # { invoice id => its newest active client link } for the invoices that billed this quote's work,
   # in one query, and only the quote's own client's (a link never points at someone else's bill).

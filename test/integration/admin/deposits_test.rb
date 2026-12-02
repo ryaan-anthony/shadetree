@@ -43,6 +43,52 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_select "button#quote-take-deposit.btn-tertiary", /Take a deposit/, "still there for a second deposit"
   end
 
+  test "the job page follows the same rule: Take a deposit before the work is under way, progress after" do
+    job = make
+    get admin_job_path(job)
+    assert_select "#job-progress-invoice", 0
+    assert_select "#invoices button#quote-take-deposit", /Take a deposit/
+    as_business(@business) { job.reload.update_columns(status: "in_progress") }
+    get admin_job_path(job)
+    assert_select "button#job-progress-invoice", /Create progress invoice/
+    assert_select "#quote-take-deposit", 0
+  end
+
+  test "the progress dialog says when paid deposits already cover what's left" do
+    pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "1100", by: @owner) }))
+    job = make
+    as_business(@business) { job.reload.update_columns(status: "in_progress") }
+    get admin_quote_path(@quote)
+    assert_select "#quote-progress-invoice-deposit-note", /Deposits paid \(\$1,100\.00\) already cover what's left to bill/
+    get admin_job_path(job)
+    assert_select "#job-progress-invoice-deposit-note", /already cover/
+  end
+
+  test "paying an over-cap draft deposit on the spot says why instead of failing" do
+    deposit = as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "1100", by: @owner) }
+    as_business(@business) { @quote.reload.drop_work!("d", quantity: nil, note: nil, by: @owner) }
+    post admin_invoice_payments_path(deposit), params: { payment: { amount: "1100", received_on: @business.today.iso8601, payment_method: "cash" } }
+    assert_redirected_to edit_admin_invoice_path(deposit)
+    assert_match "Fix the invoice before recording a payment: Nothing is left to take a deposit for", flash[:alert]
+    assert_equal [ "draft", 0 ], as_business(@business) { [ deposit.reload.status, deposit.payments.count ] }
+  end
+
+  test "a work invoice billing the last of the work warns about an unpaid deposit and offers to void it" do
+    deposit = send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) })
+    post admin_quote_invoices_path(@quote)
+    final = latest
+    get new_admin_invoice_send_path(final)
+    assert_select "#invoice-unpaid-deposits", /bills the last of the work on #{@quote.number}/ do
+      assert_select "form[action=?] button", void_admin_invoice_path(deposit), "Void #{deposit.number}"
+    end
+    get edit_admin_invoice_path(final)
+    assert_select "#invoice-unpaid-deposits"
+    patch void_admin_invoice_path(deposit), params: { reason: "Not needed: the work is billed in full on #{final.number}" }
+    assert_equal "void", as_business(@business) { deposit.reload.status }
+    get new_admin_invoice_send_path(final)
+    assert_select "#invoice-unpaid-deposits", 0
+  end
+
   test "a percent or a fixed amount makes a draft deposit invoice; too much comes back to the dialog, saying why" do
     post admin_quote_deposits_path(@quote), params: { amount: "30", deposit_kind: "percent" }
     deposit = latest
@@ -121,6 +167,10 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     post admin_quote_take_back_path(@quote)
     back = latest
     assert_redirected_to edit_admin_invoice_path(back)
+    get admin_quote_path(@quote)
+    assert_select "#invoices", /Deposit take-back invoice #{back.number}/
+    get preview_admin_invoice_path(back)
+    assert_select ".quote-doc-kicker", /Deposit take-back invoice #{back.number}/
     assert_equal [ "take_back", 100_00, deposit.id ], [ back.kind, back.total_cents, back.deposit_invoice_id ]
     get edit_admin_invoice_path(back)
     assert_select "#invoice-take-back", /Takes back what was refunded of deposit #{deposit.number}/

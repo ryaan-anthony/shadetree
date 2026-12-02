@@ -57,7 +57,7 @@ module BillingCredits
   def forecast? = @forecast == true
 
   # What it's called wherever it's named: "Progress invoice INV-0004", as on the client's page.
-  def kind_label = { "progress" => "Progress invoice", "deposit" => "Deposit invoice" }.fetch(kind, "Invoice")
+  def kind_label = { "progress" => "Progress invoice", "deposit" => "Deposit invoice", "take_back" => "Deposit take-back invoice" }.fetch(kind, "Invoice")
 
   # #506 (owner, 2026-12-01): what a progress invoice is part of, for the client's page and PDF: the
   # quote's total and how the work changed since, what the quote's invoices that went out billed
@@ -100,7 +100,8 @@ module BillingCredits
       extra: money.(extra), total: money.(total), before: money.(before),
       this: money.(this), after: money.(after), billed: money.(billed), left: money.([ total - billed, 0 ].max),
       percent: total.positive? ? (billed * 100 / total.to_d).floor.clamp(0, 100) : nil,
-      deposit_paid: money.(deposits&.paid.to_i), deposit_left: money.(deposits&.left.to_i) }
+      # A deposit beyond what's left to bill won't come off anything: the row shows at most Left to bill.
+      deposit_paid: money.(deposits&.paid.to_i), deposit_left: money.([ deposits&.left.to_i, total - billed ].min.clamp(0..)) }
   end
 
   # #507: a progress invoice's prices leave out the client's share of the quote's discount (PAY-08:
@@ -674,7 +675,10 @@ module BillingCredits
     before = totals(credits: false)
     after = totals
     whole = (after.subtotal - after.discount + after.credit_total).negative? || after.discount < before.discount || after.taxes.any? { _1.amount.negative? }
-    whole ||= after.total.negative? # PAY-07: its deposit applied stays, so it can't charge less than that
+    # PAY-07: its deposit applied stays, so it can't charge less than that.
+    if !whole && after.total.negative? && (sources = after_tax_credits.select { _1.kind == "deposit" }.map { _1.source_invoice.number }.uniq).any?
+      return errors.add(:base, "That takes #{number} below the deposit applied from #{sources.to_sentence}. Void it and bill again instead.")
+    end
     return unless whole || lines_below_credits?(before)
 
     errors.add(:base, "That takes #{number} below what it credits for #{pre_tax_credits.map { _1.source_invoice.number }.uniq.to_sentence}. Void it and bill again instead.")

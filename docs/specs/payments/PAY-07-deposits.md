@@ -22,12 +22,14 @@ used up, so the client never pays twice and always sees how much of the deposit 
 
 ## Acceptance criteria
 
-- [x] **Take a deposit** on an approved quote makes a deposit invoice for a fixed amount or a
+- [ ] **Take a deposit** on an approved quote makes a deposit invoice for a fixed amount or a
       percent of the quote's total, at most still expected (QTE-09) less deposits not yet
       applied; for a series, still expected is the occurrences left, or the first one with no end
       (JOB-10). It has one untaxed
       line ("Deposit for Q-0004"), is sent and paid like any invoice (PAY-02, PAY-04, PAY-05),
       and is marked as a deposit on staff and client pages. A quote can have several.
+      *All built but the series cap: a seam on #575's `quote.series` and `SeriesProgress`,
+      completed when JOB-10 lands.*
 - [x] Billing before any work is done becomes "Take a deposit"; progress billing (PAY-08) stays
       for work under way.
 - [x] Work invoices for the quote (PAY-06, job and quote alike, not progress invoices) apply what's
@@ -84,12 +86,13 @@ used up, so the client never pays twice and always sees how much of the deposit 
   at send under the quote's lock; a deposit's payment or refund reworks the drafts).
   `DocumentTotals#charged` is the total before deposits: QTE-09's Billed, Still expected and Left
   to bill use it, so all three stay one figure before deposits; deposits are their own rows.
-- The cap counts drafts and unpaid deposits at what they ask less what's applied. A deposit credit
-  is held to the total before deposits; take-backs come after, so a due is never below zero.
+- A deposit owes max(total − max(paid, applied), 0) (`deposit_applied_cents`): applied money is
+  settled, so a refund after applying is taken back once and the deposit never reopens.
+- The cap counts each deposit's owed and left. A deposit credit is held to the total before
+  deposits plus take-backs, so none sits unused beside a take-back and a due is never below zero.
 - A take-back invoice has one untaxed line and `deposit_invoice_id` (not a credit); a draft one
   holds its amount. Take back shows only with no work left to bill and no unsent work invoice.
 - A deposit applied on a sent invoice is voided only after that invoice (as PAY-08's progress).
-- Work under way: a job in progress or completed, or a work or progress invoice sent. With no live
-  job it can't tell, so both buttons show. Take a deposit stays (Tertiary) once work is under way.
-- JOB-10: `series_still_expected_cents` reads `quote.series.occurrences_left` (nil: no end) once
-  `recurring?` is true; tested with a stand-in until JOB-10 supplies it.
+  A work invoice billing the last of the work warns of unpaid deposits and offers a void.
+- Work under way: a job in progress or completed, or a work or progress invoice sent; quote and
+  job pages alike. With no live job it can't tell, so both buttons show.

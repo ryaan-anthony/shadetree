@@ -3,6 +3,15 @@ module InvoicesHelper
   # The where-to for an invoice: the builder while it's a draft, else its page.
   def staff_invoice_path(invoice) = invoice.editable? ? edit_admin_invoice_path(invoice) : admin_invoice_path(invoice)
 
+  # PAY-07: for the progress dialog, when deposits paid already cover what's left to bill (a hint,
+  # never a block).
+  def deposit_cover_note(deposits)
+    left = deposits.summary.left
+    return unless left.positive? && left >= deposits.still_expected_cents
+
+    "Deposits paid (#{money(Money.new(left, deposits.quote.currency))}) already cover what's left to bill, so the final invoice may come to nothing."
+  end
+
   # Its status (PLT-17's map), and Overdue beside it once the due date has passed (overdue isn't
   # a status). A sent invoice being revised says Revising, in its status's tone.
   def invoice_status_badge(invoice)
