@@ -26,6 +26,16 @@ class VisitMailer < ClientMailer
     client_mail subject: subject || "Reminder: your visit tomorrow, #{visit.when_label}"
   end
 
+  # #584: the business is closed when the visit is booked (a closure, or hours changed), so the
+  # client is asked to pick a new time. Fixed wording; the visit stays booked until it's moved.
+  def reschedule
+    @job = Job.includes(:client, :property).find(params[:job_id])
+    visit = @job.visits.find(params[:visit_id])
+    @closure = params[:closure]
+    @items = [ Item.new(visit, "reschedule", nil, visit.when_label, visit.client_link!) ]
+    client_mail subject: "Please pick a new time for your visit on #{visit.scheduled_on.strftime("%b %-d")}"
+  end
+
   helper_method def schedule_promises(business)
     [ "We'll book more as the dates come closer#{", and remind you the day before each visit" if business.client_visit_email?("reminder")}.",
       ("If a visit moves or is cancelled, we'll tell you." if business.client_visit_email?("changed") || business.client_visit_email?("cancelled")) ].compact.join(" ")

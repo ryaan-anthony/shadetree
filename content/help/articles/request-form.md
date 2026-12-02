@@ -47,6 +47,9 @@ Your form, with your logo and color, titled **Request a quote**. They fill in:
 - **Your name**, an **Email** or **Phone**, and the **Service address**;
 - **Which location is nearest?**, if you have more than one.
 
+If you've added a closure that's on now or starts within 3 weeks, like a holiday week, the form
+says you're closed then ("Closed Dec 24 – Jan 1"), so clients know your reply may wait.
+
 They press **Send request** and see **Request sent**. The request shows in **Requests** as
 **New**, from **Request form**. If their email or phone matches a client you already have, it's
 added to that client. If they typed a different name from that client's, the request says

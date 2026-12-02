@@ -123,6 +123,15 @@ class Client < ApplicationRecord
 
   def archived? = archived_at.present?
   def archive! = update!(archived_at: Time.current)
+
+  # #585: what archiving would leave open, to say first: "Maria Lopez has 1 open job and 2 sent
+  # quotes." Nil when nothing's open. Archiving isn't blocked (it's undone with Restore).
+  def open_work_summary
+    jobs = Job.where(client_id: id, status: Job::OPEN_STATUSES).count
+    quotes = Quote.unarchived.where(client_id: id, status: "sent").count
+    parts = [ ("#{jobs} open #{"job".pluralize(jobs)}" if jobs.positive?), ("#{quotes} sent #{"quote".pluralize(quotes)}" if quotes.positive?) ].compact
+    "#{display_name} has #{parts.to_sentence}." if parts.any?
+  end
   def restore! = update!(archived_at: nil)
 
   def emails = contact_methods.select(&:email?)

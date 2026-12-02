@@ -2,6 +2,8 @@
   <% if @closure.errors[:base].any? %>
     <div class="banner banner-danger" role="alert"><%= icon "alert-circle" %><p><%= @closure.errors[:base].to_sentence %></p></div>
   <% end %>
+  <%= render "admin/shared/booked_visits_review", visits: @booked_visits, title: "This closure covers",
+             outcome: "They stay booked unless you change them. After saving, they're listed on the Hours page, where you can ask each client to pick a new time." %>
   <% if @closure.location %><p class="text-sm2 text-muted">For <strong class="text-ink"><%= @closure.location.name %></strong>.</p><% end %>
   <%= card do %>
     <%= f.field :reason, autofocus: @closure.new_record?, maxlength: 60, placeholder: "Thanksgiving", help: "Your team sees this on the schedule." %>
@@ -23,6 +25,6 @@
   <% end %>
   <div class="flex items-center justify-end gap-2">
     <%= link_to "Cancel", hours_path, class: button_classes(:tertiary) %>
-    <%= f.submit_button @closure.persisted? ? "Save closure" : "Add closure" %>
+    <%= f.submit_button "#{@closure.persisted? ? "Save closure" : "Add closure"}#{" anyway" if @booked_visits.present?}" %>
   </div>
 <% end %>

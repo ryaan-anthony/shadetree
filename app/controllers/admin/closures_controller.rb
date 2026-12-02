@@ -1,6 +1,10 @@
 # Closures (CAT-06): holidays, vacation and part-days, listed on the hours tab. CAT-07: a new
 # closure is for the location the hours tab was showing (?location=<uid>), else the main one.
+#
+# #584: a closure over booked visits lists them before it's saved; afterwards the hours page lists
+# the visits booked when closed, each with "Ask to reschedule" (nothing is sent automatically).
 class Admin::ClosuresController < Admin::BaseController
+  include BookedVisitsReview
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   requires_permission :business_settings
@@ -12,8 +16,10 @@ class Admin::ClosuresController < Admin::BaseController
 
   def create
     @closure = Closure.new(closure_params.merge(location: chosen_location))
+    return render(:new, status: :unprocessable_content) if @closure.valid? && review_booked_visits?(touched_visits)
+
     if @closure.save
-      redirect_to hours_path, notice: "Closure added: #{@closure.reason}."
+      redirect_to hours_path, notice: "Closure added: #{@closure.reason}.#{visits_note}"
     else
       render :new, status: :unprocessable_content
     end
@@ -22,8 +28,11 @@ class Admin::ClosuresController < Admin::BaseController
   def edit; end
 
   def update
-    if @closure.update(closure_params)
-      redirect_to hours_path, notice: "Closure saved: #{@closure.reason}."
+    @closure.assign_attributes(closure_params)
+    return render(:edit, status: :unprocessable_content) if @closure.valid? && review_booked_visits?(touched_visits)
+
+    if @closure.save
+      redirect_to hours_path, notice: "Closure saved: #{@closure.reason}.#{visits_note}"
     else
       render :edit, status: :unprocessable_content
     end
@@ -35,6 +44,13 @@ class Admin::ClosuresController < Admin::BaseController
   end
 
   private
+
+  def touched_visits = BookedVisits.new(@closure.location || current_business).closure(@closure)
+
+  def visits_note
+    count = @booked_visits&.size.to_i
+    " #{count == 1 ? "1 booked visit is" : "#{count} booked visits are"} then: they're listed below." if count.positive?
+  end
 
   def chosen_location = (Location.where(primary: false).find_by_param!(params[:location]) if params[:location].present?)
 

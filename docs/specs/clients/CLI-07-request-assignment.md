@@ -47,6 +47,7 @@ that person's schedule, until a quote is created or the request is archived.
 - [x] Scheduling shows the same non-blocking warnings as visits: outside business hours, on a
       closure, or overlapping the assignee's visits or other follow-ups.
       *On the request location's hours and clock (CAT-07); visits warn about follow-ups too.*
+      #584: on a closed day the warning offers the next open day ("Use Mon, Nov 30 instead").
 - [x] The inbox shows each request's assignee and day, can filter by assignee (including
       "Assigned to me" and "Not assigned"), and marks requests whose follow-up day has passed as
       overdue.

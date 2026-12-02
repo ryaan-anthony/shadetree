@@ -30,7 +30,7 @@ client-invoice-page:
   digest: 452bb7ddffed2dfef82abe85ead03948ba36a4657ef56f1a9a39076b7ac18579
   captured_on: '2026-12-02'
 client-page:
-  digest: d977be6601197bbaf02947bd143e0ffd579a2c202fe20ebf11c6c098647fa676
+  digest: 699203d3046139e5a2f98e3fa056b92c0952090fac49208e9c1e49f0ff2d5a6a
   captured_on: '2026-12-02'
 client-quote-deposits:
   digest: 0ffac1ebcaf0c4bf166087803adcbdf15829e9a9781b2357aa449ae72de4304b

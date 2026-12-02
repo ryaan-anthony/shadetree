@@ -9,7 +9,9 @@
     <% elsif @client.archived? %>
       <%= button_to restore_admin_client_path(@client), method: :patch, class: "menu-item", form: { class: "contents" } do %><%= icon "archive" %> Restore<% end %>
     <% else %>
-      <%= button_to archive_admin_client_path(@client), method: :patch, class: "menu-item", form: { class: "contents" } do %><%= icon "archive" %> Archive<% end %>
+      <% open_work = @client.open_work_summary %><%# #585: said first, not blocked (Restore undoes it) %>
+      <%= button_to archive_admin_client_path(@client), method: :patch, class: "menu-item",
+                    form: { class: "contents", data: ({ turbo_confirm: "#{open_work} Archive anyway? Their open work stays as it is.", turbo_confirm_button: "Archive anyway" } if open_work) } do %><%= icon "archive" %> Archive<% end %>
     <% end %>
     <% if can?(:export_data) && !@client.erased? %>
       <div class="menu-sep"></div>
@@ -28,6 +30,21 @@
 <% if @client.erased? %>
   <div class="banner banner-info mb-6" id="erased-banner"><%= icon "user-x" %>
     <p>Their details were erased on <%= local_date(@client.erased_at.to_date) %>, at their request. Documents and payments are kept.</p></div>
+  <% unpaid = Invoice.erased_unpaid.where(client: @client).order(:sent_at, :id).to_a %>
+  <% if unpaid.any? && can?(:office) %><%# #585: flagged until each is voided or paid %>
+    <%= card title: "#{pluralize(unpaid.size, "unpaid invoice")} to settle", subtitle: "Their details are gone, but these still ask for payment. Void them, or record what they paid.",
+             id: "erased-unpaid", flush: true, class: "mb-6" do %>
+      <ul class="list">
+        <% unpaid.each do |invoice| %>
+          <li id="erased-unpaid-<%= invoice.uid %>" class="flex-wrap">
+            <div class="min-w-0 flex-1"><%= link_to invoice.number, admin_invoice_path(invoice), class: "font-medium text-ink hover:underline" %>
+              <span class="block text-sm2 text-muted"><%= money(invoice.balance) %> unpaid</span></div>
+            <%= render "admin/invoices/erased_unpaid_actions", invoice: %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
 <% elsif @client.archived? %>
   <div class="banner banner-warning mb-6"><%= icon "archive" %>
     <p>Archived on <%= local_date(@client.archived_at.to_date) %>. Hidden from pickers; history is kept.</p>

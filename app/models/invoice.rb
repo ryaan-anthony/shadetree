@@ -22,6 +22,9 @@ class Invoice < ApplicationRecord
   STATUS_LABELS = { "draft" => "Draft", "sent" => "Sent", "partially_paid" => "Partly paid", "paid" => "Paid", "void" => "Void" }.freeze
   # Unpaid and not void: what the business is still owed.
   OUTSTANDING = %w[sent partially_paid].freeze
+  # #585: invoices still out for a client whose details were erased (INS-02): never voided for
+  # the business, so they're flagged until it voids them or records a payment.
+  scope :erased_unpaid, -> { where(status: OUTSTANDING, client_id: Client.where.not(erased_at: nil).select(:id)) }
 
   # Payment terms and the days they give; "custom" is a due date chosen on the invoice. #509: a
   # business's usual days that aren't listed are a choice of their own, "net_14" and the like

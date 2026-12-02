@@ -1,5 +1,5 @@
 <%# locals: (items:, job:) -%>
-<% labels = { "scheduled" => "Booked", "changed" => "Moved", "cancelled" => "Cancelled", "reminder" => "Tomorrow" } %>
+<% labels = { "scheduled" => "Booked", "changed" => "Moved", "cancelled" => "Cancelled", "reminder" => "Tomorrow", "reschedule" => "Needs a new time" } %>
 <% items.each do |item| %>
   <% visit = item.visit %>
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 14px;border:1px solid #e2e8f0;border-radius:8px;">

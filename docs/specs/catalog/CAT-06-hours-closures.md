@@ -41,6 +41,17 @@ scheduled on closed days, and so self-booking can build on it later.
 - [x] Tests cover overnight edge cases (rejected or supported, decided), DST and tenancy.
       *Overnight hours and closures are rejected.*
 
+- [x] #584: saving a closure or hours that touch booked visits (scheduled, from today on) lists
+      them first (count, dates, clients, and whether the client was already emailed that it's
+      booked); saving again confirms. Nothing changes on its own. The Hours page then lists
+      **Booked when you're closed**, each with **Move** and **Ask to reschedule** (one email
+      asking the client to pick a new time; the owner chooses, visit by visit). Hours closed
+      every day ask "Are you sure?" first. A time zone change (the business's or a location's,
+      CAT-07) lists the visits on that clock first; they keep their clock times (owner,
+      2026-12-01). Defaults stay unset ("Set your hours" checklist step, #502).
+- [x] #584: the public request form mentions an all-day closure under way or starting within 21
+      days ("Closed Dec 24 – Jan 1 (Holidays)"), whether or not the form is on.
+
 ## Out of scope
 
 - Per-member availability and time off (backlog with self-scheduling).

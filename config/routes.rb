@@ -301,6 +301,7 @@ Rails.application.routes.draw do
       resources :invoices, only: :create, controller: "job_invoices" # PAY-01: the job's work, billed
       resource :work, only: %i[new create], controller: "job_work" # JOB-09: more to-do work from its quote
       resource :change_order, only: :create, controller: "job_change_orders" # QTE-10: ask the client about work done beyond the quote
+      resource :quote_location, only: :update, controller: "job_quote_locations" # #585: a draft quote follows its job to another location
       patch :work_log, on: :member, to: "job_work#correct" # JOB-09: the office corrects anyone's logged work
       member do
         patch :complete
@@ -310,6 +311,7 @@ Rails.application.routes.draw do
       # Visits (JOB-02)
       resources :visits, only: %i[new create edit update] do
         patch :complete_ticked, on: :collection # #518: several at once
+        resource :reschedule_request, only: :create, controller: "visit_reschedule_requests" # #584: ask the client to pick a new time
         member do
           patch :cancel
           patch :restore

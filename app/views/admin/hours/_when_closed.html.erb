@@ -1,0 +1,34 @@
+<%# locals: (entries:, asked:) -%>
+<%# #584: the warning this page promises: booked visits when you're closed. Keep them, or ask each client to pick a new time (one email, never automatic). %>
+<% shown = entries.first(50) %>
+<%= card title: "Booked when you're closed", id: "booked-when-closed", flush: true,
+         subtitle: "#{pluralize(entries.size, "booked visit")} on a closed day or outside your hours. Keep them, move them, or ask the client to pick a new time." do %>
+  <ul class="list">
+    <% shown.each do |entry| %>
+      <% visit = entry.visit %>
+      <% job = visit.job %>
+      <li id="when-closed-<%= visit.uid %>" class="flex-wrap">
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-ink"><%= visit.when_label %> · <%= job.client.display_name %></p>
+          <p class="text-sm2 text-muted"><%= link_to "#{job.number} #{job.title}", admin_job_path(job), class: "hover:underline" %> · <%= entry.reason %></p>
+          <% if visit.client_told&.dig("state") == "booked" && visit.client_told["emailed_at"] %><%# E-MAIL-33 %>
+            <p class="text-sm2 text-subtle">The client was emailed that it's booked.</p>
+          <% end %>
+          <% if (at = asked[visit.id]) %><p class="text-sm2 text-subtle">Asked to reschedule <%= local_time(at) %>.</p><% end %>
+        </div>
+        <% if can?(:schedule) %>
+          <div class="flex shrink-0 gap-2">
+            <%= link_to "Move", edit_admin_job_visit_path(job, visit), class: button_classes(:tertiary, :sm), "aria-label": "Move the visit on #{visit.when_label}" %>
+            <% if job.client.primary_email %>
+              <%= button_to admin_job_visit_reschedule_request_path(job, visit), class: button_classes(:secondary, :sm), "aria-label": "Ask #{job.client.display_name} to reschedule",
+                            form: { class: "contents", data: { turbo_confirm: "Email #{job.client.display_name} asking them to pick a new time for #{visit.when_label}?", turbo_confirm_button: "Send email" } } do %>
+                <%= icon "mail" %> Ask to reschedule
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <% if entries.size > shown.size %><p class="px-5 py-3 text-sm2 text-muted">and <%= pluralize(entries.size - shown.size, "more") %> later on.</p><% end %>
+<% end %>

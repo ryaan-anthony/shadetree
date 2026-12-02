@@ -37,6 +37,28 @@ class PublicRequestsTest < ActionDispatch::IntegrationTest
     assert_select "input[name=form_token]"
   end
 
+  test "a closure under way or in the next 30 days is mentioned on the form (#584)" do
+    today = @business.today
+    as_business(@business) do
+      Closure.create!(reason: "Holidays", starts_on: today + 5, ends_on: today + 9)
+      Closure.create!(reason: "Next season", starts_on: today + 22)
+      Closure.create!(reason: "Long lunch", starts_on: today + 2, part_of_day: true, start_time: "12:00", end_time: "14:00")
+    end
+    get public_request_path("oakline")
+    assert_select "#closure-notice", /Closed #{(today + 5).strftime("%b %-d")} – #{(today + 9).strftime("%b %-d")} \(Holidays\)/
+    assert_select "#closure-notice", /You can still send a request/
+    assert_select "#closure-notice", { text: /Next season|Long lunch/, count: 0 }
+
+    @business.update!(request_form_enabled: false)
+    get public_request_path("oakline")
+    assert_select "#closure-notice", /Holidays.*We'll reply when we're back/m
+  end
+
+  test "no closure coming, no notice" do
+    get public_request_path("oakline")
+    assert_select "#closure-notice", 0
+  end
+
   test "the business's weekly hours show with its contact details (CAT-06)" do
     @business.update!(request_form_enabled: false, phone: "(555) 380-4410")
     get public_request_path("oakline")

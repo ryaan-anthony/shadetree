@@ -3,6 +3,7 @@
 # main location's details are the business profile's, so its form only names it. Each location
 # lists who works there; each member's default location is where their new documents start.
 class Admin::LocationsController < Admin::BaseController
+  include BookedVisitsReview
   impersonation :allowed
   requires_permission :business_settings
   before_action :set_location, only: %i[edit update archive restore]
@@ -40,6 +41,9 @@ class Admin::LocationsController < Admin::BaseController
 
   def update
     @location.assign_attributes(@location.primary? ? location_params.slice(:name) : location_params)
+    # #584: a new time zone lists the booked visits first; they keep their clock times (ClockTimes).
+    return render(:edit, status: :unprocessable_content) if zone_changing? && @location.valid? && review_booked_visits?(BookedVisits.new(@location).clock)
+
     if save_with_members
       redirect_to admin_locations_path, notice: "#{@location.name} saved."
     else
@@ -86,6 +90,11 @@ class Admin::LocationsController < Admin::BaseController
   end
 
   # The members ticked on the form, if it was sent with the team list (only active members).
+  def zone_changing?
+    was = ActiveSupport::TimeZone[@location.timezone_was.to_s] || current_business.time_zone
+    @location.will_save_change_to_timezone? && was.tzinfo.identifier != @location.time_zone.tzinfo.identifier
+  end
+
   def save_with_members
     Location.transaction do
       @location.save || raise(ActiveRecord::Rollback)

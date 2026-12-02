@@ -85,8 +85,9 @@ class Admin::ClientsController < Admin::BaseController
   end
 
   def archive
+    open_work = @client.open_work_summary # #585
     @client.archive!
-    redirect_to admin_client_path(@client), notice: "#{@client.display_name} archived. Their history is kept."
+    redirect_to admin_client_path(@client), notice: "#{@client.display_name} archived. Their history is kept.#{" #{open_work.sub(/\A#{Regexp.escape(@client.display_name)} has /, "Their ").chomp(".")} stay as they are." if open_work}"
   end
 
   def restore

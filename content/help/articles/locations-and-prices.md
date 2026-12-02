@@ -63,5 +63,12 @@ that location's.
 Quotes, invoices, jobs and requests have a **Location** field when you have more than one. Lists
 can be filtered by location with the menu at the top (**All locations**).
 
+If you move a job to another location, its quote stays where it was: the job page says so. A
+quote that's been sent keeps its location, prices and tax, because the client has seen them. A
+quote that's still a draft can follow the job: press **Move the quote too**.
+
+When you change a location's time zone, Shadetree lists its booked visits first. They keep their
+clock times in the new time zone.
+
 If you archive a location, work that was already there keeps it. Its **Location** field and its
 lists say **(archived)** beside the name, and nothing else can be moved onto it.

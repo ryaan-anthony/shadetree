@@ -61,8 +61,9 @@
       <% end %>
     </div>
   <% end %>
+  <%= render "admin/shared/booked_visits_review", visits: @booked_visits, title: "The new time zone changes", outcome: "They keep their clock times in the new time zone: 9 am stays 9 am. Check that still works for each one." %>
   <div class="flex items-center justify-end gap-2">
     <%= link_to "Cancel", (current_business.multiple_locations? ? admin_locations_path : edit_admin_business_path), class: button_classes(:tertiary) %>
-    <%= f.submit_button @location.persisted? ? "Save location" : "Add location" %>
+    <%= f.submit_button "#{@location.persisted? ? "Save location" : "Add location"}#{" anyway" if @booked_visits.present?}" %>
   </div>
 <% end %>

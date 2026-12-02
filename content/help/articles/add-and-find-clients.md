@@ -51,6 +51,8 @@ what's happened.
 - **New quote** starts a quote for them.
 - **Edit** changes their details.
 - The **···** menu's **Archive** hides a client you no longer work with. Their history stays, and
-  **Restore** brings them back.
+  **Restore** brings them back. If they still have open jobs or quotes waiting for an answer,
+  Shadetree says so first ("Maria Lopez has 1 open job and 2 sent quotes"). Archiving leaves that
+  work as it is.
 - The **···** menu's **Erase their details…** removes their personal details for good, when they ask
   you to.

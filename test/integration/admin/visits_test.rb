@@ -27,6 +27,8 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
     schedule(scheduled_on: "2026-12-05", timing: "exact", start_time: "22:00", assignee_ids: [ "" ])
     visit = visits.first
     patch admin_business_path, params: { business: { timezone: "America/New_York" } }
+    assert_select "#booked-visits-review" # #584: listed first, then confirmed
+    patch admin_business_path, params: { business: { timezone: "America/New_York" }, confirm_visits: css_select("input[name=confirm_visits]").first["value"] }
     assert_equal Time.utc(2026, 12, 6, 3), visit.reload.starts_at, "10 pm in New York, the same date"
 
     get edit_admin_job_visit_path(@job, visit)

@@ -91,6 +91,7 @@
 <% if job.status != "cancelled" && (above = job.above_quote(value)).positive? %><%# #505 (owner, 2026-12-01); QTE-10 asks the client %>
   <%= render "admin/jobs/above_quote", job:, above:, id: "job-above-quote", billed: job.status == "completed" && !billable %>
 <% end %>
+<%= render("admin/jobs/quote_location", job:) if job.quote && job.quote.location_id != job.location_id && current_business.multiple_locations? && job.location && job.quote.location %>
 <%= render("admin/jobs/work_done", job:) if job.quote && job.status != "cancelled" %><%# QTE-10: work beyond the quote, offered to the client %>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

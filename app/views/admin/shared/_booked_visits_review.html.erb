@@ -1,0 +1,21 @@
+<%# locals: (visits:, title:, outcome:) -%>
+<%# #584: the booked visits a change touches, before it's saved: count, dates, clients. Saving again confirms this list. %>
+<% if visits.present? %>
+  <% shown = visits.first(25) %>
+  <div class="banner banner-warning" id="booked-visits-review" data-controller="announce"><%= icon "alert-triangle" %>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold"><%= title %>: <%= pluralize(visits.size, "booked visit") %></p>
+      <ul class="mt-1 list-disc space-y-0.5 pl-5">
+        <% shown.each do |visit| %>
+          <li><%= visit.when_label %> · <%= visit.job.client.display_name %> ·
+            <%= link_to "#{visit.job.number} #{visit.job.title}", admin_job_path(visit.job), class: "underline" %>
+            <%# E-MAIL-33: the client already has an email saying it's booked %>
+            <% if visit.client_told&.dig("state") == "booked" && visit.client_told["emailed_at"] %><span class="text-sm2">(the client was emailed that it's booked)</span><% end %></li>
+        <% end %>
+        <% if visits.size > shown.size %><li>and <%= pluralize(visits.size - shown.size, "more") %></li><% end %>
+      </ul>
+      <p class="mt-1"><%= outcome %></p>
+    </div>
+  </div>
+  <%= hidden_field_tag :confirm_visits, booked_visits_digest, id: nil %>
+<% end %>

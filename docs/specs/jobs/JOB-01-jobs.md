@@ -42,6 +42,9 @@ invoice. Jobs can also be created directly for work agreed by phone.
       client/title/number, and is usable on mobile. *"Needs scheduling" is the shortcut.*
 - [ ] Completing a job prompts "Create invoice" (wired up in PAY-01).
 - [x] Jobs appear on the client page.
+- [x] #585: a job moved to another location (CAT-07) doesn't move its quote: the job page says the
+      quote keeps its location (and its prices and tax, which the client has seen). A draft
+      quote can be moved too, with one press.
 - [x] Technicians see a job only through visits assigned to them (JOB-04).
       *Through My day; the job and client pages stay Owner/Admin only.*
 - [x] Tests cover creation paths, status derivation, roles and tenancy. *Derivation from visits is tested with JOB-02's visits.*

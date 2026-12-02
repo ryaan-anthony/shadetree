@@ -1,0 +1,10 @@
+<%# locals: (invoice:) -%>
+<%# #585: an erased client's unpaid invoice: void it, or record what they paid. Nothing is voided automatically. %>
+<div class="flex shrink-0 gap-2">
+  <% if invoice.voidable? %>
+    <%= button_to "Void", void_admin_invoice_path(invoice), method: :patch, params: { reason: "Client's details erased" }, class: button_classes(:secondary, :sm),
+                  "aria-label": "Void #{invoice.number}",
+                  form: { class: "contents", data: { turbo_confirm: "Void #{invoice.number}? Nothing will be due on it.", turbo_confirm_button: "Void invoice", turbo_confirm_variant: "destructive" } } %>
+  <% end %>
+  <%= link_to "Record a payment", new_admin_invoice_payment_path(invoice), class: button_classes(:tertiary, :sm), "aria-label": "Record a payment on #{invoice.number}" %>
+</div>

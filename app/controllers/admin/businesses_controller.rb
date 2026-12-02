@@ -1,4 +1,5 @@
 class Admin::BusinessesController < Admin::BaseController
+  include BookedVisitsReview
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   impersonation :blocked, only: %i[new create switch] # another business, or a new one, in the member's name
@@ -42,7 +43,11 @@ class Admin::BusinessesController < Admin::BaseController
     # The search-engine choice only applies while requests are on; with them off it's ignored.
     attributes = attributes.except(:request_form_indexable) if attributes.key?(:request_form_indexable) && !ActiveModel::Type::Boolean.new.cast(attributes.fetch(:request_form_enabled, @business.request_form_enabled))
 
-    if @business.update(attributes)
+    @business.assign_attributes(attributes)
+    # #584: a new time zone lists the booked visits first; they keep their clock times (ClockTimes).
+    return render(:edit, status: :unprocessable_content) if @business.will_save_change_to_timezone? && @business.valid? && review_booked_visits?(BookedVisits.new(@business).clock)
+
+    if @business.save
       # #498: the checklist's one-click "Turn it on" says what happened.
       notice = attributes.keys == [ "request_form_enabled" ] && @business.request_form_enabled? ? "Your request form is on." : "Settings saved."
       return redirect_to(back_path, notice:) if back_path # #519: back to sending

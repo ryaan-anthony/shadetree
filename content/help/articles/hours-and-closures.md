@@ -24,6 +24,9 @@ visit is booked outside them.
    they are.
 3. Press **Save hours**.
 
+If you untick every day, Shadetree asks if you're sure: with every day closed, clients can't book
+you. Press **Save hours anyway** if you meant it.
+
 ## Holidays and days off
 
 Add the days you know you're closed, like Thanksgiving or a week's vacation:
@@ -38,3 +41,21 @@ Add the days you know you're closed, like Thanksgiving or a week's vacation:
 
 Your team sees closures on the schedule. Booking a visit then is still possible: the schedule
 asks you to check first.
+
+## Visits already booked when you're closed
+
+If a closure, or new hours, would cover visits you've already booked, Shadetree lists them before
+saving: the day and time, the client, and whether the client was already emailed that it's booked.
+Nothing changes on its own. Press **Add closure anyway** (or **Save hours anyway**) to save.
+
+Those visits then show on the Hours page under **Booked when you're closed**. For each one:
+
+- leave it as it is if you'll do it anyway;
+- press **Move** to pick a new time yourself; or
+- press **Ask to reschedule** to email the client asking them to pick a new time. They reply to
+  you, and the visit stays booked until you move or cancel it.
+
+## Changing your time zone
+
+When you change your time zone (under **Settings**, or a location's), Shadetree lists your booked
+visits first. They keep their clock times in the new time zone: a 9 am visit stays at 9 am.

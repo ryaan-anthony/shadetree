@@ -1,7 +1,7 @@
 # INS-01: what needs the office now, for the dashboard. Each group is a count and its top few
 # records, each ready to link: new requests, quotes with changes asked for, quotes awaiting an
 # answer (oldest first), approved work no job has taken yet (JOB-09), jobs with nothing booked, today's visits by person, finished jobs not
-# yet billed and overdue invoices (oldest first). Plus how the month is going.
+# yet billed, overdue invoices (oldest first) and erased clients' unpaid invoices (#585). Plus how the month is going.
 class ActionDashboard
   TOP = 5
 
@@ -24,7 +24,9 @@ class ActionDashboard
       group(:work_not_booked, "Work not booked", quotes.with_work_to_do.includes(:line_items).order(:updated_at, :id), [ :admin_quotes_path, { filter: "approved" } ]),
       group(:to_schedule, "Jobs to schedule", Job.where(status: "unscheduled").includes(:client).order(:created_at, :id), [ :admin_jobs_path, { filter: "unscheduled" } ]),
       group(:to_invoice, "Ready to invoice", Job.ready_to_invoice.includes(:client).order(:completed_at, :id), [ :admin_jobs_path, { filter: "to_invoice" } ]),
-      group(:overdue, "Overdue invoices", Invoice.where(status: Invoice::OUTSTANDING).where(due_on: ...today).includes(:client).order(:due_on, :id), [ :admin_invoices_path, { filter: "overdue" } ])
+      group(:overdue, "Overdue invoices", Invoice.where(status: Invoice::OUTSTANDING).where(due_on: ...today).includes(:client).order(:due_on, :id), [ :admin_invoices_path, { filter: "overdue" } ]),
+      # #585: an erased client's unpaid invoices stay until the office voids them or records a payment
+      group(:erased_unpaid, "Unpaid, client erased", Invoice.erased_unpaid.includes(:client).order(:sent_at, :id), [ :admin_invoices_path, { filter: "outstanding" } ])
     ].compact
   end
 

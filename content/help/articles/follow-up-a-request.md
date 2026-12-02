@@ -30,6 +30,9 @@ a call: it goes on their day and on the schedule, and they report back with what
 
 ![Assign a follow-up: choose who follows it up, site visit or call, the day and instructions, then press Assign](assign-follow-up)
 
+If the day you picked is a day you're closed, Shadetree says so before assigning it, and offers
+the next day you're open: press **Use** and that day.
+
 The follow-up shows on the schedule and on their **My day**. To change it later, open the request
 and press **Move or reassign**, or **Unassign**.
 

@@ -20,6 +20,7 @@ module FollowUpForm
   def follow_up_warn?(follow_up)
     changed = follow_up.new_record? || (follow_up.changes.keys & %w[user_id scheduled_on timing starts_at window_ends_at duration_minutes]).any?
     @warnings = changed ? VisitWarnings.for([ follow_up ]) : []
+    @next_open_day = next_open_day(follow_up) if @warnings.any?
     @warnings.any? && params[:confirm] != follow_up_confirm_digest
   end
 
@@ -34,11 +35,24 @@ module FollowUpForm
 
   def follow_up_attributes(fields)
     attributes = fields.slice(*(FIELDS - [ :user_id ])).to_h.symbolize_keys
+    # #584: "Use <the next open day>" from the warnings, in place of the closed day picked
+    attributes[:scheduled_on] = params[:use_day] if Visit.parse_date(params[:use_day])
     if attributes.key?(:duration_hours) && attributes[:duration_hours].blank?
       attributes.delete(:duration_hours)
       attributes[:duration_minutes] = nil
     end
     member = current_business.business_users.active.find_by(user_id: fields[:user_id].to_i) if fields[:user_id].to_s.match?(/\A\d+\z/)
     attributes.merge(user: member&.user)
+  end
+
+  # #584: a site visit or call on a day the request's location is closed (a closure all day, or a
+  # day it doesn't open): the next day it's open, within 60 days, to offer instead.
+  def next_open_day(follow_up)
+    location = follow_up.service_request&.location
+    hours = OpeningHours.new(location.nil? || location.primary? ? current_business : location)
+    day = follow_up.scheduled_on or return
+    return if hours.open_on?(day)
+
+    (1..60).lazy.map { day + _1 }.find { hours.open_on?(_1) }
   end
 end

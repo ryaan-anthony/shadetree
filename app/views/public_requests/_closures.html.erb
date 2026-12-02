@@ -1,0 +1,11 @@
+<%# #584: a closure under way or coming in the next 3 weeks (the chosen location's, else the main one's), so clients know replies may wait. %>
+<% place = @contact || @business %>
+<% closures = OpeningHours.new(place).coming_closures(place.today).select { |closure, _, _| closure.all_day? } %>
+<% if closures.any? %>
+  <div class="banner banner-info mt-4 text-left" id="closure-notice" role="note"><%= icon "calendar" %>
+    <div><% closures.first(3).each do |closure, first, last| %>
+      <p>Closed <%= first == last ? first.strftime("%b %-d") : "#{first.strftime("%b %-d")} – #{last.strftime("%b %-d")}" %> (<%= closure.reason %>).</p>
+    <% end %>
+    <p><%= @business.request_form_enabled? ? "You can still send a request: we'll reply when we're back." : "We'll reply when we're back." %></p></div>
+  </div>
+<% end %>

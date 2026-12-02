@@ -17,7 +17,10 @@ class Admin::ClientErasuresController < Admin::BaseController
     end
 
     ClientErasure.new(@client, by: current_user).erase!
-    redirect_to admin_client_path(@client), notice: "Their details are erased. Documents and payments stay, under “Erased client”."
+    # #585: unpaid invoices aren't voided for the business (it's money); they're flagged until settled
+    unpaid = Invoice.erased_unpaid.where(client: @client).count
+    unpaid_note = " #{unpaid == 1 ? "1 invoice is" : "#{unpaid} invoices are"} still unpaid: void or settle #{unpaid == 1 ? "it" : "them"} below." if unpaid.positive?
+    redirect_to admin_client_path(@client), notice: "Their details are erased. Documents and payments stay, under “Erased client”.#{unpaid_note}"
   end
 
   private
