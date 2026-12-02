@@ -1,0 +1,78 @@
+<%# locals: (quote:, client_link:, preview: false) -%>
+<%# QTE-10: a change waiting for the client's answer (approve with a typed name and the terms, or
+    decline), and the changes already made since they approved ("Dec 4: 2 trees added, +$240.00,
+    approved by Pat Lee"). Someone signed in to the business sees the buttons inert (#491). %>
+<% orders = quote.change_orders.to_a %>
+<% waiting = orders.reverse.find(&:open_for_response?) %>
+<% made = orders.select(&:in_effect?).reverse %>
+<% business = quote.business %>
+<% if waiting %>
+  <% response = @change_order_response if @change_order_response&.new_record? %>
+  <section class="client-card mb-4 p-5 sm:p-6" id="change-order" aria-labelledby="change-order-h">
+    <h2 id="change-order-h" class="text-base font-semibold text-ink"><%= business.name %> asks you to approve a change</h2>
+    <% if waiting.message %><p class="mt-2 whitespace-pre-line text-sm2 text-subtle"><%= waiting.message %></p><% end %>
+    <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-ink" id="change-order-items">
+      <% waiting.summary.each do |item| %><li><%= item %></li><% end %>
+    </ul>
+    <p class="mt-3 text-sm text-ink">New total <span class="money font-semibold"><%= money(waiting.totals.total) %></span>
+      <span class="text-subtle">(was <span class="money"><%= money(Money.new(waiting.before_total_cents, waiting.currency)) %></span>)</span></p>
+    <% if waiting.expires_on %><p class="mt-1 text-sm2 text-muted">Please answer by <%= local_date(waiting.expires_on) %>. Nothing changes until you approve.</p><% end %>
+    <% if client_link.nil? || preview || staff_viewer? %>
+      <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" inert>
+        <button type="button" class="<%= button_classes(:secondary) %>" tabindex="-1">Decline change</button>
+        <button type="button" class="<%= button_classes(:primary) %>" tabindex="-1">Approve change</button>
+      </div>
+      <p class="mt-2 text-sm2 text-muted" id="staff-viewer-change-order">Your client answers here. The buttons are off <%= client_link && !preview ? "while you're signed in" : "in the preview" %>.</p>
+    <% elsif (%w[approve decline] - client_link.actions).any? %>
+      <p class="mt-3 text-sm2 text-muted">To answer, ask <%= business.name %> to send it again.</p>
+    <% else %>
+      <% open = response && @response_action %>
+      <div class="mt-4 flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">
+        <div class="contents" data-controller="modal" data-modal-open-value="<%= open == :approve %>">
+          <button type="button" class="<%= button_classes(:primary) %>" data-action="modal#open" aria-haspopup="dialog">Approve change</button>
+          <%= modal id: "change-order-approve", title: "Approve this change", description: "#{waiting.label} · new total #{money(waiting.totals.total)}" do %>
+            <%= form_with model: (open == :approve ? response : QuoteResponse.new), scope: :quote_response, url: approve_client_change_order_path(client_link.token), class: "space-y-4 text-left" do |f| %>
+              <%= hidden_field_tag :version, waiting.lock_version, id: nil %>
+              <%= hidden_field_tag :change_order, waiting.uid, id: nil %>
+              <%= f.field :signer_name, label: "Type your full name to sign", autocomplete: "name", maxlength: 120, required: true, id: "change_order_signer_name" %>
+              <% terms_error = f.object.errors.full_messages_for(:terms_accepted).first %>
+              <%= f.check :terms_accepted, label: quote.terms ? "I agree to this change and the quote's terms." : "I agree to this change.", required: true, id: "change_order_terms",
+                          "aria-invalid": ("true" if terms_error), "aria-describedby": ("change_order_terms_error" if terms_error) %>
+              <% if terms_error %><p class="error-text" id="change_order_terms_error"><%= icon "alert-circle" %><%= terms_error %></p><% end %>
+              <%= f.submit_button "Approve change", class: "w-full", data: { turbo_submits_with: "Approving…" } %>
+              <p class="text-xs text-muted">We record your name, the time and this exact change.</p>
+            <% end %>
+          <% end %>
+        </div>
+        <div class="contents" data-controller="modal" data-modal-open-value="<%= open == :decline %>">
+          <button type="button" class="<%= button_classes(:secondary) %>" data-action="modal#open" aria-haspopup="dialog">Decline change</button>
+          <%= modal id: "change-order-decline", title: "Decline this change?", description: "Your quote stays as you approved it. Letting #{business.name} know why is optional." do %>
+            <%= form_with model: QuoteResponse.new, scope: :quote_response, url: decline_client_change_order_path(client_link.token), class: "space-y-4 text-left" do |f| %>
+              <%= hidden_field_tag :version, waiting.lock_version, id: nil %>
+              <%= hidden_field_tag :change_order, waiting.uid, id: nil %>
+              <%= f.field :message, as: :textarea, label: "Reason", id: "change_order_decline_message", optional: true, rows: 3, maxlength: QuoteResponse::MESSAGE_MAX %>
+              <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" class="<%= button_classes(:secondary) %>" data-action="modal#close">Keep it open</button>
+                <%= f.submit_button "Decline", variant: :destructive, data: { turbo_submits_with: "Declining…" } %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </section>
+<% end %>
+<% if made.any? %>
+  <section class="client-card mb-4 p-5 sm:p-6" id="quote-changes" aria-labelledby="quote-changes-h">
+    <h2 id="quote-changes-h" class="text-base font-semibold text-ink">Changes since you approved</h2>
+    <ul class="mt-2 space-y-2 text-sm text-ink">
+      <% made.each do |order| %>
+        <% day = local_date(order.applied_at.in_time_zone(business.time_zone).to_date) %>
+        <% change = order.total_change_cents %>
+        <li id="quote-change-<%= order.number %>"><span class="font-medium"><%= day %>:</span> <%= order.summary.join("; ") %>,
+          <span class="money"><%= change.negative? ? "−" : "+" %><%= money(Money.new(change.abs, order.currency)) %></span>,
+          <%= order.response&.approved? ? "approved by #{order.response.signer_name}" : "lowered by #{business.name}" %></li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

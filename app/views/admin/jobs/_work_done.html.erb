@@ -1,0 +1,30 @@
+<%# locals: (job:) -%>
+<%# QTE-10: work this job did beyond its quote (more than the quote has, lines added on site) and
+    what's happening with it: a change order drafted, waiting for the client, or declined. The office
+    can ask the client from here, also for extra found once the job is complete. %>
+<% orders = job.quote.change_orders.select { _1.job_id == job.id } %>
+<% waiting = orders.reverse.find(&:waiting?) %>
+<% declined = orders.reverse.find(&:declined?) %>
+<% found = QuoteChangeOrder.work_done_for(job) %>
+<% if waiting %>
+  <div class="banner banner-info mb-4" id="job-work-done"><%= icon "edit-3" %>
+    <p class="flex-1"><% if waiting.draft? %>Work beyond quote <%= job.quote.number %> is drafted as <%= waiting.label.downcase %>. Check it and send it to <%= job.client.display_name %> to approve.
+      <% else %><%= waiting.label %> for work beyond the quote is waiting for <%= job.client.display_name %>'s answer. Nothing is billed for it until they approve.<% end %></p>
+    <% if can?(:office) %><%= link_to (waiting.draft? ? "Check it" : "See it"), (waiting.draft? ? edit_admin_quote_change_order_path(job.quote, waiting) : admin_quote_change_order_path(job.quote, waiting)), class: button_classes(:secondary, :sm) %><% end %>
+  </div>
+<% elsif !found.empty? || declined %>
+  <div class="banner banner-warning mb-4" id="job-work-done"><%= icon "alert-triangle" %>
+    <p class="flex-1">
+      <% if declined && found.empty? %><%= job.client.display_name %> declined <%= declined.label.downcase %> on <%= local_date(declined.decided_at.in_time_zone(current_business.time_zone).to_date) %>, so nothing is billed for that extra work.
+      <% else %>
+        <%= job.number %> did work quote <%= job.quote.number %> doesn't have<%= ": #{found.raises.map { |line, extra| "#{QuoteWork.number(extra)} more #{line.name}" }.join(", ")}" if found.raises.any? %>.
+        <%= job.client.display_name %> hasn't approved it, so nothing is billed for it yet.
+      <% end %></p>
+    <% if can?(:office) && !found.empty? %>
+      <%= button_to admin_job_change_order_path(job), class: button_classes(:secondary, :sm), form: { class: "contents" }, id: "job-ask-work-done" do %><%= icon "send" %> Ask the client to approve<% end %>
+    <% end %>
+  </div>
+<% elsif job.status == "completed" && can?(:office) %>
+  <div class="-mt-2 mb-4 text-sm2 text-muted" id="job-extra-work">Found extra work after completing it?
+    <%= button_to "Ask the client to approve it", admin_job_change_order_path(job), class: "text-action", form: { class: "inline" } %></div>
+<% end %>

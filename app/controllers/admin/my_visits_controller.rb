@@ -31,6 +31,18 @@ class Admin::MyVisitsController < Admin::BaseController
     redirect_to admin_my_visit_path(@visit, anchor: "visit-work"), alert: error.message.delete_prefix("Validation failed: ")
   end
 
+  # QTE-10: "Quote the rest": a member who quotes their assigned requests (QTE-07) drafts a new
+  # quote for what this visit's job did short; it's their own draft, reviewed as QTE-07 says.
+  def quote_the_rest
+    return deny!(:quote_requests, "can't draft quotes") unless can?(:quote_requests)
+    return redirect_to(admin_my_visit_path(@visit), alert: "This visit's job isn't from a quote.") unless @job.quote
+
+    copy = @job.quote.quote_the_rest!(by: current_user)
+    redirect_to edit_admin_quote_path(copy), notice: "Draft #{copy.number}: the rest of the work. Check it, then #{can?(:send_own_quotes) ? "send it" : "mark it ready for review"}."
+  rescue Quote::WorkRefused => error
+    redirect_to admin_my_visit_path(@visit), alert: error.message
+  end
+
   NUMBER = /\A\d*\.?\d+\z/
 
   private

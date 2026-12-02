@@ -129,3 +129,26 @@ class AutomationMailerPreview < ActionMailer::Preview
     end
   end
 end
+
+# QTE-10: a change order to approve, and "Your quote was updated", for the newest change order
+# (bin/rails db:seed makes one).
+class QuoteChangeOrderMailerPreview < ActionMailer::Preview
+  def change_order
+    order = latest_order
+    Tenancy.with_business(order.business) do
+      QuoteMailer.with(business_id: order.business_id, to: "maria@example.com", quote_id: order.quote_id, change_order_id: order.id,
+                       link_id: order.quote.client_link!.id, message: "Hi Maria,\n\nHere's the change we talked about.").change_order
+    end
+  end
+
+  def updated
+    order = latest_order
+    Tenancy.with_business(order.business) do
+      QuoteMailer.with(business_id: order.business_id, to: "maria@example.com", quote_id: order.quote_id, change_order_id: order.id, link_id: order.quote.client_link!.id).updated
+    end
+  end
+
+  private
+
+  def latest_order = Tenancy.across_businesses(reason: "mailer preview") { QuoteChangeOrder.order(:id).last }
+end

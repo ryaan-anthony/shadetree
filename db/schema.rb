@@ -560,7 +560,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.index ["provider_message_id"], name: "index_email_messages_on_provider_message_id", unique: true
     t.index ["related_type", "related_id"], name: "index_email_messages_on_related"
     t.index ["uid"], name: "index_email_messages_on_uid", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'sent'::character varying::text, 'delivered'::character varying::text, 'bounced'::character varying::text, 'complained'::character varying::text, 'failed'::character varying::text, 'suppressed'::character varying::text])", name: "email_messages_status"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'delivered'::character varying, 'bounced'::character varying, 'complained'::character varying, 'failed'::character varying, 'suppressed'::character varying]::text[])", name: "email_messages_status"
   end
 
   create_table "email_suppressions", force: :cascade do |t|
@@ -824,7 +824,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.index ["sent_by_id"], name: "index_invoices_on_sent_by_id"
     t.index ["uid"], name: "index_invoices_on_uid", unique: true
     t.index ["voided_by_id"], name: "index_invoices_on_voided_by_id"
-    t.check_constraint "(payment_terms::text = ANY (ARRAY['due_on_receipt'::character varying::text, 'custom'::character varying::text])) OR payment_terms::text ~ '^net_[1-9][0-9]{0,2}$'::text AND SUBSTRING(payment_terms FROM 5)::integer <= 365", name: "invoices_payment_terms"
+    t.check_constraint "(payment_terms::text = ANY (ARRAY['due_on_receipt'::character varying, 'custom'::character varying]::text[])) OR payment_terms::text ~ '^net_[1-9][0-9]{0,2}$'::text AND SUBSTRING(payment_terms FROM 5)::integer <= 365", name: "invoices_payment_terms"
     t.check_constraint "amount_paid_cents >= 0", name: "invoices_amount_paid_nonnegative"
     t.check_constraint "discount_amount_cents IS NULL OR discount_amount_cents >= 0", name: "invoices_discount_amount_nonnegative"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "invoices_discount_kind"

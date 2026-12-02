@@ -1,0 +1,30 @@
+<%# locals: (order:, quote:) -%>
+<%# QTE-10: what the change does, and what happens next: sent to the client (anything added or
+    raised) or applied at once (only lower). Replaced on every autosave. %>
+<% problems = order.problems %>
+<%= card title: "What changes", id: "change-order-what" do %>
+  <% if order.changed? %>
+    <ul class="list-disc space-y-1 pl-5 text-sm2 text-ink" id="change-order-items">
+      <% order.summary.each do |item| %><li><%= item %></li><% end %>
+    </ul>
+    <p class="mt-3 text-sm2 text-subtle">Total <span class="money"><%= money(Money.new(order.before_total_cents, order.currency)) %></span> →
+      <span class="money font-semibold text-ink"><%= money(order.totals.total) %></span></p>
+  <% else %>
+    <p class="text-sm2 text-muted">Nothing has changed yet.</p>
+  <% end %>
+  <% problems.reject { _1 == "Nothing has changed yet." }.each do |problem| %>
+    <p class="error-text mt-2"><%= icon "alert-circle" %><%= problem %></p>
+  <% end %>
+  <div class="mt-4">
+    <% if problems.empty? && order.needs_approval? %>
+      <p class="mb-2 text-sm2 text-muted">Something is added or raised, so <%= quote.client.display_name %> approves it first. Until then the quote stays as it is.</p>
+      <%= link_to new_admin_quote_change_order_send_path(quote, order), class: button_classes(:primary, extra: "w-full"), id: "change-order-send",
+                  data: { action: "quote-builder#saveAndGo" } do %><%= icon "send" %> Send to client<% end %>
+    <% elsif problems.empty? && order.reduction? %>
+      <p class="mb-2 text-sm2 text-muted">This only lowers the quote, so it applies now and <%= quote.client.display_name %> is emailed the new total.</p>
+      <button type="submit" form="change-order-apply-form" class="<%= button_classes(:primary, extra: "w-full") %>" id="change-order-apply"
+              data-action="quote-builder#saveAndSubmit">
+        <%= icon "check" %> Apply and tell the client</button>
+    <% end %>
+  </div>
+<% end %>

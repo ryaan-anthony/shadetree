@@ -11,6 +11,8 @@ module EmailCatalog
     [ "new_request", "New request", "Team", "A client submits the request form", "CLI-03", false ],
     [ "quote_sent", "Quote sent", "Client", "Staff send a quote", "QTE-04", true ],
     [ "quote_approved", "Quote approved", "Client", "A client approves a quote", "QTE-05", true ],
+    [ "quote_change_order", "Change order", "Client", "Staff send a change to an approved quote", "QTE-10", true ],
+    [ "quote_updated", "Your quote was updated", "Client", "Staff lower an approved quote (a change that only reduces it)", "QTE-10", true ],
     [ "quote_activity", "Quote viewed / approved / declined / changes requested", "Team", "A client acts on a quote", "QTE-05", false ],
     [ "visit_scheduled", "Visit booked", "Client", "Staff book one or more visits", "JOB-05", true ],
     [ "visit_changed", "Visit moved (or several changes)", "Client", "Staff move a visit, or make mixed changes", "JOB-05", true ],

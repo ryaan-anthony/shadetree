@@ -67,6 +67,7 @@
   </div>
 <% end %>
 
+<% if state == :approved && quote.persisted? %><%= render "client/quotes/change_orders", quote:, client_link:, preview: %><% end %><%# QTE-10 %>
 <% if quote.shows_progress? && quote.persisted? %><%= render "client/quotes/progress", quote:, client_link: %><% end %>
 
 <article class="client-card quote-doc p-5 sm:p-8">

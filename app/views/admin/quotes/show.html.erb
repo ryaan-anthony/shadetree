@@ -50,6 +50,15 @@
                                                       id: "quote-progress-invoice", button_class: button_classes(:secondary),
                                                       confirm: "Bill part of #{quote.number} before it's done. A progress invoice is credited when the work is billed.#{" The draft asks how much of the quote's discount to apply now." if discount_left.to_i.positive?}" %>
   <% end %>
+  <%# QTE-10: Change quote opens the builder on a proposed change (the waiting draft, if any). %>
+  <% if quote.changeable? %>
+    <% waiting = quote.waiting_change_order %>
+    <% if waiting&.sent? %>
+      <%= link_to admin_quote_change_order_path(quote, waiting), class: button_classes(:secondary), id: "quote-change-order-waiting" do %><%= icon "clock" %> <%= waiting.label %> sent<% end %>
+    <% else %>
+      <%= button_to admin_quote_change_orders_path(quote), class: button_classes(:secondary), id: "quote-change", form: { class: "contents" } do %><%= icon "edit-3" %> Change quote<% end %>
+    <% end %>
+  <% end %>
   <% if quote.revisable? %>
     <%= button_to revise_admin_quote_path(quote), class: button_classes(:secondary),
                   form: { class: "contents", data: { turbo_confirm: "Until you send the new version, #{quote.client.display_name}'s link says the quote is being updated, and they can't answer it. Sending it again unchanged also restores it.", turbo_confirm_button: "Revise" } } do %><%= icon "edit-3" %> Revise<% end %>
@@ -132,6 +141,7 @@
     <% end %>
     <% if quote.approved? && jobs.any? %><%= render "admin/quotes/jobs", quote:, jobs: %><% end %>
     <% if quote.shows_progress? %><%= render "admin/quotes/progress", quote:, progress: quote.progress(ledger:) %><% end %>
+    <% if quote.change_orders.any? || (quote.approved? && quote.shortfall_rows.any?) %><%= render "admin/quotes/change_orders", quote: %><% end %>
     <%= render "admin/quotes/responses", quote:, sends_by_revision: @sends_by_revision %>
 
     <%= card do %>

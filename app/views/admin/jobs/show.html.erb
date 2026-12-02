@@ -85,9 +85,10 @@
     <p>Cancelled <%= local_time(job.cancelled_at) %><%= " by #{job.cancelled_by.full_name}" if job.cancelled_by %><%= job.cancel_reason ? ": “#{job.cancel_reason}”" : "." %></p></div>
 <% end %>
 
-<% if job.status != "cancelled" && (above = job.above_quote(value)).positive? %><%# #505 (owner, 2026-12-01): until change orders (QTE-10) %>
+<% if job.status != "cancelled" && (above = job.above_quote(value)).positive? %><%# #505 (owner, 2026-12-01); QTE-10 asks the client %>
   <%= render "admin/jobs/above_quote", job:, above:, id: "job-above-quote", billed: job.status == "completed" && !billable %>
 <% end %>
+<%= render("admin/jobs/work_done", job:) if job.quote && job.status != "cancelled" %><%# QTE-10: work beyond the quote, offered to the client %>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="min-w-0 space-y-6">

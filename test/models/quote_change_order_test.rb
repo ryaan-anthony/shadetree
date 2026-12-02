@@ -345,6 +345,22 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     assert_equal [ [ "Tree removal", 2 ] ], copy.line_items.map { [ _1.name, _1.quantity.to_i ] }
   end
 
+  test "erasing the client scrubs a change order's note, its lines and its answer" do
+    approved_quote
+    order = change(added: [ { "name" => "Pat's shed", "quantity" => "1", "unit_price" => "50" } ])
+    as_business(@business) { order.update!(message: "Pat Lee asked for it") }
+    approve!(order, name: "Pat Lee")
+    as_business(@business) { ClientErasure.new(@quote.client.reload, by: @owner).erase! }
+    as_business(@business) do
+      order.reload
+      assert_nil order.message
+      assert_no_match "Pat", order.line_items.map(&:name).join
+      response = order.response
+      assert_not_equal "Pat Lee", response.signer_name
+      assert response.signature_valid?
+    end
+  end
+
   test "another business's change orders are not found" do
     approved_quote
     order = change({ "t" => { "quantity" => "12" } })

@@ -20,6 +20,12 @@ branding:
 business-details:
   digest: 946d3fba92774cc1eb1605dd14b32a199a9fefe08102032458375eeb7631c8c2
   captured_on: '2026-12-02'
+change-order-builder:
+  digest: 488f1b31a511a0e66d4a0e71cc2b987cf438c7e4f07db69b4e1e31726fb6f030
+  captured_on: '2026-12-02'
+change-order-client:
+  digest: 86e9b07ae78d9ad3b52cc26222ab1dbf56ad78cc29987114f76b3b8b9a3adf70
+  captured_on: '2026-12-02'
 client-invoice-page:
   digest: 452bb7ddffed2dfef82abe85ead03948ba36a4657ef56f1a9a39076b7ac18579
   captured_on: '2026-12-02'
@@ -107,6 +113,9 @@ progress-summary:
 quote-builder:
   digest: 4e3f027a300442d8598ed2e19f794327ca892d9ce466700858e889ffaca49300
   captured_on: '2026-12-02'
+quote-changes-card:
+  digest: 6eca780f3ae1a8c19f00b32086bff340dee3b01bd12246c91fb2190830ae527d
+  captured_on: '2026-12-02'
 quote-changes-requested:
   digest: 30ca39ccff1da9a69588c26c36088a3c15284b9d8d5db2cc9aef11bd1081554b
   captured_on: '2026-12-02'
@@ -117,7 +126,7 @@ quote-ready-for-review:
   digest: e8152a987f1f028fd3b2d82fee10217b03b8e1da66b8e418d35c90027a89c27b
   captured_on: '2026-12-02'
 quotes-list:
-  digest: 2aabf8b7091b9f06e9a7b3fd201e9d6f665b0530a9ec069c472ca3ef3f85cad6
+  digest: 914b28c04a2622f99f4e702a795c29554216f069907f334a5747ddde653312b3
   captured_on: '2026-12-02'
 record-a-payment:
   digest: 6cd173e2009f1b62f6023519579895bc96b04435f757fd56ce6cfab8088e4c9d
@@ -156,7 +165,7 @@ team-page:
   digest: d5e19f50e453a7044f532621c068532429f590a4ebc7b606ea85c5e112af5e50
   captured_on: '2026-12-02'
 your-data:
-  digest: 554aa44562071625f6407eee30e002a15e1e38fd3f01d1f77184fb220ff933b3
+  digest: 2fba726a625adca8072ee531283ce18cb8b8a71cf877db5e7da8247267590157
   captured_on: '2026-12-02'
 your-profile:
   digest: a053626b6af15e4ae0f203ff54f7e6d073cea137408511710320390b686971d8

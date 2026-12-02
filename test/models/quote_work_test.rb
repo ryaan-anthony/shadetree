@@ -155,7 +155,7 @@ class QuoteWorkTest < ActiveSupport::TestCase
     assert_equal [ "unscheduled", 6 ], [ first.reload.status, line("t").claimed_quantity ]
   end
 
-  test "completing confirms what was done: logged totals, a shortfall kept, more done claims free, past the quote refused" do
+  test "completing confirms what was done: logged totals, a shortfall kept, more done claims free, past the quote offered by a change order" do
     job = make(t: 6, g: 1)
     trees, gutters = as_business(@business) { job.line_items.to_a }
     as_business(@business) do
@@ -171,10 +171,11 @@ class QuoteWorkTest < ActiveSupport::TestCase
     other = make(t: 2)
     as_business(@business) do
       more = other.line_items.first
-      error = assert_raises(QuoteWork::Refused) { other.complete!(by: @owner, done: { more.id => 5 }) }
-      assert_match "Tree removal: 5 is more than the quote has to do (4)", error.message
-      other.reload.complete!(by: @owner, done: { more.id.to_s => "4" })
+      # QTE-10: the job takes what the quote has; the extra waits for the client in a change order.
+      other.complete!(by: @owner, done: { more.id => 5 })
       assert_equal [ 4, 10 ], [ more.reload.quantity.to_i, line("t").claimed_quantity.to_i ]
+      order = other.work_done_order
+      assert_equal [ "work_done", "Tree removal: 10 → 11" ], [ order.kind, order.summary.sole ]
     end
   end
 

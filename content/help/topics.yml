@@ -24,3 +24,5 @@ locations:
   pages: [admin/locations#index, admin/locations#new, admin/locations#edit]
 progress_billing:
   pages: []
+change_orders:
+  pages: [admin/quote_change_orders#edit, admin/quote_change_orders#show, admin/quote_change_order_sends#new]

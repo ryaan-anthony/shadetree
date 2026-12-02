@@ -39,6 +39,8 @@ class BillingLedger
     # In the order they went out, drafts last (a fixed key: never the clock, which would follow the
     # order rows happen to come back in).
     @progress.sort_by! { [ _1.invoice.sent_at ? 0 : 1, _1.invoice.sent_at || Time.at(0), _1.invoice_id, _1.position, _1.id ] }
+    # QTE-10: claims whose work keeps a price a change order replaced (KeptPrices), read up front.
+    @kept_claims = quote ? JobClaim.where(quote_line_item_id: @quote_lines.keys).where.not(kept_unit_price_cents: nil).includes(:job, :invoice_line_item).to_a : []
     @used = InvoiceCredit.counted.where(source_line_item_id: @progress.map(&:id)).where.not(invoice_id: @except_id)
                          .group(:source_line_item_id).sum(:amount_cents)
   end
@@ -293,7 +295,7 @@ class BillingLedger
   # QTE-10: the quote on PAY-08's base: completed or billed work at the price it was kept at, the
   # rest at the current price (KeptPrices). The quote's own totals until a change order changes a
   # price.
-  def kept_totals = @kept_totals ||= KeptPrices.new(quote).totals
+  def kept_totals = @kept_totals ||= KeptPrices.new(quote, claims: @kept_claims).totals
 
   # The quote's discount a shortfall leaves unused: shown as "not used", never outstanding.
   def unused_discount_cents = full_quote_discount_cents - quote_discount_cents

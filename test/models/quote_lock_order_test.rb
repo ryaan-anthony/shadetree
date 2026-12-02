@@ -47,6 +47,7 @@ class QuoteLockOrderTest < ActiveSupport::TestCase
       JobClaim.where(job_id: ids).delete_all
       JobLineItem.where(job_id: ids).delete_all
       ClientEvent.where(client_id:).delete_all
+      QuoteChangeOrder.where(quote_id: @quote.id).delete_all # QTE-10: an overrun drafted after work added on site (its lines cascade)
       Job.where(id: ids).delete_all
       QuoteEvent.where(quote_id: @quote.id).delete_all
       QuoteLineItem.where(quote_id: @quote.id).delete_all

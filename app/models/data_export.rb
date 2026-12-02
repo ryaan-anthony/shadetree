@@ -132,7 +132,7 @@ class DataExport < ApplicationRecord
     end,
     # QTE-05: each client answer with its evidence; the IP address is here, not on any page (QA #274).
     Table.new("quote_responses", "Quote responses", "Each approval, decline and change request, with who gave it and its evidence.",
-              scope: -> { QuoteResponse.includes(:quote, :recorded_by) }, cursor: %i[quote_id id]) do
+              scope: -> { QuoteResponse.includes(:quote, :recorded_by, :change_order) }, cursor: %i[quote_id id]) do
       column("Quote number") { _1.quote.number }
       column("Revision", number: true, &:revision)
       column("Response", &:label)
@@ -146,6 +146,23 @@ class DataExport < ApplicationRecord
       column("Browser", &:user_agent)
       column("Quote version", number: true, &:quote_version)
       column("Reference") { _1.approved? ? _1.reference : nil }
+      column("Change order", number: true) { _1.change_order&.number } # QTE-10
+    end,
+    # QTE-10: each change to an approved quote, what it changed and where it stands.
+    Table.new("quote_change_orders", "Change orders", "Each change to an approved quote: what it changed, its totals and where it stands.",
+              scope: -> { QuoteChangeOrder.includes(:quote, :job, :line_items) }, cursor: %i[quote_id number]) do
+      column("Quote number") { _1.quote.number }
+      column("Change order", number: true, &:number)
+      column("Kind") { _1.work_done? ? "Extra work done" : "Change" }
+      column("For job") { _1.job&.number }
+      column("Status", &:status_label)
+      column("Changes") { _1.summary.join("; ") }
+      column("Total before", number: true) { money.(_1.before_total_cents, _1.currency) }
+      column("Total after", number: true) { money.(_1.total_cents, _1.currency) }
+      column("Note for the client", &:message)
+      column("Sent at", &:sent_at)
+      column("Valid until", &:expires_on)
+      column("Applied at", &:applied_at)
     end,
     # #507: a quote's jobs' Taxes are worked out together, once per batch, as their cached totals are.
     Table.new("jobs", "Jobs", "One row per job, with its totals.", scope: -> { Job.includes(:client, :property, :quote, :line_items, :location) },

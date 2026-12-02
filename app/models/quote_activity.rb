@@ -17,7 +17,7 @@ class QuoteActivity
   end
 
   def entries
-    (created + sends + responses + events + update_request + expiry + grouped_views(others_at: (sends + responses + events).map(&:at)))
+    (created + sends + responses + change_order_answers + events + update_request + expiry + grouped_views(others_at: (sends + responses + events).map(&:at)))
       .sort_by { [ _1.at, _1.title ] }.reverse
   end
 
@@ -57,6 +57,14 @@ class QuoteActivity
       Entry.new(at: response.created_at, icon: RESPONSE_ICONS.fetch(response.kind), title:, detail: response.message)
     end
   end
+  # QTE-10: the client's answers to change orders.
+  def change_order_answers
+    QuoteResponse.where(quote_id: quote.id).where.not(change_order_id: nil).includes(:change_order).map do |response|
+      title = response.approved? ? "Change order #{response.change_order.number} approved by #{response.signer_name}" : "Change order #{response.change_order.number} declined by the client"
+      Entry.new(at: response.created_at, icon: RESPONSE_ICONS.fetch(response.kind), title:, detail: response.message)
+    end
+  end
+
   RESPONSE_ICONS = { "approved" => "check-circle", "declined" => "x-circle", "changes_requested" => "message-square" }.freeze
 
   def events
@@ -72,6 +80,14 @@ class QuoteActivity
       when "sent_without_review" then without_review(event, by) # QTE-08
       when "revised" then Entry.new(at: event.occurred_at, icon: "edit-3", title: "Revision #{event.data["revision"]} started#{by}")
       when "repriced" then Entry.new(at: event.occurred_at, icon: "tag", title: "#{Array(event.data["changed"]).join(" and ").capitalize} set for #{event.data["location"]}#{by}")
+      # QTE-10: change orders.
+      when "change_order_sent"
+        how = event.data["channel"] == "email" ? "emailed" : "sent as a link"
+        Entry.new(at: event.occurred_at, icon: "send", title: "Change order #{event.data["number"]} #{"sent again, " if event.data["again"]}#{how}#{by}")
+      when "change_order_applied"
+        order = quote.change_orders.find { _1.number == event.data["number"].to_i }
+        Entry.new(at: event.occurred_at, icon: "edit-3", title: "Change order #{event.data["number"]} applied#{by}", detail: order&.summary&.join("\n"))
+      when "change_order_withdrawn" then Entry.new(at: event.occurred_at, icon: "x", title: "Change order #{event.data["number"]} withdrawn#{by}")
       end
     end
   end

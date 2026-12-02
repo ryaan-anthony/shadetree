@@ -34,6 +34,11 @@ class StatusHelperTest < ActionView::TestCase
     expected[:info][:email] = %w[sent]
     expected[:neutral].merge!(client_import_row: %w[new], payment: %w[closed])
     expected[:success][:payment] = %w[won prevented]
+    # QTE-10: a change order's answer reads as a quote's.
+    expected[:success][:change_order] = %w[approved applied]
+    expected[:info][:change_order] = %w[sent]
+    expected[:neutral][:change_order] = %w[draft expired withdrawn]
+    expected[:danger][:change_order] = %w[declined]
     expected.each do |tone, types|
       types.each do |type, statuses|
         statuses.each { assert_equal tone, status_tone(type, _1), "#{type} #{_1}" }
@@ -45,6 +50,7 @@ class StatusHelperTest < ActionView::TestCase
   test "every status of every record type is in the map, in the models' words" do
     assert_equal Quote::STATUS_LABELS.merge("sent" => "Sent", "expired" => "Expired", "closed" => "Closed", "archived" => "Archived", "update_requested" => "Update requested"), labels(:quote)
     assert_equal QuoteProgress::STATES.map(&:to_s).sort, MAP[:work].keys.sort # QTE-09
+    assert_equal QuoteChangeOrder::LABELS, labels(:change_order) # QTE-10
     assert_equal Job::LABELS, labels(:job)
     assert_equal Visit::LABELS, labels(:visit)
     assert_equal Invoice::STATUS_LABELS.merge("overdue" => "Overdue"), labels(:invoice)

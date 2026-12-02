@@ -1,0 +1,9 @@
+<% if @note.present? %><%= @note %>
+
+<% end %>Quote <%= @quote.number %><%= " - #{@quote.title}" if @quote.title %>, <%= @order.label.downcase %>:
+<% @order.summary.each do |item| %>- <%= item %>
+<% end %>
+New total: <%= money(@order.totals.total) %> (was <%= money(Money.new(@order.before_total_cents, @order.currency)) %>)
+<% if @order.expires_on %>Please answer by <%= l(@order.expires_on) %>
+<% end %>
+Review and approve or decline it: <%= client_link_url(@link.token) %>

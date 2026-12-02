@@ -1,7 +1,8 @@
-<%# locals: (line:, index:, subtotal: nil, scope: "quote") -%>
+<%# locals: (line:, index:, subtotal: nil, scope: "quote", locked: false) -%>
 <%# One line of the document builder (quotes, and invoices with scope "invoice"). Field names
     carry the row's position (quote[lines][2][…]); quote_builder_controller renumbers them
-    whenever rows are added, removed or moved. %>
+    whenever rows are added, removed or moved. QTE-10: a change order's existing line is `locked`:
+    its name, description, unit and tax are as approved, and it can't be moved or removed. %>
 <% base = "#{scope}[lines][#{index}]" %>
 <div class="quote-line" data-quote-builder-target="line" data-key="<%= line.key %>" id="line-<%= line.key %>">
   <input type="hidden" name="<%= base %>[key]" value="<%= line.key %>" data-field="key">
@@ -10,15 +11,15 @@
     <div class="min-w-0 flex-1 space-y-2">
       <label class="sr-only" for="line-name-<%= line.key %>">Item</label>
       <input type="text" id="line-name-<%= line.key %>" name="<%= base %>[name]" value="<%= line.name %>" data-field="name" maxlength="200"
-             class="input font-semibold" placeholder="Item or service" autocomplete="off">
+             class="input font-semibold" placeholder="Item or service" autocomplete="off" <%= "readonly" if locked %>>
       <details class="quote-line-more" <%= "open" if line.description.present? %>>
         <summary class="cursor-pointer text-sm2 text-muted">Description</summary>
         <label class="sr-only" for="line-description-<%= line.key %>">Description</label>
         <textarea id="line-description-<%= line.key %>" name="<%= base %>[description]" data-field="description" rows="2" maxlength="2000"
-                  class="textarea mt-1.5 min-h-16" placeholder="What's included (shown to the client)"><%= line.description %></textarea>
+                  class="textarea mt-1.5 min-h-16" placeholder="What's included (shown to the client)" <%= "readonly" if locked %>><%= line.description %></textarea>
       </details>
     </div>
-    <div class="flex shrink-0 items-center">
+    <div class="flex shrink-0 items-center" <%= "hidden" if locked %>>
       <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="quote-builder#moveUp" aria-label="Move up"><%= icon "arrow-up" %></button>
       <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="quote-builder#moveDown" aria-label="Move down"><%= icon "arrow-down" %></button>
       <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="quote-builder#remove" aria-label="Remove this line"><%= icon "trash" %></button>
@@ -33,7 +34,7 @@
     </div>
     <div>
       <label class="label" for="line-unit-<%= line.key %>">Unit</label>
-      <input type="text" id="line-unit-<%= line.key %>" name="<%= base %>[unit]" data-field="unit" value="<%= line.unit %>" maxlength="20" class="input" placeholder="e.g. hour">
+      <input type="text" id="line-unit-<%= line.key %>" name="<%= base %>[unit]" data-field="unit" value="<%= line.unit %>" maxlength="20" class="input" placeholder="e.g. hour" <%= "readonly" if locked %>>
     </div>
     <div>
       <%# #495: what to type, plainly: the price is for one unit (2 hours at 40 is 80). %>
@@ -56,10 +57,10 @@
       </div>
       <%# #289: with no tax rate anywhere, "Taxed" changes nothing, so it's kept but not shown (Totals says how to add a rate). %>
       <% @no_tax_rates = !TaxRate.active.exists? if @no_tax_rates.nil? %>
-      <% document = line.try(:quote) || line.try(:invoice) %>
+      <% document = line.try(:quote) || line.try(:invoice) || line.try(:change_order) %>
       <label class="mb-2 flex shrink-0 items-center gap-1.5 text-sm2 text-subtle" <%= "hidden" if @no_tax_rates && document&.tax_rate_list.blank? %>>
         <input type="hidden" name="<%= base %>[taxable]" value="0" data-field="taxable">
-        <input type="checkbox" class="checkbox" name="<%= base %>[taxable]" value="1" data-field="taxable" <%= "checked" if line.taxable %>> Taxed
+        <input type="checkbox" class="checkbox" name="<%= base %>[taxable]" value="1" data-field="taxable" <%= "checked" if line.taxable %> <%= "disabled" if locked %>> Taxed
       </label>
     </div>
     <p class="col-span-2 text-right sm:col-span-1 sm:pt-[1.59375rem] sm:leading-9"><%# level with the fields, under their labels %>

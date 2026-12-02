@@ -24,34 +24,36 @@ replaces "an approved quote can't be revised" for work in progress (QTE-06).
 
 ## Acceptance criteria
 
-- [ ] **Change quote** on an approved quote that isn't closed opens the builder on a proposed
+- [x] **Change quote** on an approved quote that isn't closed opens the builder on a proposed
       change: quantities, prices, discounts, added lines. A line can't go below what's claimed,
       done or billed on it (JOB-09, PAY-06); dropping work is QTE-09's Not going ahead.
-- [ ] A change with any added line, or any raised quantity or price, is a **change order**: sent
+- [x] A change with any added line, or any raised quantity or price, is a **change order**: sent
       like a quote (QTE-04), approved or declined on the same page (QTE-05: typed name, terms,
       evidence and a snapshot). Until approved the current version applies; declined or expired,
       it lapses. One change order waits at a time.
-- [ ] A pure reduction (lower quantities or prices, a new or larger discount, nothing raised)
+- [x] A pure reduction (lower quantities or prices, a new or larger discount, nothing raised)
       applies at once and emails the client "Your quote was updated", with the old and new total.
-- [ ] **Overrun work already done** (more done than quoted, JOB-09; capped hours, JOB-11): when
+- [x] **Overrun work already done** (more done than quoted, JOB-09; capped hours, JOB-11): when
       it's logged, a change order for the extra is drafted for the office to send. Once the
       client approves, the extra is added as done work to the job that did it if that job is
       still unbilled; otherwise it's billed on its own invoice, linked to that job (PAY-06).
       Declined, nothing is billed for it.
-- [ ] Applying a change takes the quote's lock, then its open jobs' by id, then the lines. Lines
+      *Capped hours arrive with JOB-11, which drafts through the same overrun change order
+      (`QuoteChangeOrder.draft_work_done!(job, extras:)`).*
+- [x] Applying a change takes the quote's lock, then its open jobs' by id, then the lines. Lines
       keep their identity, so claims, jobs and bills stay with them; an added line becomes to do.
       New prices reach to-do work and open jobs; completed and billed quantities keep theirs.
-- [ ] Each version is kept (QTE-06): staff see what changed, by whom, and each approval. The
+- [x] Each version is kept (QTE-06): staff see what changed, by whom, and each approval. The
       client page shows the latest approved version and its changes ("Dec 4: 2 trees added,
       +$240.00, approved by Pat Lee"). The quote list shows "Change order sent" while one waits.
-- [ ] PAY-08's discount base and QTE-09's Approved total use completed or billed quantity at the
+- [x] PAY-08's discount base and QTE-09's Approved total use completed or billed quantity at the
       price it was kept at, and the rest at the current price.
-- [ ] "Quote the rest" starts a new draft for the client with the shortfall's lines: the office,
+- [x] "Quote the rest" starts a new draft for the client with the shortfall's lines: the office,
       or a technician with QTE-07's "Quote assigned requests" for a job they're on (QTE-07's
       review rules apply).
-- [ ] Office access makes, sends and applies change orders; technicians can't (tested). Another
+- [x] Office access makes, sends and applies change orders; technicians can't (tested). Another
       business's quotes are not found. Works at 360 px.
-- [ ] Tests: each kind of change, a mixed change needing approval, approval, decline, expiry, the
+- [x] Tests: each kind of change, a mixed change needing approval, approval, decline, expiry, the
       reduction email, limits, the overrun flow (billed and unbilled job), concurrent applies,
       versions, discount base, roles, tenancy.
 
@@ -81,7 +83,17 @@ replaces "an approved quote can't be revised" for work in progress (QTE-06).
 
 ## Implementation notes
 
-- `Quote#revise!` edits lines in place and `index_quote_responses_one_approval` allows one
-  approval per quote, so a change order is its own row: `quote_change_orders` (quote, number,
-  status, proposed lines keyed by line key, expires on, response, applied at). The approval index
-  is re-keyed to (quote, change order). Applying writes the lines and a QTE-06 revision snapshot.
+- `quote_change_orders`/`_lines` (one waiting per quote; quote lines keep name, unit and tax);
+  `quote_responses.change_order_id` (approval index re-keyed); `quotes.rest_of_quote_id`. Raised =
+  added line, higher quantity or price, smaller discount; else a reduction. Staff can withdraw.
+- Apply locks quote, change order, open jobs (and an overrun's job) by id, lines; writes lines, a
+  QTE-06 revision, new prices on open jobs' unbilled lines, then `Quote#refresh_progress!`.
+- Kept prices: a price change stores the old price on completed and billed claims (`job_claims.
+  kept_*`); `KeptPrices` is the base of Approved, PAY-08's discount base and QuoteValue/#505: the
+  quote's price for the work, not an invoice's, so Still expected = Left to bill after any change.
+- Overrun: completion keeps what the quote has and drafts the job's `work_done` change order (also
+  after logging); approved, more done goes to the job while no live invoice bills it, else on its
+  own draft invoice linked to the job. JOB-11 calls `draft_work_done!(job, extras:)`.
+- Extra found after the job is complete (QA N2-21, unspecified): the completed job offers "Ask the
+  client to approve it" (its overrun change order, also on a closed quote). *Owner to confirm.*
+- No client confirmation email or staff "Mark approved" for a change order. *Owner to confirm.*

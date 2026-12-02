@@ -40,6 +40,6 @@ each item was done.
 While a job is open, press **Edit items** under **Work to do** on the job. Add, change or remove
 items, and press **Save job**. Its invoice, when you create it after completing the job, bills
 what was done. Something your crew added on site needs a price before you can complete the job.
-On a job from a quote, your client isn't asked to approve these changes: when the job comes to
-more than the quote, the job says so. See
-[Progress invoices and the quote discount](progress-invoices).
+On a job from a quote, these changes alone don't ask your client: when the job comes to more than
+the quote, the job says so, and you can send them a change order to approve. See
+[Change a quote after it's approved](change-orders).
