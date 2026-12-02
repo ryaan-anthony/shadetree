@@ -3,7 +3,7 @@ title: When a client asks for changes or declines
 summary: What to do when a client asks for changes, declines your quote, or lets it expire, and what they see.
 category: quotes
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: quote-changes-requested
     path: /admin/quotes/:quote

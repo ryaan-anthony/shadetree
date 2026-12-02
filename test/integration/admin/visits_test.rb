@@ -3,6 +3,7 @@ require "test_helper"
 # JOB-02: scheduling, moving, reassigning, cancelling and finishing visits from the job page.
 class Admin::VisitsTest < ActionDispatch::IntegrationTest
   setup do
+    travel_to Time.utc(2026, 11, 23, 15) # the visits below are still to come (#502 warns about past ones)
     @business = businesses(:one)
     @business.update!(timezone: "America/New_York")
     @tech = member_with_role(:technician)
@@ -20,6 +21,21 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
   end
 
   def visits = as_business(@business) { @job.visits.in_order.to_a }
+
+  test "after the business changes time zone, a visit keeps its clock time and saving only the crew keeps it" do
+    @business.update!(timezone: "Pacific/Honolulu")
+    schedule(scheduled_on: "2026-12-05", timing: "exact", start_time: "22:00", assignee_ids: [ "" ])
+    visit = visits.first
+    patch admin_business_path, params: { business: { timezone: "America/New_York" } }
+    assert_equal Time.utc(2026, 12, 6, 3), visit.reload.starts_at, "10 pm in New York, the same date"
+
+    get edit_admin_job_visit_path(@job, visit)
+    assert_select "input[name='visit[start_time]'][value='22:00']"
+    patch admin_job_visit_path(@job, visit), params: { visit: { scheduled_on: "2026-12-05", timing: "exact", start_time: "22:00", window_end_time: "",
+                                                                duration_hours: "2", assignee_ids: [ "", @tech.id ], lock_version: visit.lock_version } }
+    assert_redirected_to admin_job_path(@job)
+    assert_equal [ Time.utc(2026, 12, 6, 3), [ @tech.id ] ], as_business(@business) { [ visit.reload.starts_at, visit.assignments.map(&:user_id) ] }
+  end
 
   test "only Owners and Admins schedule, and another business's jobs and visits aren't found" do
     sign_out :user
@@ -92,6 +108,49 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
     assert_equal [ "completed", "in_progress" ], [ visit.reload.status, @job.reload.status ]
     patch cancel_admin_job_visit_path(@job, visit)
     assert_match "already completed", flash[:alert]
+  end
+
+  # JOB-04 (#496): the job doesn't complete itself; its page says what's next, with Complete.
+  test "once every visit is done, a banner offers Complete; visits a completed job closed read as not needed" do
+    schedule
+    schedule(scheduled_on: "2026-11-25")
+    first, second = visits
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", count: 0
+    patch complete_admin_job_visit_path(@job, first)
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", count: 0, message: "one visit still to happen"
+    patch complete_admin_job_visit_path(@job, second)
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", /All visits are done. Complete the job/ do
+      assert_select "button[aria-haspopup=dialog]", /Complete/
+    end
+    assert_select "#job-complete", count: 1, message: "one Complete, in the banner"
+    assert_match "visits not started yet are marked not needed", response.body, "the Complete box says what happens to them (#496)"
+    assert_equal "in_progress", @job.reload.status
+
+    schedule(scheduled_on: "2026-11-30")
+    get admin_job_path(@job)
+    assert_select "#job-visits-done", count: 0, message: "more booked"
+    patch complete_admin_job_path(@job)
+    follow_redirect!
+    assert_select "#job-visits-done", count: 0
+    assert_select ".list li", text: /Cancelled: “Job completed”/, count: 0
+    assert_select ".list li", /Not needed: job completed/
+    assert_select "[data-status='visit:cancelled']", "Not needed"
+  end
+
+  test "a visit cancelled by hand with the reason \"Job completed\" still reads as cancelled" do
+    schedule
+    patch cancel_admin_job_visit_path(@job, visits.sole), params: { reason: "Job completed" }
+    get admin_job_path(@job)
+    assert_select ".list li", /Cancelled: “Job completed”/
+    assert_select "[data-status='visit:cancelled']", "Cancelled"
+  end
+
+  test "the visit form says where its instructions show" do
+    get new_admin_job_visit_path(@job)
+    assert_select ".help", /Shown on this visit for the people going/
   end
 
   test "the job list offers to schedule jobs that need it" do

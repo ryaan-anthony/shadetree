@@ -84,6 +84,7 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
   nothing is left). "Credit from" is exactly what it charged (owner, 2026-11-24).
 - Credited progress is voided after the invoice crediting it (void-first, owner, 2026-11-23).
   Credits count only from invoices that went out, capped by the bill's line.
+- Progress bills only the work's lines: no custom line until QTE-10 (#504, owner, 2026-12-01).
 
 ## Implementation notes
 

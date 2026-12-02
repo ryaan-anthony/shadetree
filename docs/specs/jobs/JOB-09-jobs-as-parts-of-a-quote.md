@@ -28,8 +28,7 @@ work back. Billing: PAY-06, PAY-08; the client's view: QTE-09; changes: QTE-10; 
 - [x] More jobs take what's left; asking for more is refused, naming the jobs that hold it. A
       resubmitted picker opens the job it made. The automatic job on approval and NTF-04's
       "Create job" take everything to do, or are skipped saying why; not on recurring quotes.
-- [x] Jobs from a quote carry no fixed discounts, line or quote: PAY-08 shares them on invoices.
-      A percent discount is copied as now.
+- [x] Jobs from a quote carry no fixed discounts (PAY-08 shares them); a percent one is copied.
 - [x] Anyone assigned to one of the job's visits logs the work from that visit (My day, JOB-04):
       quantities done per line (hourly lines from tracked time and its overrun setting, JOB-11),
       lines added on site (priced as Decisions say), notes and photos. Each entry keeps who,
@@ -78,8 +77,9 @@ work back. Billing: PAY-06, PAY-08; the client's view: QTE-09; changes: QTE-10; 
 - Unpriced on-site lines: the Complete dialog asks a price for each ($0 typed on purpose);
   saving the job form as is doesn't price them (owner, 2026-11-23).
 - More done than the quote has: refused at completion, interim until QTE-10 (owner, 2026-11-23).
-- Removing a job line keeps its work log (owner, 2026-11-23). The quote page's Create invoice is
-  the Primary only while completed work is unbilled (owner, 2026-11-23).
+- Removing a job line keeps its work log; one billed (progress too) stays until its invoice is
+  voided or draft deleted (owner, 2026-11-23; #504, 2026-12-01). The quote page's Create invoice
+  is the Primary only while completed work is unbilled (owner, 2026-11-23).
 - The `split_jobs` flag and the old one-job-per-quote path are deleted: the picker, work logging
   and confirmed completion are on for everyone, with PAY-08's help articles (owner, 2026-11-27).
 

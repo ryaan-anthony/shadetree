@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_049400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -823,13 +823,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_049400) do
     t.index ["sent_by_id"], name: "index_invoices_on_sent_by_id"
     t.index ["uid"], name: "index_invoices_on_uid", unique: true
     t.index ["voided_by_id"], name: "index_invoices_on_voided_by_id"
+    t.check_constraint "(payment_terms::text = ANY (ARRAY['due_on_receipt'::character varying, 'custom'::character varying]::text[])) OR payment_terms::text ~ '^net_[1-9][0-9]{0,2}$'::text AND SUBSTRING(payment_terms FROM 5)::integer <= 365", name: "invoices_payment_terms"
     t.check_constraint "amount_paid_cents >= 0", name: "invoices_amount_paid_nonnegative"
     t.check_constraint "discount_amount_cents IS NULL OR discount_amount_cents >= 0", name: "invoices_discount_amount_nonnegative"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "invoices_discount_kind"
     t.check_constraint "discount_percent IS NULL OR discount_percent >= 0::numeric AND discount_percent <= 100::numeric", name: "invoices_discount_percent_range"
     t.check_constraint "due_on >= issued_on", name: "invoices_due_after_issue"
     t.check_constraint "kind::text = ANY (ARRAY['work'::character varying::text, 'progress'::character varying::text])", name: "invoices_kind"
-    t.check_constraint "payment_terms::text = ANY (ARRAY['due_on_receipt'::character varying::text, 'net_7'::character varying::text, 'net_15'::character varying::text, 'net_30'::character varying::text, 'custom'::character varying::text])", name: "invoices_payment_terms"
     t.check_constraint "quote_discount_chosen_cents IS NULL OR quote_discount_chosen_cents >= 0", name: "invoices_quote_discount_chosen_nonnegative"
     t.check_constraint "quote_discount_share_cents >= 0", name: "invoices_quote_discount_share_nonnegative"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'sent'::character varying::text, 'partially_paid'::character varying::text, 'paid'::character varying::text, 'void'::character varying::text])", name: "invoices_status"

@@ -27,10 +27,10 @@ noise.
       chrome (desktop and mobile); items link to the record and can be marked read
       individually or all at once. *A bell in the top bar; opening an item marks it read.*
 - [ ] Notification types (initial set): new request; quote first viewed; quote approved,
-      declined, changes requested; visit assigned/changed/cancelled (to assignees); job ready to
-      invoice; invoice paid; online payment failed; team invitation accepted.
+      declined, changes requested; visit assigned/changed/cancelled (to assignees); all visits
+      on a job done (was "job ready to invoice", #496); invoice paid; online payment failed; team invitation accepted.
       *Done for the events that exist: new request, quote first viewed, approved, declined,
-      changes requested, invitation accepted. Visits (JOB-02) and ready to invoice (JOB-04)
+      changes requested, invitation accepted. Visits (JOB-02) and all visits done (JOB-04)
       are added; payments (PAY-*) add theirs when they're built. "Client email not delivered"
       (QA #274): a client email refused or not sent, emailed by default (not test emails or
       failures on Shadetree's side, which go to operators).*

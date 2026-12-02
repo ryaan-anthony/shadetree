@@ -22,12 +22,27 @@ class Invoice < ApplicationRecord
   # Unpaid and not void: what the business is still owed.
   OUTSTANDING = %w[sent partially_paid].freeze
 
-  # Payment terms and the days they give; "custom" is a due date chosen on the invoice.
+  # Payment terms and the days they give; "custom" is a due date chosen on the invoice. #509: a
+  # business's usual days that aren't listed are a choice of their own, "net_14" and the like
+  # (owner, 2026-12-01), so a new invoice starts on its usual terms, not "A date you choose".
   TERMS = { "due_on_receipt" => 0, "net_7" => 7, "net_15" => 15, "net_30" => 30, "custom" => nil }.freeze
   # The terms in words (#289), for staff and, by the owner's call (2026-11-22), for clients on the
   # invoice page and PDF too.
   TERM_LABELS = { "due_on_receipt" => "Due on receipt", "net_7" => "Within 7 days", "net_15" => "Within 15 days",
                   "net_30" => "Within 30 days", "custom" => "A date you choose" }.freeze
+
+  def self.term_days(terms) = TERMS.fetch(terms) { terms.to_s[/\Anet_([1-9]\d{0,2})\z/, 1]&.to_i&.then { _1 if _1 <= 365 } }
+  def self.terms_for(days) = TERMS.key(days) || "net_#{days}"
+
+  def self.term_label(terms)
+    TERM_LABELS.fetch(terms) { (days = term_days(terms)) && "Within #{days} #{"day".pluralize(days)}" }
+  end
+
+  # The listed terms plus any others asked for (the business's usual, the invoice's own), by days.
+  def self.term_choices(*others)
+    keys = (TERMS.keys.excluding("custom") | others.select { term_days(_1) }).sort_by { term_days(_1) }
+    (keys + [ "custom" ]).map { [ term_label(_1), _1 ] }
+  end
 
   belongs_to_business_record :client
   belongs_to_business_record :property, optional: true
@@ -60,7 +75,7 @@ class Invoice < ApplicationRecord
 
   validates :number, presence: true
   validates :status, inclusion: { in: STATUSES }
-  validates :payment_terms, inclusion: { in: TERMS.keys }
+  validate { errors.add(:payment_terms, :inclusion) unless payment_terms == "custom" || Invoice.term_days(payment_terms) }
   validates :issued_on, :due_on, presence: true
   validates :title, length: { maximum: 120 }
   validates :void_reason, length: { maximum: 200 }
@@ -115,7 +130,7 @@ class Invoice < ApplicationRecord
   def status_label = revising? ? "Revising" : STATUS_LABELS.fetch(status)
   # In words; a chosen date says how long it gives ("14 days after it's issued").
   def terms_label
-    return TERM_LABELS.fetch(payment_terms) unless payment_terms == "custom" && issued_on && due_on
+    return Invoice.term_label(payment_terms) unless payment_terms == "custom" && issued_on && due_on
 
     days = (due_on - issued_on).to_i
     days.zero? ? "Due on receipt" : "#{days} #{"day".pluralize(days)} after it's issued"
@@ -269,7 +284,7 @@ class Invoice < ApplicationRecord
 
   # The due date a choice of terms gives, from the issue date ("custom" keeps the one chosen).
   def due_on_for(terms, issued = issued_on)
-    days = TERMS[terms]
+    days = Invoice.term_days(terms)
     days && issued ? issued + days : due_on
   end
 
@@ -597,16 +612,15 @@ class Invoice < ApplicationRecord
     return if payment_terms_changed? # chosen
 
     days = business.invoice_due_days.to_i
-    self.payment_terms = TERMS.key(days) || "custom"
+    self.payment_terms = Invoice.terms_for(days)
     self.due_on ||= issued_on + days
   end
 
   # Terms other than "custom" set the due date from the issue date.
-  # Fixed terms give the due date from the issue date. A custom date (also what a business's
-  # own number of days, like 45, starts as) keeps its distance from the issue date when only
-  # the issue date moves.
+  # Fixed terms give the due date from the issue date. A custom date keeps its distance from the
+  # issue date when only the issue date moves.
   def apply_payment_terms
-    if TERMS[payment_terms] && issued_on
+    if Invoice.term_days(payment_terms) && issued_on
       self.due_on = due_on_for(payment_terms)
     elsif issued_on_changed? && issued_on_was && issued_on && due_on && !due_on_changed?
       self.due_on = due_on + (issued_on - issued_on_was)

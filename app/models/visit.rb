@@ -14,6 +14,10 @@ class Visit < ApplicationRecord
   STATUSES = %w[scheduled in_progress completed cancelled].freeze
   OPEN_STATUSES = %w[scheduled in_progress].freeze
   LABELS = { "scheduled" => "Scheduled", "in_progress" => "In progress", "completed" => "Completed", "cancelled" => "Cancelled" }.freeze
+  # The reason on visits not started when their job was completed (JOB-09): shown as not needed
+  # rather than cancelled (#496). Their cancel events say so (`by_job`), so a visit cancelled
+  # with the same reason typed in still reads as cancelled.
+  JOB_COMPLETED = "Job completed"
 
   MAX_DAYS = 31 # visits booked at once
 
@@ -85,13 +89,19 @@ class Visit < ApplicationRecord
 
   def status_label = LABELS.fetch(status)
   def open? = OPEN_STATUSES.include?(status)
+  # Events from before `by_job` was recorded go by the reason alone.
+  def ended_by_job?
+    return false unless status == "cancelled" && cancel_reason == JOB_COMPLETED
+
+    events.to_a.reverse.find { _1.kind == "cancelled" }&.data&.fetch("by_job", true) != false
+  end
 
   # A new visit with its assignees, recorded and reflected in the job's status.
   def schedule!(by:, notify_client: true) = self.class.schedule_all!([ self ], by:, notify_client:).first
 
   # After a visit opens again (booked, restored, reopened), finishing the job's visits tells the
   # office again; until then it's told once.
-  def reset_ready_to_invoice
+  def reset_all_visits_done
     job.update_columns(ready_to_invoice_notified_at: nil) if job.ready_to_invoice_notified_at
   end
 
@@ -108,7 +118,7 @@ class Visit < ApplicationRecord
         VisitEvent.record!(visit, :scheduled, by:, to: visit.snapshot, crew: visit.crew_names, crew_ids: visit.assignees.map(&:id))
         ClientEvent.record!(job.client, :visit_scheduled, subject: visit, by:, when: visit.when_label(with_year: true)) # CLI-05
       end
-      visits.first.reset_ready_to_invoice
+      visits.first.reset_all_visits_done
       job.refresh_status!
       visits.first.tell_client(notify_client, visits, by:)
     end
@@ -178,13 +188,13 @@ class Visit < ApplicationRecord
     end
   end
 
-  # Cancelling the last open visit of a job whose other visits were done also means it's ready
-  # to invoice.
+  # Cancelling the last open visit of a job whose other visits were done also means its visits
+  # are all done.
   def cancel!(by:, reason: nil, notify_client: true)
     under_job_lock do
       lock!
       finish!("cancelled", by:, reason:)
-      notify_ready_to_invoice(by:) if !job.visits.open.exists? && job.visits.where(status: "completed").exists?
+      notify_all_visits_done(by:, last: "cancelled the last open visit") if job.all_visits_done?
       tell_client(notify_client, by:)
     end
   end
@@ -196,7 +206,7 @@ class Visit < ApplicationRecord
 
       update!(status: "scheduled", cancelled_at: nil, cancel_reason: nil)
       VisitEvent.record!(self, :restored, by:)
-      reset_ready_to_invoice
+      reset_all_visits_done
       update_columns(reminder_sent_at: nil)
       tell_client(notify_client, by:)
       notify_crew("visit_assigned", assignees.to_a, "Back on: #{job.title} (#{job.number}), #{when_label}", by:)
@@ -220,12 +230,13 @@ class Visit < ApplicationRecord
   end
 
   # Done (staff from the job page; the people going from their day view, JOB-04). Completing a
-  # job's last open visit tells the office it's ready to invoice.
+  # job's last open visit tells the office its visits are all done (the job itself waits for
+  # the office's Complete, JOB-09).
   def complete!(by:)
     under_job_lock do
       lock!
       finish!("completed", by:)
-      notify_ready_to_invoice(by:) unless job.visits.open.exists?
+      notify_all_visits_done(by:, last: "completed the last visit") unless job.visits.open.exists?
     end
   end
 
@@ -240,14 +251,15 @@ class Visit < ApplicationRecord
       update!(status: started_at ? "in_progress" : "scheduled", completed_at: nil)
       VisitEvent.record!(self, :reopened, by:)
       ClientEvent.record!(job.client, :visit_reopened, subject: self, by:) # CLI-05
-      reset_ready_to_invoice
+      reset_all_visits_done
     end
   end
 
   # Ends an open visit as completed or cancelled. Callers hold the job's and the visit's locks
   # (Job#complete! and #cancel! lock their open visits up front, and tell the crew once
   # themselves rather than per visit).
-  def finish!(status, by:, reason: nil, notify: true)
+  # by_job: closed by completing the job (#496).
+  def finish!(status, by:, reason: nil, notify: true, by_job: false)
     raise NotOpen, "This visit is already #{status_label.downcase}." unless open?
 
     clear_on_the_way
@@ -257,8 +269,8 @@ class Visit < ApplicationRecord
       ClientEvent.record!(job.client, :visit_completed, subject: self, by:) # CLI-05
     else
       update!(status:, cancelled_at: Time.current, cancel_reason: reason)
-      VisitEvent.record!(self, :cancelled, by:, reason: cancel_reason)
-      ClientEvent.record!(job.client, :visit_cancelled, subject: self, by:, when: when_label(with_year: true)) # CLI-05
+      VisitEvent.record!(self, :cancelled, by:, reason: cancel_reason, by_job:)
+      ClientEvent.record!(job.client, :visit_cancelled, subject: self, by:, when: when_label(with_year: true), by_job:) # CLI-05
       notify_crew("visit_cancelled", assignees.to_a, "Cancelled: #{job.title} (#{job.number}), #{when_label}", by:, body: cancel_reason) if notify
     end
   end
@@ -276,13 +288,16 @@ class Visit < ApplicationRecord
     end
   end
 
-  # JOB-04: the office hears that a job's visits are all done, once until a visit opens again.
-  def notify_ready_to_invoice(by:)
+  # JOB-04: the office hears that a job's visits are all done, once until a visit opens again,
+  # with the next step: completing the job, which bills it (#496). The kind and the column keep
+  # their first name ("ready to invoice"): members' email choices are stored under it.
+  def notify_all_visits_done(by:, last:)
     return if job.ready_to_invoice_notified_at
 
     job.update_columns(ready_to_invoice_notified_at: Time.current)
     NotificationType.deliver("job_ready_to_invoice", business:, subject: job, actor: by,
-                             title: "#{job.title} (#{job.number}) is ready to invoice", body: "#{by&.full_name || "The crew"} completed the last visit.",
+                             title: "All visits on #{job.number} are done. Complete the job to bill it.",
+                             body: "#{job.title}: #{by&.full_name || "the crew"} #{last}.",
                              path: Rails.application.routes.url_helpers.admin_job_path(job))
   end
 

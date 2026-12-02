@@ -26,7 +26,8 @@ Locations come with plans that include more than one location.
    business name.
 3. Add its **Address** and **Contact details**. Replies to its emails go to its email, or your
    business email if it has none.
-4. Check its **Time zone**: its visits, hours and reminders use it.
+4. Check its **Time zone**: its visits, hours and reminders use it. If you change it, visits
+   already booked there keep their time on the clock.
 5. Choose its **Default taxes**: the business's defaults, or its own.
 6. Under **Team**, tick who works there. Someone who works at only one location starts their new
    quotes and invoices there.

@@ -31,7 +31,7 @@ class Admin::QuoteSendsController < Admin::BaseController
     @form = QuoteSendForm.new(to: @quote.client.primary_email&.value, subject:, message:)
     @template_choices = template_choices
     # The link itself is client-facing: only for accounts that may send (ACC-01).
-    @link = ClientLink.active.where(linkable: @quote).order(created_at: :desc).first unless @quote.draft? || !current_user.can_send_to_clients?
+    @link = @quote.active_client_link unless @quote.draft? || !current_user.can_send_to_clients?
   end
 
   def create

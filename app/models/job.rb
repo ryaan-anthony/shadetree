@@ -250,7 +250,7 @@ class Job < ApplicationRecord
       line_items.reset
       update!(status: "completed", completed_at: Time.current, completed_by: by)
       ActiveRecord.after_all_transactions_commit { Automation.trigger("job_completed", self) } unless Current.automation_run # NTF-04
-      ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: "Job completed", notify: false) }
+      ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false, by_job: true) }
       tell_crew_job_ended(ended, "completed", by:)
       ended.find { _1.status == "cancelled" }&.tell_client(notify_client, ended, by:)
     end
@@ -309,6 +309,10 @@ class Job < ApplicationRecord
 
     upcoming.first.notify_crew("visit_cancelled", crew, "#{title} (#{number}) was #{how}: your #{upcoming.size == 1 ? "visit is" : "#{upcoming.size} visits are"} cancelled", by:)
   end
+
+  # JOB-04 (#496): the crew has finished: nothing left to happen and some of it was done. An open
+  # job then waits for the office's Complete.
+  def all_visits_done? = !visits.open.exists? && visits.where(status: "completed").exists?
 
   # Visits it still has to happen: scheduled or under way.
   def open_visit_count = visits.open.count
@@ -459,28 +463,50 @@ class Job < ApplicationRecord
     quote_lines if association(:line_items).loaded? && line_items.any?(&:changed_for_autosave?)
   end
 
-  # CAT-07: a job moved to a location in another time zone keeps its visits' clock times (9 am
-  # stays 9 am, on the new location's clock), rather than the same moments.
+  # CAT-07: a job moved to a location in another time zone keeps its open visits' clock times (9 am
+  # stays 9 am, on the new location's clock), rather than the same moments (ClockTimes). Finished
+  # visits keep the moment they happened.
   def keep_visit_clock_times
-    before, after = Location.find_by(id: location_id_before_last_save), location
-    from, to = before&.time_zone, after.time_zone
-    return if from.nil? || from.tzinfo.identifier == to.tzinfo.identifier
+    from = Location.find_by(id: location_id_before_last_save)&.time_zone or return
 
-    move = ->(time) { time && to.local(*time.in_time_zone(from).then { [ _1.year, _1.month, _1.day, _1.hour, _1.min ] }) }
-    visits.where.not(starts_at: nil).find_each do |visit|
-      visit.update_columns(starts_at: move.(visit.starts_at), window_ends_at: move.(visit.window_ends_at))
-    end
+    ClockTimes.keep(visits.open, from:, to: location.time_zone)
   end
 
   # PAY-06: invoiced work can't be changed without first cancelling the invoice (owner, 2026-11-23),
-  # so a line with a final bill on an invoice that isn't void stays.
+  # so a line billed on an invoice that isn't void stays: its final bill, or progress on it (PAY-08,
+  # owner, 2026-12-01), a draft too, which would otherwise lose its link and escape the cap. Nor
+  # can its price or quantity go below the progress it holds (#504). Completing for less than
+  # booked isn't this: that shortfall is over-billing, credited next (PAY-08).
   def keeps_billed_lines
     removed = line_items.select(&:marked_for_destruction?).map(&:id).compact
-    return if removed.empty?
+    InvoiceLineItem.where(job_line_item_id: removed).where.not(invoice_status: "void").includes(:invoice, :job_line_item).group_by(&:job_line_item).each do |line, bills|
+      where, fix = billed_on(bills)
+      errors.add(:base, "#{line.name} #{where}. #{fix} first to remove it.")
+    end
+    keeps_progress_held
+  end
 
-    billed = InvoiceLineItem.final_bills.where(job_line_item_id: removed).includes(:invoice, :job_line_item).to_a
-    billed.group_by(&:job_line_item).each do |line, bills|
-      errors.add(:base, "#{line.name} is billed on #{bills.map { _1.invoice.number }.uniq.to_sentence}. Void the invoice first to remove it.")
+  def keeps_progress_held
+    changed = line_items.reject(&:marked_for_destruction?).select { _1.persisted? && _1.changed? }.index_by(&:id)
+    return if changed.empty?
+
+    progress = InvoiceLineItem.where(job_line_item_id: changed.keys, final: false).where.not(invoice_status: "void").includes(invoice: %i[line_items revisions])
+    progress.group_by(&:job_line_item_id).each do |id, bills|
+      line = changed[id]
+      held = bills.sum { _1.invoice.charged_by_key.fetch(_1.key, 0) }
+      next if BillingLedger.subtotal_cents(line, currency) >= held
+
+      where, fix = billed_on(bills)
+      errors.add(:base, "#{line.name} #{where} for #{Money.new(held, currency).format} of progress, more than it would now be worth. #{fix} first to lower it.")
+    end
+  end
+
+  # Where a line is billed, and what to do first: void what went out, delete a draft.
+  def billed_on(bills)
+    sent, drafts = bills.map(&:invoice).uniq.partition(&:sent_at).map { |list| list.map(&:number).to_sentence.presence }
+    if sent && drafts then [ "is billed on #{sent} and on draft #{drafts}", "Void the invoice and delete the draft" ]
+    elsif sent then [ "is billed on #{sent}", "Void the invoice" ]
+    else [ "is on draft #{drafts}", "Delete the draft" ]
     end
   end
 

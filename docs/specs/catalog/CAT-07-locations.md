@@ -46,8 +46,7 @@ businesses never see any of it.
 
 ## Out of scope
 
-- Per-location prices and taxes (CAT-08). Separate payment accounts per location. Restricting
-  members to only their own location's data.
+- Per-location prices and taxes (CAT-08) and payment accounts; limiting members to their location.
 
 ## Decisions
 
@@ -61,6 +60,11 @@ businesses never see any of it.
   the business's clock, names a visit's zone when it differs, and converts drops to the visit's
   clock. Moving a job to a location in another zone keeps its visits' clock times.
 - A location's time zone left as "same as the business" follows later changes to it.
+- A location's or the business's time zone change keeps the clock times of visits and request
+  follow-ups booked on that clock, on the same date (owner, 2026-12-01); a location with its own
+  zone isn't affected by the business's.
+- Moving a job, or changing a time zone, moves only open visits (and follow-ups not yet done);
+  completed and cancelled visits keep the moment they happened (owner, 2026-12-01).
 - NTF-04's deferred "location" condition is added to automations.
 - Scope after QA (owner, 2026-12-01, #515): clients keep no location (they can be served by
   several); the data export stays one file with a Location column on document tables; only
@@ -73,6 +77,9 @@ businesses never see any of it.
 - `Location` (`primary`, address, phone, email, timezone, weekly_hours, archived_at) and
   `LocationMember`; `business_users.default_location_id` and `location_filter`. `Business#primary_location`,
   `#multiple_locations?` (archived count), `BusinessUser#document_location`. Plan feature `locations`.
+- `ClockTimes.keep` re-reads booked times in one UPDATE per table, for a job move and for a
+  business's or location's zone change; what the client was told is re-read too, so a job move no
+  longer leaves the client "not up to date" and its day-before reminder held back.
 - `OpeningHours.new(location)`; closures without a location are the main location's. Settings →
   Locations (`Admin::LocationsController`); the Hours tab takes `?location=`.
 - `AtLocation` on `ServiceRequest`, `Quote`, `Job`, `Invoice`: from the source document, else the
@@ -81,16 +88,13 @@ businesses never see any of it.
 - `LocationFilter` (`filters_by_location Model, only:`) scopes lists, the schedule (its grid in
   that location's zone) and the dashboard. `Visit#place`, `VisitWarnings` and `VisitReminders`
   use the job's location. `MarketingHelper::COMING_SOON` no longer lists locations.
-- Location badges on lists and document pages, a location on calendar cards and the visit panel,
-  and a Location column (plus a locations table) in the data export (INS-02).
-- Team page (#515): "Works at" with the active locations each person is ticked at, else their
-  active default, else "no location yet", read-only, once the business has a second location
-  (`Admin::TeamController#member_locations`); beside the role, or a full-width
-  line on phones. The export's Location columns were already there.
-- Dev seeds: the feature comped for the demo business, a "North yard" location (Priya works
-  there) with a logged request.
+- Location badges on lists and documents, a location on calendar cards and the visit panel, and
+  Location columns plus a locations table in the data export (INS-02). Dev seeds: the feature
+  comped for the demo business, a "North yard" location (Priya) with a request.
+- Team page (#515), once there's a second location: read-only "Works at" (ticked active locations,
+  else active default, else "no location yet") beside the role, full-width on phones.
 
 ## Open questions
 
-- Is one payment account per business enough, or does each branch need its own payouts?
-  **(blocking for franchise-style customers)** Built with one per business for now.
+- One payment account per business, or payouts per branch? **(blocking for franchise-style
+  customers)** Built with one per business for now.

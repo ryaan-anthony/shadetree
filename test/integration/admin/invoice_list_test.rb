@@ -38,7 +38,7 @@ class Admin::InvoiceListTest < ActionDispatch::IntegrationTest
     assert_select "nav.tabs button[value=all]", /All\s+5/
     assert_select "nav.tabs button[value=outstanding]", /Awaiting payment\s+2/
     assert_select "nav.tabs button[value=overdue]", /Overdue\s+1/
-    assert_select "#invoice-totals", /5 invoices.*Awaiting payment \$450\.00.*overdue \$250\.00/m
+    assert_select "#invoice-totals", /5 invoices.*Awaiting payment \$450\.00.*overdue \$250\.00\.\s+1 draft not sent yet\./m
     assert_select "tr#invoice-#{@late.uid}", /Partly paid.*Overdue.*\$300\.00.*\$250\.00/m
     assert_select "tr#invoice-#{@draft.uid} a[href=?]", edit_admin_invoice_path(@draft)
     assert_select "a[href=?]", admin_invoices_path, text: /Invoices/
@@ -50,6 +50,11 @@ class Admin::InvoiceListTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 3
     post search_admin_invoices_path, params: { filter: "all", q: @sent.number }
     assert_select "tbody tr", 1
+    # #520: drafts aren't owed yet, so they're said apart, never as "nothing outstanding" (owner, 2026-12-01)
+    post search_admin_invoices_path, params: { filter: "draft" }
+    assert_select "#invoice-totals", /1 invoice\.\s+Nothing awaiting payment\.\s+1 draft not sent yet\./m
+    post search_admin_invoices_path, params: { filter: "paid" }
+    assert_select "#invoice-totals", /\A1 invoice\.\s+Nothing awaiting payment\.\z/
     post search_admin_invoices_path, params: { filter: "paid", q: "nobody" }
     assert_select "turbo-frame#invoice_results", /No invoices match/
   end
@@ -94,6 +99,18 @@ class Admin::InvoiceListTest < ActionDispatch::IntegrationTest
     assert_match "while it has payments", flash[:alert]
     patch void_admin_invoice_path(@draft), params: { reason: "Oops" }
     assert_equal "draft", fresh(@draft, &:status)
+  end
+
+  test "#508: a part-paid invoice says how to correct it, and each recorded payment has Edit payment (owner, 2026-12-01)" do
+    payment = as_business(@business) { @sent.record_payment!(by: @owner, amount: "50", received_on: @today, payment_method: "check") }
+    get admin_invoice_path(@sent)
+    assert_select "#invoice-has-payments", /can't be voided\. To change it, first edit or delete the payment under Payments, or issue a new invoice for the difference\./
+    assert_select "#payment-#{payment.uid} a[href=?]", edit_admin_invoice_payment_path(@sent, payment), text: "Edit payment of $50.00, check, #{@today.strftime("%b %-d, %Y")}"
+    assert_select "form[action=?]", revise_admin_invoice_path(@sent), 0
+    assert_select "form[action=?]", void_admin_invoice_path(@sent), 0
+
+    get admin_invoice_path(@late) # paid, with no payment here to change (e.g. online)
+    assert_select "#invoice-has-payments", /To change it, issue a new invoice for the difference\./
   end
 
   test "files: uploads and the job's visit photos are attached; removing one unlinks it" do

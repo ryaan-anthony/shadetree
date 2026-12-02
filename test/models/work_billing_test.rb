@@ -196,7 +196,7 @@ class WorkBillingTest < ActiveSupport::TestCase
     as_business(@business) do
       gutters = job.reload.line_items.find_by!(name: "Gutters")
       assert_not job.update(line_items_attributes: [ { id: gutters.id, _destroy: "1" } ])
-      assert_equal [ "Gutters is billed on #{invoice.number}. Void the invoice first to remove it." ], job.errors[:base]
+      assert_equal [ "Gutters is on draft #{invoice.number}. Delete the draft first to remove it." ], job.errors[:base]
     end
   end
 

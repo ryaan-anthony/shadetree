@@ -148,6 +148,28 @@ class Admin::ScheduleTest < ActionDispatch::IntegrationTest
     assert response.headers["Set-Cookie"].to_s.include?("_session"), "the full page (phones) writes the session as usual"
   end
 
+  test "more than three at once show three and \"+2 more\", which opens the day, then the person's day (#518)" do
+    extra = as_business(@business) { 4.times.map { book(@monday, timing: "exact", start_time: "09:00", duration_minutes: 60, assignee_ids: [ @tech.id ]) } }
+    week
+    assert_select "#schedule-grid a.cal-visit", 4, "3 on Monday, 1 later in the week"
+    assert_select "#schedule-grid a.cal-more[href=?]:not([title])", admin_schedule_path(view: "day", date: @monday.iso8601), 1 do |more|
+      assert_select "span[aria-hidden]", "+2"
+      assert_select ".sr-only", "2 more from 9 am, Monday, November 23. Open the day"
+      assert_equal extra.last(2).map(&:uid), more.first["data-schedule-focus"].split, "focus coming back to a hidden visit lands on it"
+    end
+
+    get admin_schedule_path(view: "day", date: @monday.iso8601)
+    assert_select "#schedule-grid a.cal-more[href=?]", admin_schedule_path(view: "day", date: @monday.iso8601, member: @tech.id), 1
+    get admin_schedule_path(view: "day", date: @monday.iso8601, member: @tech.id)
+    assert_select "#schedule-grid a.cal-visit", 5, "one person's day has room for them all"
+    assert_select "#schedule-grid a.cal-more", 0
+
+    as_business(@business) { 4.times { book(@monday + 1, timing: "exact", start_time: "09:00", duration_minutes: 60) } }
+    get admin_schedule_path(view: "day", date: (@monday + 1).iso8601)
+    assert_select "#schedule-grid a.cal-more[href=?] .sr-only", admin_schedule_path(view: "day", date: (@monday + 1).iso8601, member: "unassigned"),
+                  "1 more from 9 am, Tuesday, November 24, Not assigned. Open Not assigned for the day"
+  end
+
   test "hovering the calendar doesn't prefetch visits (a late prefetch would wipe an Undo's flash)" do
     get admin_schedule_path(date: @monday.iso8601)
     assert_select "#schedule-grid[data-turbo-prefetch=false]"
@@ -170,7 +192,8 @@ class Admin::ScheduleTest < ActionDispatch::IntegrationTest
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { week }
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
     assert_response :success
-    assert_select "#schedule-grid [id^=cal-visit-]", 203
+    more = css_select("#schedule-grid .cal-more span[aria-hidden]").sum { _1.text.delete_prefix("+").to_i } # #518: over three at once
+    assert_equal 203, css_select("#schedule-grid [id^=cal-visit-]").size + more
     assert_operator queries, :<, 40, "queries don't grow with the number of visits"
     assert_operator elapsed, :<, 3, "rendered in #{elapsed.round(2)} s"
   end

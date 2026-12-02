@@ -297,7 +297,8 @@ Tenancy.with_business(business) do
     business.update_columns(auto_create_jobs: auto)
     hedges, fence = quote.line_items.to_a
     jobs = [ { hedges.id => "5" }, { fence.id => "1" } ].map { Job.from_quote!(quote.reload, by: owner, picks: _1).tap { |job| job.complete!(by: owner) } }
-    Invoice.from_job!(jobs.first, by: owner).mark_sent!(by: owner, channel: "link")
+    # Sent as a link, so it has one, as sending makes (Copy client link shows on it).
+    Invoice.from_job!(jobs.first, by: owner).tap { _1.mark_sent!(by: owner, channel: "link") }.client_link!
   end
 end
 

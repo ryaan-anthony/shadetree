@@ -34,8 +34,14 @@ I mark it done. Build a fast, phone-first "My day" that works with gloves on and
       photos from the camera (count/size limited; uploads tolerate poor connections with clear
       progress and retry).
       *Up to 30 photos a visit, 20 MB each, cleaned of their metadata like quote photos. The day view sends them one at a time with progress, and keeps a failed one with Retry.*
-- [x] Completing the last visit of a job notifies Owners/Admins that the job is ready to invoice.
-      *Whoever completes it (crew or office), or cancels the last open visit after work was done; once until a visit opens again.*
+- [x] Completing the last visit of a job notifies Owners/Admins that all its visits are done.
+      *Whoever completes it (crew or office), or cancels the last open visit after work was done; once until a visit opens again.
+      The alert is "All visits done": "All visits on J-0003 are done. Complete the job to bill it.", linking to the job (#496).*
+- [x] The job doesn't complete itself: while every visit is done and the job is open, its page shows
+      a banner with Complete (JOB-09 confirms what was done there). Visits closed by completing the
+      job read "Not needed: job completed", not cancelled, on the job page, the crew's screens
+      and the client timeline (#496). *Their cancel events carry `by_job`, so a reason typed by hand
+      still reads as cancelled.*
 - [x] Technicians can only see visits assigned to them and the client/property info for those
       visits; direct URLs to anything else are denied.
 - [x] The view is fast (< 1 s on 4G), large-tap-target friendly, and installable to the home
@@ -61,3 +67,8 @@ I mark it done. Build a fast, phone-first "My day" that works with gloves on and
   day", on today's card) and don't see it in the menu; people who only do field work land on it
   and keep it in the menu, as before. My day itself is unchanged: the phone-first day view.
   Built as is (owner, 2026-11-22).
+- #496: the job doesn't complete itself when the crew finishes the last visit; the alert says what
+  to do and the job page shows a banner with Complete (owner, 2026-12-01).
+- #496: the "ready to invoice" alert is renamed "All visits done", so it doesn't promise what the
+  job list doesn't show yet (owner, 2026-12-01). Its stored kind keeps the old name, so members'
+  email choices carry over.

@@ -18,7 +18,7 @@ module AutomationRecipe
                "When a client approves a quote, a job is created from it, ready to schedule.",
                "quote_approved", 0, {}, [ { "type" => "create_job" } ], nil),
     Recipe.new("auto_invoice", "Invoice when the job is done",
-               "When you complete a job, its invoice is created and emailed to the client.",
+               "When you complete a job, its invoice is created and emailed to the client. You can keep it as a draft to check instead.",
                "job_completed", 0, {}, [ { "type" => "invoice_job" } ], nil),
     Recipe.new("review_request", "Review request after payment",
                "A day after an invoice is paid in full, the client is asked how it went.",

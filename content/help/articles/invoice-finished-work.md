@@ -77,4 +77,6 @@ The invoice's **Balance** goes down. When it reaches zero, the invoice is **Paid
 - **Revise** reopens a sent invoice as a draft to correct. Until you send the new version, your
   client's link says the invoice is being updated. Press **Send revision** when it's right.
 - **Void** cancels an invoice that shouldn't exist, with a reason. An invoice with payments can't
-  be voided or have its items changed.
+  be voided or have its items changed. To change one, first press **Edit payment** under the
+  payment to change or delete it, or issue a new invoice for the difference.
+- To text a sent invoice's link again, press **Copy client link** on the invoice.

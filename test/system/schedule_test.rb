@@ -8,7 +8,7 @@ class ScheduleTest < ApplicationSystemTestCase
     @business = businesses(:one)
     @business.update!(timezone: "America/New_York", weekly_hours: WeeklyHours::WEEKDAYS_8_TO_5)
     @owner = users(:one)
-    @monday = @business.today.beginning_of_week
+    @monday = @business.today.next_week # next week's Monday: a drag never lands on a time already past (#502 warns then)
     Tenancy.with_business(@business) do
       client = Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
       @visit = Job.create!(client:, title: "Spring cleanup").visits.new(scheduled_on: @monday, timing: "exact", start_time: "09:00", duration_minutes: 60, assignee_ids: [ @owner.id ])
