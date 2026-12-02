@@ -21,7 +21,7 @@ business-details:
   digest: 946d3fba92774cc1eb1605dd14b32a199a9fefe08102032458375eeb7631c8c2
   captured_on: '2026-12-02'
 change-order-builder:
-  digest: 2d4f0b35e28f85a32b1c586b7907df6d82ab8e6384744ca8500cbdd9ec682e63
+  digest: f0b191c2447cd0b18f90d0fb37257afff542601a7a1951f2b487b47ad047492c
   captured_on: '2026-12-02'
 change-order-client:
   digest: 86e9b07ae78d9ad3b52cc26222ab1dbf56ad78cc29987114f76b3b8b9a3adf70
