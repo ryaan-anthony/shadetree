@@ -27,6 +27,14 @@ class Admin::ScheduleTest < ActionDispatch::IntegrationTest
 
   def week(**params) = get(admin_schedule_path(date: @monday.iso8601, **params))
 
+  test "without hours the calendar says so and links to set them (#589)" do
+    week
+    assert_select "#hours-not-set", 0
+    @business.update!(weekly_hours: nil)
+    week
+    assert_select "#hours-not-set a[href=?]", admin_hours_path, "Set your hours"
+  end
+
   test "Owners and Admins see the calendar; technicians use My day and don't get the link" do
     sign_out :user
     assert_permission_matrix(owner: true, admin: true, technician: false) { get admin_schedule_path }

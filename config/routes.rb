@@ -346,6 +346,7 @@ Rails.application.routes.draw do
 
     # Business hours and closures (CAT-06)
     resource :hours, only: %i[show update], controller: "hours"
+    resource :location_filter, only: :update # CAT-07: remembers which location a member's lists show (#590)
     resource :plan, only: :show, controller: "plans" # BIL-01
     # BIL-04: Stripe Checkout and the customer portal (Owners)
     scope "plan/billing", controller: "billing", as: :billing do

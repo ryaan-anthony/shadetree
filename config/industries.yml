@@ -32,5 +32,17 @@ junk_removal:
   name: Junk removal
 appliance_repair:
   name: Appliance repair
+remodeling:
+  name: Remodeling & renovation
+tree_care:
+  name: Tree care
+chimney:
+  name: Chimney sweep & repair
+gutters:
+  name: Gutters
+tile:
+  name: Tile & flooring
+moving:
+  name: Moving
 other:
   name: Something else

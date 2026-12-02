@@ -24,7 +24,7 @@ class Admin::BusinessesControllerTest < ActionDispatch::IntegrationTest
   test "should display business creation form" do
     get new_admin_business_path
     assert_response :success
-    assert_select "h1", /Set up your business|Create another business/
+    assert_select "h1", /Name your business|Create another business/
   end
 
   test "unauthenticated user cannot access new business form" do
@@ -59,6 +59,29 @@ class Admin::BusinessesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_content
     assert_select "#business_industry[aria-invalid='true']"
+  end
+
+  test "a missing industry says so at the top and keeps what was typed, with no business made (#589)" do
+    post admin_business_path, params: { business: { name: "Oak & Ash Remodeling", industry: "", timezone: "America/Denver" } }
+    assert_response :unprocessable_content
+    assert_select "#business-not-created[role=alert]", /isn't set up yet.*Industry helps us set things up/m
+    assert_select "#business_name[value=?]", "Oak & Ash Remodeling"
+    assert_select "input[name='business[timezone]'][value=?]", "America/Denver"
+    assert_empty @user.reload.businesses
+
+    get admin_root_path
+    assert_redirected_to new_admin_business_path, "an account with no business always comes back here"
+    follow_redirect!
+    assert_select "h1", "Name your business"
+    assert_select ".page-lede", /Your account is ready/
+  end
+
+  test "the new trades can be chosen at setup (#589)" do
+    %w[remodeling tree_care chimney gutters tile moving].each { assert Industry.find(_1), _1 }
+    get new_admin_business_path
+    assert_select "#business_industry option[value=tree_care]", "Tree care"
+    post admin_business_path, params: { business: { name: "High Limb Tree Co", industry: "tree_care" } }
+    assert_equal "tree_care", @user.reload.businesses.last.industry
   end
 
   test "should reject business without name" do

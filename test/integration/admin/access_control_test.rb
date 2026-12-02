@@ -110,7 +110,7 @@ class Admin::AccessControlTest < ActionDispatch::IntegrationTest
     sign_in user_without_business
     get new_admin_business_path
     assert_response :success
-    assert_select "h1", "Set up your business"
+    assert_select "h1", "Name your business"
   end
 
   # Multiple Admin Routes Tests
