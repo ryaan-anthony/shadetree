@@ -22,7 +22,8 @@ to your first quote sent.
 
 1. **Add your services and prices**: press **Add 6 starter services** (the number depends on your
    trade) for common ones ready to price. Until at least one service has a price, the step says
-   so and **Set your prices** opens your list. See [Add your services and prices](add-services-and-prices).
+   so and **Set your prices** opens a page to price them all at once, then brings you back Home.
+   See [Add your services and prices](add-services-and-prices).
 2. **Add a client**: a name and a phone number or email is enough. See
    [Add a client and keep their details](add-and-find-clients).
 3. **Send your first quote**: clients need a way to reach you, so if your business has no phone

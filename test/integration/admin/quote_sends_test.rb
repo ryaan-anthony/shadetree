@@ -207,8 +207,10 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     # Settings comes back to the send page once saved; a phone alone is enough.
     get edit_admin_business_path(back: new_admin_quote_send_path(@quote))
     assert_select "input[type=hidden][name=back][value=?]", new_admin_quote_send_path(@quote)
-    patch admin_business_path, params: { back: new_admin_quote_send_path(@quote), business: { phone: "555-0100" } }
+    # Sent with from=requests too (#540), back to the send page still wins.
+    patch admin_business_path, params: { back: new_admin_quote_send_path(@quote), from: "requests", business: { phone: "555-0100" } }
     assert_redirected_to new_admin_quote_send_path(@quote)
+    assert_equal "Settings saved.", flash[:notice]
     follow_redirect!
     assert_select "#needs-contact", false
     post admin_quote_send_path(@quote), params: { channel: "link" }

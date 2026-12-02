@@ -98,6 +98,19 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "#setup-services .sr-only", "Done:"
   end
 
+  test "with only $0 prices the step stays open and opens the Services list, not an empty prices page" do
+    as_business(@business) { CatalogItem.create!(name: "Mowing", unit_price: "0") }
+    get admin_root_path
+    assert_select "#setup-services a[href=?]", admin_catalog_items_path, "Set your prices"
+    assert_select "#setup-services a[href=?]", admin_catalog_prices_path(from: "setup"), count: 0
+    assert_select "#setup-services", /A price of \$0 doesn't count. Give at least one service a price above \$0./
+
+    # Reached anyway (an old tab), the empty prices page still goes Home.
+    get admin_catalog_prices_path(from: "setup")
+    assert_select "h2", "Every service has a price"
+    assert_select "a[href=?]", admin_root_path, "Back to Home"
+  end
+
   test "each member can hide the checklist for themselves, and show it again" do
     patch admin_dismiss_setup_path
     assert_redirected_to admin_root_path

@@ -198,6 +198,11 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_admin_invoice_send_path(@invoice)
     post admin_invoice_send_path(@invoice), params: { channel: "link" }
     assert_equal "draft", fresh.status
+
+    # Settings comes back to the invoice's send page once saved.
+    patch admin_business_path, params: { back: new_admin_invoice_send_path(@invoice), business: { email: "office@example.com" } }
+    assert_redirected_to new_admin_invoice_send_path(@invoice)
+    assert_equal "Settings saved.", flash[:notice]
   end
 
   test "#519: an invoice from another location names it, and its own phone is enough" do

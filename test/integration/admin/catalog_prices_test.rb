@@ -95,6 +95,7 @@ class Admin::CatalogPricesTest < ActionDispatch::IntegrationTest
     other = as_business(businesses(:two)) { CatalogItem.create!(name: "Their service") }
     get admin_catalog_prices_path
     assert_select "h2", "Every service has a price"
+    assert_select "a[href=?]", admin_catalog_items_path, "Back to Services & prices"
 
     patch admin_catalog_prices_path, params: { prices: { priced.uid => "1", archived.uid => "2", other.uid => "3" } }
     assert_equal "No prices added. Your services stay \"Price on quote\".", flash[:notice]

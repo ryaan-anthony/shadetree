@@ -5,7 +5,11 @@
   <% if @items.empty? %>
     <div class="card">
       <%= empty_state title: "Every service has a price", text: "To change a price, open the service in Services & prices.", icon: "check" do %>
-        <%= link_to "Back to Services & prices", admin_catalog_items_path, class: button_classes(:secondary) %>
+        <% if from_setup? %>
+          <%= link_to "Back to Home", admin_root_path, class: button_classes(:secondary) %>
+        <% else %>
+          <%= link_to "Back to Services & prices", admin_catalog_items_path, class: button_classes(:secondary) %>
+        <% end %>
       <% end %>
     </div>
   <% else %>

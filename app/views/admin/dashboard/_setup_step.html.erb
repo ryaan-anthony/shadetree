@@ -19,8 +19,9 @@
     <% case step.key %>
     <% when "services" %>
       <% if checklist.unpriced_services? %>
-        <%# #483: straight to the one page that prices them all, which comes back Home %>
-        <%= link_to step.action, admin_catalog_prices_path(from: "setup"), class: button_classes(:secondary, :sm) %>
+        <%# #483: straight to the one page that prices them all, which comes back Home; with only
+            $0 prices left there's nothing for it to list, so the Services list instead %>
+        <%= link_to step.action, checklist.services_without_price? ? admin_catalog_prices_path(from: "setup") : admin_catalog_items_path, class: button_classes(:secondary, :sm) %>
       <% elsif (preset = checklist.preset) %>
         <%= button_to step.action, admin_catalog_presets_path, params: { industry: preset.industry, from: "setup", names: preset.item_list.map(&:name) },
                       class: button_classes(:secondary, :sm), form: { class: "contents" } %>

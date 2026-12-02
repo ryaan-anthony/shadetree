@@ -49,7 +49,10 @@ class SetupChecklist
   def hidden_by_member? = business.onboarded_at.nil? && membership&.setup_hidden_at.present?
 
   # #482 (owner, 2026-12-01): the quote step opens Settings first when the business has neither a
-  # phone nor an email, so clients would have no way to reach it.
+  # phone nor an email, so clients would have no way to reach it. This checks the business's own
+  # contact, not the location-first contact_reachable? that the send gate uses (#519): a first
+  # quote has no location yet, and the business's contact is what every location falls back to,
+  # so once it's set no send is blocked for want of a way to reach someone.
   def details? = business.phone.present? || business.email.present?
 
   def latest_draft = defined?(@latest_draft) ? @latest_draft : (@latest_draft = Quote.drafts.order(updated_at: :desc).first)
@@ -57,6 +60,9 @@ class SetupChecklist
   # Starter services come without prices; the step is done when something has a price.
   def unpriced_services? = CatalogItem.active.exists? && !priced_services?
 
+  # #483: the "Set your prices" page lists only services with no price at all, so the step links
+  # there only while one exists; services priced at $0 are fixed in the Services list instead.
+  def services_without_price? = CatalogItem.active.where(unit_price_cents: nil).exists?
   # The industry's starter services, offered in one action.
   def preset
     return @preset if defined?(@preset)
@@ -119,6 +125,7 @@ class SetupChecklist
   end
 
   def services_text
+    return "A price of $0 doesn't count. Give at least one service a price above $0." if unpriced_services? && !services_without_price?
     return "Give at least one service a price. The rest can stay \"Price on quote\"." if unpriced_services?
     return "Start from the common services for your industry, then set your prices." unless preset
 

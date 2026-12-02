@@ -72,7 +72,9 @@ starter services, optional branding, and their first quote — with every step s
   done once weekly hours are set (owner, 2026-12-01).
 - #483: while services have no price, the services step says why it's open: "Give at least one
   service a price" (owner, 2026-12-01). Its **Set your prices** opens CAT-05's "Set your prices"
-  page with from=setup, so saving or skipping there returns Home.
+  page with from=setup, so saving or skipping there returns Home. That page lists only services
+  with no price, so when every service is priced at $0 the step says "A price of $0 doesn't
+  count" and opens the Services list instead.
 - Optional steps sit under "Optional, when you're ready", apart from the required three; they
   aren't counted in "N of 3 done" and never hold "setup complete" (the tour and the ops summary).
   Once the three are done the card shows only the optional steps ("You're set up. A few more
