@@ -18,7 +18,7 @@ Your clients see your business details on every quote, invoice and email, so sta
 1. Open **Settings**. **Details** opens first.
 2. Under **Business profile**, check your **Business name** and choose your **Industry**.
 3. Under **Contact details**, add your **Business email**, **Phone** and **Website**. Clients use
-   these to reach you.
+   these to reach you. You need a phone number or an email (or both) before you send quotes.
 4. Under **Address**, add where clients and documents can reach you.
 5. Check your **Time zone** and **Currency**. Visit times and due dates use your time zone.
 6. Press **Save changes**.

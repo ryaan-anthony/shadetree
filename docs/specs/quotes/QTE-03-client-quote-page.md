@@ -54,6 +54,9 @@ account, no clutter, instant load.
 - Photos and files go through the link (to five-minute storage URLs), so revoking it cuts them off.
 - An update request is recorded once per quote; the business answers it with a revision
   (QTE-06).
+- The contact area never shows empty: with no phone or email it says "Questions? Contact
+  [Business]", and an approved quote adds "Need to change something? Contact [Business]"
+  (owner, 2026-12-01; #519). Invoices share the same partial (`client/documents/contact`).
 
 ## Out of scope
 

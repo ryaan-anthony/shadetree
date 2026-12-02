@@ -18,22 +18,22 @@ branding:
   digest: 6a07aa14e55f5a6d09ea2262cb1bf7f4a4dacc7e302ffe0bcdca5e83b17ecf77
   captured_on: '2026-12-01'
 business-details:
-  digest: 2f55dbebab904f74747f345919236ad6bcb4a0548eb823b2490232d0821a0624
+  digest: 66cd145df6799d7d0af676b88c1134453206cbf571b9a8e224dfdc0b5d648715
   captured_on: '2026-12-01'
 client-invoice-page:
-  digest: 355e5314fbd05a855966c10f3b4f87f8ca92ea7a04d50693b617fbbdda69b825
+  digest: 564b9be97f1da02ea24ce05dde9b80e54d5246a7dab0e195072bbfdc282445b1
   captured_on: '2026-12-01'
 client-page:
   digest: 69b0daae8df73a54b76705cfbe7cfd21f128e0faac5720d3fe78b9d47e21ad34
   captured_on: '2026-12-01'
 client-quote-page:
-  digest: c51f43811d9f3419bc067a732fb95405a519c67153abfad58bf11dc8b697f1f3
+  digest: 6e317fdc5b986988c83d35f80e800504792b3588035a16ef9f2764a32518c835
   captured_on: '2026-12-01'
 email-settings:
   digest: 9157fca59691add56268f62e6c6f41d50b0cb8bd475f28e4027038d2be6806cf
   captured_on: '2026-12-01'
 emails-to-clients:
-  digest: 9e4eee82da3ec1754186974b55ea8d4643c2d17d62aedcb12ae676f394a064de
+  digest: 8712cb248e796733f9b56c534e40682f2966b93a5eec87a39a70ec45b95e5fc3
   captured_on: '2026-12-01'
 erase-client:
   digest: 3c71650897c537bd8f1a0788ed94c2c9ba243dc2024c95af5ff27137b580a5e5
@@ -42,7 +42,7 @@ final-invoice-credit:
   digest: 763209a1e670f6a1fbb8e210627e2bf577f1da10e54e5b1c8a6b2dc05735467e
   captured_on: '2026-12-01'
 home-get-set-up:
-  digest: 7f0ff6569e30ccd709ee230908af5de64a56dd14af3922db3ff1566ef5b677c6
+  digest: d00098f324a58d8e1618b8089938ea0ec6615c5c5a0c5712f92fb8fc9aa5d8b1
   captured_on: '2026-12-01'
 hours-page:
   digest: 4a3a9ca5ca736768a8b7abc8109bd3743daa6b4af7acf4e111d83921f7975440
@@ -81,10 +81,10 @@ my-day-request:
   digest: c7def4f2ff882786332cc314fcced614d0b20a76ba3e651e8c3b1092055231a5
   captured_on: '2026-12-01'
 my-visit:
-  digest: de060b5b52542b53a91cc0d35f4cecafc68826c6f250959c06381af97b5b9d02
+  digest: 84b9a270ecdcc685b89655d87cf9c34c09799e5c3262436fc5ceb32f3cbe7d3f
   captured_on: '2026-12-01'
 my-visit-work:
-  digest: c5f3e4d178104e7b09c90037b45ab35c2f32c9eb5a0e4e9be9190d5666b0f3da
+  digest: dff97c84f95335dd36408716d106cf301e4ee0ee3d75f00ffbb590340aed55f8
   captured_on: '2026-12-01'
 new-job:
   digest: 228ee8ad120a91ada65446bed6057840e76bec2d4d4d06178d596799215ba99e
@@ -132,10 +132,13 @@ schedule-week:
   digest: 850b80a3e6bdb43ec6072a20917159a525192886debc5bf9b43e796ceb2eba98
   captured_on: '2026-12-01'
 send-quote-page:
-  digest: 8671f62c8a2cae0f91653d38cf159376f9b84c3d79e810b93434218c949b6398
+  digest: 90d8a1277c8cfae08555740b82b60f683e4a278ccfe2d1d6a58f0b5cd7644f49
   captured_on: '2026-12-01'
 services-list:
-  digest: 64cd880313e5ebf380a973dcccb8f722b4afd511227ed01c649d4132d3772884
+  digest: 65b5d2f4741fb6ce1b6859aeb82be59e5e477c1c27f473bce56f262a305001c5
+  captured_on: '2026-12-01'
+set-your-prices:
+  digest: cbf6b46d722ef8d4e5743c200faa0f3a5e37ddee1f5c862a400f86e48357e777
   captured_on: '2026-12-01'
 support-access:
   digest: 0c2d42f92d77840af596cc4de2abe652ad65aa4559a15509aa67171ecbdf574c

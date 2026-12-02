@@ -10,7 +10,7 @@
     <% places = @business.active_locations.then { @location && !_1.include?(@location) ? _1 + [ @location ] : _1 } %>
     <%# PLT-19: which location's hours, as the kit's segmented control %>
     <%= segmented_control(places.to_h { [ _1, _1.name ] }, selected: places.find { _1.primary? ? @location.nil? : _1 == @location }, label: "Location",
-                          href: ->(location) { admin_hours_path(location: (location unless location.primary?)) }) %>
+                          href: ->(location) { admin_hours_path(location: (location unless location.primary?), from: ("setup" if from_setup?)) }) %>
   <% end %>
   <% unless @place.weekly_hours_was || problems.any? %>
     <div class="banner banner-info"><%= icon "clock" %>
@@ -18,9 +18,10 @@
   <% end %>
 
   <%= card title: "Weekly hours", subtitle: "Times are in #{time_zone_label(zone)}. One opening and one closing time per day; close at 12:00 AM to stay open until midnight.",
-           actions: button_to("Set Mon–Fri, 8 am–5 pm", hours_path, method: :patch, params: { preset: "weekdays" }, class: button_classes(:secondary, :sm),
+           actions: button_to("Set Mon–Fri, 8 am–5 pm", hours_path, method: :patch, params: { preset: "weekdays", from: ("setup" if from_setup?) }.compact, class: button_classes(:secondary, :sm),
                               form: { data: ({ turbo_confirm: "Replace your hours with Monday to Friday, 8 am to 5 pm?", turbo_confirm_button: "Replace" } if @place.weekly_hours_was) }) do %>
     <%= form_with url: hours_path, method: :patch, id: "weekly-hours" do %>
+      <%= hidden_field_tag :from, "setup", id: nil if from_setup? %><%# ACC-05: back to the checklist %>
       <% if problems.any? %>
         <div class="banner banner-danger mb-4" role="alert"><%= icon "alert-circle" %>
           <div><p>Not saved yet. Fix <%= problems.size == 1 ? "this" : "these" %> and save again:</p>
