@@ -180,6 +180,31 @@ class Admin::SendWithoutReviewTest < ActionDispatch::IntegrationTest
     assert_equal "draft", status
   end
 
+  # #495, #493: a qualifying draft the send page would refuse doesn't offer Send or say "send it".
+  test "a qualifying draft that needs a property or has a nameless line: no Send until it's fixed" do
+    get edit_admin_quote_path(@quote)
+    assert_select "#send-without-review", 1
+
+    home = as_business(@business) do
+      @maria.properties.create!(address_line1: "77 Lake Rd")
+      @maria.properties.create!(address_line1: "9 Oak Ave").tap { @quote.update!(property: nil) }
+    end
+    get edit_admin_quote_path(@quote)
+    assert_select "#send-without-review", 0
+    assert_select "#review-reason", /You can still mark it ready for review/
+    assert_select "#review-state button", /Ready for review/
+
+    as_business(@business) { @quote.reload.update!(property: home) }
+    autosave(name: "")
+    get edit_admin_quote_path(@quote)
+    assert_select "#send-without-review", 0
+    assert_select "#review-reason", /You can still mark it ready for review/
+
+    autosave(name: "Gutter clean")
+    get edit_admin_quote_path(@quote)
+    assert_select "#send-without-review", 1
+  end
+
   test "without a confirmed email: the office's notice, and Ready for review" do
     @tech.update_columns(confirmed_at: nil)
     get edit_admin_quote_path(@quote)

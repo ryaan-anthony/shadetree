@@ -157,6 +157,28 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=line-name-note-a]", 0
   end
 
+  # #495 and #493 together: the property is asked for first, then the nameless line.
+  test "a draft needing a property and with a nameless line: the property message, then the line's" do
+    home = as_business(@business) do
+      @quote.client.properties.create!(address_line1: "77 Lake Rd")
+      @quote.client.properties.create!(address_line1: "9 Oak Ave").tap do
+        @quote.update!(property: nil)
+        @quote.sync_line_items([ { "key" => "a", "name" => "Leaf cleanup", "quantity" => "1", "unit_price" => "180" },
+                                 { "key" => "b", "name" => "", "quantity" => "1", "unit_price" => "40" } ])
+        @quote.save!
+      end
+    end
+    get new_admin_quote_send_path(@quote)
+    assert_redirected_to edit_admin_quote_path(@quote)
+    assert_equal "Maria Lopez has more than one property. Choose the one this quote is for before sending.", flash[:alert]
+
+    as_business(@business) { @quote.reload.update!(property: home) }
+    get new_admin_quote_send_path(@quote)
+    assert_redirected_to edit_admin_quote_path(@quote)
+    assert_equal "Line 2 has no name. Name it or remove it before sending.", flash[:alert]
+    assert fresh.draft?
+  end
+
   test "an unconfirmed account can see the page but can't send" do
     unconfirmed = users(:unconfirmed)
     BusinessUser.create!(user: unconfirmed, business: @business, role: "admin", active: true)

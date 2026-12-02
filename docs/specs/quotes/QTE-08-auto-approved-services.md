@@ -45,6 +45,8 @@ be sent by the technician straight away; anything else still goes to "Ready for 
       allowance is claimed, BIL-03), so a late autosave can't slip a change through.
 - [x] On a qualifying draft the technician sees "Send quote" (sending as QTE-07 allows: to the
       client's emails on file, or the copy link) and can still choose "Ready for review".
+      "Send quote" doesn't show while the send page would refuse the draft: it still needs a
+      property (QTE-01, #495) or has a line without a name (#493).
 - [x] On a draft that doesn't qualify, they see only "Ready for review", with a short reason
       naming the first thing that needs the office ("Gutter clean: price changed", "Over $500.00",
       "Tax changed"). A line whose service price changed after it was added reads "Gutter clean:
