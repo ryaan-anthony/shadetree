@@ -38,12 +38,12 @@ class Admin::ClientTimelineTest < ActionDispatch::IntegrationTest
       assert request
     end
 
-    assert_equal %w[email_bounced invoice_paid payment_recorded payment_recorded invoice_sent visit_completed visit_scheduled
-                    quote_approved quote_viewed quote_sent request_received], kinds
+    assert_equal %w[email_bounced invoice_paid payment_recorded payment_recorded invoice_sent quote_closed visit_completed visit_scheduled
+                    job_created quote_approved quote_viewed quote_sent request_received], kinds
 
     get admin_client_path(@maria)
-    assert_select "#client-timeline li", 11
-    assert_select "#client-timeline", /Email not delivered\s*Invoice INV-\d+ to maria@example.com: The receiving mail server says this address doesn't exist.*Invoice INV-\d+ paid in full.*Payment: \$50\.00, check \(1042\), received .* on INV-\d+.*Invoice INV-\d+ sent as a link.*Visit done for J-\d+.*Visit booked for .*Approval of quote Q-\d+ recorded.*Maria Lopez opened quote Q-\d+.*Quote Q-\d+ sent by email.*Request received/m
+    assert_select "#client-timeline li", 13
+    assert_select "#client-timeline", /Email not delivered\s*Invoice INV-\d+ to maria@example.com: The receiving mail server says this address doesn't exist.*Invoice INV-\d+ paid in full.*Payment: \$50\.00, check \(1042\), received .* on INV-\d+.*Invoice INV-\d+ sent as a link.*Quote Q-\d+ closed: all its work is done or not going ahead.*Visit done for J-\d+.*Visit booked for .*Job J-\d+ made from quote Q-\d+: Leaf cleanup.*Approval of quote Q-\d+ recorded.*Maria Lopez opened quote Q-\d+.*Quote Q-\d+ sent by email.*Request received/m
     assert_no_match "maria@example.com refused", response.body
     assert_select "#client-timeline li", /Approval of quote Q-\d+ recorded.*#{@owner.full_name}/m
     assert_select "#client-timeline-more a", 0

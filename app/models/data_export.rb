@@ -122,10 +122,13 @@ class DataExport < ApplicationRecord
       column("Prices include tax", &:prices_include_tax)
       column("Internal notes", &:internal_notes)
       column("Location") { _1.location.name }
+      column("Closed", &:closed_at) # QTE-09
     end,
     Table.new("quote_lines", "Quote line items", "Each line on each quote.", scope: -> { QuoteLineItem.includes(:quote) }, cursor: %i[quote_id position id]) do
       instance_exec(&lines.("quote", "Quote number"))
       column("In jobs", number: true) { _1.claimed_quantity.to_d.to_s("F") } # JOB-09
+      column("Not going ahead", number: true) { _1.not_going_ahead_quantity.to_d.to_s("F") } # QTE-09
+      column("Not going ahead note", &:not_going_ahead_note)
     end,
     # QTE-05: each client answer with its evidence; the IP address is here, not on any page (QA #274).
     Table.new("quote_responses", "Quote responses", "Each approval, decline and change request, with who gave it and its evidence.",

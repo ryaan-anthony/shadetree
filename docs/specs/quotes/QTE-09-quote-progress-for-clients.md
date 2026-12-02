@@ -23,14 +23,14 @@ the quote closes once everything is done or not going ahead.
 
 ## Acceptance criteria
 
-- [ ] On an approved quote's client page each line shows its status, split by quantity where it's
+- [x] On an approved quote's client page each line shows its status, split by quantity where it's
       split: "To do", "Booked for Tue, Dec 3", "Done Tue, Dec 3", "Billed" (only once the invoice
       is sent, linking it) or "Not going ahead" with the note. A job with nothing booked reads "To
       do"; a shortfall "Done: 5 of 6"; a progress-billed line "Billed $X of $Y". No job numbers,
       cancel reasons or internal notes.
-- [ ] Lines added during the work are listed under "Added during the work", each with what was
+- [x] Lines added during the work are listed under "Added during the work", each with what was
       billed for it.
-- [ ] The totals, each at its value after discounts (PAY-08's shares) with tax, from sent
+- [x] The totals, each at its value after discounts (PAY-08's shares) with tax, from sent
       invoices only:
       - **Approved**: the latest approved quote, valued on PAY-08's base (completed or billed
         quantity at the price kept, the rest at the current price; QTE-10);
@@ -40,28 +40,29 @@ the quote closes once everything is done or not going ahead.
       - **Deposits**: paid, applied and left (PAY-07, once it exists);
       - **Still expected**: max(0, approved − not going ahead − shortfall − billed).
       A note says tax is worked out on each invoice, so totals can differ by a few cents.
-- [ ] Staff can mark a line, or the part of it still to do, "Not going ahead", with an optional
+- [x] Staff can mark a line, or the part of it still to do, "Not going ahead", with an optional
       note the client sees, and undo it while that part isn't in a job. JOB-09's check counts it,
       so it can't be booked, and a job reopening onto it is refused.
-- [ ] Cancelling a job asks what happens to its work: **Rebook later** (back to "To do", the
+- [x] Cancelling a job asks what happens to its work: **Rebook later** (back to "To do", the
       default) or **Not going ahead** (with the optional note).
-- [ ] The quote stays Approved, showing "2 of 3 done" on the staff list and page, with a
+- [x] The quote stays Approved, showing "2 of 3 done" on the staff list and page, with a
       "Partly done" filter; it becomes **Closed** once every line is done or not going ahead.
       A closed quote still allows Create invoice and deposit take-backs; reopening a completed
       job (JOB-09) takes it back to Approved. Marking, undoing and cancel's choice take the quote
       lock, then the jobs by id, then the lines (JOB-09's order).
-- [ ] The staff client timeline (CLI-05) records a job made from a quote (which services), a job
+- [x] The staff client timeline (CLI-05) records a job made from a quote (which services), a job
       cancelled (what was freed or dropped), work marked not going ahead or undone, and the quote
       closing.
 - [ ] Recurring quotes show JOB-10's series view instead: Approved is the per-occurrence total
       times the occurrences (per occurrence with no end), skipped ones are Not going ahead, and
       the quote closes when the series ends.
-- [ ] Erasing a client (INS-02) scrubs the "Not going ahead" notes with the documents' text.
-- [ ] The quote PDF (QTE-02) stays as approved; progress is on the page only.
-- [ ] Owners, Admins and ACC-07 roles with office access mark work not going ahead; technicians
+      *Recurring quotes come with JOB-10, which depends on this spec and adds the series view.*
+- [x] Erasing a client (INS-02) scrubs the "Not going ahead" notes with the documents' text.
+- [x] The quote PDF (QTE-02) stays as approved; progress is on the page only.
+- [x] Owners, Admins and ACC-07 roles with office access mark work not going ahead; technicians
       and quote-only members can't (tested). Another business's quote lines are not found.
-- [ ] Works at 360 px: line statuses, the totals, and the mark dialog.
-- [ ] Tests: each line state and split, shortfalls, progress, added lines, each total with and
+- [x] Works at 360 px: line statuses, the totals, and the mark dialog.
+- [x] Tests: each line state and split, shortfalls, progress, added lines, each total with and
       without dropped work, Billed only after sending, mark and undo, cancel's two choices,
       closing, recurring, the timeline, erasure, roles, tenancy.
 
@@ -84,6 +85,16 @@ the quote closes once everything is done or not going ahead.
 
 ## Implementation notes
 
-- `quote_line_items.not_going_ahead_quantity` and `.not_going_ahead_note`; this spec's migration
-  extends JOB-09's check to include it. Closed is a status after approved, set when the last
-  part finishes and cleared when a job reopens.
+- `quote_line_items.not_going_ahead_quantity`/`_note`; the check is `claimed + not going ahead <=
+  quantity`, so `to_do_quantity` (and PAY-08's `done?`/`nothing_left?`) leave it out.
+- Closed is `quotes.closed_at` on a quote that stays `approved` (billing, take-backs and the PDF
+  carry on; staff and client see "Closed"). `Quote#refresh_progress!` keeps it and
+  `lines_finished_count` under the quote lock on every job complete/cancel/reopen, mark/undo and
+  direct bill made/voided/deleted. Partly done: a finished line or a completed job. Backfilled.
+- `QuoteProgress`: `rows`, `added`, `totals`, `still_expected_cents`. Finished: nothing to do and
+  every live claim a completed job or direct bill. Values: current price less the line's discount
+  and its part of the quote's (as the quote spreads it), with tax per rate; Approved uses
+  `kept_value_cents`; Billed is sent final bills less their invoice's quote-discount share, with
+  its tax, plus uncredited sent progress (a staff discount isn't counted).
+- Later: PAY-07 adds deposit rows to `_progress_totals`, capping with `still_expected_cents`;
+  JOB-10's `recurring?` hides this view, refuses marking and stops closing. Seeds: "Garden makeover".

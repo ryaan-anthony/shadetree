@@ -1,0 +1,281 @@
+require "test_helper"
+
+# QTE-09: where an approved quote's work stands (QuoteProgress), work marked "Not going ahead",
+# cancel's two choices, closing, and the timeline. Every test ends reconciled (JOB-09), and no
+# line's claims and dropped work pass its quantity (the database's check).
+class QuoteProgressTest < ActiveSupport::TestCase
+  setup do
+    @business = businesses(:one)
+    @owner = users(:one)
+    as_business(@business) { @business.update!(auto_create_jobs: false) }
+  end
+
+  teardown { assert_empty as_business(@business) { JobClaim.unreconciled_lines.pluck(:id) }, "claimed = the sum of live claims" }
+
+  # Trees 10 × $100, gutters 1 × $200, shed 1 × $500; 10% tax unless tax: nil.
+  def approved_quote(tax: 10, discount: nil, lines: nil)
+    @quote = as_business(@business) do
+      client = Client.create!(display_name: "Pat Lee", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ], properties_attributes: [ { address_line1: "4 Oak Rd", billing: true } ])
+      quote = Quote.start(client:, created_by: @owner)
+      quote.tax_rate_list = tax ? [ Pricing::TaxRate.new(name: "State", percent: tax) ] : []
+      quote.set_discount("amount", discount) if discount
+      quote.internal_notes = "Gate code 1234"
+      quote.sync_line_items(lines || [ { "key" => "t", "name" => "Tree removal", "quantity" => "10", "unit_price" => "100" },
+                                       { "key" => "g", "name" => "Gutters", "quantity" => "1", "unit_price" => "200" },
+                                       { "key" => "s", "name" => "Shed", "quantity" => "1", "unit_price" => "500" } ])
+      quote.save!
+      quote.mark_sent!(by: @owner, channel: "link")
+      quote.record_response!(:approve, by: @owner, signer_name: "Pat Lee", message: "By phone")
+      quote.reload
+    end
+  end
+
+  def line(key) = as_business(@business) { @quote.line_items.find_by!(key:).reload }
+  def make(**quantities) = as_business(@business) { Job.from_quote!(@quote.reload, by: @owner, picks: quantities.to_h { [ line(_1.to_s).id, _2.to_s ] }) }
+  def complete(job, done = {})
+    as_business(@business) { job.reload.complete!(by: @owner, done: done.to_h { |name, quantity| [ job.line_items.find_by!(name:).id, quantity.to_s ] }) }
+    job
+  end
+  def progress = as_business(@business) { @quote.reload.progress.tap(&:rows) }
+  def parts(key) = as_business(@business) { @quote.reload.progress.rows.find { _1.line.key == key }.parts }
+  def states(key) = parts(key).map { [ _1.state, _1.quantity.to_i ] }
+  def totals = as_business(@business) { @quote.reload.progress.totals }
+  def send!(invoice) = as_business(@business) { invoice.reload.mark_sent!(by: @owner, channel: "link") && invoice.reload }
+  def drop(key, quantity = nil, note: nil) = as_business(@business) { @quote.reload.drop_work!(key, quantity:, note:, by: @owner) }
+  def events(kind) = as_business(@business) { @quote.client.events.where(kind:).order(:id).to_a }
+
+  test "each line shows to do, booked, done and billed, split by quantity" do
+    approved_quote
+    trees = make(t: 6)
+    gutters = make(g: 1)
+    as_business(@business) { trees.visits.create!(scheduled_on: @business.today + 3, timing: "anytime", duration_minutes: 60) }
+
+    assert_equal [ [ :booked, 6 ], [ :to_do, 4 ] ], states("t")
+    assert_equal @business.today + 3, parts("t").first.on
+    assert_equal [ [ :to_do, 1 ] ], states("g"), "a job with nothing booked reads To do"
+    assert_equal [ [ :to_do, 1 ] ], states("s")
+
+    complete(gutters)
+    done = parts("g").sole
+    assert_equal [ :done, @business.today ], [ done.state, done.on ]
+
+    invoice = as_business(@business) { Invoice.from_job!(gutters.reload, by: @owner) }
+    assert_equal :done, parts("g").sole.state, "a draft isn't billed"
+    send!(invoice)
+    assert_equal [ :billed, invoice ], [ parts("g").sole.state, parts("g").sole.invoice ]
+    assert_equal "1 of 3 done", progress.done_label
+  end
+
+  test "a shortfall reads Done: 5 of 6 and counts in Shortfall" do
+    approved_quote(tax: nil)
+    trees = make(t: 6)
+    complete(trees, "Tree removal" => 5)
+    assert_equal [ [ :done, 5 ], [ :to_do, 4 ] ], states("t")
+    assert_equal 6, parts("t").first.of
+    assert_equal 100_00, totals.shortfall
+    assert_equal 1_700_00, totals.approved
+    assert_equal 1_600_00, totals.still_expected
+  end
+
+  test "the totals: approved, not going ahead, billed and still expected, with tax" do
+    approved_quote # $1,700 + 10%
+    assert_equal as_business(@business) { @quote.total_cents }, totals.approved
+    assert_equal 1_870_00, totals.approved
+    assert_equal [ 0, 0, 0, 1_870_00 ], [ totals.not_going_ahead, totals.shortfall, totals.billed, totals.still_expected ]
+    assert_nil totals.deposits, "PAY-07 adds deposits"
+
+    drop("s", note: "You're keeping the shed")
+    assert_equal 550_00, totals.not_going_ahead
+    assert_equal 1_320_00, totals.still_expected
+
+    job = complete(make(t: 10, g: 1))
+    invoice = as_business(@business) { Invoice.from_job!(job.reload, by: @owner) }
+    assert_equal 1_320_00, totals.still_expected, "Billed only once the invoice is sent"
+    send!(invoice)
+    assert_equal 1_320_00, totals.billed
+    assert_equal 0, totals.still_expected
+    assert_equal as_business(@business) { @quote.progress.still_expected_cents }, totals.still_expected
+  end
+
+  test "the quote's discount comes off each total by its part" do
+    approved_quote(tax: nil, discount: "170") # 10% of $1,700 off, spread by value
+    assert_equal 1_530_00, totals.approved
+    drop("s")
+    assert_equal 450_00, totals.not_going_ahead, "the shed's $500 less its $50 part"
+    assert_equal 1_080_00, totals.still_expected
+  end
+
+  test "progress billed shows Billed $X of $Y and counts in Billed" do
+    approved_quote(tax: nil)
+    job = make(g: 1)
+    invoice = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner) }
+    as_business(@business) do
+      invoice.line_items.first.update!(quantity: 1, unit_price: "80")
+    end
+    assert_equal 0, as_business(@business) { @quote.reload.progress.rows.find { _1.line.key == "g" }.progress_cents }, "a draft isn't billed"
+    send!(invoice)
+    row = as_business(@business) { @quote.reload.progress.rows.find { _1.line.key == "g" } }
+    assert_equal [ 80_00, 200_00 ], [ row.progress_cents, row.value_cents ]
+    assert_equal 80_00, totals.billed
+    assert_equal 1_620_00, totals.still_expected
+  end
+
+  test "progress can't bill work marked not going ahead, and progress already on it is over-billed" do
+    approved_quote(tax: nil)
+    make(t: 4) # part of the trees is in a job: the line isn't done
+    drop("t", "6")
+    invoice = as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner) }
+    trees = as_business(@business) { invoice.line_items.find_by!(name: "Tree removal") }
+    assert_equal 400_00, as_business(@business) { BillingLedger.subtotal_cents(trees) }, "the 4 trees in the job, not the 6 dropped"
+
+    as_business(@business) { invoice.line_items.where.not(name: "Shed").destroy_all }
+    send!(invoice)
+    drop("s", note: "Keeping the shed")
+    assert_equal 500_00, totals.over_billed, "taken off the next bill (PAY-08)"
+    assert_equal 500_00, totals.billed
+    assert_equal 1_700_00 - 600_00 - 500_00 - 500_00, totals.still_expected
+  end
+
+  test "lines added during the work are listed with what was billed for them" do
+    approved_quote(tax: nil)
+    job = make(g: 1)
+    as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, name: "Downspout") }
+    added = progress.added.sole
+    assert_equal [ "Downspout", nil ], [ added.line.name, added.billed_cents ]
+
+    as_business(@business) { job.reload.complete!(by: @owner, prices: { job.line_items.find_by!(name: "Downspout").id => "40" }) }
+    send!(as_business(@business) { Invoice.from_job!(job.reload, by: @owner) })
+    added = progress.added.sole
+    assert_equal 40_00, added.billed_cents
+    assert_equal 240_00, totals.billed
+  end
+
+  test "marking not going ahead: part or all of what's to do, with a note; undo puts it back" do
+    approved_quote
+    make(t: 6)
+    error = assert_raises(Quote::WorkRefused) { drop("t", "5") }
+    assert_equal "Tree removal: 4 of 10 to do, not 5.", error.message
+    drop("t", "3", note: "Those three can stay")
+    assert_equal [ [ :to_do, 7 ], [ :not_going_ahead, 3 ] ], states("t"), "an unbooked job's trees and the rest to do read as one"
+
+    assert_equal "Those three can stay", parts("t").last.note
+    assert_equal 1, line("t").to_do_quantity
+
+    # It can't be booked: JOB-09's check counts it.
+    error = assert_raises(QuoteWork::Refused) { make(t: 2) }
+    assert_match "1 of 10 to do", error.message
+    assert_match "3 not going ahead", error.message
+    assert_raises(ActiveRecord::CheckViolation, "the database refuses more than the line") do
+      as_business(@business) { QuoteLineItem.transaction(requires_new: true) { QuoteLineItem.where(id: line("t").id).update_all("not_going_ahead_quantity = 5") } }
+    end
+
+    as_business(@business) { @quote.reload.restore_work!("t", by: @owner) }
+    assert_equal 4, line("t").to_do_quantity
+    assert_nil line("t").not_going_ahead_note
+    error = assert_raises(Quote::WorkRefused) { as_business(@business) { @quote.reload.restore_work!("t", by: @owner) } }
+    assert_equal "Tree removal has nothing marked not going ahead.", error.message
+    assert_raises(ActiveRecord::RecordNotFound) { drop("nope") }
+  end
+
+  test "cancelling a job: Rebook later frees the work, Not going ahead drops it; a reopen onto dropped work is refused" do
+    approved_quote
+    first = make(t: 6)
+    as_business(@business) { first.reload.cancel!(by: @owner, reason: "Crew sick") }
+    assert_equal 10, line("t").to_do_quantity
+
+    second = make(t: 6)
+    as_business(@business) { second.reload.cancel!(by: @owner, reason: "Client said no", work: "not_going_ahead", note: "Six trees stay") }
+    assert_equal [ 4, 6, "Six trees stay" ], [ line("t").to_do_quantity, line("t").not_going_ahead_quantity, line("t").not_going_ahead_note ]
+    error = assert_raises(QuoteWork::Refused) { as_business(@business) { second.reload.reopen! } }
+    assert_match "can't be reopened while its work is in another job or marked not going ahead", error.message
+    assert_raises(ArgumentError) { as_business(@business) { make(g: 1).reload.cancel!(by: @owner, work: "maybe") } }
+
+    cancelled = events("job_cancelled")
+    assert_equal %w[rebook not_going_ahead], cancelled.first(2).map { _1.data["work"] }
+    assert_nil cancelled.second.data["reason"], "the cancel reason stays internal"
+    assert_equal [ { "name" => "Tree removal", "quantity" => "6", "of" => "10" } ], cancelled.second.data["items"]
+    assert_equal "Six trees stay", cancelled.second.data["note"]
+  end
+
+  test "the quote closes once every line is done or not going ahead, and a reopened job takes it back" do
+    approved_quote
+    job = make(t: 10, g: 1)
+    assert_not as_business(@business) { @quote.reload.closed? }
+    complete(job)
+    assert_equal [ 2, false ], as_business(@business) { [ @quote.reload.lines_finished_count, @quote.closed? ] }
+    drop("s", note: "Keeping the shed")
+    as_business(@business) do
+      @quote.reload
+      assert @quote.closed?
+      assert @quote.approved?, "it stays approved underneath"
+      assert_equal "closed", @quote.display_status
+      assert_equal "Closed", @quote.client_state_label
+      assert_equal "Approved", @quote.state_label, "the PDF keeps what was approved"
+    end
+    assert_equal 1, events("quote_closed").size
+
+    # A closed quote still bills its completed work.
+    invoice = as_business(@business) { Invoice.from_quote!(@quote.reload, by: @owner) }
+    assert invoice.persisted?
+
+    as_business(@business) { invoice.destroy! }
+    as_business(@business) { job.reload.reopen! }
+    assert_nil as_business(@business) { @quote.reload.closed_at }, "back to Approved"
+    complete(job)
+    assert as_business(@business) { @quote.reload.closed? }
+    assert_equal 2, events("quote_closed").size
+
+    as_business(@business) { @quote.reload.restore_work!("s", by: @owner) }
+    assert_not as_business(@business) { @quote.reload.closed? }, "undoing reopens it"
+  end
+
+  test "direct billing counts as done, and voiding it reopens the quote" do
+    approved_quote(lines: [ { "key" => "m", "name" => "Mowing", "quantity" => "1", "unit_price" => "40" } ])
+    invoice = as_business(@business) { Invoice.from_quote!(@quote.reload, by: @owner) }
+    assert_equal [ :done ], states("m").map(&:first)
+    assert as_business(@business) { @quote.reload.closed? }
+    send!(invoice)
+    assert_equal [ :billed ], states("m").map(&:first)
+    as_business(@business) { invoice.reload.void!(reason: "Wrong client", by: @owner) }
+    assert_equal [ [ :to_do, 1 ] ], states("m")
+    assert_not as_business(@business) { @quote.reload.closed? }
+  end
+
+  test "the timeline records jobs made and cancelled, work dropped and undone, and the quote closing" do
+    approved_quote
+    job = make(t: 4, g: 1)
+    made = events("job_created").sole
+    assert_equal [ { "name" => "Tree removal", "quantity" => "4", "of" => "10" }, { "name" => "Gutters", "quantity" => "1" } ], made.data["items"]
+    assert_equal job, as_business(@business) { made.subject }
+    drop("s", note: "Not this year")
+    assert_equal [ [ { "name" => "Shed", "quantity" => "1" } ], "Not this year" ], events("work_not_going_ahead").sole.data.values_at("items", "note")
+    as_business(@business) { @quote.reload.restore_work!("s", by: @owner) }
+    assert_equal [ { "name" => "Shed", "quantity" => "1" } ], events("work_back_to_do").sole.data["items"]
+    assert_equal @owner, as_business(@business) { events("work_back_to_do").sole.user }
+  end
+
+  test "recurring quotes don't show this progress or close (JOB-10's series view does)" do
+    approved_quote
+    as_business(@business) do
+      @quote.define_singleton_method(:recurring?) { true }
+      assert_not @quote.shows_progress?
+      assert_raises(Quote::WorkRefused) { @quote.drop_work!("s", by: @owner) }
+    end
+  end
+
+  test "erasing the client scrubs the Not going ahead notes" do
+    approved_quote
+    drop("s", note: "Pat Lee is keeping the shed")
+    as_business(@business) { ClientErasure.new(@quote.client.reload, by: @owner).erase! }
+    assert_no_match "Pat", line("s").not_going_ahead_note.to_s
+  end
+
+  test "the PDF stays as approved: no progress on it" do
+    approved_quote
+    drop("s", note: "Keeping the shed")
+    html = as_business(@business) { @quote.reload.pdf_html }
+    assert_no_match "Keeping the shed", html
+    assert_no_match "Not going ahead", html
+    assert_no_match "Still expected", html
+  end
+end

@@ -29,6 +29,9 @@ client-page:
 client-quote-page:
   digest: 6e317fdc5b986988c83d35f80e800504792b3588035a16ef9f2764a32518c835
   captured_on: '2026-12-01'
+client-quote-progress:
+  digest: 6d6aa919488a98378aab4b1ff8e2911956b4ffb075701d47cccfbd0a9ee2856b
+  captured_on: '2026-12-02'
 email-settings:
   digest: 49c0283de6fd24aa7cb9c4c22ba1489193ff4071d0ee913f11f7d3f26238997d
   captured_on: '2026-12-01'
@@ -60,7 +63,7 @@ invoice-sent:
   digest: b3677fd4028fdacc9af4f840c9bc5ebca7916588cadf466851414188d3e2a3bf
   captured_on: '2026-12-02'
 job-page:
-  digest: f6dedc8004434ecd5613f89e8efa55b9f7332094ec31e58c4bfb53127a272e10
+  digest: b3ece5fb0a82ab4e7511343d0e3f2a21492ca3baaa6f2319ee64c7b13be3399e
   captured_on: '2026-12-02'
 job-picker:
   digest: 8df7100777001f8f2097f6a1e17741872a7dfb8dee5c4816026b8ce005877236
@@ -102,14 +105,17 @@ quote-builder:
   digest: 58c10cd80d85a8883f580a63e65ff4f523abe4233272ac6ac936e315dcdbb065
   captured_on: '2026-12-02'
 quote-changes-requested:
-  digest: ea1f05ed91b4b3dd7c914b94d6b37dae4eddfe7ef52360fe5c7522abc29b3c68
+  digest: 6f349eb7f786bf676fa961ae4295c47a1d492e92191683b1c4e1a1343d8f66ce
+  captured_on: '2026-12-02'
+quote-progress-card:
+  digest: bd1027464a1421098dcaa2c53253804cb312982c9b2eba3d19e8a2465d776b97
   captured_on: '2026-12-02'
 quote-ready-for-review:
   digest: 5e0b22000d31121a1e3f43ad39e857ef814b33449d8781d06875bd7d0e659e07
   captured_on: '2026-12-02'
 quotes-list:
-  digest: d0c71fdb2522e4b0556c9ef0a114ee7ec97294f5f567744e6e2c605ef612196f
-  captured_on: '2026-12-01'
+  digest: 63f00bd8a7622556cdb54572580e6510a8e0a958888fd589435c64c33293555e
+  captured_on: '2026-12-02'
 record-a-payment:
   digest: 6cd173e2009f1b62f6023519579895bc96b04435f757fd56ce6cfab8088e4c9d
   captured_on: '2026-12-01'
@@ -147,8 +153,8 @@ team-page:
   digest: cd4513583554a05aeccc1c803f1364ed88c6540e72af55150462905dadbfc497
   captured_on: '2026-12-02'
 your-data:
-  digest: 7e36f58b7f0b3aa267a4ee456d4f93b7a6260952f6e7c3e2d6aba429d237dce0
-  captured_on: '2026-12-01'
+  digest: 554aa44562071625f6407eee30e002a15e1e38fd3f01d1f77184fb220ff933b3
+  captured_on: '2026-12-02'
 your-profile:
   digest: a053626b6af15e4ae0f203ff54f7e6d073cea137408511710320390b686971d8
   captured_on: '2026-12-01'

@@ -11,11 +11,18 @@ class QuoteLineItem < ApplicationRecord
   # JOB-09: the jobs' shares of it. claimed_quantity is the sum of the live ones (QuoteWork).
   has_many :claims, class_name: "JobClaim", inverse_of: :quote_line_item, dependent: :restrict_with_exception
   attr_readonly :claimed_quantity # only QuoteWork's atomic updates change it
+  # QTE-09: work marked "Not going ahead", with a note the client sees. Not to do: the database's
+  # check counts it beside the claims, so it can't be booked. Only QuoteWork changes it.
+  attr_readonly :not_going_ahead_quantity
+  normalizes :not_going_ahead_note, with: ->(value) { value.to_s.strip.presence }
+  NOTE_LIMIT = 500
 
   def document_currency = quote.currency
 
-  # What no job holds yet: "4 of 10 to do".
-  def to_do_quantity = quantity.to_d - claimed_quantity.to_d
+  # What no job holds yet and isn't marked not going ahead: "4 of 10 to do".
+  def to_do_quantity = quantity.to_d - claimed_quantity.to_d - not_going_ahead_quantity.to_d
+
+  def not_going_ahead? = not_going_ahead_quantity.to_d.positive?
 
   before_validation { self.business ||= quote&.business }
 

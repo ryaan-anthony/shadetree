@@ -8,7 +8,7 @@
 # - Progress on a job line is credited on that line's final bill; progress on a quote line, or on
 #   the line of a job later cancelled, on its quote line's final bills (its "home").
 # - Over-billed: progress not yet credited on a home with nothing left to bill (no to-do quantity
-#   and every claim billed or cancelled; QTE-09's Not going ahead counts once it exists).
+#   and every claim billed or cancelled; QTE-09's Not going ahead isn't to do, so it counts).
 # - Only what's on invoices that went out is credited, and only credits on invoices that went out
 #   count as used; a draft's are worked out again when it's sent.
 # - The quote's discount is applied as staff choose on each invoice (owner, 2026-11-23):
@@ -167,7 +167,9 @@ class BillingLedger
       [ own, (left_cents(quote_line) if quote_line) ].compact.min.clamp(0..)
     when QuoteLineItem
       billed = @finals.select { _1.quote_line_item_id == line.id }.sum { subtotal(_1) }
-      (after_discounts(kept_value_cents(line) - billed) - held(@progress.select { _1.quote_line_item_id == line.id }) - discount_left_part(line)).clamp(0..)
+      # QTE-09: work marked not going ahead is never billed, so progress can't take it either.
+      (after_discounts(kept_value_cents(line) - quantity_value(line, line.not_going_ahead_quantity) - billed) -
+        held(@progress.select { _1.quote_line_item_id == line.id }) - discount_left_part(line)).clamp(0..)
     end
   end
 
@@ -402,8 +404,11 @@ class BillingLedger
   # The same, by group (taxed or not).
   def uncredited_by_group = @progress.each_with_object(Hash.new(0)) { |line, sums| sums[group_of(line)] += remaining_cents(line) }
 
-  def to_do_value(line, less: 0)
-    quantity = line.to_do_quantity - less
+  def to_do_value(line, less: 0) = quantity_value(line, line.to_do_quantity - less)
+
+  # A quantity of a quote line at its current price, after its own discount in proportion.
+  def quantity_value(line, quantity)
+    quantity = quantity.to_d
     return 0 unless quantity.positive?
 
     gross = round(quantity * line.unit_price_cents.to_i)

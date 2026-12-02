@@ -140,6 +140,8 @@ class Job < ApplicationRecord
       job = build_for_quote(quote, taken, by:, token: token.presence, property:)
       job.save!
       taken.each { |line, quantity, job_line| QuoteWork.claim!(job, line, quantity, job_line:) }
+      # CLI-05 (QTE-09): which services the job took.
+      ClientEvent.record!(quote.client, :job_created, subject: job, by:, quote: quote.number, items: taken.map { |line, quantity| Quote.work_item(line, quantity) })
       quote.attachments.each { job.attachments.attach(_1.blob) }
       quote.association(:jobs).reset # the caller's quote now has it
       job
@@ -249,6 +251,7 @@ class Job < ApplicationRecord
       QuoteWork.confirm!(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)), quote_lines)
       line_items.reset
       update!(status: "completed", completed_at: Time.current, completed_by: by)
+      QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: the quote may close
       ActiveRecord.after_all_transactions_commit { Automation.trigger("job_completed", self) } unless Current.automation_run # NTF-04
       ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false, by_job: true) }
       tell_crew_job_ended(ended, "completed", by:)
@@ -257,13 +260,27 @@ class Job < ApplicationRecord
   end
 
   # JOB-09: its quote lines are to do again (the claims are kept for a reopen).
-  def cancel!(by:, reason: nil, notify_client: true)
+  # QTE-09: `work` says what happens to them: "rebook" (back to to do, the default) or
+  # "not_going_ahead" (dropped, with the optional note the client sees).
+  CANCEL_WORK = %w[rebook not_going_ahead].freeze
+  def cancel!(by:, reason: nil, notify_client: true, work: "rebook", note: nil)
+    work = work.to_s.presence || "rebook"
+    raise ArgumentError, "Choose what happens to the work." unless CANCEL_WORK.include?(work)
+
     under_quote_lock do
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?
 
       lines = quote_lines # the quote's lines before the visits (the lock order)
       update!(status: "cancelled", cancelled_at: Time.current, cancelled_by: by, cancel_reason: reason)
-      QuoteWork.release!(self, lines) if quote_id
+      if quote_id
+        QuoteWork.release!(self, lines)
+        held = claims.sort_by(&:quote_line_item_id).select { _1.quantity.to_d.positive? }.map { [ lines.fetch(_1.quote_line_item_id), _1.quantity ] }
+        QuoteWork.drop_released!(self, lines, note:) if work == "not_going_ahead"
+        QuoteWork.refresh!(quote_id, by:)
+      end
+      # CLI-05 (QTE-09): what was freed or dropped (the cancel reason stays internal).
+      ClientEvent.record!(client, :job_cancelled, subject: self, by:, work: (work if quote_id),
+                                                  items: Array(held).map { |line, quantity| Quote.work_item(line, quantity) }, note: (note.to_s.strip.presence if work == "not_going_ahead"))
       ended = visits.open.lock.to_a.each { _1.finish!("cancelled", by:, reason: "Job cancelled", notify: false) }
       tell_crew_job_ended(ended, "cancelled", by:)
       ended.first&.tell_client(notify_client, ended, by:)
@@ -344,6 +361,7 @@ class Job < ApplicationRecord
         line_items.reset
       end
       update!(status: visit_status, completed_at: nil, completed_by: nil, cancelled_at: nil, cancelled_by: nil, cancel_reason: nil)
+      QuoteWork.refresh!(quote_id) if quote_id # QTE-09: a closed quote goes back to Approved
     end
   end
 

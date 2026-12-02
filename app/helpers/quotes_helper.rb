@@ -14,7 +14,7 @@ module QuotesHelper
 
   # The quote's status for staff (PLT-17's map): expiry counts, and archived quotes say so.
   def quote_status_badge(quote)
-    key = quote.expired? ? "expired" : quote.status
+    key = quote.display_status # QTE-09: "Closed" once all its work is done or not going ahead
     safe_join([ status_badge(:quote, key), (status_badge(:quote, "archived", dot: false) if quote.archived?) ].compact, " ")
   end
 

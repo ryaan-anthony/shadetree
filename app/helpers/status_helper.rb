@@ -19,7 +19,10 @@ module StatusHelper
   MAP = {
     quote: { "draft" => [ :neutral, "Draft" ], "sent" => [ :info, "Sent" ], "changes_requested" => [ :warning, "Changes requested" ],
              "approved" => [ :success, "Approved" ], "declined" => [ :danger, "Declined" ], "expired" => [ :neutral, "Expired" ],
-             "archived" => [ :neutral, "Archived" ], "update_requested" => [ :warning, "Update requested" ] },
+             "closed" => [ :neutral, "Closed" ], "archived" => [ :neutral, "Archived" ], "update_requested" => [ :warning, "Update requested" ] },
+    # QTE-09: where a quote line's work stands, on the client's quote page and the staff quote page.
+    work: { "to_do" => [ :neutral, "To do" ], "booked" => [ :info, "Booked" ], "done" => [ :success, "Done" ], "billed" => [ :success, "Billed" ],
+            "not_going_ahead" => [ :neutral, "Not going ahead" ] },
     job: { "unscheduled" => [ :warning, "Unscheduled" ], "scheduled" => [ :info, "Scheduled" ], "in_progress" => [ :info, "In progress" ],
            "completed" => [ :success, "Completed" ], "cancelled" => [ :neutral, "Cancelled" ] },
     visit: { "scheduled" => [ :info, "Scheduled" ], "in_progress" => [ :info, "In progress" ], "completed" => [ :success, "Completed" ],
@@ -47,7 +50,7 @@ module StatusHelper
   }.freeze
 
   # The record types, as the style guide names them.
-  TYPE_NAMES = { quote: "Quotes", job: "Jobs", visit: "Visits", invoice: "Invoices", request: "Requests", follow_up: "Request follow-ups",
+  TYPE_NAMES = { quote: "Quotes", work: "Quote work (QTE-09)", job: "Jobs", visit: "Visits", invoice: "Invoices", request: "Requests", follow_up: "Request follow-ups",
                  automation: "Automations", automation_run: "Automation runs", support_ticket: "Support tickets", quota: "Quota meter (BIL-06)",
                  email: "Client emails", payment: "Payments", payment_account: "Payments account", client_import_row: "Client import rows" }.freeze
 

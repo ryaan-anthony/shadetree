@@ -43,7 +43,8 @@ class StatusHelperTest < ActionView::TestCase
   end
 
   test "every status of every record type is in the map, in the models' words" do
-    assert_equal Quote::STATUS_LABELS.merge("sent" => "Sent", "expired" => "Expired", "archived" => "Archived", "update_requested" => "Update requested"), labels(:quote)
+    assert_equal Quote::STATUS_LABELS.merge("sent" => "Sent", "expired" => "Expired", "closed" => "Closed", "archived" => "Archived", "update_requested" => "Update requested"), labels(:quote)
+    assert_equal QuoteProgress::STATES.map(&:to_s).sort, MAP[:work].keys.sort # QTE-09
     assert_equal Job::LABELS, labels(:job)
     assert_equal Visit::LABELS, labels(:visit)
     assert_equal Invoice::STATUS_LABELS.merge("overdue" => "Overdue"), labels(:invoice)

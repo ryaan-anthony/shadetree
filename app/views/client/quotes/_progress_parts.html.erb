@@ -1,0 +1,25 @@
+<%# locals: (row:, staff: false, client_link: nil) -%>
+<%# QTE-09: one line's progress, split by quantity where it's split. The client sees no job numbers,
+    cancel reasons or internal notes: only the state, its date, the invoice that billed it (once
+    sent) and a "Not going ahead" note. %>
+<% line = row.line %>
+<ul class="mt-1 space-y-1 text-sm2" aria-label="<%= line.name.presence || "Item" %>: where it stands">
+  <% row.parts.each do |part| %>
+    <li class="flex flex-wrap items-center gap-x-2 gap-y-1" data-work="<%= part.state %>">
+      <% if row.split? %><span class="tabular font-medium text-ink"><%= QuoteWork.number(part.quantity) %></span><% end %>
+      <%= status_badge(:work, part.state, work_part_label(part)) %>
+      <% if part.state == :billed && part.invoice %>
+        <% path = if staff then staff_invoice_path(part.invoice)
+                  elsif client_link && (link = ClientLink.active.where(linkable: part.invoice).order(created_at: :desc).first) then client_link_path(link.token)
+                  end %>
+        <% if path %><%= link_to "Invoice #{part.invoice.number}", path, class: "font-medium text-ink underline underline-offset-2" %><% else %><span class="text-muted">Invoice <%= part.invoice.number %></span><% end %>
+      <% end %>
+      <% if part.state == :not_going_ahead && part.note %>
+        <span class="basis-full whitespace-pre-line text-subtle" data-work-note>“<%= part.note %>”</span>
+      <% end %>
+    </li>
+  <% end %>
+  <% if row.progress_cents.positive? %>
+    <li class="text-muted" data-work="progress">Billed <%= money(Money.new(row.progress_cents, line.document_currency)) %> of <%= money(Money.new(row.value_cents, line.document_currency)) %></li>
+  <% end %>
+</ul>

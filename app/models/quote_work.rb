@@ -2,7 +2,7 @@
 # it does (JobClaim); a quote line's claimed_quantity is the sum of its live claims, and the
 # database refuses more than the line's quantity, so two people can't both take the same trees.
 #
-# Lock order, everywhere a claim changes (here, PAY-06, QTE-09, QTE-10, JOB-11): the quote, its
+# Lock order, everywhere a claim or Not going ahead changes (here, PAY-06, QTE-09, QTE-10, JOB-11): the quote, its
 # jobs by id, then the quote's lines by id. Work entries take only the job's lock (they don't
 # claim), and visits the job's then their own, so nothing waits on a lock earlier in the order.
 #
@@ -85,6 +85,7 @@ module QuoteWork
 
     JobClaim.create!(business: invoice_line.business, quote_line_item: line, invoice_line_item: invoice_line, quantity:)
     bump!(line, quantity)
+    refresh!(line.quote_id) # QTE-09: billed directly counts as done
   end
 
   # Raising takes what's free (the invoice refuses more, so the line never bills more than its
@@ -96,6 +97,7 @@ module QuoteWork
     wanted = [ wanted, claim.quantity.to_d ].max if claim.invoice_line_item.invoice.sent_at
     bump!(line, wanted - claim.quantity.to_d)
     claim.update!(quantity: wanted)
+    refresh!(line.quote_id)
   end
 
   # A claim with no job is freed when its invoice line is deleted (a draft deleted, a line removed)
@@ -108,8 +110,12 @@ module QuoteWork
         bump!(lines.fetch(claim.quote_line_item_id), -claim.quantity.to_d)
         claim.delete unless keep
       end
+      refresh!(quote_id)
     end
   end
+
+  # QTE-09: the quote's "2 of 3 done" and Closed follow its work. The caller holds its lock.
+  def refresh!(quote_id, by: nil) = Quote.find_by(id: quote_id)&.refresh_progress!(by:)
 
   # Cancelling: the job's claims stop being live, so their quantities are to do again. The claims
   # are kept for a reopen.
@@ -118,16 +124,63 @@ module QuoteWork
   end
 
   # Reopening a cancelled job: it takes back what it held, refused while any of it is in another
-  # job (or billed directly).
+  # job (or billed directly), or marked not going ahead (QTE-09).
   def reclaim!(job, lines)
     claims = job.claims.sort_by(&:quote_line_item_id)
     short = claims.select { _1.quantity.to_d > lines.fetch(_1.quote_line_item_id).to_do_quantity }
     if short.any?
-      raise Refused, "#{job.number} can't be reopened while its work is in another job. " +
+      dropped = short.any? { lines.fetch(_1.quote_line_item_id).not_going_ahead? }
+      raise Refused, "#{job.number} can't be reopened while its work is in another job#{" or marked not going ahead" if dropped}. " +
                      short.map { refusal(lines.fetch(_1.quote_line_item_id), _1.quantity) }.join(" ")
     end
 
     claims.each { bump!(lines.fetch(_1.quote_line_item_id), _1.quantity.to_d) }
+  end
+
+  # QTE-09: marks `quantity` of a locked line's to-do work "Not going ahead", with the note the
+  # client sees (a blank note keeps the one it has). The check backs up the test, as for claims.
+  def drop!(line, quantity, note: nil)
+    quantity = quantity.to_d
+    raise Refused, "Choose how much isn't going ahead." unless quantity.positive?
+    raise Refused, "#{line.name.presence || "Item"}: #{number(line.to_do_quantity)} of #{number(line.quantity)} to do, not #{number(quantity)}." if quantity > line.to_do_quantity
+
+    move_dropped!(line, quantity, note:)
+  end
+
+  # QTE-09: undoes it: the line's work marked not going ahead is to do again (it's never in a job).
+  def restore!(line)
+    quantity = line.not_going_ahead_quantity.to_d
+    raise Refused, "#{line.name.presence || "Item"} has nothing marked not going ahead." unless quantity.positive?
+
+    move_dropped!(line, -quantity, note: nil, clear: true)
+    quantity
+  end
+
+  # QTE-09: cancelling a job with "Not going ahead": what it held (just freed by release!) is dropped.
+  def drop_released!(job, lines, note: nil)
+    job.claims.sort_by(&:quote_line_item_id).filter_map do |claim|
+      next unless claim.quantity.to_d.positive?
+
+      line = lines.fetch(claim.quote_line_item_id)
+      move_dropped!(line, claim.quantity.to_d, note:)
+      [ line, claim.quantity.to_d ]
+    end
+  end
+
+  def move_dropped!(line, delta, note:, clear: false)
+    note = note.to_s.strip.presence
+    raise Refused, "Keep the note to #{QuoteLineItem::NOTE_LIMIT} characters." if note && note.length > QuoteLineItem::NOTE_LIMIT
+
+    QuoteLineItem.transaction(requires_new: true) do
+      updates = [ "not_going_ahead_quantity = not_going_ahead_quantity + ?", delta ]
+      if clear then updates = [ "#{updates[0]}, not_going_ahead_note = NULL", delta ]
+      elsif note then updates = [ "#{updates[0]}, not_going_ahead_note = ?", delta, note ]
+      end
+      QuoteLineItem.where(id: line.id).update_all(updates)
+    end
+    line.reload
+  rescue ActiveRecord::CheckViolation
+    raise Refused, refusal(line.reload, delta)
   end
 
   # Completing: each line's quantity becomes what was done, and what it booked is kept for a
@@ -182,6 +235,7 @@ module QuoteWork
   # "Tree removal: 4 of 10 to do (J-0002 has 6), not 5."
   def refusal(line, wanted)
     held = line.claims.live.where.not(job_id: nil).includes(:job).order(:job_id).map { "#{_1.job.number} has #{number(_1.quantity)}" }
+    held << "#{number(line.not_going_ahead_quantity)} not going ahead" if line.not_going_ahead? # QTE-09
     "#{line.name.presence || "Item"}: #{number(line.to_do_quantity)} of #{number(line.quantity)} to do" \
       "#{" (#{held.to_sentence})" if held.any?}, not #{number(wanted)}."
   end

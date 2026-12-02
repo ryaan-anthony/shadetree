@@ -74,5 +74,8 @@ which quote it came from.
 - Completing a job early closes visits that haven't started. They show as "Not needed: job
   completed", and the client isn't emailed about them.
 - **Cancel job** stops a job the client no longer wants, with a reason. Its open visits are
-  cancelled too. You can **Reopen** it later.
+  cancelled too. For a job from a quote, choose what happens to its work: **Rebook later** puts it
+  back to do on the quote, and **Not going ahead** marks it as work that won't be done, with a note
+  your client sees. See [Show your client how the work is going](quote-progress). You can **Reopen**
+  a cancelled job later, unless its work went to another job or isn't going ahead.
 - **Reopen** a completed job if you need to go back.

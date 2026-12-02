@@ -57,6 +57,18 @@ module ClientEventsHelper
       end
       [ "slash", "Marked an email as spam#{about}", path ]
     when "note_added" then [ "message-square", subject&.body || "Note deleted", nil ]
+    # QTE-09: a quote's work, as jobs take it, drop it and finish it.
+    when "job_created"
+      [ "briefcase", "Job #{subject&.number} made from quote #{data["quote"]}#{work_items_note(data)}".squish, subject && admin_job_path(subject) ]
+    when "job_cancelled"
+      how = { "rebook" => "back to do", "not_going_ahead" => "not going ahead" }[data["work"]]
+      [ "x-circle", "Job #{subject&.number} cancelled#{"; #{how}: #{work_items_text(data)}" if how && data["items"].present?}#{note_text(data)}", subject && admin_job_path(subject) ]
+    when "work_not_going_ahead"
+      [ "slash", "Not going ahead on quote #{subject&.number}: #{work_items_text(data)}#{note_text(data)}", subject && staff_quote_path(subject) ]
+    when "work_back_to_do"
+      [ "rotate-ccw", "Back to do on quote #{subject&.number}: #{work_items_text(data)}", subject && staff_quote_path(subject) ]
+    when "quote_closed"
+      [ "check-circle", "Quote #{subject&.number} closed: all its work is done or not going ahead", subject && staff_quote_path(subject) ]
     end
   end
 
@@ -90,6 +102,14 @@ module ClientEventsHelper
     now = visit.when_label(with_year: true)
     now == data["when"] ? " (#{visit.job.number})" : " (#{visit.job.number}, now #{now})"
   end
+
+  # "Tree removal (4 of 10), Gutters"
+  def work_items_text(data)
+    Array(data["items"]).map { |item| item["of"] ? "#{item["name"]} (#{item["quantity"]} of #{item["of"]})" : item["name"] }.to_sentence
+  end
+
+  def work_items_note(data) = data["items"].present? ? ": #{work_items_text(data)}" : ""
+  def note_text(data) = data["note"].present? ? " (“#{data["note"]}”)" : ""
 
   def revision_note(data) = data["revision"].to_i > 1 ? "(revision #{data["revision"]})" : ""
 end

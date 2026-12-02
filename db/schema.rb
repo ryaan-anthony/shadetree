@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1190,12 +1190,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.datetime "updated_at", null: false
     t.bigint "catalog_price_cents"
     t.decimal "claimed_quantity", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "not_going_ahead_quantity", precision: 12, scale: 4, default: "0.0", null: false
+    t.text "not_going_ahead_note"
     t.index ["business_id"], name: "index_quote_line_items_on_business_id"
     t.index ["catalog_item_id"], name: "index_quote_line_items_on_catalog_item_id"
     t.index ["quote_id", "key"], name: "index_quote_line_items_on_quote_id_and_key", unique: true
     t.index ["quote_id", "position"], name: "index_quote_line_items_on_quote_id_and_position"
     t.index ["quote_id"], name: "index_quote_line_items_on_quote_id"
-    t.check_constraint "claimed_quantity >= 0::numeric AND claimed_quantity <= quantity", name: "quote_lines_claims_within_quantity"
+    t.check_constraint "char_length(not_going_ahead_note) <= 500", name: "quote_lines_not_going_ahead_note_length"
+    t.check_constraint "claimed_quantity >= 0::numeric AND not_going_ahead_quantity >= 0::numeric AND (claimed_quantity + not_going_ahead_quantity) <= quantity", name: "quote_lines_claims_within_quantity"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "quote_lines_discount_kind"
     t.check_constraint "quantity >= 0::numeric", name: "quote_lines_quantity_nonnegative"
   end
@@ -1301,6 +1304,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.bigint "priced_for_location_id"
     t.datetime "ready_for_review_at"
     t.bigint "ready_for_review_by_id"
+    t.datetime "closed_at"
+    t.integer "lines_finished_count", default: 0, null: false
     t.index ["business_id", "archived_at", "created_at"], name: "index_quotes_on_business_id_and_archived_at_and_created_at"
     t.index ["business_id", "location_id"], name: "index_quotes_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_quotes_on_business_id_and_number", unique: true

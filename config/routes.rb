@@ -216,6 +216,9 @@ Rails.application.routes.draw do
       resource :approval, only: :create, controller: "quote_approvals" # QTE-05: on the client's behalf
       resource :job, only: %i[new create], controller: "quote_jobs" # JOB-01: an approved quote becomes a job; JOB-09: its picker
       resources :invoices, only: :create, controller: "quote_invoices" # PAY-01: an approved quote, billed
+      # QTE-09: a line's work marked "Not going ahead", and undone.
+      post "work/:key/not-going-ahead", to: "quote_not_going_ahead#create", as: :not_going_ahead, constraints: { key: %r{[^/]+} }
+      delete "work/:key/not-going-ahead", to: "quote_not_going_ahead#destroy", constraints: { key: %r{[^/]+} }
     end
 
     # Invoices (PAY-01)
