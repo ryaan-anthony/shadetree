@@ -10,6 +10,8 @@
 module WorkBilling
   # Nothing to bill, or not yet: the message says why.
   class Refused < StandardError; end
+  # #506: "Bill N% of what's left" wasn't a percent from 1 to 100; the dialog opens again with it.
+  class BadPercent < Refused; end
 
   module_function
 
@@ -138,7 +140,10 @@ module WorkBilling
   # each line of an open job, or of a quote's lines not yet done, which staff can lower. Its lines
   # aren't final bills; each is credited when its line is billed for real. The quote's discount
   # comes off as staff choose (`discount`). Not for recurring quotes (JOB-10).
-  def bill_progress!(source, by: nil, discount: nil)
+  # #506 (owner, 2026-12-01): `percent` ("Bill N% of what's left", blank for all of it) starts each
+  # line at that share of what's left: its quantity scaled, held to that share of its net.
+  def bill_progress!(source, by: nil, discount: nil, percent: nil)
+    share = progress_percent(percent)
     Invoice.transaction do
       job = source if source.is_a?(Job)
       quote = job ? job.quote : source
@@ -174,14 +179,50 @@ module WorkBilling
       items.zip(rows) do |item, (line, _)|
         item.assign_attributes(job_line_item_id: (line.id if job), quote_line_item_id: (job ? line.claim&.quote_line_item_id : line.id), final: false)
         item.set_discount(nil, nil) if item.discount_kind == "amount"
+        item.quantity = (item.quantity.to_d * share / 100).round(4, BigDecimal::ROUND_HALF_UP) if share < 100
       end
-      fit_progress!(invoice, items.zip(rows.map(&:last)))
+      if share < 100
+        targets = rows.map { |_, left| (left * share / 100).round(0, BigDecimal::ROUND_HALF_UP).to_i }
+        raise BadPercent, "#{QuoteWork.number(share)}% of what's left comes to $0.00. Bill a larger share." if targets.all?(&:zero?)
+
+        fit_scaled!(invoice, items.zip(targets))
+      else
+        fit_progress!(invoice, items.zip(rows.map(&:last)))
+      end
       invoice.quote_discount_applied = discount
       leave_room_for_the_discount!(invoice, ledger, items) if quote && invoice.quote_discount_chosen_cents.to_i.zero?
       invoice.save!
       invoice.record!(:created, by:, from: job ? "job" : "quote", number: source.number)
       invoice
     end
+  end
+
+  # "Bill N% of what's left": blank is all of it; else a number from 1 to 100 ("30", "30%", "12.5").
+  def progress_percent(text)
+    text = text.to_s.strip.delete_suffix("%").strip
+    return 100.to_d if text.empty?
+
+    value = text.match?(/\A\d{1,3}(\.\d{1,2})?\z/) ? text.to_d : nil
+    raise BadPercent, "Bill from 1% to 100% of what's left, like 30." unless value&.between?(1, 100)
+
+    value
+  end
+
+  # #506: a line started at N% keeps its quantity ("3 × $300.00"); one charging more than its share
+  # (a discount held back for the final, progress billed before) has its price lowered, to the
+  # cent, till it charges at most its share. Anything left over falls back to fit_progress!.
+  def fit_scaled!(invoice, items_with_targets)
+    12.times do
+      over = items_with_targets.zip(invoice.totals(credits: false).lines).select { |(_, target), result| result.taxable.cents > target }
+      break if over.empty?
+
+      over.each do |(item, target), result|
+        price = item.unit_price_cents.to_i
+        lowered = result.taxable.cents.positive? ? (price * target / result.taxable.cents.to_d).floor : 0
+        item.unit_price_cents = [ [ lowered, price - 1 ].min, 0 ].max
+      end
+    end
+    fit_progress!(invoice, items_with_targets)
   end
 
   # Each progress line charges, net of the invoice's discounts, at most what's left of its line (the

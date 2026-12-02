@@ -12,7 +12,8 @@ class ClientEvent < ApplicationRecord
   KINDS = %w[request_received quote_sent quote_viewed quote_approved quote_declined quote_changes_requested
              visit_scheduled visit_on_the_way visit_completed visit_reopened visit_cancelled follow_up_booked
              invoice_sent invoice_viewed invoice_paid invoice_unpaid payment_recorded payment_changed payment_deleted
-             email_bounced email_complained note_added].freeze
+             email_bounced email_complained note_added
+             job_created job_cancelled work_not_going_ahead work_back_to_do quote_closed].freeze
   PAGE_SIZE = 25
 
   belongs_to_business_record :client

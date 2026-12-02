@@ -14,8 +14,9 @@ class DataExport::Table
   attr_reader :key, :label, :description
 
   # cursor: the (non-null, unique together) columns rows come out in, read in batches.
-  def initialize(key, label, description, scope:, cursor: :id, &columns)
-    @key, @label, @description, @scope, @cursor = key, label, description, scope, cursor
+  # batch: called with each batch of records before they're written (to work something out once).
+  def initialize(key, label, description, scope:, cursor: :id, batch: nil, &columns)
+    @key, @label, @description, @scope, @cursor, @batch = key, label, description, scope, cursor, batch
     @columns = []
     instance_exec(&columns)
   end
@@ -32,9 +33,12 @@ class DataExport::Table
     count = 0
     zone = Current.business.time_zone
     io << BOM << CSV.generate_line(columns.map(&:header))
-    records.find_each(cursor: @cursor) do |record|
-      io << CSV.generate_line(columns.map { |column| cell(column.value.call(record), zone, column.number) })
-      count += 1
+    records.find_in_batches(cursor: @cursor) do |rows| # in cursor order, as find_each was
+      @batch&.call(rows)
+      rows.each do |record|
+        io << CSV.generate_line(columns.map { |column| cell(column.value.call(record), zone, column.number) })
+        count += 1
+      end
     end
     count
   end

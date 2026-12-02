@@ -199,6 +199,7 @@ class Admin::QuotesController < Admin::BaseController
     @quotes = scope.includes(:business, :client, :property, :location, :responses, sends: :email_message).order(created_at: :desc, id: :desc)
                    .offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
     @views = ClientLink.where(linkable: @quotes).group(:linkable_id).sum(:views_count)
+    @line_counts = QuoteLineItem.where(quote_id: @quotes.select(&:approved?).map(&:id)).group(:quote_id).count # QTE-09: "2 of 3 done"
     @counts = Quote.filter_counts(today:) unless request.post? # the tabs (and their counts) are outside the results
     @any_quotes = @total_count.positive? || Quote.exists?
   end

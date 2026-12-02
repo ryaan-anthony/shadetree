@@ -110,7 +110,7 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
       Job.from_quote!(quote, picks: { quote.line_items.first.id => "6" }).tap { _1.log_work!(user: @owner, by: @owner, totals: { _1.line_items.first.id => 4 }) }
     end
     quote_lines = download("quote_lines")
-    assert_equal "In jobs", quote_lines.headers.last
+    assert_equal [ "In jobs", "Not going ahead", "Not going ahead note" ], quote_lines.headers.last(3) # JOB-09, QTE-09
     assert_equal "6.0", quote_lines.find { _1["Item"] == "Tree removal" }["In jobs"]
     job_lines = download("job_lines")
     assert_equal [ "Quote line position", "Claimed from quote", "Needs a price" ], job_lines.headers.last(3)

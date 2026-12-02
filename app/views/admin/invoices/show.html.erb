@@ -31,6 +31,7 @@
     <p>It has payments, so its items can't change and it can't be voided. To change it, <%= editable.positive? ? "first edit or delete the #{"payment".pluralize(editable)} under Payments, or " : "" %>issue a new invoice for the difference.</p></div>
 <% end %>
 
+<%= render "admin/invoices/above_quote", invoice: %>
 <% if (undelivered = invoice.undelivered_email) %>
   <%= render "admin/sends/delivery_warning", email: undelivered, document: invoice, resend_path: new_admin_invoice_send_path(invoice), id: "invoice-delivery-problem" %>
 <% end %>

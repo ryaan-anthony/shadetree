@@ -8,7 +8,7 @@
 # - Progress on a job line is credited on that line's final bill; progress on a quote line, or on
 #   the line of a job later cancelled, on its quote line's final bills (its "home").
 # - Over-billed: progress not yet credited on a home with nothing left to bill (no to-do quantity
-#   and every claim billed or cancelled; QTE-09's Not going ahead counts once it exists).
+#   and every claim billed or cancelled; QTE-09's Not going ahead isn't to do, so it counts).
 # - Only what's on invoices that went out is credited, and only credits on invoices that went out
 #   count as used; a draft's are worked out again when it's sent.
 # - The quote's discount is applied as staff choose on each invoice (owner, 2026-11-23):
@@ -20,8 +20,11 @@
 class BillingLedger
   attr_reader :quote, :jobs, :progress, :finals
 
-  def initialize(quote: nil, job: nil, except: nil, current: [])
+  # forecast (QTE-09): reading for an invoice that bills all the work left, as if it were all done
+  # (QuoteProgress#forward_invoice): the discount scales for a shortfall or work not going ahead.
+  def initialize(quote: nil, job: nil, except: nil, current: [], forecast: false)
     @quote = quote
+    @forecast = forecast
     @current = current # the excepted invoice's lines: its direct bills are work done, for a shortfall
     @jobs = quote ? quote.jobs.to_a : [ job ]
     @except_id = except&.id
@@ -43,10 +46,13 @@ class BillingLedger
   def quote_line(id) = @quote_lines[id]
   def job_line(id) = @job_lines[id]
 
+  # { line key => net charged } as the client has the invoice (QTE-09): its sent version while revised.
+  def charged_keys(invoice) = charged(invoice)
+
   # Done: nothing to do and every live job on it completed (progress billing is for work not done).
   def done?(line) = line.to_do_quantity <= 0 && live_job_lines(line).all? { @jobs_by_id[_1.job_id].status == "completed" }
 
-  def self.for(invoice) = new(quote: invoice.quote, job: (invoice.job unless invoice.quote), except: invoice, current: invoice.current_line_items)
+  def self.for(invoice) = new(quote: invoice.quote, job: (invoice.job unless invoice.quote), except: invoice, current: invoice.current_line_items, forecast: invoice.forecast?)
 
   # A line's subtotal in cents: quantity × price, less its own discount and share.
   def self.subtotal_cents(line, currency = line.document_currency) = Pricing::DocumentTotals.new(currency:, lines: [ line.to_pricing([]) ]).lines.first.subtotal.cents
@@ -167,7 +173,9 @@ class BillingLedger
       [ own, (left_cents(quote_line) if quote_line) ].compact.min.clamp(0..)
     when QuoteLineItem
       billed = @finals.select { _1.quote_line_item_id == line.id }.sum { subtotal(_1) }
-      (after_discounts(kept_value_cents(line) - billed) - held(@progress.select { _1.quote_line_item_id == line.id }) - discount_left_part(line)).clamp(0..)
+      # QTE-09: work marked not going ahead is never billed, so progress can't take it either.
+      (after_discounts(kept_value_cents(line) - quantity_value(line, line.not_going_ahead_quantity) - billed) -
+        held(@progress.select { _1.quote_line_item_id == line.id }) - discount_left_part(line)).clamp(0..)
     end
   end
 
@@ -228,10 +236,13 @@ class BillingLedger
   def progress_group(id) = group_of(@progress.find { _1.id == id })
 
   # A job line's expected part of its quote line's fixed discount d: d × its quantity ÷ the line's.
-  def expected_line_share(job_line, quote_line)
-    return 0 unless shares? && quote_line&.discount_kind == "amount" && quote_line.quantity.to_d.positive?
+  def expected_line_share(job_line, quote_line) = shares? ? self.class.expected_line_share(job_line.quantity, quote_line) : 0
 
-    [ round(quote_line.discount_amount_cents.to_i * job_line.quantity.to_d / quote_line.quantity.to_d), quote_line.discount_amount_cents.to_i ].min
+  # The same for a quantity of a quote line (a job's Value uses it too, #507).
+  def self.expected_line_share(quantity, quote_line)
+    return 0 unless quote_line&.discount_kind == "amount" && quote_line.quantity.to_d.positive?
+
+    [ (quote_line.discount_amount_cents.to_i * quantity.to_d / quote_line.quantity.to_d).round(0, Money::ROUNDING).to_i, quote_line.discount_amount_cents.to_i ].min
   end
 
   # The live jobs doing a quote line, whose rates its final bills will be taxed at.
@@ -287,7 +298,7 @@ class BillingLedger
   def all_done?
     return @all_done if defined?(@all_done)
 
-    @all_done = quote.present? && @quote_lines.values.none? { _1.to_do_quantity.positive? } && @jobs.all? { _1.status.in?(%w[completed cancelled]) }
+    @all_done = quote.present? && (@forecast || (@quote_lines.values.none? { _1.to_do_quantity.positive? } && @jobs.all? { _1.status.in?(%w[completed cancelled]) }))
   end
 
   # How much of a quote line was done (billed, or completed to bill), at most all of it: 1 till the
@@ -402,8 +413,11 @@ class BillingLedger
   # The same, by group (taxed or not).
   def uncredited_by_group = @progress.each_with_object(Hash.new(0)) { |line, sums| sums[group_of(line)] += remaining_cents(line) }
 
-  def to_do_value(line, less: 0)
-    quantity = line.to_do_quantity - less
+  def to_do_value(line, less: 0) = quantity_value(line, line.to_do_quantity - less)
+
+  # A quantity of a quote line at its current price, after its own discount in proportion.
+  def quantity_value(line, quantity)
+    quantity = quantity.to_d
     return 0 unless quantity.positive?
 
     gross = round(quantity * line.unit_price_cents.to_i)

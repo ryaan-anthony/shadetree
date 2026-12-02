@@ -24,7 +24,7 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
 - [x] "Create progress invoice" (owner, 2026-11-23) on a job or quote before the work is done
       makes a progress invoice of its unbilled lines, which staff can lower; under PAY-06's lock
       a line's progress can't pass what's left of it. Not offered once the work left is needed
-      for the quote's discount.
+      for the quote's discount. #506 (N%, client summary) and #507: 07-payments D5, D6.
 - [x] Progress on a job line is credited on that line's final bill; on a quote line (or a
       cancelled job's), on its quote line's. Credit = min(progress not yet credited, this bill's
       amount for the line), the job line's own first: a negative line before tax at its rates, so
@@ -34,7 +34,7 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
       "Over-billed $X" and the next invoice for the quote credits it the same way (progress, then
       over-billed, before tax; deposits after tax, PAY-07).
 - [x] Any invoice billing part of a quote with a discount (a job's, the quote's, progress) asks
-      how much of it to apply now: "Quote discount: $X left. Apply now: [$0]", with Apply all.
+      how much of it to apply now: "Quote discount not applied yet: $X. Apply now: [$0]", Apply all.
       A percent discount counts as the quote's discount in dollars. It starts at $0 and goes up
       to what's left; a minimum applies when the work left after it can't absorb the rest ("At
       least $X now: the work left after this invoice can take only $Y"), so the last invoice

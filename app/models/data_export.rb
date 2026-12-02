@@ -19,7 +19,7 @@ class DataExport < ApplicationRecord
   money = Table.method(:money)
   name_of = ->(user) { user&.full_name }
   # "State 6.25%: 15.00; County 1%: 2.40", from the document's own tax calculation.
-  taxes_of = ->(doc) { doc.totals.taxes.map { "#{_1.rate.name} #{_1.rate.percent.to_d.to_s("F").delete_suffix(".0")}%: #{_1.amount}" } }
+  taxes_of = ->(doc) { (doc.is_a?(Pricing::DocumentTotals) ? doc : doc.totals).taxes.map { "#{_1.rate.name} #{_1.rate.percent.to_d.to_s("F").delete_suffix(".0")}%: #{_1.amount}" } }
   line_total = ->(item, currency) { Pricing::DocumentTotals.new(currency:, lines: [ item.to_pricing([]) ]).lines.first.then { [ _1.discount.to_s, _1.subtotal.to_s ] } }
   lines = lambda do |parent_name, number_header|
     proc do
@@ -122,10 +122,13 @@ class DataExport < ApplicationRecord
       column("Prices include tax", &:prices_include_tax)
       column("Internal notes", &:internal_notes)
       column("Location") { _1.location.name }
+      column("Closed", &:closed_at) # QTE-09
     end,
     Table.new("quote_lines", "Quote line items", "Each line on each quote.", scope: -> { QuoteLineItem.includes(:quote) }, cursor: %i[quote_id position id]) do
       instance_exec(&lines.("quote", "Quote number"))
       column("In jobs", number: true) { _1.claimed_quantity.to_d.to_s("F") } # JOB-09
+      column("Not going ahead", number: true) { _1.not_going_ahead_quantity.to_d.to_s("F") } # QTE-09
+      column("Not going ahead note", &:not_going_ahead_note)
     end,
     # QTE-05: each client answer with its evidence; the IP address is here, not on any page (QA #274).
     Table.new("quote_responses", "Quote responses", "Each approval, decline and change request, with who gave it and its evidence.",
@@ -144,7 +147,9 @@ class DataExport < ApplicationRecord
       column("Quote version", number: true, &:quote_version)
       column("Reference") { _1.approved? ? _1.reference : nil }
     end,
-    Table.new("jobs", "Jobs", "One row per job, with its totals.", scope: -> { Job.includes(:client, :property, :quote, :line_items, :location) }) do
+    # #507: a quote's jobs' Taxes are worked out together, once per batch, as their cached totals are.
+    Table.new("jobs", "Jobs", "One row per job, with its totals.", scope: -> { Job.includes(:client, :property, :quote, :line_items, :location) },
+                                                                   batch: Job.method(:preload_export_totals)) do
       column("Job number", &:number)
       column("Client ID") { _1.client.uid }
       column("Client") { _1.client.display_name }
@@ -161,7 +166,7 @@ class DataExport < ApplicationRecord
       column("Subtotal", number: true) { money.(_1.subtotal_cents, _1.currency) }
       column("Discount", number: true) { money.(_1.discount_total_cents, _1.currency) }
       column("Tax", number: true) { money.(_1.tax_cents, _1.currency) }
-      column("Taxes") { taxes_of.(_1) }
+      column("Taxes") { taxes_of.(_1.export_totals) }
       column("Instructions", &:instructions)
       column("Internal notes", &:internal_notes)
       column("Location") { _1.location.name }

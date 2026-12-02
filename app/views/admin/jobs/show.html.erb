@@ -1,6 +1,7 @@
 <%# JOB-01: everything about a job: its visits (JOB-02) and its invoices (PAY-01). %>
 <% job = @job %>
-<% totals = job.totals %>
+<% value = job.quote_value %><%# #507: the quote's work, read once for the Value, the items and #505's notice %>
+<% totals = value ? value.totals_for(job) : job.totals %>
 <% visits_done = job.open? && job.all_visits_done? %><%# JOB-04 (#496) %>
 <% billable = WorkBilling.billable?(job) %><%# PAY-06: worked out once for the banner and the Invoices card %>
 <%# PAY-08: what's been billed of the quote's work, read once: progress, the discount left. %>
@@ -32,6 +33,20 @@
             <label class="label" for="reason">Reason <span class="label-optional">(optional)</span></label>
             <%= text_field_tag :reason, nil, class: "input", maxlength: 200, placeholder: "Client changed their mind" %>
           </div>
+          <% if job.quote && job.claims.any? { _1.quantity.to_d.positive? } %><%# QTE-09: what happens to the quote's work %>
+            <fieldset class="field" id="job-cancel-work" data-controller="dependent">
+              <legend class="label">What happens to its work?</legend>
+              <label class="check"><%= radio_button_tag :work, "rebook", true, data: { action: "dependent#update" } %>
+                <span><span class="font-medium text-ink">Rebook later</span><span class="block text-sm2 text-muted">It's back to do on quote <%= job.quote.number %>, for another job.</span></span></label>
+              <label class="check mt-2"><%= radio_button_tag :work, "not_going_ahead", false, data: { action: "dependent#update", dependent_target: "source" } %>
+                <span><span class="font-medium text-ink">Not going ahead</span><span class="block text-sm2 text-muted">The client's quote page shows it won't be done.</span></span></label>
+              <div class="mt-3" data-dependent-target="field" data-dependent-hide>
+                <label class="label" for="not_going_ahead_note">Note for the client <span class="label-optional">(optional)</span></label>
+                <%= text_field_tag :not_going_ahead_note, nil, class: "input", maxlength: QuoteLineItem::NOTE_LIMIT, placeholder: "You decided to keep the shed", aria: { describedby: "not-going-ahead-note-help" } %>
+                <p class="help" id="not-going-ahead-note-help">Shown on their quote page. The reason above stays with your team.</p>
+              </div>
+            </fieldset>
+          <% end %>
           <% if job.visits.scheduled.where(scheduled_on: current_business.today..).exists? %>
             <%= render "admin/visits/notify_client", job:, kind: "cancelled", id: "notify-client-job" %>
           <% end %>
@@ -70,6 +85,10 @@
     <p>Cancelled <%= local_time(job.cancelled_at) %><%= " by #{job.cancelled_by.full_name}" if job.cancelled_by %><%= job.cancel_reason ? ": “#{job.cancel_reason}”" : "." %></p></div>
 <% end %>
 
+<% if job.status != "cancelled" && (above = job.above_quote(value)).positive? %><%# #505 (owner, 2026-12-01): until change orders (QTE-10) %>
+  <%= render "admin/jobs/above_quote", job:, above:, id: "job-above-quote", billed: job.status == "completed" && !billable %>
+<% end %>
+
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="min-w-0 space-y-6">
     <%# PLT-23: the summary as a figure strip (#434). %>
@@ -77,7 +96,10 @@
       <dl class="figures figures-pairs" id="job-summary">
         <div><dt>Status</dt><dd class="mt-1.5"><%= job_status_badge(job) %></dd></div>
         <div><dt>Created</dt><dd class="figure whitespace-nowrap"><%= local_date(job.created_at.in_time_zone(current_business.time_zone).to_date) %></dd></div>
-        <div><dt>Value</dt><dd class="money figure"><%= money(totals.total) %></dd></div>
+        <div><dt>Value</dt><dd class="money figure" id="job-value"><%= money(totals.total) %></dd>
+          <% if value && (job.quote.discount_kind.present? || job.quote.line_items.any? { _1.discount_kind == "amount" }) %><%# #507: as its invoices will bill it %>
+            <dd class="text-sm2 text-muted">After the quote's discount</dd>
+          <% end %></div>
       </dl>
     </section>
 
@@ -91,14 +113,15 @@
     <%# PAY-08: with some of the quote's discount left, each asks how much to apply now (owner, 2026-11-23). %>
     <% progress_blocked = job.open? && ledger.progress_blocked? %><%# B11: nothing it could bill would leave room for the discount %>
     <% progress_ok = job.open? && !job.quote&.recurring? && !progress_blocked && ledger.progress_left?(job:) %><%# nothing left: a draft may bill it all %>
+    <%# #506 (owner, 2026-12-01): it asks "Bill N% of what's left", with the discount when some is left. %>
+    <% progress_button = (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job, progress: 1), label: "Create progress invoice", left: discount_left, currency: job.currency, percent: true,
+                                 id: "job-progress-invoice", button_class: button_classes(:tertiary, :sm), confirm: "Bill part of #{job.number} before it's done. A progress invoice is credited when the work is billed.") if progress_ok) %>
     <% create = if discount_left.positive?
-                  safe_join([ (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job, progress: 1), label: "Create progress invoice", left: discount_left, currency: job.currency,
-                                      id: "job-progress-invoice", button_class: button_classes(:tertiary, :sm), confirm: "Bill part of #{job.number} before it's done. A progress invoice is credited when the work is billed.") if progress_ok),
+                  safe_join([ progress_button,
                               (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job), label: "Create invoice", left: discount_left, unused: ledger.unused_discount_cents, currency: job.currency,
                                       id: "job-create-invoice", button_class: button_classes(:secondary, :sm), whole: takes_whole) if billable) ].compact, " ").presence
                 else
-                  safe_join([ (button_to(admin_job_invoices_path(job, progress: 1), class: button_classes(:tertiary, :sm), id: "job-progress-invoice",
-                                         form: { class: "contents", data: { turbo_confirm: "Bill part of #{job.number} before it's done? A progress invoice is credited when the work is billed.", turbo_confirm_button: "Create progress invoice" } }) { icon("plus") + " Create progress invoice" } if progress_ok),
+                  safe_join([ progress_button,
                               (button_to(admin_job_invoices_path(job), class: button_classes(:secondary, :sm), form: { class: "contents" }) { icon("plus") + " Create invoice" } if billable) ].compact, " ").presence
                 end %>
     <%= card title: "Invoices", id: "invoices", flush: true, actions: create do %>

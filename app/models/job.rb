@@ -56,6 +56,14 @@ class Job < ApplicationRecord
   validates :cancel_reason, length: { maximum: 200 }
   validate(if: -> { @lines_assigned }) { errors.add(:base, "A job can have at most #{MAX_LINES} items.") if line_items.reject(&:marked_for_destruction?).size > MAX_LINES }
   validate :keeps_billed_lines, if: -> { @lines_assigned }
+  # #507: a save that changes a quote's job's money (lines, tax, discount, status, its cached
+  # totals) takes the quote's lock first (JOB-09's order: quote, jobs, lines), then works its
+  # siblings' cached totals out again, as its quantities and tax move their shares by a cent.
+  before_save :lock_quote_for_money, if: -> { quote_id && money_changing? }
+  after_save(if: -> { @money_changed }) do
+    @money_changed = false
+    Job.refresh_values!(quote)
+  end
   # A change to the lines alone still changes the job's row, so its lock_version is checked
   # (and the lines saved) only if nobody else saved the job since the form was opened.
   before_save { self.updated_at = Time.current if !new_record? && line_items.any? { _1.changed_for_autosave? } && !changed? }
@@ -140,9 +148,12 @@ class Job < ApplicationRecord
       job = build_for_quote(quote, taken, by:, token: token.presence, property:)
       job.save!
       taken.each { |line, quantity, job_line| QuoteWork.claim!(job, line, quantity, job_line:) }
+      # CLI-05 (QTE-09): which services the job took.
+      ClientEvent.record!(quote.client, :job_created, subject: job, by:, quote: quote.number, items: taken.map { |line, quantity| Quote.work_item(line, quantity) })
+      refresh_values!(quote) # #507: its Value (and its siblings') counts the quote's discount shares, read through the claims
       quote.attachments.each { job.attachments.attach(_1.blob) }
       quote.association(:jobs).reset # the caller's quote now has it
-      job
+      job.take_cached_totals! # returns it, as refreshed (a reload would forget it's new, which the picker reads)
     end
   rescue ActiveRecord::RecordNotUnique
     quote.reload
@@ -224,7 +235,9 @@ class Job < ApplicationRecord
         QuoteWork.claim!(self, line, quantity, job_line:)
       end
       line_items.reset
+      forget_values
       save!
+      Job.refresh_values!(quote) # #507: more of the quote's work moves its siblings' shares
     end
   end
 
@@ -249,6 +262,7 @@ class Job < ApplicationRecord
       QuoteWork.confirm!(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)), quote_lines)
       line_items.reset
       update!(status: "completed", completed_at: Time.current, completed_by: by)
+      QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: the quote may close
       ActiveRecord.after_all_transactions_commit { Automation.trigger("job_completed", self) } unless Current.automation_run # NTF-04
       ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false, by_job: true) }
       tell_crew_job_ended(ended, "completed", by:)
@@ -257,13 +271,29 @@ class Job < ApplicationRecord
   end
 
   # JOB-09: its quote lines are to do again (the claims are kept for a reopen).
-  def cancel!(by:, reason: nil, notify_client: true)
+  # QTE-09: `work` says what happens to them: "rebook" (back to to do, the default) or
+  # "not_going_ahead" (dropped, with the optional note the client sees).
+  CANCEL_WORK = %w[rebook not_going_ahead].freeze
+  class UnknownCancelChoice < StandardError; end
+
+  def cancel!(by:, reason: nil, notify_client: true, work: "rebook", note: nil)
+    work = work.to_s.presence || "rebook"
+    raise UnknownCancelChoice, "Choose what happens to the work." unless CANCEL_WORK.include?(work)
+
     under_quote_lock do
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?
 
       lines = quote_lines # the quote's lines before the visits (the lock order)
       update!(status: "cancelled", cancelled_at: Time.current, cancelled_by: by, cancel_reason: reason)
-      QuoteWork.release!(self, lines) if quote_id
+      if quote_id
+        QuoteWork.release!(self, lines)
+        held = claims.sort_by(&:quote_line_item_id).select { _1.quantity.to_d.positive? }.map { [ lines.fetch(_1.quote_line_item_id), _1.quantity ] }
+        QuoteWork.drop_released!(self, lines, note:) if work == "not_going_ahead"
+        QuoteWork.refresh!(quote_id, by:)
+      end
+      # CLI-05 (QTE-09): what was freed or dropped (the cancel reason stays internal).
+      ClientEvent.record!(client, :job_cancelled, subject: self, by:, work: (work if quote_id),
+                                                  items: Array(held).map { |line, quantity| Quote.work_item(line, quantity) }, note: (note.to_s.strip.presence if work == "not_going_ahead"))
       ended = visits.open.lock.to_a.each { _1.finish!("cancelled", by:, reason: "Job cancelled", notify: false) }
       tell_crew_job_ended(ended, "cancelled", by:)
       ended.first&.tell_client(notify_client, ended, by:)
@@ -344,6 +374,7 @@ class Job < ApplicationRecord
         line_items.reset
       end
       update!(status: visit_status, completed_at: nil, completed_by: nil, cancelled_at: nil, cancelled_by: nil, cancel_reason: nil)
+      QuoteWork.refresh!(quote_id) if quote_id # QTE-09: a closed quote goes back to Approved
     end
   end
 
@@ -361,6 +392,7 @@ class Job < ApplicationRecord
   # The rows in the form, in the order they were sent.
   def line_items_attributes=(rows)
     @lines_assigned = true
+    forget_values
     rows = rows.respond_to?(:values) ? rows.values : Array(rows)
     rows = rows.map(&:to_h)
     kept, removed = rows.partition { !ActiveModel::Type::Boolean.new.cast(_1["_destroy"]) }
@@ -399,7 +431,10 @@ class Job < ApplicationRecord
     raise QuoteWork::Refused, "Say how many were done." unless quantity&.positive?
     raise QuoteWork::Refused, "Choose a service or type what was done." unless catalog_item || name.to_s.strip.present?
 
-    with_lock do
+    # The quote's lock first (JOB-09's order): its save changes the job's money (#507), which locks
+    # the quote and refreshes the sibling jobs; taking the job first could deadlock with marking work
+    # not going ahead or completing a sibling (quote, then jobs).
+    under_quote_lock do
       raise NotOpen, "#{number} is #{status_label.downcase}, so its work can't change." unless open?
 
       attributes = { position: line_items.maximum(:position).to_i + 1, quantity: }
@@ -437,6 +472,82 @@ class Job < ApplicationRecord
     logged = WorkEntry.where(job_id: id).group(:job_line_item_id).sum(:quantity)
     line_items.to_h { [ _1.id, logged.fetch(_1.id, _1.quantity) ] }
   end
+
+  # #507 (owner, 2026-12-01): a quote's job is valued as its invoices will bill it, its share of
+  # the quote's discounts taken (QuoteValue), so its live jobs and the work not in a job add up to
+  # the quote's total. Recurring quotes don't share (JOB-10). Read once per instance (the job page
+  # asks for it several times); forgotten when its lines are assigned, on reload and on save.
+  def totals
+    return @totals if @totals
+
+    @totals = (value = quote_value) ? value.totals_for(self) : super
+  end
+
+  # The cached totals as saved (by refresh_values!), without a reload.
+  def take_cached_totals!
+    columns = %w[subtotal_cents discount_total_cents tax_cents total_cents]
+    assign_attributes(columns.zip(Job.where(id:).pick(*columns)).to_h)
+    clear_attribute_changes(columns)
+    forget_values
+    self
+  end
+
+  def quote_value = defined?(@quote_value) ? @quote_value : (@quote_value = QuoteValue.for(self))
+
+  def reload(*)
+    forget_values
+    super
+  end
+
+  # #507's backfill: every business's quote jobs, a business at a time. Returns how many quotes.
+  def self.refresh_all_values!
+    Business.find_each.sum do |business|
+      Tenancy.with_business(business) do
+        transaction do # a business at a time: no long lock on every job
+          Quote.where(id: Job.where.not(quote_id: nil).select(:quote_id)).find_each.count { |quote| refresh_values!(quote) || true }
+        end
+      end
+    end
+  end
+
+  # #507: the cached totals (lists, Home, the client page, the export) of a quote's jobs, worked out
+  # together, as one job's quantities can move a sibling's share of a discount by a cent.
+  # Idempotent: also the backfill (bin/rails jobs:refresh_values).
+  def self.refresh_values!(quote)
+    return if quote.nil? || quote.recurring?
+
+    jobs = quote.jobs.includes(:line_items).to_a
+    values_of(quote, jobs).each do |job, totals|
+      cached = job.cached_totals(totals)
+      job.update_columns(cached) if cached.any? { |column, cents| job[column] != cents }
+    end
+  end
+
+  # { job => its totals } for these jobs of one quote, the live ones worked out together.
+  def self.values_of(quote, jobs)
+    live = QuoteValue.new(quote) if jobs.any? { _1.status != "cancelled" }
+    jobs.to_h { |job| [ job, job.status == "cancelled" ? QuoteValue.new(quote, jobs: [ job ], rest: false).totals_for(job) : live.totals_for(job) ] }
+  end
+
+  # The data export's Taxes column: each quote's jobs worked out once per batch, not job by job.
+  attr_writer :export_totals
+
+  def export_totals = @export_totals || totals
+
+  def self.preload_export_totals(jobs)
+    jobs.select { _1.quote && !_1.quote.recurring? }.group_by(&:quote).each do |quote, same|
+      values_of(quote, same).each { |job, totals| job.export_totals = totals }
+    end
+  end
+
+  # #505 (owner, 2026-12-01): how much more the job's items come to than its approved quote has for
+  # the same work, before tax and the quote's discount. Change orders (QTE-10, #368) will ask the
+  # client. 0 without an approved quote.
+  def above_quote_cents(value = quote_value)
+    quote&.approved? && value ? value.above_quote_cents(self) : 0
+  end
+
+  def above_quote(value = quote_value) = Money.new(above_quote_cents(value), currency)
 
   # JOB-09: the quote's lines, locked in order (the quote and this job first), for claim changes.
   def quote_lines
@@ -524,4 +635,26 @@ class Job < ApplicationRecord
   end
 
   def location_source = quote
+
+  def forget_values = remove_instance_variable_if(:@totals, :@quote_value)
+
+  def remove_instance_variable_if(*names) = names.each { remove_instance_variable(_1) if instance_variable_defined?(_1) }
+
+  # #507: what changes a quote's job's money: its lines, tax, discount, status or cached totals.
+  def money_changing?
+    new_record? || line_items.any? { _1.new_record? || _1.marked_for_destruction? || _1.changed_for_autosave? } ||
+      will_save_change_to_any?(*%w[status tax_rates prices_include_tax discount_kind discount_percent discount_amount_cents subtotal_cents discount_total_cents tax_cents total_cents])
+  end
+
+  def will_save_change_to_any?(*columns) = columns.any? { will_save_change_to_attribute?(_1) }
+
+  def lock_quote_for_money
+    Quote.where(id: quote_id).lock.pluck(:id)
+    @money_changed = true
+  end
+
+  def cache_totals
+    forget_values
+    super
+  end
 end

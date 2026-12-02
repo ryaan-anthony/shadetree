@@ -3,3 +3,7 @@
 <% if quote.update_requested_at && quote.expired? %><%= status_badge(:quote, "update_requested") %><% end %>
 <%# QA #274: the latest email didn't arrive and the client hasn't answered (as the quote page warns). %>
 <% if quote.undelivered_email %><%= status_badge(:email, "not_delivered") %><% end %>
+<%# QTE-09: how far an approved quote's work has got, once some of it is finished. %>
+<% if quote.approved? && !quote.closed? && quote.lines_finished_count.positive? && (lines = @line_counts.to_h[quote.id]) %>
+  <span class="text-sm2 text-muted" id="quote-<%= quote.uid %>-done"><%= quote.lines_finished_count %> of <%= lines %> done</span>
+<% end %>

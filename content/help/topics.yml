@@ -22,3 +22,5 @@ support:
   pages: [admin/support_tickets#index, admin/support_tickets#show]
 locations:
   pages: [admin/locations#index, admin/locations#new, admin/locations#edit]
+progress_billing:
+  pages: []

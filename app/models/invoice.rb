@@ -174,6 +174,7 @@ class Invoice < ApplicationRecord
       end
       record!(:sent, by:, channel:, revision:)
       ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel:, revision:) # CLI-05
+      QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: work billed directly is done once it goes out
       apply_payments!(by:, nothing_due: true) if status == "sent" && nothing_due? # PAY-08: Paid at once
       rework_drafts! # PAY-08: the quote's other drafts credit what it now charges and leaves over-billed
       sends.create!(business:, user: by, channel:, recipient:, cc:, revision:)
@@ -310,6 +311,7 @@ class Invoice < ApplicationRecord
         update!(status: "sent", sent_at: Time.current, sent_by: by, issued_on: issued, due_on: due)
         record!(:sent, by:, channel: "payment", revision:)
         ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel: "payment", revision:) # CLI-05
+        QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09
       end
       payment.save!
       close_checkout_later # PAY-04: the balance changed under an open Checkout page
@@ -502,7 +504,14 @@ class Invoice < ApplicationRecord
   def pdf_fingerprint
     # #492: how to pay, as it is now (only when there is some, so other stored files stay as they are).
     how_to_pay = (Zlib.crc32(business.payment_instructions) if business.payment_instructions && outstanding? && balance.positive?)
-    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f, *how_to_pay ].join(":")
+    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f, *how_to_pay, *progress_fingerprint ].join(":")
+  end
+
+  # QTE-09: a progress invoice's "Where the work stands" moves as the quote's work and billing do, so
+  # its figures are part of what a stored PDF must match.
+  def progress_fingerprint
+    summary = progress_summary or return []
+    summary.values_at(:quoted, :changes, :over_billed, :owed, :extra, :total, :before, :this, :after, :billed, :left, :percent).map { _1.respond_to?(:cents) ? _1.cents : _1 }
   end
 
   def pdf_footer

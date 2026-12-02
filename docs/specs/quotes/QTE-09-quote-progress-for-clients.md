@@ -23,45 +23,46 @@ the quote closes once everything is done or not going ahead.
 
 ## Acceptance criteria
 
-- [ ] On an approved quote's client page each line shows its status, split by quantity where it's
+- [x] On an approved quote's client page each line shows its status, split by quantity where it's
       split: "To do", "Booked for Tue, Dec 3", "Done Tue, Dec 3", "Billed" (only once the invoice
       is sent, linking it) or "Not going ahead" with the note. A job with nothing booked reads "To
       do"; a shortfall "Done: 5 of 6"; a progress-billed line "Billed $X of $Y". No job numbers,
       cancel reasons or internal notes.
-- [ ] Lines added during the work are listed under "Added during the work", each with what was
+- [x] Lines added during the work are listed under "Added during the work", each with what was
       billed for it.
-- [ ] The totals, each at its value after discounts (PAY-08's shares) with tax, from sent
+- [x] The totals, each at its value after discounts (PAY-08's shares) with tax, from sent
       invoices only:
       - **Approved**: the latest approved quote, valued on PAY-08's base (completed or billed
         quantity at the price kept, the rest at the current price; QTE-10);
       - **Not going ahead** and **Shortfall**: what's dropped and what was done short, if any;
-      - **Billed**: final bills after shares, plus progress not yet credited (before deposits);
-      - **Over-billed**: PAY-08's, on its own line when there is some;
+      - **Billed**: what the sent invoices charged, after every discount (before deposits);
+        **Added during the work** (billed lines not on the quote) and **Extra discount on
+        invoices** (staff's own), each when there is some; **Over-billed**: PAY-08's;
       - **Deposits**: paid, applied and left (PAY-07, once it exists);
-      - **Still expected**: max(0, approved − not going ahead − shortfall − billed).
-      A note says tax is worked out on each invoice, so totals can differ by a few cents.
-- [ ] Staff can mark a line, or the part of it still to do, "Not going ahead", with an optional
+      - **Still expected**: max(0, approved + added − not going ahead − shortfall − billed − extra).
+- [x] Staff can mark a line, or the part of it still to do, "Not going ahead", with an optional
       note the client sees, and undo it while that part isn't in a job. JOB-09's check counts it,
       so it can't be booked, and a job reopening onto it is refused.
-- [ ] Cancelling a job asks what happens to its work: **Rebook later** (back to "To do", the
+- [x] Cancelling a job asks what happens to its work: **Rebook later** (back to "To do", the
       default) or **Not going ahead** (with the optional note).
-- [ ] The quote stays Approved, showing "2 of 3 done" on the staff list and page, with a
+- [x] The quote stays Approved, showing "2 of 3 done" on the staff list and page, with a
       "Partly done" filter; it becomes **Closed** once every line is done or not going ahead.
       A closed quote still allows Create invoice and deposit take-backs; reopening a completed
       job (JOB-09) takes it back to Approved. Marking, undoing and cancel's choice take the quote
       lock, then the jobs by id, then the lines (JOB-09's order).
-- [ ] The staff client timeline (CLI-05) records a job made from a quote (which services), a job
+- [x] The staff client timeline (CLI-05) records a job made from a quote (which services), a job
       cancelled (what was freed or dropped), work marked not going ahead or undone, and the quote
       closing.
 - [ ] Recurring quotes show JOB-10's series view instead: Approved is the per-occurrence total
       times the occurrences (per occurrence with no end), skipped ones are Not going ahead, and
       the quote closes when the series ends.
-- [ ] Erasing a client (INS-02) scrubs the "Not going ahead" notes with the documents' text.
-- [ ] The quote PDF (QTE-02) stays as approved; progress is on the page only.
-- [ ] Owners, Admins and ACC-07 roles with office access mark work not going ahead; technicians
+      *Recurring quotes come with JOB-10, which depends on this spec and adds the series view.*
+- [x] Erasing a client (INS-02) scrubs the "Not going ahead" notes with the documents' text.
+- [x] The quote PDF (QTE-02) stays as approved; progress is on the page only.
+- [x] Owners, Admins and ACC-07 roles with office access mark work not going ahead; technicians
       and quote-only members can't (tested). Another business's quote lines are not found.
-- [ ] Works at 360 px: line statuses, the totals, and the mark dialog.
-- [ ] Tests: each line state and split, shortfalls, progress, added lines, each total with and
+- [x] Works at 360 px: line statuses, the totals, and the mark dialog.
+- [x] Tests: each line state and split, shortfalls, progress, added lines, each total with and
       without dropped work, Billed only after sending, mark and undo, cancel's two choices,
       closing, recurring, the timeline, erasure, roles, tenancy.
 
@@ -81,9 +82,18 @@ the quote closes once everything is done or not going ahead.
 - Done lines show their date. No email when work is marked not going ahead: staff tell the
   client, and the page shows the note (owner, 2026-11-22).
 - The total formulas and "Billed only once sent" (coordinator; follows the owner's model).
+- Billed matches what the sent invoices charged; staff's own discounts show as "Extra discount on
+  invoices" and lines not on the quote as "Added during the work" (owner, 2026-12-02).
 
 ## Implementation notes
 
-- `quote_line_items.not_going_ahead_quantity` and `.not_going_ahead_note`; this spec's migration
-  extends JOB-09's check to include it. Closed is a status after approved, set when the last
-  part finishes and cleared when a job reopens.
+- `quote_line_items.not_going_ahead_quantity`/`_note`; the check: `claimed + it <= quantity`.
+- Closed is `quotes.closed_at`; the quote stays `approved`. `Quote#refresh_progress!` keeps it and
+  `lines_finished_count` under the quote lock on every job complete/cancel/reopen, mark/undo and
+  invoice send or direct-bill void. Quantity-0 lines aren't work. Backfilled.
+- One money definition with #506's summary (`QuoteProgress#totals`, ADR 0031): Still expected =
+  Left to bill = PAY-08's forward figure (unsent work drafts + the rest priced as one more invoice
+  would bill it); total = billed + it. Not going ahead and shortfall are QuoteValue differences;
+  "added" balances the rows. Extra: a work invoice's staff discounts against its job or quote line.
+- Later: PAY-07 adds deposits to `_progress_totals`, capped by `still_expected_cents`; JOB-10's
+  `recurring?` hides this view, refuses marking and stops closing.

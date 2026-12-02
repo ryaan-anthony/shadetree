@@ -95,3 +95,4 @@ work only: timesheets and payroll are out of scope.
   rounded visit total and writes the difference to JOB-09's `work_entries` (source: time), so
   billing reads one ledger; quantities are decimal(12,4). Changes take JOB-09's lock order
   (quote, job, lines); the invoice lock is PAY-06's.
+- From JOB-09: write source "time" (`log_work!` diffs typed entries only); needs a path after completion.

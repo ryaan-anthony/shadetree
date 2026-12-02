@@ -742,3 +742,31 @@ Tenancy.with_business(business) do
     Invoice.from_job!(job.reload, by: owner, discount: "100")
   end
 end
+
+# QTE-09: quote progress for clients. The planting is done and billed, 3 of 4 lights are booked, and
+# the pergola isn't going ahead, with a note the client sees on their quote page.
+Tenancy.with_business(business) do
+  owner = User.find_by!(email: "owner@example.com")
+  client = Client.order(:id).fifth || Client.order(:id).first
+  if client && !Quote.exists?(title: "Garden makeover")
+    quote = Quote.start(client:, created_by: owner)
+    quote.title = "Garden makeover"
+    quote.sync_line_items([ { "key" => "seed-0", "name" => "Planting beds", "quantity" => "1", "unit_price" => "600", "taxable" => "1" },
+                            { "key" => "seed-1", "name" => "Garden lights", "quantity" => "4", "unit_price" => "75", "taxable" => "1" },
+                            { "key" => "seed-2", "name" => "Pergola", "quantity" => "1", "unit_price" => "1800", "taxable" => "1" } ])
+    quote.save!
+    # Sent without a send record or usage, so the help pictures' quote counts stay as they were.
+    quote.update_columns(status: "sent", sent_at: 3.weeks.ago, sent_by_id: owner.id)
+    auto = business.auto_create_jobs
+    business.update_columns(auto_create_jobs: false)
+    quote.record_response!(:approve, by: owner, signer_name: client.display_name, message: "Agreed on site")
+    business.update_columns(auto_create_jobs: auto)
+    planting, lights, = quote.line_items.to_a
+    planted = Job.from_quote!(quote.reload, by: owner, picks: { planting.id => "1" }).tap { _1.complete!(by: owner) }
+    Invoice.from_job!(planted, by: owner).tap { _1.mark_sent!(by: owner, channel: "link") }.client_link!
+    lighting = Job.from_quote!(quote.reload, by: owner, picks: { lights.id => "3" })
+    lighting.visits.new(scheduled_on: business.today + 15, timing: "anytime", duration_minutes: 120, created_by: owner).schedule!(by: owner, notify_client: false)
+    quote.reload.drop_work!("seed-2", note: "You decided to wait until spring. We'll quote it again then.", by: owner)
+    quote.client_link!
+  end
+end

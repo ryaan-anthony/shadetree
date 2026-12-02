@@ -58,35 +58,50 @@ class Quote < ApplicationRecord
 
   scope :drafts, -> { where(status: "draft") }
   # JOB-09: approved, with a line some of whose quantity no job holds yet ("Work not booked").
+  # QTE-09: work marked not going ahead isn't to do.
   scope :with_work_to_do, -> { where(status: "approved").where(<<~SQL.squish) }
-    EXISTS (SELECT 1 FROM quote_line_items WHERE quote_line_items.quote_id = quotes.id AND quote_line_items.claimed_quantity < quote_line_items.quantity)
+    EXISTS (SELECT 1 FROM quote_line_items WHERE quote_line_items.quote_id = quotes.id
+            AND quote_line_items.claimed_quantity + quote_line_items.not_going_ahead_quantity < quote_line_items.quantity)
   SQL
   scope :unarchived, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
 
   # QTE-06: the list's tabs. "Expired" and "awaiting response" depend on the business's today.
+  # QTE-09: Approved holds quotes whose work isn't all finished, "Partly done" those of them with
+  # some work done or dropped, and Closed the finished ones.
   FILTERS = { "all" => "All", "awaiting" => "Awaiting response", "changes_requested" => "Changes requested", "draft" => "Drafts",
-              "approved" => "Approved", "declined" => "Declined", "expired" => "Expired", "archived" => "Archived" }.freeze
+              "approved" => "Approved", "partly_done" => "Partly done", "closed" => "Closed", "declined" => "Declined", "expired" => "Expired",
+              "archived" => "Archived" }.freeze
+  # QTE-09: approved and open, with a line finished (done or not going ahead) or a completed job.
+  scope :partly_done, -> { where(status: "approved", closed_at: nil).where(<<~SQL.squish) }
+    quotes.lines_finished_count > 0 OR EXISTS (SELECT 1 FROM jobs WHERE jobs.quote_id = quotes.id AND jobs.status = 'completed')
+  SQL
+
   def self.filtered(filter, today:)
     case filter
     when "all" then unarchived
     when "archived" then archived
     when "awaiting" then unarchived.where(status: "sent").where("quotes.expires_on IS NULL OR quotes.expires_on >= ?", today)
     when "expired" then unarchived.where(status: "sent").where("quotes.expires_on < ?", today)
+    when "approved" then unarchived.where(status: "approved", closed_at: nil)
+    when "partly_done" then unarchived.partly_done
+    when "closed" then unarchived.where(status: "approved").where.not(closed_at: nil)
     else unarchived.where(status: filter)
     end
   end
 
-  # How many quotes each tab holds, in one query.
+  # How many quotes each tab holds, in one query (and one for "Partly done", which is within Approved).
   def self.filter_counts(today:)
     bucket = sanitize_sql_array([ <<~SQL.squish, today ])
       CASE WHEN quotes.archived_at IS NOT NULL THEN 'archived'
            WHEN quotes.status = 'sent' AND quotes.expires_on < ? THEN 'expired'
            WHEN quotes.status = 'sent' THEN 'awaiting'
+           WHEN quotes.status = 'approved' AND quotes.closed_at IS NOT NULL THEN 'closed'
            ELSE quotes.status END
     SQL
     counts = group(Arel.sql(bucket)).count
-    FILTERS.keys.index_with { counts.fetch(_1, 0) }.merge("all" => counts.except("archived").values.sum)
+    FILTERS.keys.index_with { counts.fetch(_1, 0) }
+           .merge("all" => counts.except("archived").values.sum, "partly_done" => unarchived.partly_done.unscope(:order).count)
   end
 
   # By quote number, or by client (name, phone, email or address, as CLI-02 searches).
@@ -103,6 +118,94 @@ class Quote < ApplicationRecord
   # whose own send is what counts, so an undelivered email isn't warned about meanwhile.
   def awaiting_client? = sent? && !expired?
   def approved? = status == "approved"
+
+  # QTE-09: an approved quote whose every line is done or not going ahead. It stays approved
+  # underneath (billing, deposit take-backs and the approved PDF carry on); a reopened job, an
+  # undone "Not going ahead" or a voided direct bill takes it back to Approved.
+  def closed? = approved? && closed_at.present?
+
+  # QTE-09: the progress the client's page shows: approved quotes only, and not recurring ones
+  # (JOB-10's series view replaces it).
+  def shows_progress? = approved? && !recurring?
+  # ledger: a BillingLedger the page already read for this quote, shared rather than read twice.
+  def progress(ledger: nil) = @progress ||= QuoteProgress.new(self, ledger:)
+
+  def reload(...)
+    @progress = nil
+    super
+  end
+
+  # QTE-09: "Closed" once every line is done or not going ahead (staff and the client's page).
+  def display_status = closed? ? "closed" : (expired? ? "expired" : status)
+
+  # QTE-09: keeps "2 of 3 done" and Closed in step with the quote's work. Callers hold the quote's
+  # lock (JOB-09's order). Records the quote closing on the client's timeline (CLI-05).
+  def refresh_progress!(by: nil)
+    return unless approved?
+
+    Job.refresh_values!(self) # #507: work dropped or back, or a job's work changing, moves its jobs' shares
+    reload
+    finished = progress.finished_count
+    closing = progress.all_finished? && !recurring?
+    changes = { lines_finished_count: finished, closed_at: (closing ? closed_at || Time.current : nil) }
+    return if changes.all? { |key, value| self[key] == value }
+
+    was_closed = closed_at.present?
+    update_columns(changes)
+    ClientEvent.record!(client, :quote_closed, subject: self, by:) if closing && !was_closed
+  ensure
+    @progress = nil
+  end
+
+  class WorkRefused < StandardError; end
+
+  # QTE-09: marks `quantity` of a line's to-do work (all of it by default) "Not going ahead", with a
+  # note the client sees. No email: staff tell the client, and the page shows the note (owner,
+  # 2026-11-22). Takes the quote's lock, then its jobs by id, then its lines (JOB-09's order).
+  def drop_work!(line_key, quantity: nil, note: nil, by:)
+    transaction do
+      lines = QuoteWork.lock!(id, jobs: jobs.ids)
+      reload
+      raise WorkRefused, "Only an approved quote's work can be marked not going ahead." unless approved?
+      raise WorkRefused, "A recurring quote's occurrences are skipped instead." if recurring?
+
+      line = lines.values.find { _1.key == line_key.to_s } or raise ActiveRecord::RecordNotFound
+      quantity = quantity.to_s.strip.presence ? parse_quantity(quantity) : line.to_do_quantity
+      QuoteWork.drop!(line, quantity, note:, replace_note: true)
+      ClientEvent.record!(client, :work_not_going_ahead, subject: self, by:,
+                          items: [ work_item(line, quantity) ], note: line.not_going_ahead_note) # CLI-05
+      refresh_progress!(by:)
+      line
+    end
+  rescue QuoteWork::Refused => e
+    raise WorkRefused, e.message
+  end
+
+  # QTE-09: undoes it: the line's work marked not going ahead is to do again (never in a job, so
+  # always free). Same locks.
+  def restore_work!(line_key, by:)
+    transaction do
+      lines = QuoteWork.lock!(id, jobs: jobs.ids)
+      reload
+      raise WorkRefused, "Only an approved quote's work can be changed." unless approved?
+
+      line = lines.values.find { _1.key == line_key.to_s } or raise ActiveRecord::RecordNotFound
+      quantity = QuoteWork.restore!(line)
+      ClientEvent.record!(client, :work_back_to_do, subject: self, by:, items: [ work_item(line, quantity) ]) # CLI-05
+      refresh_progress!(by:)
+      line
+    end
+  rescue QuoteWork::Refused => e
+    raise WorkRefused, e.message
+  end
+
+  # "Tree removal (4 of 10)" for the timeline: what a change was about, kept with the event.
+  def self.work_item(line, quantity)
+    quantity = quantity.to_d
+    whole = quantity == line.quantity.to_d
+    { "name" => line.name.presence || "Item", "quantity" => QuoteWork.number(quantity), **(whole ? {} : { "of" => QuoteWork.number(line.quantity) }) }
+  end
+  delegate :work_item, to: :class
   # Only drafts change. A sent quote is revised (QTE-06); an approved one is locked for good.
   def editable? = draft?
 
@@ -385,7 +488,11 @@ class Quote < ApplicationRecord
   STATUS_LABELS = { "draft" => "Draft", "sent" => "Awaiting approval", "approved" => "Approved", "declined" => "Declined",
                     "changes_requested" => "Changes requested" }.freeze
   def state_label = STATUS_LABELS.fetch(status)
-  def client_state_label = client_state == :expired ? "Expired" : state_label
+  def client_state_label
+    return "Closed" if closed? # QTE-09; the PDF keeps state_label ("Approved")
+
+    client_state == :expired ? "Expired" : state_label
+  end
 
   # PLT-12: the partial client links render for a quote.
   def client_link_partial = "client/quotes/quote"
@@ -412,6 +519,13 @@ class Quote < ApplicationRecord
   end
 
   private
+
+  def parse_quantity(value)
+    value = value.to_s.strip
+    raise WorkRefused, "Type how many, like 2 or 1.5." unless value.match?(/\A\d+(\.\d{1,4})?\z/)
+
+    value.to_d
+  end
 
   def assign_number_and_defaults
     return unless business

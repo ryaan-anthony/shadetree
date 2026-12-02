@@ -9,7 +9,9 @@
 #
 # The stored file is reused until the document itself changes (its content or status), so a
 # sent revision downloads the same every time: editing the letterhead, issuing another link or
-# a deploy doesn't change it. Storing touches neither the document's updated_at nor its
+# a deploy doesn't change it. One exception (QTE-09, #506): a sent progress invoice says where the
+# quote's work stands, so its fingerprint carries those figures and its PDF changes as the work
+# and billing move. Storing touches neither the document's updated_at nor its
 # lock_version, and two first downloads at once keep one file and delete the other.
 module HasPdf
   extend ActiveSupport::Concern

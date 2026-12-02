@@ -8,6 +8,9 @@ import { Controller } from "@hotwired/stimulus"
 //     <input type="checkbox" data-dependent-target="source" data-action="dependent#update">
 //     <div data-dependent-target="field">…inputs…</div>
 //   </div>
+//
+// A field with data-dependent-hide is hidden too (QTE-09: the cancel dialog's note for work not
+// going ahead). The source can be a radio button: give the group's other buttons the same action.
 export default class extends Controller {
   static targets = ["source", "field"]
 
@@ -19,6 +22,7 @@ export default class extends Controller {
     const on = this.sourceTarget.checked
     this.fieldTargets.forEach((field) => {
       field.querySelectorAll("input, select, textarea").forEach((input) => { input.disabled = !on })
+      if (field.hasAttribute("data-dependent-hide")) field.hidden = !on
     })
   }
 }
