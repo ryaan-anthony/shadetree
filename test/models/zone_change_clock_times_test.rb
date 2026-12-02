@@ -99,6 +99,12 @@ class ZoneChangeClockTimesTest < ActiveSupport::TestCase
     assert_equal "in_progress", early.reload.status
   end
 
+  # ClockTimes hands zone names to Postgres: one it didn't know would fail a settings save.
+  test "Postgres knows every time zone the settings offer" do
+    known = ActiveRecord::Base.connection.select_values("SELECT name FROM pg_timezone_names").to_set
+    assert_empty ActiveSupport::TimeZone.all.map { _1.tzinfo.identifier }.uniq.reject { known.include?(_1) }
+  end
+
   test "a clock time a 30-minute fall-back repeats is the first, as Business#local_time reads it" do
     @business.update!(timezone: "Asia/Tokyo")
     repeated = visit(scheduled_on: Date.new(2027, 4, 4), start_time: "01:45") # Lord Howe Island: 2 am back to 1:30 am
