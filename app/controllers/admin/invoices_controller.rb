@@ -8,7 +8,7 @@ class Admin::InvoicesController < Admin::BaseController
   include DocumentBuilder
   include SendsPdf
   requires_permission :office
-  before_action :set_invoice, only: %i[show edit update destroy revise discard_revision void preview pdf reprice]
+  before_action :set_invoice, only: %i[show edit update destroy revise discard_revision void release preview pdf reprice]
   before_action :require_editable, only: %i[edit update reprice]
 
   PER_PAGE = 50
@@ -91,6 +91,16 @@ class Admin::InvoicesController < Admin::BaseController
     redirect_to admin_invoice_path(@invoice), notice: "#{@invoice.kind_label} #{@invoice.number} voided."
   rescue ArgumentError => error
     redirect_to admin_invoice_path(@invoice), alert: error.message
+  end
+
+  # PAY-07: a deposit with payments can't be voided; with nothing left for the rest to come off,
+  # staff stop asking for it. Back to where they were (the deposit, or the work invoice warning).
+  def release
+    rest = @invoice.balance
+    @invoice.release!(by: current_user)
+    redirect_back_or_to admin_invoice_path(@invoice), notice: "#{@invoice.number} no longer asks for the #{helpers.money(rest)} not paid."
+  rescue ArgumentError => error
+    redirect_back_or_to admin_invoice_path(@invoice), alert: error.message
   end
 
   # PAY-02: the client's page, as staff see it before or after sending. Not counted as a view.

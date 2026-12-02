@@ -32,10 +32,16 @@
 <% end %>
 
 <%# What's been paid and what's left; with nothing paid, the total above is what's due. %>
-<% if invoice.payments? || invoice.void? %>
+<% if invoice.payments? || invoice.void? || invoice.covered_cents.positive? %>
   <div class="quote-doc-totals"><dl class="quote-totals invoice-doc-balance">
     <% if invoice.payments? %>
       <div><dt>Paid</dt><dd class="money">−<%= money(invoice.amount_paid) %></dd></div>
+    <% end %>
+    <% if !invoice.void? && invoice.deposit_refunded_after_applying.positive? %><%# PAY-07: refunded after it came off the work's invoices, so not asked again %>
+      <div id="invoice-deposit-refunded"><dt>Taken off your invoices, then refunded</dt><dd class="money">−<%= money(invoice.deposit_refunded_after_applying) %></dd></div>
+    <% end %>
+    <% if !invoice.void? && invoice.deposit_released.positive? %>
+      <div id="invoice-deposit-released"><dt>No longer asked for</dt><dd class="money">−<%= money(invoice.deposit_released) %></dd></div>
     <% end %>
     <div class="quote-totals-total"><dt><%= invoice.void? ? "Nothing due (void)" : "Balance due" %></dt><dd class="money"><%= money(invoice.void? ? Money.zero(invoice.currency) : invoice.balance) %></dd></div>
   </dl></div>

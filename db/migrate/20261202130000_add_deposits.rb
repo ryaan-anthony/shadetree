@@ -12,11 +12,15 @@ class AddDeposits < ActiveRecord::Migration[8.1]
     remove_check_constraint :invoice_credits, name: "invoice_credits_kind"
     add_check_constraint :invoice_credits, "kind IN ('progress', 'over_billed', 'deposit', 'take_back')", name: "invoice_credits_kind"
     add_reference :invoices, :deposit_invoice, foreign_key: { to_table: :invoices }, index: true
-    add_column :invoices, :deposit_applied_cents, :bigint, default: 0, null: false
+    add_column :invoices, :deposit_settled_cents, :bigint, default: 0, null: false
+    add_column :invoices, :deposit_taken_back_cents, :bigint, default: 0, null: false
+    add_column :invoices, :deposit_released_cents, :bigint, default: 0, null: false
   end
 
   def down
-    remove_column :invoices, :deposit_applied_cents
+    remove_column :invoices, :deposit_released_cents
+    remove_column :invoices, :deposit_taken_back_cents
+    remove_column :invoices, :deposit_settled_cents
     remove_reference :invoices, :deposit_invoice, foreign_key: { to_table: :invoices }, index: true
     remove_check_constraint :invoice_credits, name: "invoice_credits_kind"
     add_check_constraint :invoice_credits, "kind IN ('progress', 'over_billed')", name: "invoice_credits_kind"

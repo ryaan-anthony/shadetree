@@ -3,13 +3,15 @@ module InvoicesHelper
   # The where-to for an invoice: the builder while it's a draft, else its page.
   def staff_invoice_path(invoice) = invoice.editable? ? edit_admin_invoice_path(invoice) : admin_invoice_path(invoice)
 
-  # PAY-07: for the progress dialog, when deposits paid already cover what's left to bill (a hint,
-  # never a block).
+  # PAY-07: for the progress dialog, whenever deposits are paid and not yet applied: deposits only
+  # come off work invoices, so progress billing beyond what's still expected less those deposits
+  # leaves some of the deposit with nothing to come off (a hint, never a block).
   def deposit_cover_note(deposits)
     left = deposits.summary.left
-    return unless left.positive? && left >= deposits.still_expected_cents
+    return unless left.positive?
 
-    "Deposits paid (#{money(Money.new(left, deposits.quote.currency))}) already cover what's left to bill, so the final invoice may come to nothing."
+    most = Money.new([ deposits.still_expected_cents - left, 0 ].max, deposits.quote.currency)
+    "Deposits paid: #{money(Money.new(left, deposits.quote.currency))}. Bill at most #{money(most)} (still expected less deposits paid) or the rest of the deposit will be refunded."
   end
 
   # Its status (PLT-17's map), and Overdue beside it once the due date has passed (overdue isn't
@@ -23,7 +25,7 @@ module InvoicesHelper
                    "paid" => "Paid", "voided" => "Voided", "reopened" => "Awaiting payment again",
                    "payment_recorded" => "Payment recorded", "payment_changed" => "Payment changed", "payment_deleted" => "Payment deleted", "repriced" => "Re-priced",
                    "payment_received" => "Paid online", "payment_refunded" => "Refund in Stripe", "payment_disputed" => "Dispute in Stripe",
-                   "progress_refitted" => "Fitted to what's left" }.freeze
+                   "progress_refitted" => "Fitted to what's left", "deposit_released" => "Stopped asking for the rest" }.freeze
 
   # "$50.00, check (1042), received Nov 18, 2026", from Payment#summary.
   def payment_summary_text(summary)
@@ -48,6 +50,7 @@ module InvoicesHelper
     revision = " (revision #{event.data["revision"]})" if event.kind == "sent" && event.data["revision"].to_i > 1
     how = " for #{event.data["location"]} (#{Array(event.data["changed"]).join(" and ")})" if event.kind == "repriced"
     how = refit_text(event.data) if event.kind == "progress_refitted"
+    how = " (#{money(Money.new(event.data["amount_cents"].to_i, event.data["currency"] || event.invoice.currency))})" if event.kind == "deposit_released" # PAY-07
     return "Nothing left to bill on #{Array(event.data["zeroed"]).to_sentence}#{by}" if event.kind == "progress_refitted" && Array(event.data["zeroed"]).any? && Array(event.data["lowered"]).empty? && Array(event.data["removed"]).empty?
     label = event.kind == "sent" && event.data["channel"] == "payment" ? "Marked sent" : EVENT_LABELS.fetch(event.kind)
     label = "Nothing due: marked paid" if event.kind == "paid" && event.data["nothing_due"] # PAY-08

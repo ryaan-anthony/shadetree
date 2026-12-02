@@ -7,10 +7,15 @@
 #   take it: one untaxed line, at most what's over-applied on its deposit.
 # - Paying a deposit, or a refund on one, changes what the quote's work drafts apply: they're
 #   worked out again (BillingCredits#rework_drafts!).
-# - A deposit owes max(total − max(paid, applied), 0) (Invoice#covered_cents): once a work invoice
-#   that went out has applied it, that money is settled. A refund after applying is then taken back
-#   once, by a take-back (credit or invoice), and the deposit never reopens to ask for it again.
-#   `deposit_applied_cents` follows each work invoice that applies it going out or being voided.
+# - A deposit owes its total less what covers it (Invoice#covered_cents): max(paid + taken back,
+#   settled) + released. Once a work invoice that went out has applied it, that money is settled
+#   (`deposit_settled_cents`, the most ever applied: voiding the work invoice doesn't lower it, so a
+#   refund before the void isn't asked for again). A refund after applying is taken back once, by a
+#   take-back (credit or invoice, `deposit_taken_back_cents` once it's billed), and the deposit
+#   never reopens to ask for it again. Both follow each work invoice that applies or takes it back
+#   going out or being voided, and each take-back invoice being sent or voided.
+# - Stop asking (release!): a deposit with payments can't be voided, so when there's nothing left
+#   for the rest of it to come off, staff stop asking for the rest (`deposit_released_cents`).
 module DepositInvoice
   extend ActiveSupport::Concern
 
@@ -20,24 +25,56 @@ module DepositInvoice
     validate :deposit_is_one_untaxed_line, if: -> { deposit_kind? && status_in_database.in?([ nil, "draft" ]) }
     validate :deposit_within_the_cap, if: -> { deposit? && status_in_database.in?([ nil, "draft" ]) && errors.empty? }
     validate :take_back_within_what_is_over_applied, if: -> { take_back? && status_in_database.in?([ nil, "draft" ]) && errors.empty? }
-    after_save :settle_deposits!, if: -> { kind == "work" && quote_id && (saved_change_to_sent_at? || (saved_change_to_status? && void?)) }
+    after_save :settle_deposits!, if: -> { kind.in?(%w[work take_back]) && quote_id && (saved_change_to_sent_at? || (saved_change_to_status? && void?)) }
   end
 
-  # PAY-07: each deposit this invoice's credits point at takes what work invoices that went out have
-  # applied of it, and its status follows (an over-applied deposit is settled, not reopened).
+  # PAY-07: each deposit this invoice applies or takes back (a take-back invoice: its deposit)
+  # follows what's been billed of it: settled (the most work invoices that went out have applied
+  # of it), taken back (credits on work invoices that went out, take-back invoices sent), and its
+  # status with them.
   def settle_deposits!
-    ids = credits.select { _1.kind == "deposit" }.map(&:source_invoice_id).uniq
-    return if ids.empty?
+    ids = take_back? ? [ deposit_invoice_id ] : credits.select { _1.kind.in?(%w[deposit take_back]) }.map(&:source_invoice_id).uniq
+    DepositInvoice.settle!(ids)
+  end
 
-    applied = InvoiceCredit.counted.where(source_invoice_id: ids, kind: "deposit").group(:source_invoice_id).sum(:amount_cents)
+  def self.settle!(ids)
+    return if ids.compact.empty?
+
+    credits = InvoiceCredit.counted.where(source_invoice_id: ids, kind: %w[deposit take_back]).group(:source_invoice_id, :kind).sum(:amount_cents)
+    invoices = Invoice.where(deposit_invoice_id: ids, kind: "take_back").where.not(sent_at: nil).where.not(status: "void").group(:deposit_invoice_id).sum(:total_cents)
     Invoice.where(id: ids, kind: "deposit").order(:id).each do |deposit|
-      cents = applied.fetch(deposit.id, 0)
-      next if deposit.deposit_applied_cents == cents
+      settled = [ credits.fetch([ deposit.id, "deposit" ], 0), deposit.deposit_settled_cents ].max
+      taken_back = credits.fetch([ deposit.id, "take_back" ], 0) + invoices.fetch(deposit.id, 0)
+      next if [ deposit.deposit_settled_cents, deposit.deposit_taken_back_cents ] == [ settled, taken_back ]
 
-      deposit.update_columns(deposit_applied_cents: cents)
+      deposit.update_columns(deposit_settled_cents: settled, deposit_taken_back_cents: taken_back)
       deposit.apply_payments! if deposit.sent_at
     end
   end
+
+  # What the rest of a deposit with payments is when staff stop asking for it: its balance, offered
+  # once there's nothing left for it to come off (QuoteDeposits#releasable?).
+  def release!(by:)
+    transaction do
+      lock_with_quote!
+      raise ArgumentError, "Only a sent deposit that can't be voided stops asking for the rest: void it instead." unless deposit? && sent_at && !void? && !voidable?
+
+      rest = balance.cents
+      raise ArgumentError, "#{number} isn't asking for anything." unless rest.positive?
+
+      update_columns(deposit_released_cents: deposit_released_cents + rest)
+      record!(:deposit_released, by:, amount_cents: rest, currency:)
+      apply_payments!(by:)
+      close_checkout_later # PAY-04: an open Checkout page asks for what's no longer owed
+    end
+  end
+
+  # PAY-07: what covers a deposit beyond its payments, as rows under Paid so its page adds up:
+  # money that came off work invoices and was then refunded (or lost in a dispute), and the rest
+  # staff stopped asking for. Cents; zero for any other invoice.
+  def deposit_refunded_after_applying_cents = [ covered_cents - deposit_released_cents.to_i - amount_paid_cents, 0 ].max
+  def deposit_released = Money.new(deposit_released_cents.to_i, currency)
+  def deposit_refunded_after_applying = Money.new(deposit_refunded_after_applying_cents, currency)
 
   # "Deposit" on staff and client pages, beside its number.
   def kind_note

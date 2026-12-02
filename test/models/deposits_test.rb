@@ -46,13 +46,23 @@ class DepositsTest < ActiveSupport::TestCase
   def room = as_business(@business) { QuoteDeposits.new(@quote.reload).room_cents }
   def due(invoice) = as_business(@business) { invoice.reload.total_cents }
   def credits(invoice) = as_business(@business) { invoice.reload.credits.select(&:after_tax?).map { [ _1.kind, _1.source_invoice.number, _1.amount_cents ] } }
+  def refund!(deposit, payment, cents) = as_business(@business) { deposit.reload.reflect_refund!(payment.reload, refunded_cents: cents) }
+  def pay_online!(deposit, cents, id) = as_business(@business) { deposit.reload.record_online_payment!(intent_id: id, amount_cents: cents, currency: "usd").first }
+  def unpaid_when_last(invoice) = as_business(@business) { QuoteDeposits.new(@quote.reload).unpaid_when_last(invoice.reload).map { [ _1.invoice.number, _1.owed, _1.invoice.voidable? ] } }
+  def balance(invoice) = as_business(@business) { [ invoice.reload.status, invoice.balance.cents ] }
+  AB = [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" }, { "key" => "b", "name" => "Phase B", "quantity" => "1", "unit_price" => "600" } ].freeze
 
   # Once everything is billed and the client pays every invoice still owed, what they paid in all
   # (refunds and lost disputes out) is the work's total: nothing twice, nothing missing.
+  # Pays every balance, again and again until nothing is owed, so a balance that reopens once paid
+  # (overpayment) shows.
   def settle!(message = "everything paid: net paid = the work's total")
     as_business(@business) do
-      Invoice.where(client_id: @quote.client_id, status: Invoice::OUTSTANDING).order(:id).each do |invoice|
-        invoice.record_payment!(by: @owner, amount: invoice.balance.to_s, received_on: @business.today, payment_method: "cash") if invoice.balance.positive?
+      10.times do
+        owing = Invoice.where(client_id: @quote.client_id, status: Invoice::OUTSTANDING).order(:id).select { _1.balance.positive? }
+        break if owing.empty?
+
+        owing.each { _1.record_payment!(by: @owner, amount: _1.balance.to_s, received_on: @business.today, payment_method: "cash") }
       end
       t = @quote.reload.progress.totals
       assert_equal 0, t.still_expected, "settle! needs everything billed"
@@ -514,6 +524,167 @@ class DepositsTest < ActiveSupport::TestCase
       assert_equal [ deposit.id ], QuoteDeposits.new(@quote.reload).unpaid_when_last(final.reload).map { _1.invoice.id }
       assert_equal "sent", deposit.reload.status, "never voided on its own"
     end
+  end
+
+  test "N1: a partial refund after applying, then the work invoice voided: the deposit doesn't reopen" do
+    approved_quote(tax: nil, lines: [ AB.first ])
+    deposit = pay!(send!(deposit!("300")))
+    final = send!(bill_quote!)
+    as_business(@business) { deposit.reload.change_payment!(deposit.payments.sole, by: @owner, reason: "Refunded", amount: "100") }
+    as_business(@business) { final.reload.void!(reason: "redo", by: @owner) }
+    assert_equal [ "paid", 0 ], balance(deposit), "what was applied stays settled after the void"
+    again = bill_quote!
+    assert_equal [ [ "deposit", deposit.number, 100_00 ] ], credits(again), "only what's still paid comes off"
+    send!(again)
+    check!
+    settle!
+  end
+
+  test "N2b: a full online refund after applying, then the work invoice voided, billed again" do
+    approved_quote(tax: nil, lines: [ AB.first ])
+    deposit = send!(deposit!("300"))
+    payment = pay_online!(deposit, 300_00, "pi_n2b")
+    final = send!(bill_quote!)
+    refund!(deposit, payment, 300_00)
+    as_business(@business) { final.reload.void!(reason: "redo", by: @owner) }
+    assert_equal [ "paid", 0 ], balance(deposit)
+    again = bill_quote!
+    assert_empty unpaid_when_last(again), "nothing asked again on the deposit"
+    assert_equal 400_00, due(again)
+    send!(again)
+    check!
+    settle!
+  end
+
+  test "N3: partial refunds across two deposits; the reopened rest stops being asked when the work is all billed" do
+    approved_quote(tax: nil, lines: AB)
+    first = send!(deposit!("200"))
+    first_payment = pay_online!(first, 200_00, "pi_n3a")
+    second = send!(deposit!("300"))
+    second_payment = pay_online!(second, 300_00, "pi_n3b")
+    send!(bill_job!(complete(make(a: 1))))
+    refund!(first, first_payment, 100_00)
+    refund!(second, second_payment, 150_00)
+    assert_equal [ "paid", 0 ], balance(first), "all of it came off A: the take-back brings the refund back"
+    assert_equal [ "partially_paid", 100_00 ], balance(second), "its unapplied $100 was refunded: asked for again"
+    b = bill_job!(complete(make(b: 1)))
+    assert_equal [ [ "take_back", first.number, 100_00 ], [ "take_back", second.number, 50_00 ] ], credits(b)
+    assert_equal [ [ second.number, 100_00, false ] ], unpaid_when_last(b)
+    as_business(@business) { assert QuoteDeposits.new(@quote.reload).releasable?(QuoteDeposits.new(@quote).deposits.last, invoice: b.reload) }
+    send!(b)
+    assert_equal [ "partially_paid", 100_00 ], balance(second), "the take-back doesn't settle the refunded unapplied part"
+    as_business(@business) { second.reload.release!(by: @owner) }
+    assert_equal [ "paid", 0 ], balance(second)
+    check!
+    settle!
+  end
+
+  test "N9: one deposit partly applied, refund beyond its unapplied part: paid before the last invoice, it comes off it" do
+    approved_quote(tax: nil, lines: [ AB.first.merge("unit_price" => "200"), AB.last.merge("unit_price" => "800") ])
+    deposit = send!(deposit!("300"))
+    payment = pay_online!(deposit, 300_00, "pi_n9")
+    send!(bill_job!(complete(make(a: 1))))
+    refund!(deposit, payment, 150_00)
+    assert_equal [ "partially_paid", 100_00 ], balance(deposit), "$200 came off A, $50 of it is taken back, $100 is asked again"
+    b = bill_job!(complete(make(b: 1)))
+    assert_equal [ [ deposit.number, 100_00, false ] ], unpaid_when_last(b)
+    pay!(deposit)
+    assert_equal [ "partially_paid", 50_00 ], balance(deposit), "paid again, the $50 isn't taken back: it's asked here instead"
+    assert_equal [ [ "deposit", deposit.number, 50_00 ] ], credits(b), "and what's paid beyond what came off A comes off B"
+    pay!(deposit)
+    assert_equal [ "paid", 0 ], balance(deposit)
+    assert_equal [ [ [ "deposit", deposit.number, 100_00 ] ], 700_00 ], [ credits(b), due(b) ]
+    assert_empty unpaid_when_last(b)
+    send!(b)
+    check!
+    settle!
+  end
+
+  test "N9b: the same with the last invoice sent first: Stop asking for the rest, nothing paid twice" do
+    approved_quote(tax: nil, lines: [ AB.first.merge("unit_price" => "200"), AB.last.merge("unit_price" => "800") ])
+    deposit = send!(deposit!("300"))
+    payment = pay_online!(deposit, 300_00, "pi_n9b")
+    send!(bill_job!(complete(make(a: 1))))
+    refund!(deposit, payment, 150_00)
+    b = send!(bill_job!(complete(make(b: 1))))
+    assert_equal [ [ "take_back", deposit.number, 50_00 ] ], credits(b)
+    assert_equal [ "partially_paid", 100_00 ], balance(deposit)
+    as_business(@business) do
+      assert QuoteDeposits.new(@quote.reload).releasable?(QuoteDeposits.new(@quote).deposits.sole)
+      deposit.reload.release!(by: @owner)
+      assert_equal [ "paid", 0, 100_00 ], [ deposit.reload.status, deposit.balance.cents, deposit.deposit_released_cents ]
+      assert_equal [ 150_00, 50_00, 100_00 ], [ deposit.amount_paid_cents, deposit.deposit_refunded_after_applying_cents, deposit.deposit_released_cents ],
+                   "its page adds up: $300 = paid + taken off then refunded + no longer asked"
+      assert_equal "deposit_released", deposit.events.order(:id).last(2).first.kind
+      assert_raises(ArgumentError) { deposit.reload.release!(by: @owner) }
+    end
+    check!
+    settle!
+  end
+
+  test "N4: a lost dispute taken back on the final, then won: the unused deposit is refunded and nothing reopens" do
+    approved_quote(tax: nil, lines: AB)
+    deposit = send!(deposit!("300"))
+    payment = pay_online!(deposit, 300_00, "pi_n4")
+    pay!(send!(bill_job!(complete(make(a: 1)))))
+    as_business(@business) { deposit.reload.reflect_dispute!(payment.reload, status: "lost", amount_cents: 300_00) }
+    send!(bill_job!(complete(make(b: 1))))
+    settle!
+    as_business(@business) { deposit.reload.reflect_dispute!(payment.reload, status: "won", amount_cents: 300_00) }
+    assert_equal 300_00, deposits.unused, "won back after the take-back was paid: staff refund it"
+    refund!(deposit, payment, 300_00)
+    assert_equal [ "paid", 0 ], balance(deposit)
+    assert_equal 0, deposits.unused
+    settle!
+  end
+
+  test "N5: a dispute lost then won before the next invoice" do
+    approved_quote(tax: nil, lines: AB)
+    deposit = send!(deposit!("300"))
+    payment = pay_online!(deposit, 300_00, "pi_n5")
+    pay!(send!(bill_job!(complete(make(a: 1)))))
+    as_business(@business) { deposit.reload.reflect_dispute!(payment.reload, status: "lost", amount_cents: 300_00) }
+    draft = bill_job!(complete(make(b: 1)))
+    assert_equal [ [ "take_back", deposit.number, 300_00 ] ], credits(draft)
+    as_business(@business) { deposit.reload.reflect_dispute!(payment.reload, status: "won", amount_cents: 300_00) }
+    assert_empty credits(draft)
+    send!(draft)
+    check!
+    settle!
+  end
+
+  test "N6: a refund recorded by mistake can be put back" do
+    approved_quote(tax: nil, lines: [ AB.first ])
+    deposit = pay!(send!(deposit!("300")))
+    send!(bill_quote!)
+    as_business(@business) do
+      deposit.reload.change_payment!(deposit.payments.sole, by: @owner, reason: "Refunded", amount: "100")
+      payment = deposit.reload.change_payment!(deposit.payments.sole, by: @owner, reason: "Not refunded after all", amount: "300")
+      assert_empty payment.errors.full_messages
+      assert_equal 300_00, deposit.reload.amount_paid_cents
+      too_much = deposit.reload.change_payment!(deposit.payments.sole, by: @owner, reason: "Typo", amount: "301")
+      assert_match "more than the balance ($300.00)", too_much.errors.full_messages.to_sentence
+    end
+    check!
+    settle!
+  end
+
+  test "N7: a work invoice revised, sent, then voided while revising frees the deposit again" do
+    approved_quote(tax: nil, lines: [ AB.first ])
+    deposit = pay!(send!(deposit!("300")))
+    final = send!(bill_quote!)
+    as_business(@business) do
+      final.reload.revise!(by: @owner)
+      final.reload.set_discount("amount", "50")
+      final.save!
+    end
+    send!(final)
+    assert_equal 50_00, due(final)
+    as_business(@business) { final.reload.revise!(by: @owner); final.reload.void!(reason: "Redo", by: @owner) }
+    assert_equal [ 300_00, "paid", 0 ], [ deposits.left, *balance(deposit) ]
+    send!(bill_quote!)
+    check!
+    settle!
   end
 
   test "another business's deposits aren't seen" do

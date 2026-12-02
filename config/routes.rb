@@ -235,6 +235,7 @@ Rails.application.routes.draw do
         post :discard_revision
         patch :void
         patch :reprice # CAT-08
+        patch :release # PAY-07: stop asking for the rest of a deposit
       end
       resources :attachments, only: :destroy, controller: "invoice_attachments"
     end

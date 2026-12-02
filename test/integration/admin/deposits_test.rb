@@ -54,14 +54,72 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_select "#quote-take-deposit", 0
   end
 
-  test "the progress dialog says when paid deposits already cover what's left" do
-    pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "1100", by: @owner) }))
+  test "the progress dialog says how much to bill at most once deposits are paid" do
     job = make
     as_business(@business) { job.reload.update_columns(status: "in_progress") }
     get admin_quote_path(@quote)
-    assert_select "#quote-progress-invoice-deposit-note", /Deposits paid \(\$1,100\.00\) already cover what's left to bill/
+    assert_select "#quote-progress-invoice-deposit-note", 0, "no deposit paid, no hint"
+    pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
+    get admin_quote_path(@quote)
+    assert_select "#quote-progress-invoice-deposit-note", "Deposits paid: $300.00. Bill at most $800.00 (still expected less deposits paid) or the rest of the deposit will be refunded."
     get admin_job_path(job)
-    assert_select "#job-progress-invoice-deposit-note", /already cover/
+    assert_select "#job-progress-invoice-deposit-note", /Bill at most \$800\.00/
+    pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "800", by: @owner) }))
+    get admin_quote_path(@quote)
+    assert_select "#quote-progress-invoice-deposit-note", /Deposits paid: \$1,100\.00\. Bill at most \$0\.00/
+  end
+
+  test "a refund after applying: the deposit's staff and client pages add up, and the receipt says it's paid" do
+    deposit = pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
+    post admin_quote_invoices_path(@quote)
+    send!(latest)
+    payment = as_business(@business) { deposit.reload.payments.sole }
+    patch admin_invoice_payment_path(deposit, payment), params: { reason: "Refunded $200", payment: { amount: "100" } }
+    assert_redirected_to admin_invoice_path(deposit)
+    get admin_invoice_path(deposit)
+    assert_select "#payments-total" do
+      assert_select "div", /Paid\s*\$100\.00/
+      assert_select "#payments-deposit-refunded", /Taken off invoices, then refunded\s*\$200\.00/
+      assert_select "div", /Balance\s*\$0\.00/
+    end
+    get client_link_path(as_business(@business) { deposit.client_link! }.token)
+    assert_select ".invoice-doc-balance" do
+      assert_select "div", /Paid\s*−\$100\.00/
+      assert_select "#invoice-deposit-refunded", /Taken off your invoices, then refunded\s*−\$200\.00/
+      assert_select ".quote-totals-total", /Balance due\s*\$0\.00/
+    end
+    mail = as_business(@business) { PaymentMailer.with(business_id: @business.id, to: "pat@example.com", payment_id: payment.id).receipt.deliver_now }
+    assert_includes mail.text_part.body.to_s, "Paid in full", "as the invoice page counts it"
+
+    patch admin_invoice_payment_path(deposit, payment), params: { reason: "Not refunded after all", payment: { amount: "300" } }
+    assert_equal 300_00, as_business(@business) { deposit.reload.amount_paid_cents }, "a mistaken refund can be put back"
+  end
+
+  test "a part-paid deposit when the last of the work is billed: Stop asking for the rest" do
+    deposit = send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) })
+    as_business(@business) { deposit.reload.record_payment!(by: @owner, amount: "100", received_on: @business.today, payment_method: "cash") }
+    post admin_quote_invoices_path(@quote)
+    final = latest
+    get edit_admin_invoice_path(final)
+    assert_select "#invoice-unpaid-deposits", /stop asking for the rest if part of it is paid/ do
+      assert_select "form[action=?]", void_admin_invoice_path(deposit), 0, "it has payments, so it can't be voided"
+      assert_select "form[action=?] button", release_admin_invoice_path(deposit), "Stop asking for the rest"
+    end
+    send!(final)
+    get admin_invoice_path(deposit)
+    assert_select "#payments-deposit-release form[action=?]", release_admin_invoice_path(deposit)
+    patch release_admin_invoice_path(deposit), headers: { "HTTP_REFERER" => admin_invoice_url(deposit) }
+    assert_redirected_to admin_invoice_url(deposit)
+    assert_equal "#{deposit.number} no longer asks for the $200.00 not paid.", flash[:notice]
+    assert_equal [ "paid", 0 ], as_business(@business) { [ deposit.reload.status, deposit.balance.cents ] }
+    get admin_invoice_path(deposit)
+    assert_select "#payments-deposit-released", /No longer asked for\s*\$200\.00/
+    assert_select "#payments-deposit-release", 0
+    assert_select "li", /Stopped asking for the rest \(\$200\.00\) by/
+    get client_link_path(as_business(@business) { deposit.client_link! }.token)
+    assert_select "#invoice-deposit-released", /No longer asked for\s*−\$200\.00/
+    patch release_admin_invoice_path(deposit)
+    assert_equal "#{deposit.number} isn't asking for anything.", flash[:alert]
   end
 
   test "paying an over-cap draft deposit on the spot says why instead of failing" do
@@ -70,6 +128,7 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     post admin_invoice_payments_path(deposit), params: { payment: { amount: "1100", received_on: @business.today.iso8601, payment_method: "cash" } }
     assert_redirected_to edit_admin_invoice_path(deposit)
     assert_match "Fix the invoice before recording a payment: Nothing is left to take a deposit for", flash[:alert]
+    refute_includes flash[:alert], "..", "one full stop"
     assert_equal [ "draft", 0 ], as_business(@business) { [ deposit.reload.status, deposit.payments.count ] }
   end
 
@@ -192,6 +251,8 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
   test "Owners, Admins and office roles take deposits; technicians and quote-only members can't" do
     assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_quote_deposits_path(@quote), params: { amount: "1", deposit_kind: "amount" } }
     assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_quote_take_back_path(@quote) }
+    deposit = send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) })
+    assert_permission_matrix(owner: true, admin: true, technician: false) { patch release_admin_invoice_path(deposit) }
 
     @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil } })
     office = as_business(@business) { Role.create!(name: "Coordinator", permissions: %w[office]) }

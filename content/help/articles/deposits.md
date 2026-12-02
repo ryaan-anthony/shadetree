@@ -39,8 +39,11 @@ than one deposit, the oldest is used first. A deposit bigger than the invoice co
 the invoice is marked Paid when you send it; the rest comes off the next one.
 
 Only what's been paid comes off. A deposit that isn't paid yet stays owed on its own invoice. If
-you invoice the last of the work while a deposit is still unpaid, the invoice warns you and offers
-to void the deposit: the work's invoice already charges for everything.
+you invoice the last of the work while a deposit is still unpaid, the invoice warns you: the work's
+invoice already charges for everything, so don't collect the rest of the deposit. If nothing's been
+paid of it, press **Void** to cancel it. If part of it is paid, press **Stop asking for the rest**:
+what's paid still comes off, and the deposit no longer asks for the rest. You'll also find **Stop
+asking for the rest** on the deposit itself once nothing is left to bill.
 
 ![The Deposits card on the quote](quote-deposits-card)
 
@@ -58,8 +61,15 @@ what's left. **Billed so far** and **Still expected** are for the work, before d
 
 Refunds are made in your payment provider's dashboard, or the way you were paid. If a refund leaves
 less paid than was already taken off invoices, those invoices stay as they are, and the deposit
-isn't asked for again. The quote shows **Deposit over-applied**, and the next invoice for the work
-adds it back once, as **Deposit refunded**.
+isn't asked for again, even if you void one of those invoices. The quote shows **Deposit
+over-applied**, and the next invoice for the work adds it back once, as **Deposit refunded**. On the
+deposit, your client sees it as **Taken off your invoices, then refunded**, so its page adds up.
+
+Refunded more than was taken off? The part that wasn't taken off is asked for again on the deposit,
+as any refunded invoice is. If no invoice for the work is left for it to come off, press **Stop
+asking for the rest** on the deposit.
+
+Recorded a refund by mistake? Edit the payment back to what was paid.
 
 If no invoice for the work is left to come, press **Take back** on the quote. It starts an invoice
 for the amount, ready to send.

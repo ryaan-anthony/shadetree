@@ -12,9 +12,13 @@
 #   over_applied applied − paid, never below zero: a refund after it was applied. Sent invoices
 #                don't change; the next work invoice takes it back ("Deposit refunded +$X"), or
 #                with no work invoice left to come, Take back makes a take-back invoice for it.
-#   owed         what the deposit invoice still asks for: max(amount − max(paid, gross applied), 0)
-#                (Invoice#covered_cents). Money applied is settled, so a refund after applying is
-#                taken back once, never also owed again on the deposit.
+#   owed         what the deposit invoice still asks for, its balance (Invoice#covered_cents):
+#                amount − max(paid + taken back, settled) − released, never below zero. Taken back
+#                is take-backs billed (credits on work invoices that went out, take-back invoices
+#                sent); settled is the most work invoices that went out have applied of it (a void
+#                doesn't lower it). So a refund after applying is taken back once, never also owed
+#                again on the deposit, and with everything billed, amount − paid − taken back −
+#                over-applied, as the books need. Released: the rest staff stopped asking for.
 #
 # The cap: a new deposit is at most QTE-09's still expected (`QuoteProgress#still_expected_cents`,
 # before deposits) less deposits not yet applied (what each asks for, paid or not, less what's
@@ -30,7 +34,7 @@ class QuoteDeposits
   Deposit = Data.define(:invoice, :amount, :paid, :applied, :gross) do
     def left = invoice.sent_at ? [ paid - applied, 0 ].max : 0
     def over_applied = [ applied - paid, 0 ].max
-    def owed = [ amount - [ paid, gross ].max, 0 ].max
+    def owed = invoice.sent_at ? invoice.balance.cents : amount
     # What the cap still counts: what's still to be paid of it, and what's paid and not yet applied.
     def unapplied = owed + left
   end
@@ -207,4 +211,12 @@ class QuoteDeposits
 
   # Take back is offered: something over-applied and no work invoice left to take it.
   def take_back? = summary.over_applied.positive? && !work_to_come?
+
+  # Stop asking for the rest is offered on a sent deposit that can't be voided (it has payments)
+  # still asking for money, once nothing is left for it to come off: no work left to bill, and no
+  # work draft but `invoice` (the one billing the last of the work, when it's shown there).
+  def releasable?(deposit, invoice: nil)
+    deposit.invoice.sent_at && !deposit.invoice.voidable? && deposit.owed.positive? && progress.forward_invoice.nil? &&
+      (progress.unsent_work_drafts.map(&:id) - [ invoice&.id ]).empty?
+  end
 end
