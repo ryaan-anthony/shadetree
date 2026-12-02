@@ -377,4 +377,158 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     get admin_quote_path(@quote)
     assert_select "#quote-line-jobs td", /#{job.number} 1 \(unscheduled\), #{other.number} 2 of 4 visits done/
   end
+
+  # Review of #571: values, the summary, the percent box and the notices at their edges.
+
+  def split_quote(quantity: 3, price: "100", discount: "100", tax: "6.25", line_discount: nil)
+    as_business(@business) do
+      line = @quote.line_items.sole
+      line.update!(quantity:, unit_price: price, **(line_discount ? { discount_kind: "amount", discount_amount: line_discount } : {}))
+      @quote.set_discount("amount", discount) if discount
+      @quote.tax_rate_list = [ Pricing::TaxRate.new(name: "State", percent: tax) ] if tax
+      @quote.save!
+      @quote.reload
+    end
+  end
+
+  test "#507: jobs splitting a quote add up to its total to the cent, discounts and tax shared by largest remainder" do
+    split_quote(line_discount: "1")
+    jobs = 3.times.map { as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "1" }) } }
+    as_business(@business) do
+      jobs.each(&:reload)
+      assert_equal @quote.reload.total_cents, jobs.sum(&:total_cents), "$300 − $1 − $100 + 6.25% tax, split three ways"
+      assert_equal [ 66_33, 66_33, 66_33 ].sum + 1, jobs.sum { _1.totals.subtotal.cents - _1.totals.discount.cents }
+      assert_equal jobs.map(&:total_cents), jobs.map { _1.totals.total.cents }, "the cache (lists, Home, export) matches the page"
+
+      jobs.first.reload.cancel!(by: users(:one))
+      live = jobs.drop(1).map(&:reload)
+      assert_operator live.sum(&:total_cents), :<, @quote.total_cents, "the cancelled job's work is to do again, not in a job"
+      assert_equal @quote.total_cents, QuoteValue.new(@quote).total_cents, "the live jobs and the work to do still add up"
+    end
+  end
+
+  test "#507: the backfill and the export agree with the job page" do
+    split_quote
+    jobs = 3.times.map { as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "1" }) } }
+    as_business(@business) { Job.where(id: jobs.map(&:id)).update_all(total_cents: 1, tax_cents: 1) } # cached before #507
+    assert_equal 1, Job.refresh_all_values!
+    assert_equal 1, Job.refresh_all_values!, "idempotent"
+    as_business(@business) do
+      assert_equal @quote.reload.total_cents, Job.where(id: jobs.map(&:id)).sum(:total_cents)
+      csv = CSV.parse(DataExport.table("jobs").generate.first.delete_prefix(DataExport::Table::BOM), headers: true)
+      rows = csv.select { _1["From quote"] == @quote.number }
+      assert_equal 3, rows.size
+      rows.each { |row| assert_equal "State 6.25%: #{row["Tax"]}", row["Taxes"] }
+    end
+  end
+
+  test "#506: the client's summary uses the sent version of an invoice being revised, and a void invoice has none" do
+    job = make
+    first = as_business(@business) { WorkBilling.bill_progress!(job, by: users(:one), percent: "30").tap { _1.mark_sent!(by: users(:one), channel: "link") } }
+    second = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: users(:one), percent: "50").tap { _1.reload.mark_sent!(by: users(:one), channel: "link") } }
+    post revise_admin_invoice_path(first)
+    as_business(@business) do
+      first.reload.line_items.sole.update!(unit_price: "100")
+      first.reload.save!
+      assert first.reload.revising?
+      assert_equal 300_00, second.reload.progress_summary[:before].cents, "what the client was sent, never an unsent change"
+      second.reload.void!(by: users(:one), reason: "Wrong amount")
+      assert_nil second.reload.progress_summary
+    end
+    get client_link_path(as_business(@business) { second.client_link! }.token)
+    assert_select "#invoice-progress-summary", 0
+  end
+
+  test "#506: the summary counts changes since the quote: a job taxed differently, and work added" do
+    job = make
+    as_business(@business) { job.update!(tax_rates: [ { "name" => "State", "percent" => "10" } ]) } # the quote has no tax
+    invoice = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: users(:one), percent: "50").tap { _1.reload.mark_sent!(by: users(:one), channel: "link") } }
+    get client_link_path(as_business(@business) { invoice.client_link! }.token)
+    assert_select "#invoice-progress-summary" do
+      assert_select "div", /Quote #{@quote.number} total\s*\$1,000\.00/
+      assert_select "div", /Changes since the quote\s*\+\$100\.00/
+      assert_select "div", /Total for the work\s*\$1,100\.00/
+      assert_select "div", /Left to bill\s*\$550\.00/
+      assert_select ".quote-totals-total", 0, "a plain row"
+      assert_select "p", "50% of the work is billed, with this invoice."
+    end
+
+    as_business(@business) { job.reload.line_items.create!(name: "Extra", quantity: 1, unit_price: "500", taxable: true, position: 5); job.reload.save! }
+    extra = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: users(:one)).tap { _1.reload.mark_sent!(by: users(:one), channel: "link") } }
+    get client_link_path(as_business(@business) { extra.client_link! }.token)
+    assert_select "#invoice-progress-summary" do
+      assert_select "div", /Changes since the quote\s*\+\$650\.00/
+      assert_select "div", /Total for the work\s*\$1,650\.00/
+      assert_select "div", /Billed before this invoice\s*\$550\.00/
+      assert_select "div", /This invoice\s*\$1,100\.00/
+      assert_select "div", /Left to bill\s*\$0\.00/
+    end
+  end
+
+  test "#506: N% keeps each line's quantity, lowering the price to fit a discount held back or progress billed before" do
+    as_business(@business) { @quote.line_items.sole.update!(quantity: 10, unit_price: "300"); @quote.set_discount("percent", "10"); @quote.save! }
+    job = as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "10" }) }
+    post admin_job_invoices_path(job, progress: 1, percent: "30")
+    first = as_business(@business) { Invoice.last }
+    assert_equal [ [ 3.to_d, 270_00 ] ], as_business(@business) { first.line_items.map { [ _1.quantity, _1.unit_price_cents ] } }, "30% of the $2,700 left after the discount"
+    as_business(@business) { first.mark_sent!(by: users(:one), channel: "link") }
+    post admin_job_invoices_path(job, progress: 1, percent: "30")
+    second = as_business(@business) { Invoice.last }
+    assert_equal [ [ 3.to_d, 189_00 ] ], as_business(@business) { second.line_items.map { [ _1.quantity, _1.unit_price_cents ] } }, "30% of the $1,890 left"
+
+    other = as_business(@business) do
+      quote = Quote.start(client: @quote.client, created_by: users(:one))
+      quote.sync_line_items([ { "key" => "h", "name" => "Hedges", "quantity" => "1.5", "unit_price" => "100" } ])
+      quote.save!
+      quote.update_columns(status: "approved")
+      Job.from_quote!(quote.reload, picks: { quote.line_items.sole.id => "1.5" })
+    end
+    post admin_job_invoices_path(other, progress: 1, percent: "33.33")
+    third = as_business(@business) { Invoice.last }
+    line = as_business(@business) { third.line_items.sole }
+    assert_equal 0.5.to_d, line.quantity, "1.5 × 33.33%, to four places"
+    assert_operator third.total_cents, :<=, 50_00, "never more than 33.33% of $150"
+  end
+
+  test "#507: the discount note needs some discount: none once work invoices applied all of the quote's" do
+    as_business(@business) do
+      @quote.line_items.build(key: "g", name: "Gutters", quantity: 1, position: 1).tap { _1.unit_price = "500" }.save!
+      @quote.set_discount("amount", "100")
+      @quote.save!
+    end
+    roof, gutters = as_business(@business) { @quote.reload.line_items.map { |line| Job.from_quote!(@quote.reload, picks: { line.id => "1" }) } }
+    early = as_business(@business) { WorkBilling.bill_progress!(gutters, by: users(:one)).tap { _1.reload.mark_sent!(by: users(:one), channel: "link") } }
+    as_business(@business) do
+      assert early.reload.includes_quote_discount_share?, "the discount is still to come"
+      roof.reload.complete!(by: users(:one))
+      Invoice.from_job!(roof.reload, by: users(:one), discount: "all").mark_sent!(by: users(:one), channel: "link")
+      assert_not early.reload.includes_quote_discount_share?, "the roof's invoice applied all of it"
+    end
+  end
+
+  test "#506: the percent dialog: first field, a labelled % addon, checked in the browser, and a refused value comes back" do
+    job = make
+    get admin_job_path(job)
+    assert_select "#job-progress-invoice-dialog" do
+      assert_select "label[for=job-progress-invoice-percent]", "Bill this much of what's left (%)"
+      assert_select ".input-group input#job-progress-invoice-percent[type=number][min='1'][max='100'][required][autofocus]"
+      assert_select ".input-group .input-addon[aria-hidden=true]", "%"
+    end
+    post admin_job_invoices_path(job, progress: 1, percent: "150")
+    follow_redirect!
+    assert_select "[data-controller=modal][data-modal-open-value=true] #job-progress-invoice-percent[value='150'][aria-invalid=true]"
+    assert_select "#job-progress-invoice-dialog .error-text", /Type a percent from 1 to 100/
+    assert_select "#flash .toast", text: /150/, count: 0
+  end
+
+  test "#505: once billed, the notice says what was billed" do
+    job = make
+    as_business(@business) { job.line_items.create!(name: "Extra", quantity: 1, unit_price: "200", taxable: true, position: 2); job.reload.save! }
+    invoice = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: users(:one)).tap { _1.reload.mark_sent!(by: users(:one), channel: "link") } }
+    get admin_invoice_path(invoice)
+    assert_select "#invoice-above-quote-#{job.uid}", /This invoice bills #{job.number}, which comes to \$200\.00 more than the client approved/
+    as_business(@business) { job.reload.complete!(by: users(:one)); Invoice.from_job!(job.reload, by: users(:one)).mark_sent!(by: users(:one), channel: "link") }
+    get admin_job_path(job)
+    assert_select "#job-above-quote", /#{job.number} is billed for \$200\.00 more than the client approved/
+  end
 end

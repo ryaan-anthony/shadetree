@@ -29,7 +29,9 @@ of the work early. When you invoice the finished work, what the client already p
 3. Type how much of what's left to bill in **Bill this much of what's left**, like **30** for a
    30% deposit. Leave **100** to start with everything that's left.
 4. Press **Create progress invoice**. The invoice opens as a draft, each line at that share of
-   what's left. Change any amount you like, such as half of the roof.
+   what's left: 30% of 10 trees starts at 3 trees. If that would charge more than 30% of what's
+   left (the quote's discount still to come, or progress you billed before), the price is
+   lowered to fit. Change any amount you like, such as half of the roof.
 5. Send it as you would any invoice.
 
 You can't bill more of a line than is left. A progress invoice that comes to $0.00 can't be sent.
@@ -42,7 +44,9 @@ below what you've billed. Void the invoice first, or delete it if it's still a d
 
 Every progress invoice tells your client how far along the billing is: the quote's total, what
 you billed before, this invoice, and what's left to bill, with the share billed so far. It's on
-their invoice page and in the PDF.
+their invoice page and in the PDF. If the work changed since the quote (items added on site, a
+different tax), a **Changes since the quote** row and the **Total for the work** show it, so the
+numbers add up.
 
 ![A progress invoice shows the client the quote's total, what was billed before, this invoice and what's left to bill](progress-client-summary)
 
@@ -56,7 +60,7 @@ row on a later invoice.
 You can change a job's items under **Edit items**, or your crew can add work on site. Your client
 isn't asked to approve those changes. When the job comes to more than the quote they approved,
 the job and its invoices show a notice with the difference, so you can talk to your client
-before you bill it.
+before you bill it. Once it's billed, the notice says so.
 
 - An item you add is billed like any other work, on a progress invoice or the final one.
 - If you raise the price of an item from the quote, a progress invoice still bills it at the

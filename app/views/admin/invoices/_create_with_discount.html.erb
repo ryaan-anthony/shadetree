@@ -8,18 +8,22 @@
   <%# #507: progress already billed comes off too, so the invoice can come to less, even $0.00. %>
   <%= button_to url, class: button_class, id:, form: { class: "contents", data: { turbo_confirm: "#{"#{confirm} " if confirm}This invoice finishes the quote, so it applies the rest of its discount, #{money(Money.new(left, currency))}. Anything billed earlier as progress is taken off too.", turbo_confirm_button: label } } do %><%= icon "invoice" %> <%= label %><% end %>
 <% else %>
-<div class="contents" data-controller="modal">
+<% refused = (flash[:progress_percent] if percent) %><%# #506: a percent refused comes back to its dialog %>
+<div class="contents" data-controller="modal"<%= tag.attributes(data: { modal_open_value: ("true" if refused) }) %>>
   <button type="button" class="<%= menu ? "menu-item" : button_class %>" id="<%= id %>" data-action="modal#open<%= " menu#close" if menu %>" data-modal-target="return" aria-haspopup="dialog"><%= icon(label.include?("progress") ? "plus" : "invoice") %> <%= label %></button>
   <%= modal id: "#{id}-dialog", title: label, description: confirm do %>
     <%= form_with url:, class: "space-y-4", data: { controller: "fill", fill_value_value: "all", fill_submit_value: true } do %>
       <% if percent %>
         <div class="field">
-          <label class="label" for="<%= id %>-percent">Bill this much of what's left</label>
-          <div class="flex items-center gap-2">
-            <%= text_field_tag :percent, "100", id: "#{id}-percent", inputmode: "decimal", autofocus: !left.positive?, class: "input w-24 text-right tabular",
-                               aria: { describedby: "#{id}-percent-hint" }, data: { action: "focus->fill#select" } %>
-            <span class="text-sm text-subtle">%</span>
+          <label class="label" for="<%= id %>-percent">Bill this much of what's left (%)</label>
+          <%# The first field, focused when the dialog opens; the browser keeps what's typed and says
+              what's wrong before anything is sent (the server refuses the same). %>
+          <div class="input-group w-32">
+            <%= number_field_tag :percent, refused || "100", id: "#{id}-percent", min: 1, max: 100, step: 0.01, required: true, autofocus: true, class: "input text-right tabular",
+                                 aria: { describedby: "#{id}-percent-hint", invalid: ("true" if refused) }, data: { action: "focus->fill#select" } %>
+            <span class="input-addon" aria-hidden="true">%</span>
           </div>
+          <% if refused %><p class="error-text" role="alert"><%= icon "alert-circle" %>Type a percent from 1 to 100, like 30.</p><% end %>
           <p class="help" id="<%= id %>-percent-hint">Each line starts at this share of what's left to bill, like 30 for a 30% deposit. You can change the amounts on the draft.</p>
         </div>
       <% end %>
@@ -28,7 +32,7 @@
           <label class="label" for="<%= id %>-discount">Quote discount not applied yet: <%= money(Money.new(left, currency)) %>. Apply now</label>
           <%# Empty with a 0.00 placeholder ($0: Apply later), focused when the dialog opens, and what's
               typed replaces what's there, so a click never leaves "50" typed before "0.00". %>
-          <%= text_field_tag :discount, "", id: "#{id}-discount", inputmode: "decimal", placeholder: "0.00", autofocus: true, class: "input text-right tabular",
+          <%= text_field_tag :discount, "", id: "#{id}-discount", inputmode: "decimal", placeholder: "0.00", autofocus: !percent, class: "input text-right tabular",
                              aria: { describedby: "#{id}-discount-hint" }, data: { fill_target: "field", action: "focus->fill#select" } %>
           <p class="help" id="<%= id %>-discount-hint">$0 applies it later. What isn't used carries forward, and the last invoice takes the rest; the draft shows any minimum the work left needs.<% if percent %> Progress prices already leave it out, so your client is never charged it meanwhile.<% end %><% if unused.positive? %> <%= money(Money.new(unused, currency)) %> isn't used: less work was done than quoted.<% end %></p>
         </div>

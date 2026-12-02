@@ -10,6 +10,8 @@
 module WorkBilling
   # Nothing to bill, or not yet: the message says why.
   class Refused < StandardError; end
+  # #506: "Bill N% of what's left" wasn't a percent from 1 to 100; the dialog opens again with it.
+  class BadPercent < Refused; end
 
   module_function
 
@@ -179,7 +181,11 @@ module WorkBilling
         item.set_discount(nil, nil) if item.discount_kind == "amount"
         item.quantity = (item.quantity.to_d * share / 100).round(4, BigDecimal::ROUND_HALF_UP) if share < 100
       end
-      fit_progress!(invoice, items.zip(rows.map { |_, left| share < 100 ? (left * share / 100).round(0, BigDecimal::ROUND_HALF_UP).to_i : left }))
+      if share < 100
+        fit_scaled!(invoice, items.zip(rows.map { |_, left| (left * share / 100).round(0, BigDecimal::ROUND_HALF_UP).to_i }))
+      else
+        fit_progress!(invoice, items.zip(rows.map(&:last)))
+      end
       invoice.quote_discount_applied = discount
       leave_room_for_the_discount!(invoice, ledger, items) if quote && invoice.quote_discount_chosen_cents.to_i.zero?
       invoice.save!
@@ -194,9 +200,26 @@ module WorkBilling
     return 100.to_d if text.empty?
 
     value = text.match?(/\A\d{1,3}(\.\d{1,2})?\z/) ? text.to_d : nil
-    raise Refused, "Bill from 1% to 100% of what's left, like 30." unless value&.between?(1, 100)
+    raise BadPercent, "Bill from 1% to 100% of what's left, like 30." unless value&.between?(1, 100)
 
     value
+  end
+
+  # #506: a line started at N% keeps its quantity ("3 × $300.00"); one charging more than its share
+  # (a discount held back for the final, progress billed before) has its price lowered, to the
+  # cent, till it charges at most its share. Anything left over falls back to fit_progress!.
+  def fit_scaled!(invoice, items_with_targets)
+    12.times do
+      over = items_with_targets.zip(invoice.totals(credits: false).lines).select { |(_, target), result| result.taxable.cents > target }
+      break if over.empty?
+
+      over.each do |(item, target), result|
+        price = item.unit_price_cents.to_i
+        lowered = result.taxable.cents.positive? ? (price * target / result.taxable.cents.to_d).floor : 0
+        item.unit_price_cents = [ [ lowered, price - 1 ].min, 0 ].max
+      end
+    end
+    fit_progress!(invoice, items_with_targets)
   end
 
   # Each progress line charges, net of the invoice's discounts, at most what's left of its line (the

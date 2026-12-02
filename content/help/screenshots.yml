@@ -60,7 +60,7 @@ invoice-sent:
   digest: b3677fd4028fdacc9af4f840c9bc5ebca7916588cadf466851414188d3e2a3bf
   captured_on: '2026-12-02'
 job-page:
-  digest: aed2ebc95fe3c8d040bb9c5cc577aa4fef173578d9575328bb2ffaefd9d958de
+  digest: 6bfa944477a8388a7d01d4f706778f65fd9e7910a00cc712e7335754ed2684f5
   captured_on: '2026-12-02'
 job-picker:
   digest: 8df7100777001f8f2097f6a1e17741872a7dfb8dee5c4816026b8ce005877236
@@ -96,7 +96,7 @@ plan-page:
   digest: 1e4fc8fe9a33bbca3eda6733d4796bedf02f6086d968deacf9cb7cb86d9f09ea
   captured_on: '2026-12-02'
 progress-client-summary:
-  digest: d2d97aecf8b9dd201f55c91dceae6e4dc1bfe8279194a835919381e9ac7794fc
+  digest: b5342e3b10e73105cbbc58ed07a60ad6bf8fce794bebe984fb4f53b30cf9a7ab
   captured_on: '2026-12-02'
 progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042

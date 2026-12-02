@@ -56,6 +56,7 @@ class Job < ApplicationRecord
   validates :cancel_reason, length: { maximum: 200 }
   validate(if: -> { @lines_assigned }) { errors.add(:base, "A job can have at most #{MAX_LINES} items.") if line_items.reject(&:marked_for_destruction?).size > MAX_LINES }
   validate :keeps_billed_lines, if: -> { @lines_assigned }
+  after_save(if: :quote_id) { Job.refresh_values!(quote) } # #507: a job's quantities move its siblings' shares
   # A change to the lines alone still changes the job's row, so its lock_version is checked
   # (and the lines saved) only if nobody else saved the job since the form was opened.
   before_save { self.updated_at = Time.current if !new_record? && line_items.any? { _1.changed_for_autosave? } && !changed? }
@@ -140,7 +141,7 @@ class Job < ApplicationRecord
       job = build_for_quote(quote, taken, by:, token: token.presence, property:)
       job.save!
       taken.each { |line, quantity, job_line| QuoteWork.claim!(job, line, quantity, job_line:) }
-      job.save! if job.totals.total.cents != job.total_cents # #507: its Value counts the quote's discount shares, read through the claims
+      refresh_values!(quote) # #507: its Value (and its siblings') counts the quote's discount shares, read through the claims
       quote.attachments.each { job.attachments.attach(_1.blob) }
       quote.association(:jobs).reset # the caller's quote now has it
       job
@@ -440,33 +441,62 @@ class Job < ApplicationRecord
   end
 
   # JOB-09: the quote's lines, locked in order (the quote and this job first), for claim changes.
-  # #507 (owner, 2026-12-01): a quote's job is valued as its invoices will bill it, so its Value
-  # matches the quote's total when it takes all of it: each line less its share of its quote line's
-  # fixed discount (by quantity, as PAY-08 shares it) and the job less its share of the quote's fixed
-  # discount (by value); a percent one the job carries. Recurring quotes don't share (JOB-10).
+  # #507 (owner, 2026-12-01): a quote's job is valued as its invoices will bill it, its share of
+  # the quote's discounts taken (QuoteValue), so its live jobs and the work not in a job add up to
+  # the quote's total. Recurring quotes don't share (JOB-10).
   def totals
-    return super unless quote && !quote.recurring?
+    (value = quote_value) ? value.totals_for(self) : super
+  end
 
-    by_line = quote_line_by_job_line
-    lines = current_line_items.map do |line|
-      share = BillingLedger.expected_line_share(line.quantity.to_d, by_line[line.id])
-      line.to_pricing(tax_rate_list).with(share: (Money.new(share, currency) if share.positive?))
+  def quote_value = QuoteValue.for(self)
+
+  # #507's backfill: every business's quote jobs, a business at a time. Returns how many quotes.
+  def self.refresh_all_values!
+    Business.find_each.sum do |business|
+      Tenancy.with_business(business) do
+        Quote.where(id: Job.where.not(quote_id: nil).select(:quote_id)).find_each.count { |quote| refresh_values!(quote) || true }
+      end
     end
-    Pricing::DocumentTotals.new(currency:, discount: quote_discount_share(lines) || pricing_discount, prices_include_tax:, lines:)
+  end
+
+  # #507: the cached totals (lists, Home, the client page, the export) of a quote's jobs, worked out
+  # together, as one job's quantities can move a sibling's share of a discount by a cent.
+  # Idempotent: also the backfill (bin/rails jobs:refresh_values).
+  def self.refresh_values!(quote)
+    return if quote.nil? || quote.recurring?
+
+    jobs = quote.jobs.includes(:line_items).to_a
+    values_of(quote, jobs).each do |job, totals|
+      cached = job.cached_totals(totals)
+      job.update_columns(cached) if cached.any? { |column, cents| job[column] != cents }
+    end
+  end
+
+  # { job => its totals } for these jobs of one quote, the live ones worked out together.
+  def self.values_of(quote, jobs)
+    live = QuoteValue.new(quote) if jobs.any? { _1.status != "cancelled" }
+    jobs.to_h { |job| [ job, job.status == "cancelled" ? QuoteValue.new(quote, jobs: [ job ], rest: false).totals_for(job) : live.totals_for(job) ] }
+  end
+
+  # The data export's Taxes column: each quote's jobs worked out once per batch, not job by job.
+  attr_writer :export_totals
+
+  def export_totals = @export_totals || totals
+
+  def self.preload_export_totals(jobs)
+    jobs.select { _1.quote && !_1.quote.recurring? }.group_by(&:quote).each do |quote, same|
+      values_of(quote, same).each { |job, totals| job.export_totals = totals }
+    end
   end
 
   # #505 (owner, 2026-12-01): how much more the job's items come to than its approved quote has for
-  # the same work, before tax and the quote's own discount: lines added on site, prices raised. The
-  # client hasn't approved it; change orders (QTE-10, #368) will ask them. 0 without an approved quote.
-  def above_quote_cents
-    return 0 unless quote&.approved?
-
-    by_line = quote_line_by_job_line
-    approved = current_line_items.sum { |line| (quote_line = by_line[line.id]) ? approved_cents(quote_line, line.quantity.to_d) : 0 }
-    [ totals.subtotal.cents - approved, 0 ].max
+  # the same work, before tax and the quote's discount. Change orders (QTE-10, #368) will ask the
+  # client. 0 without an approved quote.
+  def above_quote_cents(value = quote_value)
+    quote&.approved? && value ? value.above_quote_cents(self) : 0
   end
 
-  def above_quote = Money.new(above_quote_cents, currency)
+  def above_quote(value = quote_value) = Money.new(above_quote_cents(value), currency)
 
   def quote_lines
     return {} unless quote_id
@@ -553,33 +583,4 @@ class Job < ApplicationRecord
   end
 
   def location_source = quote
-
-  # { job line id => the quote line it does }, through the claims (JOB-09), in one query.
-  def quote_line_by_job_line
-    ids = line_items.map(&:id).compact
-    return {} if ids.empty?
-
-    JobClaim.where(job_line_item_id: ids).includes(:quote_line_item).to_h { [ _1.job_line_item_id, _1.quote_line_item ] }
-  end
-
-  # A quote's fixed discount, the job's share of it by value: D × its lines ÷ the quote's, at most D.
-  def quote_discount_share(lines)
-    return unless quote.discount_kind == "amount" && (whole = quote.totals).discount.positive? && whole.subtotal.positive?
-
-    mine = Pricing::DocumentTotals.new(currency:, lines:).subtotal
-    cents = [ (whole.discount.cents * mine.cents / whole.subtotal.cents.to_d).round(0, Money::ROUNDING).to_i, whole.discount.cents ].min
-    Pricing::Discount.amount(Money.new([ cents, 0 ].max, currency))
-  end
-
-  # What the quote approved for this much of a line: its price, less its discount (a fixed one by
-  # quantity, as the job's Value counts it).
-  def approved_cents(quote_line, quantity)
-    gross = (quantity * quote_line.unit_price_cents.to_i).round(0, Money::ROUNDING).to_i
-    off = case quote_line.discount_kind
-    when "percent" then (gross * quote_line.discount_percent.to_d / 100).round(0, Money::ROUNDING).to_i
-    when "amount" then quote.recurring? ? 0 : BillingLedger.expected_line_share(quantity, quote_line)
-    else 0
-    end
-    [ gross - off, 0 ].max
-  end
 end

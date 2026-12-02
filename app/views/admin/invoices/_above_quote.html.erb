@@ -2,7 +2,8 @@
 <%# #505 (owner, 2026-12-01): an invoice billing a job whose items come to more than its approved
     quote says so, so the extra is never billed without staff knowing. %>
 <% unless invoice.void? %>
-  <% invoice.jobs.includes(:quote).select { _1.status != "cancelled" && _1.above_quote_cents.positive? }.each do |job| %>
-    <%= render "admin/jobs/above_quote", job:, above: job.above_quote, id: "invoice-above-quote-#{job.uid}" %>
+  <% invoice.jobs.includes(:quote).reject { _1.status == "cancelled" }.each do |job| %>
+    <% above = job.above_quote %><%# once per job %>
+    <% if above.positive? %><%= render "admin/jobs/above_quote", job:, above:, invoice:, id: "invoice-above-quote-#{job.uid}" %><% end %>
   <% end %>
 <% end %>

@@ -1,0 +1,45 @@
+# 0031. A quote's jobs are valued together, sharing its discounts by largest remainder
+
+- **Status:** Accepted
+- **Date:** 2026-12-02
+- **Specs:** JOB-09, PAY-08, PAY-06 (#505, #506, #507)
+
+## Context
+
+Jobs from a quote carry no fixed discounts: PAY-08 shares a line's fixed discount and the quote's
+discount out on invoices. So a job's Value (its page, the jobs list, Home, the client page, the
+export) showed a number the customer would never be billed (#507). The owner chose to show the
+discounted value (06-jobs D9). Worked out job by job with rounding, three $100 jobs from a $300
+quote with $100 off came to $200.01: the parts must add up to the quote to the cent. The same sum
+(the jobs' Values and the work not in a job) is the basis of the client's progress summary
+(07-payments D5), and #505's "above the quote" compares a job with what the quote approved.
+
+## Options considered
+
+1. **Each job alone** (D × its share, rounded): simple, but split jobs drift by cents.
+2. **Store each job's share when it's made**: exact once, but every split, completion short,
+   cancel or reopen would have to rewrite stored shares.
+3. **Work all of a quote's live jobs out together each time** (`QuoteValue`): exact, nothing
+   stored but the cached totals, at the cost of reading the quote's jobs.
+
+## Decision
+
+Option 3. `QuoteValue` takes a quote's live jobs and the work not in a job (to do, or billed
+straight from the quote) as parts. Each line's fixed discount is split over the parts by quantity,
+and the quote's discount (a percent one in dollars, as PAY-08 counts it) by quoted value, each with
+`BillingLedger.largest_remainder`; what nobody holds (a shortfall) is unused. Tax is rounded on the
+running total part by part (`Pricing::DocumentTotals`' `prior`, as PAY-08's invoices do), so the
+parts' tax adds up to the tax on their sum. Work added on site or priced above the quote takes no
+discount. Recurring quotes don't share (JOB-10). A cancelled job is valued alone. `Job#totals`
+uses it; after any save of a quote's job its siblings' cached totals are refreshed
+(`Job.refresh_values!`); a data migration and `bin/rails jobs:refresh_values` backfill. Billing
+never reads a job's Value: PAY-08's arithmetic is unchanged.
+
+## Consequences
+
+- The Value, the lists and the export agree, and split jobs add up to the quote.
+- Saving a quote's job reads its siblings (a few queries); the export works each quote out once
+  per batch.
+- A raised price moves only its own job's Value; a change to quantities can move a sibling's
+  share by a cent, which the refresh keeps in step.
+- **Cost:** none.

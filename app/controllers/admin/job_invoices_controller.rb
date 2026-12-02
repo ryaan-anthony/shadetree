@@ -14,6 +14,7 @@ class Admin::JobInvoicesController < Admin::BaseController
   rescue ActiveRecord::RecordInvalid => error
     redirect_to admin_job_path(job), alert: "Couldn't start an invoice: #{error.record.errors.full_messages.to_sentence}"
   rescue Invoice::Unpriced, WorkBilling::Refused => error # JOB-09, PAY-06
+    flash[:progress_percent] = params[:percent].to_s.first(20) if error.is_a?(WorkBilling::BadPercent) # #506: the dialog opens again with it
     redirect_to admin_job_path(job), alert: "Couldn't start an invoice: #{error.message}"
   end
 

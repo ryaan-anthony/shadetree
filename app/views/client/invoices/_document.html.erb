@@ -37,15 +37,24 @@
 <% end %>
 
 <% if (progress = invoice.progress_summary) %><%# #506 (owner, 2026-12-01): how much of the work is billed %>
+  <% work = progress[:source].is_a?(Quote) ? "quote" : "job" %>
   <div class="quote-doc-totals" id="invoice-progress-summary">
     <p class="quote-doc-kicker">Billed so far</p>
     <dl class="quote-totals mt-1">
-      <div><dt><%= progress[:source].is_a?(Quote) ? "Quote #{progress[:source].number} total" : "Job #{progress[:source].number} total" %></dt><dd class="money"><%= money(progress[:total]) %></dd></div>
+      <% if progress[:quoted] %>
+        <div><dt>Quote <%= progress[:source].number %> total</dt><dd class="money"><%= money(progress[:quoted]) %></dd></div>
+        <% if !progress[:changes].zero? %><%# work added on site, prices or tax changed, less work done %>
+          <div><dt>Changes since the quote</dt><dd class="money"><%= progress[:changes].positive? ? "+" : "−" %><%= money(progress[:changes].abs) %></dd></div>
+          <div><dt>Total for the work</dt><dd class="money"><%= money(progress[:total]) %></dd></div>
+        <% end %>
+      <% else %>
+        <div><dt>Job <%= progress[:source].number %> total</dt><dd class="money"><%= money(progress[:total]) %></dd></div>
+      <% end %>
       <div><dt>Billed before this invoice</dt><dd class="money"><%= money(progress[:before]) %></dd></div>
       <div><dt>This invoice</dt><dd class="money"><%= money(progress[:this]) %></dd></div>
-      <div class="quote-totals-total"><dt>Left to bill</dt><dd class="money"><%= money(progress[:left]) %></dd></div>
+      <div><dt>Left to bill</dt><dd class="money"><%= money(progress[:left]) %></dd></div>
     </dl>
-    <% if progress[:percent] %><p class="quote-doc-kicker mt-2"><%= progress[:percent] %>% of the <%= progress[:source].is_a?(Quote) ? "quote" : "job" %> is billed, with this invoice.</p><% end %>
+    <% if progress[:percent] %><p class="quote-doc-kicker mt-2"><%= progress[:percent] %>% of the <%= !progress[:changes].zero? ? "work" : work %> is billed, with this invoice.</p><% end %>
   </div>
 <% end %>
 

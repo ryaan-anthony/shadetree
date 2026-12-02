@@ -7,11 +7,10 @@ module JobsHelper
   # completed short, what was done of it, with the line's unit (PLT-18): "2 of 10 visits done" (#473).
   def claim_quantity(claim, job, quote_line)
     held = claim.quantity.to_d
-    done = claim.job_line_item&.quantity&.to_d
-    return "#{QuoteWork.number(held)} (#{job.status_label.downcase})" unless job.status == "completed" && done && done < held
+    done = claim.job_line_item
+    return "#{QuoteWork.number(held)} (#{job.status_label.downcase})" unless job.status == "completed" && done && done.quantity.to_d < held
 
-    unit = quote_line.unit.presence && (held == 1 ? quote_line.unit : DocumentLine::PLURAL_UNITS.fetch(quote_line.unit, quote_line.unit))
-    "#{QuoteWork.number(done)} of #{[ QuoteWork.number(held), unit ].compact.join(" ")} done"
+    "#{done.quantity_number} of #{QuoteLineItem.new(quantity: held, unit: quote_line.unit).quantity_label} done" # DocumentLine's units, as PLT-18 writes them
   end
 
   # CAT-07: " MST" after a time on My day when the work is in another zone than the business's

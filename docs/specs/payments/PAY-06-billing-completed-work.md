@@ -71,18 +71,18 @@ moment. Progress billing, credits and discount shares are PAY-08.
 
 ## Decisions
 
-- An invoice bills completed work only, taking several payments as today. A job's invoice uses
-  its lines as done on the job, including quantity changes and lines added on site. A job's Create
-  invoice bills it once completed; the quote's bills all completed, unbilled jobs in one invoice
-  and can be used again (owner, 2026-11-22). A job above its quote says so (#505, 2026-12-01).
+- An invoice bills completed work only and can take several payments as today (owner, 2026-11-22).
+- A job's invoice uses its lines as done on the job, including quantity changes and lines added
+  on site. A job's Create invoice bills that job once completed; the quote's bills all completed,
+  unbilled jobs in one invoice and can be used again (owner, 2026-11-22).
 - With automatic jobs off, the quote's Create invoice bills its lines directly (owner, 2026-11-22).
 - Nothing is billed twice: locks plus a database backstop (owner, 2026-11-22).
 - With both unbilled and to-do work, Create invoice is the Primary; Create job is Secondary
   (owner, 2026-11-22). With no job, billing directly is Secondary (owner, 2026-11-23).
 - Invoiced work can't be changed without first cancelling the invoice: a revision frees nothing
   (lowering holds work; a billed line can't come off); only voiding frees it (owner, 2026-11-23).
-- No backwards compatibility now: simple backfills, no legacy handling (owner, 2026-11-23). Tax
-  rounds per invoice and the difference isn't adjusted (coordinator; follows the owner's model).
+- No backwards compatibility now: simple backfills, no legacy handling (owner, 2026-11-23).
+- Tax rounds per invoice and the difference isn't adjusted (coordinator; follows the owner's model).
 
 ## Implementation notes
 

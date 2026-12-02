@@ -1,7 +1,15 @@
-<%# locals: (job:, above:, id:) -%>
+<%# locals: (job:, above:, id:, billed: false, invoice: nil) -%>
 <%# #505 (owner, 2026-12-01): a job whose items come to more than its approved quote says so, on the
     job and on its invoices, so nobody is surprised. Nothing is blocked: change orders (QTE-10,
-    #368) will ask the client. %>
+    #368) will ask the client. Once it's billed (the job, or this invoice sent), it says so. %>
+<% amount = tag.span(money(above), class: "money font-semibold") %>
 <div class="banner banner-warning mb-4" id="<%= id %>"><%= icon "alert-triangle" %>
-  <p class="flex-1"><%= job.number %> comes to <span class="money font-semibold"><%= money(above) %></span> more than the client approved on quote <%= job.quote.number %>, before tax.
-    They haven't approved the extra, so let them know before you bill it. <%= learn_more(:progress_billing, class: "text-action") %></p></div>
+  <p class="flex-1">
+    <% if invoice&.sent_at %>
+      This invoice bills <%= job.number %>, which comes to <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They didn't approve the extra.
+    <% elsif billed %>
+      <%= job.number %> is billed for <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They didn't approve the extra.
+    <% else %>
+      <%= job.number %> comes to <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They haven't approved the extra, so let them know before you bill it.
+    <% end %>
+    <%= learn_more(:progress_billing, class: "text-action") %></p></div>

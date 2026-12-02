@@ -1,6 +1,7 @@
 <%# JOB-01: everything about a job: its visits (JOB-02) and its invoices (PAY-01). %>
 <% job = @job %>
-<% totals = job.totals %>
+<% value = job.quote_value %><%# #507: the quote's work, read once for the Value, the items and #505's notice %>
+<% totals = value ? value.totals_for(job) : job.totals %>
 <% visits_done = job.open? && job.all_visits_done? %><%# JOB-04 (#496) %>
 <% billable = WorkBilling.billable?(job) %><%# PAY-06: worked out once for the banner and the Invoices card %>
 <%# PAY-08: what's been billed of the quote's work, read once: progress, the discount left. %>
@@ -70,8 +71,8 @@
     <p>Cancelled <%= local_time(job.cancelled_at) %><%= " by #{job.cancelled_by.full_name}" if job.cancelled_by %><%= job.cancel_reason ? ": “#{job.cancel_reason}”" : "." %></p></div>
 <% end %>
 
-<% if job.status != "cancelled" && (above = job.above_quote).positive? %><%# #505 (owner, 2026-12-01): until change orders (QTE-10) %>
-  <%= render "admin/jobs/above_quote", job:, above:, id: "job-above-quote" %>
+<% if job.status != "cancelled" && (above = job.above_quote(value)).positive? %><%# #505 (owner, 2026-12-01): until change orders (QTE-10) %>
+  <%= render "admin/jobs/above_quote", job:, above:, id: "job-above-quote", billed: job.status == "completed" && !billable %>
 <% end %>
 
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -81,7 +82,7 @@
         <div><dt class="text-sm2 text-muted">Status</dt><dd class="mt-1"><%= job_status_badge(job) %></dd></div>
         <div><dt class="text-sm2 text-muted">Created</dt><dd class="mt-1 text-ink"><%= local_date(job.created_at.in_time_zone(current_business.time_zone).to_date) %></dd></div>
         <div><dt class="text-sm2 text-muted">Value</dt><dd class="money mt-1 font-semibold text-ink" id="job-value"><%= money(totals.total) %></dd>
-          <% if job.quote && (totals.discount.positive? || totals.lines.any? { _1.discount.positive? }) %><%# #507: as its invoices will bill it %>
+          <% if value && (job.quote.discount_kind.present? || job.quote.line_items.any? { _1.discount_kind == "amount" }) %><%# #507: as its invoices will bill it %>
             <dd class="text-sm2 text-muted">After the quote's discount</dd>
           <% end %></div>
       </dl>

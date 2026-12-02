@@ -11,6 +11,7 @@ class Admin::QuoteInvoicesController < Admin::BaseController
     invoice = progress? ? WorkBilling.bill_progress!(quote, by: current_user, discount: params[:discount], percent: params[:percent]) : Invoice.from_quote!(quote, by: current_user, discount: params[:discount])
     redirect_to edit_admin_invoice_path(invoice), notice: "#{progress? ? "Progress invoice" : "Invoice"} #{invoice.number} started from quote #{quote.number}."
   rescue Invoice::NotApproved, Invoice::Unpriced, WorkBilling::Refused, ActiveRecord::RecordInvalid => error
+    flash[:progress_percent] = params[:percent].to_s.first(20) if error.is_a?(WorkBilling::BadPercent) # #506: the dialog opens again with it
     redirect_to admin_quote_path(quote), alert: "Couldn't start an invoice: #{error.message.delete_prefix("Validation failed: ")}"
   end
 

@@ -37,15 +37,15 @@ module PricedDocument
   def subtotal = Money.new(subtotal_cents, currency)
   def total = Money.new(total_cents, currency)
 
+  # The *_cents cache columns for these totals.
+  def cached_totals(result = totals)
+    { subtotal_cents: result.subtotal.cents, discount_total_cents: (result.discount + Money.sum(result.lines.map(&:discount), currency)).cents,
+      tax_cents: result.tax_total.cents, total_cents: result.total.cents }
+  end
+
   private
 
-  def cache_totals
-    result = totals
-    self.subtotal_cents = result.subtotal.cents
-    self.discount_total_cents = (result.discount + Money.sum(result.lines.map(&:discount), currency)).cents
-    self.tax_cents = result.tax_total.cents
-    self.total_cents = result.total.cents
-  end
+  def cache_totals = assign_attributes(cached_totals)
 
   def tax_rates_are_valid
     return errors.add(:tax_rates, "must be a list") unless tax_rates.is_a?(Array)
