@@ -90,7 +90,10 @@ jobs:
           # CI and Deploy CI both passed on main for the commit. Staging is started by whichever
           # finishes second; the first one's run finds the other still running and does nothing.
           for workflow in ci.yml deploy-ci.yml; do
-            runs="$(gh api "repos/$REPO/actions/workflows/$workflow/runs?head_sha=$sha&event=push" -q '[.workflow_runs[] | .status + ":" + (.conclusion // "")] | join(" ")')"
+            # GitHub's filtered run search can miss a run for a while (seen: head_sha=, branch= and event= all
+            # returned nothing for a finished run that the plain list shows), so read the newest runs and match here.
+            runs="$(gh api "repos/$REPO/actions/workflows/$workflow/runs?per_page=100" \
+              -q "[.workflow_runs[] | select(.head_sha == \"$sha\" and .event == \"push\" and .head_branch == \"main\") | .status + \":\" + (.conclusion // \"\")] | join(\" \")")"
             if [[ " $runs " == *" completed:success "* ]]; then continue; fi
             if [ "$environment" = staging ] && [[ "$runs" =~ (queued|in_progress|waiting|pending|requested) ]]; then skip "$workflow is still running for $sha"; fi
             echo "::error::$workflow has not passed on main for $sha (runs: ${runs:-none})"; exit 1
