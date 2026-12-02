@@ -22,28 +22,28 @@ completed. It's the first growth item in 06-jobs and the biggest driver of reten
 
 ## Acceptance criteria
 
-- [ ] The quote builder can make a quote recurring: how often (weekly, every 2 weeks, monthly,
+- [x] The quote builder can make a quote recurring: how often (weekly, every 2 weeks, monthly,
       every N months), the first date, and an end (after N times, on a date, or until stopped).
       The client page and PDF say so ("Monthly from Jan 5, 12 times; $85.00 each").
-- [ ] Approval covers every occurrence at the quote's prices. Each occurrence becomes a job with
+- [x] Approval covers every occurrence at the quote's prices. Each occurrence becomes a job with
       the quote's lines at full quantities, fixed discounts included, titled "Title (3 of 12)"
       (no end: "Title (3)"). Its lines aren't claimed (JOB-09): each occurrence takes them.
-- [ ] Jobs are made up to 60 days ahead plus the next occurrence, each with a visit on its date
+- [x] Jobs are made up to 60 days ahead plus the next occurrence, each with a visit on its date
       using the series' crew (one or more members) and arrival window, changeable per visit. Each
       follows JOB-02 onwards (rescheduling, completion, cancelling one alone), and each of its
       technicians logs the work as JOB-09 describes.
-- [ ] The client gets one "Your schedule" email when a series starts, listing the coming dates.
+- [x] The client gets one "Your schedule" email when a series starts, listing the coming dates.
       Made visits don't send JOB-05's "visit booked" emails or fire NTF-04 visit_scheduled; later
       changes and the usual reminders go as now. The series history records what was held back.
-- [ ] Each occurrence is billed on its own, per job line (PAY-06); NTF-04 "invoice the job" works
+- [x] Each occurrence is billed on its own, per job line (PAY-06); NTF-04 "invoice the job" works
       for each. PAY-08's progress billing and discount shares don't apply to recurring quotes.
-- [ ] Staff can stop the series (no more jobs are made) and skip an occurrence; skipping one that
+- [x] Staff can stop the series (no more jobs are made) and skip an occurrence; skipping one that
       already has a job cancels that job (JOB-01).
-- [ ] The quote page shows the series: done, upcoming, skipped. The client page (QTE-09) shows the
+- [x] The quote page shows the series: done, upcoming, skipped. The client page (QTE-09) shows the
       next date, how many are done and what's been billed; the quote closes when the series ends.
-- [ ] Office access makes and manages series; technicians see each job's visits as now (tested).
+- [x] Office access makes and manages series; technicians see each job's visits as now (tested).
       Another business's series are not found.
-- [ ] Works at 360 px. Tests: each frequency and end, month ends (the 31st is the month's last
+- [x] Works at 360 px. Tests: each frequency and end, month ends (the 31st is the month's last
       day), DST, making ahead and catching up, idempotent runs, skipping, stopping, the summary
       email and held-back notices, billing per occurrence, roles, tenancy.
 
@@ -80,3 +80,21 @@ completed. It's the first growth item in 06-jobs and the biggest driver of reten
   `business.today` + 60 days, and a missed run catches up, but never makes an occurrence dated
   before today: those are recorded as missed for the office.
 - From JOB-09: exclude recurring quotes from `Job.from_quote!`, the automatic job and the picker.
+- Built as above (ADR 0032): `job_series` set up in the builder's Repeat card (drafts only);
+  `JobSeries#make_due!` locks the quote, then the series (then jobs), on approval and nightly.
+- "Next plus 60 days": all dated today..today+60, plus the first after that if none (not skipped).
+- Stop takes the last date that still happens; booked jobs after it not started are cancelled (the
+  client told, JOB-05). The quote closes once every occurrence to the end (or stop) has a job or was
+  skipped or missed and none is open; with no end, only after a stop. A reopened job reopens it.
+- "Your schedule" (`visit_schedule`) follows the "Visit booked" email setting and needs a client
+  email and a confirmed sender; otherwise the history says why. Made visits are marked `series` on
+  the timeline (no NTF-04) with `client_told` set, so a later move emails "moved". The crew hear once
+  per run; someone off the team is left off new visits, named in the history.
+- Each occurrence's invoice reads only its job's billing (`BillingLedger.for`): the quote's
+  discounts kept, tax rounded on its own. The quote's Create invoice (several at once) is refused.
+- QTE-09's figures: `SeriesProgress` (no end: "Each visit", Still expected only what's booked).
+  Its link stays alive; Duplicate copies it; erasure stops it; archiving the client pauses it.
+- At most 520 occurrences (any end). Approval refused once the first date has passed; skipped or
+  stop-cancelled jobs don't reopen; a failing nightly run tells the office once. Deposits: PAY-07
+  (#574) uses `occurrences_left`, `Quote#series_still_expected_cents`. Later: changing a running
+  series' crew or time (owner, 2026-12-02).

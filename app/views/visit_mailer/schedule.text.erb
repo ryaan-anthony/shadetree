@@ -1,0 +1,16 @@
+Hi <%= @quote.client.display_name %>,
+
+Your visits are booked. Here's your schedule.
+
+<%= @quote.title || "Your visits" %>
+<%= @series.summary %>
+<% if @quote.property %><%= @quote.property.one_line %>
+<% end %>
+Coming visits:
+<% @items.each do |item| %>- <%= item.when %>
+<% end %>
+<%= schedule_promises(@business) %>
+
+See your schedule and what's been billed: <%= client_link_url(@link.token) %>
+
+Questions? Reply to this email<%= " or call #{phone_number(@contact.contact_phone)}" if @contact.contact_phone.present? %>.

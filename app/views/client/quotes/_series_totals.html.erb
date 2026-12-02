@@ -1,0 +1,20 @@
+<%# locals: (quote:, totals:, id: "series-totals") -%>
+<%# JOB-10 (QTE-09's figures for a repeating quote): each with tax, from invoices that went out. %>
+<% cash = ->(cents) { money(Money.new(cents, quote.currency)) } %>
+<dl class="space-y-1.5 text-sm" id="<%= id %>">
+  <% if totals.approved %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Approved</dt><dd class="money text-ink"><%= cash.(totals.approved) %></dd></div>
+  <% else %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Each visit</dt><dd class="money text-ink"><%= cash.(totals.each) %></dd></div>
+  <% end %>
+  <% if totals.changes.positive? %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Added during the work</dt><dd class="money text-ink">+<%= cash.(totals.changes) %></dd></div>
+  <% elsif totals.changes.negative? %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Changes during the work</dt><dd class="money text-ink">−<%= cash.(-totals.changes) %></dd></div>
+  <% end %>
+  <% if totals.not_going_ahead.positive? %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Not going ahead</dt><dd class="money text-ink">−<%= cash.(totals.not_going_ahead) %></dd></div>
+  <% end %>
+  <div class="flex justify-between gap-4"><dt class="text-subtle">Billed so far</dt><dd class="money text-ink" data-figure="billed"><%= cash.(totals.billed) %></dd></div>
+  <div class="flex justify-between gap-4 border-t border-line pt-1.5 font-semibold"><dt class="text-ink">Still expected<% unless totals.approved %> <span class="block text-sm2 font-normal text-muted">For the visits booked so far</span><% end %></dt><dd class="money text-ink" data-figure="still-expected"><%= cash.(totals.still_expected) %></dd></div>
+</dl>

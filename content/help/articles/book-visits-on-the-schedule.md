@@ -35,7 +35,8 @@ the visits they're on in **My day** on their phone.
 2. Under **Job**, choose the job. Jobs under **Needs scheduling** are listed first. Press
    **Continue**.
 3. Pick the **Date (or first day)**. For work over several days, open **More than one day**: each
-   day becomes its own visit.
+   day becomes its own visit. That's for days in a row or days you pick. For work that repeats,
+   like weekly mowing, make its quote repeat instead: see [Repeat work on a schedule](repeat-work).
 4. Under **Arrival**, choose **A window** (for example 1 to 3 pm), **A start time** or
    **Anytime that day**.
 5. Set the **Estimated hours**.

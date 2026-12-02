@@ -26,8 +26,9 @@ class ClientEvent < ApplicationRecord
   # NTF-04: core-flow events start automations, once the change is saved, unless an automation
   # recorded them (no loops). The flag is taken now: the commit comes after the automation ends.
   before_create { @from_automation = Current.automation_run.present? }
-  # A copy of an approved quote (#289) isn't a new send: it starts nothing.
-  after_create_commit { Automation.trigger(Automation::EVENTS[kind], subject) if Automation::EVENTS.key?(kind) && !@from_automation && !data.stringify_keys["copy"] }
+  # A copy of an approved quote (#289) isn't a new send: it starts nothing; nor does a visit a
+  # recurring quote's series booked (JOB-10: the client gets one "Your schedule" email instead).
+  after_create_commit { Automation.trigger(Automation::EVENTS[kind], subject) if Automation::EVENTS.key?(kind) && !@from_automation && !data.stringify_keys.values_at("copy", "series").any? }
 
   # Newest first, a page at a time: `before` is the last event of the previous page.
   scope :timeline, -> { order(occurred_at: :desc, id: :desc) }

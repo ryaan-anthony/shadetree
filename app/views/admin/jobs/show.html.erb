@@ -9,7 +9,10 @@
 <% discount_left = job.quote&.approved? ? ledger.outstanding_cents : 0 %>
 <% takes_whole = discount_left.positive? && billable && ledger.finishes?(WorkBilling.unbilled_lines(job)) %>
 <%# JOB-09: "From Q-0004: 2 of 3 services" when a quote's work is split among jobs. %>
-<% from_quote = if job.quote
+<% from_quote = if job.series_id && job.quote # JOB-10: one visit of a repeating quote
+                  safe_join([ " · visit #{job.occurrence}#{" of #{job.series.planned_count}" if job.series.planned_count} from ",
+                              link_to(job.quote.number, admin_quote_path(job.quote, anchor: "series"), class: "font-medium text-ink hover:underline"), " (repeats)" ])
+                elsif job.quote
                   safe_join([ " · from ", link_to(job.quote.number, admin_quote_path(job.quote), class: "font-medium text-ink hover:underline"),
                               ": #{job.claims.count} of #{pluralize(job.quote.line_items.size, "service")}" ])
                 end %>
@@ -143,7 +146,7 @@
     <% end %>
 
     <%= card title: "Work to do", subtitle: (job.quote ? "Copied from quote #{job.quote.number}." : nil), flush: true,
-             actions: (safe_join([ (link_to(new_admin_job_work_path(job), class: button_classes(:secondary, :sm)) { icon("plus") + " Add to-do work" } if job.quote&.line_items&.any? { _1.to_do_quantity.positive? }),
+             actions: (safe_join([ (link_to(new_admin_job_work_path(job), class: button_classes(:secondary, :sm)) { icon("plus") + " Add to-do work" } if job.quote && !job.quote.recurring? && job.quote.line_items.any? { _1.to_do_quantity.positive? }),
                                    link_to("Edit items", edit_admin_job_path(job, items: 1, anchor: "job-items"), class: button_classes(:secondary, :sm)) ].compact, " ") if job.open?) do %>
       <% lines = job.line_items.to_a %>
       <% work = job.work_by_person %><%# JOB-09: "Marcus 4, Riley 2" %>

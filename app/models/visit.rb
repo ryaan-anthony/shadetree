@@ -107,7 +107,9 @@ class Visit < ApplicationRecord
 
   # Several visits for one job at once (multi-day work: one visit per date), under one lock on
   # the job; the people going hear about them in one notification each.
-  def self.schedule_all!(visits, by:, notify_client: true)
+  # series (JOB-10): made by a recurring quote's series: the timeline marks them so no NTF-04
+  # visit_scheduled automation fires, and the series tells the crew once per run itself.
+  def self.schedule_all!(visits, by:, notify_client: true, series: false)
     job = visits.first.job
     job.with_lock do
       raise NotOpen, "#{job.number} is #{job.status_label.downcase}. Reopen it to change its visits." unless job.open?
@@ -116,12 +118,14 @@ class Visit < ApplicationRecord
         visit.save!
         visit.sync_assignments
         VisitEvent.record!(visit, :scheduled, by:, to: visit.snapshot, crew: visit.crew_names, crew_ids: visit.assignees.map(&:id))
-        ClientEvent.record!(job.client, :visit_scheduled, subject: visit, by:, when: visit.when_label(with_year: true)) # CLI-05
+        ClientEvent.record!(job.client, :visit_scheduled, subject: visit, by:, when: visit.when_label(with_year: true), **({ series: true } if series).to_h) # CLI-05
       end
       visits.first.reset_all_visits_done
       job.refresh_status!
       visits.first.tell_client(notify_client, visits, by:)
     end
+    return visits if series
+
     crew = visits.flat_map { _1.assignees.to_a }.uniq
     dates = visits.size == 1 ? visits.first.when_label : "#{visits.size} days (#{visits.map { _1.scheduled_on.strftime("%b %-d") }.to_sentence}), #{visits.first.time_label}"
     visits.first.notify_crew("visit_assigned", crew, "You're on #{job.title} (#{job.number}): #{dates}", by:)

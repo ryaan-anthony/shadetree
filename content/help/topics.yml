@@ -26,3 +26,5 @@ progress_billing:
   pages: []
 change_orders:
   pages: [admin/quote_change_orders#edit, admin/quote_change_orders#show, admin/quote_change_order_sends#new]
+repeat_work: # JOB-10
+  pages: []

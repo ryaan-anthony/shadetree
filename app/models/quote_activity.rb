@@ -88,8 +88,32 @@ class QuoteActivity
         order = quote.change_orders.find { _1.number == event.data["number"].to_i }
         Entry.new(at: event.occurred_at, icon: "edit-3", title: "Change order #{event.data["number"]} applied#{by}", detail: order&.summary&.join("\n"))
       when "change_order_withdrawn" then Entry.new(at: event.occurred_at, icon: "x", title: "Change order #{event.data["number"]} withdrawn#{by}")
+      when *SERIES_KINDS then series_entry(event, by) # JOB-10
       end
     end
+  end
+
+  SERIES_KINDS = %w[series_started series_jobs_made series_missed series_schedule_emailed series_schedule_not_emailed occurrence_skipped series_stopped series_failed].freeze
+
+  # JOB-10: the series' history, with what was held back.
+  def series_entry(event, by)
+    data = event.data
+    day = ->(iso) { I18n.l(Date.iso8601(iso), format: :short) }
+    title, icon, detail = case event.kind
+    when "series_started" then [ "Visits started: #{data["summary"]}", "repeat", nil ]
+    when "series_jobs_made"
+      jobs = Array(data["jobs"])
+      [ "#{jobs.size == 1 ? "Booked 1 visit" : "Booked #{jobs.size} visits"}: #{jobs.map { |number, on| "#{number} (#{day.(on)})" }.join(", ")}", "calendar",
+        [ ("Their “visit booked” emails and automations were held back: the client has the schedule." if data["held_back"]),
+          ("#{Array(data["left_off"]).to_sentence} isn't on them: no longer on the team." if Array(data["left_off"]).any?) ].compact.join(" ").presence ]
+    when "series_missed" then [ "Missed: #{Array(data["occurrences"]).map { |number, on| "visit #{number} (#{day.(on)})" }.join(", ")}. Its date passed before it could be booked.", "alert-triangle", nil ]
+    when "series_schedule_emailed" then [ "“Your schedule” emailed to the client", "mail", nil ]
+    when "series_schedule_not_emailed" then [ "No “Your schedule” email: #{data["reason"]}", "mail", nil ]
+    when "occurrence_skipped" then [ "Visit #{data["occurrence"]} (#{day.(data["on"])}) skipped#{" and #{data["job"]} cancelled" if data["job"]}#{by}", "skip-forward", nil ]
+    when "series_failed" then [ "Visits couldn't be booked: #{data["reason"]}", "alert-triangle", "We try again each night. The Visits card says when it works again." ]
+    when "series_stopped" then [ "Visits stopped after #{day.(data["after"])}#{by}", "square", (("Cancelled #{Array(data["cancelled"]).to_sentence}." if Array(data["cancelled"]).any?)) ]
+    end
+    Entry.new(at: event.occurred_at, icon:, title:, detail:)
   end
 
   # QTE-08: why it went without the office: only those services, at their prices (and within the cap).

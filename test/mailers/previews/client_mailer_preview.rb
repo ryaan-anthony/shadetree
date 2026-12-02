@@ -73,6 +73,12 @@ class VisitMailerPreview < ActionMailer::Preview
     VisitMailer.with(business_id: visit.business_id, to: "maria@example.com", job_id: visit.job_id, visit_id: visit.id).reminder
   end
 
+  # JOB-10: "Your schedule", for the seeded repeating quote.
+  def schedule
+    series = Tenancy.across_businesses(reason: "mailer preview") { JobSeries.order(:id).first }
+    VisitMailer.with(business_id: series.business_id, to: "maria@example.com", series_id: series.id).schedule
+  end
+
   private
 
   # A booked visit put on the way for the preview only: the email is built inside a transaction

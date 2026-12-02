@@ -54,3 +54,4 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0029](0029-zero-downtime-deploys-with-kamal.md) | Deploys use Kamal and kamal-proxy for zero downtime, images from the GitHub Container Registry | Accepted |
 | [0030](0030-admin-restyle-scoped-to-the-staff-app.md) | Scope the admin restyle to the staff app | Accepted |
 | [0031](0031-job-values-share-the-quote.md) | A quote's jobs are valued together, sharing its discounts (amended: prices kept through change orders, QTE-10) | Accepted |
+| [0032](0032-recurring-quotes-make-jobs-ahead.md) | A recurring quote's series makes a job per occurrence ahead of time, each billed alone | Accepted |

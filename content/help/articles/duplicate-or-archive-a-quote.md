@@ -18,7 +18,8 @@ Doing similar work again? Open the quote, then in the **···** menu choose:
 - **Duplicate**: a new draft for the same client, with the same lines;
 - **Duplicate for another client**: choose the client, then press the button to make the copy.
 
-The copy opens as a draft. Prices come across as they were on the original, so check them.
+The copy opens as a draft. Prices come across as they were on the original, so check them. A quote
+that repeats keeps its schedule: check the first visit's date.
 
 ## Archive a quote
 

@@ -231,6 +231,11 @@ Rails.application.routes.draw do
         resource :send, only: %i[new create], controller: "quote_change_order_sends"
       end
       post :quote_the_rest, on: :member, to: "quote_change_orders#quote_the_rest" # QTE-10
+      # JOB-10: a repeating quote's series: skip one visit, or stop it.
+      resource :series, only: [], controller: "quote_series" do
+        post :skip
+        post :stop
+      end
     end
 
     # Invoices (PAY-01)

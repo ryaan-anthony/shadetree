@@ -38,8 +38,11 @@ client-quote-page:
 client-quote-progress:
   digest: 55d79f6c6b335c68ffed7ec8c42e6b318a547680fa85844a8d6e5a2999524f0e
   captured_on: '2026-12-02'
+client-quote-schedule:
+  digest: 10696b39a9c7ee97fdd8460a6315318db6dab79183276485e2cee07f3e5ccb56
+  captured_on: '2026-12-02'
 email-settings:
-  digest: 4927e8325584685f2e4e33f88612034bc5ae5e1f04cbe234948cca55ceca5ffd
+  digest: 8c2a8eb3cee8ff65eb7e459d505d13a88be6a3f8d69ac986a7b03040cec74e12
   captured_on: '2026-12-02'
 emails-to-clients:
   digest: 8712cb248e796733f9b56c534e40682f2966b93a5eec87a39a70ec45b95e5fc3
@@ -111,7 +114,7 @@ progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-02'
 quote-builder:
-  digest: 4e3f027a300442d8598ed2e19f794327ca892d9ce466700858e889ffaca49300
+  digest: 0f9d4cff0eddc916f51619add86695a7b705d40c34fb89ee03be019bad241abe
   captured_on: '2026-12-02'
 quote-changes-card:
   digest: 6eca780f3ae1a8c19f00b32086bff340dee3b01bd12246c91fb2190830ae527d
@@ -123,10 +126,16 @@ quote-progress-card:
   digest: 65911bb8516dfd123cd5139a60f2d2e3ac796802bc41e8b5d5f8978fca38f717
   captured_on: '2026-12-02'
 quote-ready-for-review:
-  digest: e8152a987f1f028fd3b2d82fee10217b03b8e1da66b8e418d35c90027a89c27b
+  digest: a444c7d1e38e8c3f5614c997e955aa3bd585121a31ed225d5f9a156a708c5ea3
+  captured_on: '2026-12-02'
+quote-repeat-card:
+  digest: 5e58397cb9904649791bd11b977e67b61103719954cbd3dbc0cf2ce0ddf1d2f6
+  captured_on: '2026-12-02'
+quote-series-card:
+  digest: 2d09cf8413411331ab1b73de197c60bdec5c45a9c66a192e901090fe6b66b85e
   captured_on: '2026-12-02'
 quotes-list:
-  digest: 914b28c04a2622f99f4e702a795c29554216f069907f334a5747ddde653312b3
+  digest: c8031745690511c1c9f3b0032e418bd8e19b32221ac9a875c4bbd7dcf3ed00a4
   captured_on: '2026-12-02'
 record-a-payment:
   digest: 6cd173e2009f1b62f6023519579895bc96b04435f757fd56ce6cfab8088e4c9d
@@ -144,7 +153,7 @@ roles-page:
   digest: de985a8aedda153f0b90725a035fb5a36c428be8e7aac18cb49291477e1d3196
   captured_on: '2026-12-02'
 schedule-a-visit:
-  digest: 4993bf052b04bc942282607c3e854cd0f4581dea2c5e70abb995032f7dc35f62
+  digest: 53ecfa95e805be3bbe3143d12e5cec02e91c4b5aebbf2d5b87603c9e97a32b7f
   captured_on: '2026-12-02'
 schedule-week:
   digest: 5db384e08c8dc422102cb1b2dfb01ed9fae86a061e27fa0c9fe9ca2e6c3753e0
