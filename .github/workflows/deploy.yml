@@ -87,7 +87,8 @@ jobs:
             # success among a deployment's statuses counts.
             promoted=""
             for id in $(gh api --paginate "repos/$REPO/deployments?environment=staging&sha=$sha&per_page=100" -q '.[].id'); do
-              if gh api --paginate "repos/$REPO/deployments/$id/statuses?per_page=100" -q '.[].state' | grep -qx success; then promoted=yes; break; fi
+              states="$(gh api --paginate "repos/$REPO/deployments/$id/statuses?per_page=100" -q '.[].state')"
+              if grep -qx success <<< "$states"; then promoted=yes; break; fi
             done
             [ -n "$promoted" ] || { echo "::error::staging has not deployed $sha successfully: production only promotes a commit staging ran (tag main's commit once its staging deploy is green)"; exit 1; }
           else
