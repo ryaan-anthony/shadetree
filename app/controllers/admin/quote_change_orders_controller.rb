@@ -82,7 +82,7 @@ class Admin::QuoteChangeOrdersController < Admin::BaseController
     end
 
     attrs = params.expect(quote_response: %i[signer_name message]).to_h.symbolize_keys
-    @order.record_response!(:approve, by: current_user, version: params[:version].presence, **attrs)
+    @order.record_response!(:approve, by: current_user, version: params[:version].presence || -1, **attrs) # a form without one is old
     redirect_to admin_quote_path(@quote), notice: "#{@order.label} marked approved. Quote #{@quote.number} is updated."
   rescue ActiveRecord::RecordInvalid => error
     @approval_form = error.record

@@ -471,6 +471,13 @@ class BillingLedger
     kept_value_cents(probe) - quantity_value(probe, line.not_going_ahead_quantity) - billed - held
   end
 
+  # QTE-10: what the quote's invoices have billed so far, net before tax: final bills less the
+  # quote's discount they applied, and progress not yet credited. A change can't leave the quote
+  # worth less than this.
+  def billed_net_cents
+    @finals.sum { subtotal(_1) } - (quote_discount_cents - net_outstanding_cents) + held(@progress)
+  end
+
   # Progress billed on a job line, net, not yet credited (QTE-10's limit on a job line's new price).
   def held_on_job_line(job_line) = held(@progress.select { _1.job_line_item_id == job_line.id })
 

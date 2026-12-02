@@ -295,6 +295,21 @@ class QuoteChangeOrder < ApplicationRecord
     end
   end
 
+  # For the client: work done or billed at another price than the line now shows, so the lines
+  # (at the new prices) and the total (at the prices kept) add up ("Tree removal: 4 done or billed
+  # keep their price of $100.00").
+  def kept_notes
+    return [] if in_effect?
+
+    current_line_items.filter_map do |line|
+      quantity, prices = proposal_prices.kept_of(line)
+      next unless quantity.positive?
+
+      price = prices.map { |cents, percent| "#{money(cents)}#{" less #{QuoteWork.number(percent)}%" if percent}" }.uniq.to_sentence
+      "#{line.name.presence || "Item"}: #{QuoteWork.number(quantity)} done or billed keep#{"s" if quantity == 1} #{quantity == 1 ? "its" : "their"} price of #{price}"
+    end
+  end
+
   # The proposal valued as it would apply (KeptPrices): done and billed work at the price it keeps,
   # the rest at the new prices. What the client approves and the totals they're shown.
   def proposal_prices = @proposal_prices ||= KeptPrices.new(quote, lines: current_line_items, discount: pricing_discount, proposal: true)
@@ -436,7 +451,7 @@ class QuoteChangeOrder < ApplicationRecord
           "unit_price_cents" => line.unit_price_cents, "taxable" => line.taxable, "discount_kind" => line.discount_kind,
           "discount_value" => line.discount_value&.to_s, "amount_cents" => result.lines[index].subtotal.cents }
       end,
-      "changes" => summary, "total_before_cents" => before_total_cents,
+      "changes" => summary, "kept" => kept_notes, "total_before_cents" => before_total_cents,
       # What applies: done and billed work keeps its price (KeptPrices), so this is the new total.
       "totals" => { "subtotal_cents" => applies.subtotal.cents, "tax_cents" => applies.tax_total.cents, "total_cents" => applies.total.cents },
       "terms" => quote.terms
@@ -513,7 +528,20 @@ class QuoteChangeOrder < ApplicationRecord
       end
       found.concat(job_progress_problems(line, proposed, ledger)) if repriced
     end
+    found.concat(quote_billed_problems(ledger || BillingLedger.new(quote:))) if found.empty? && changed?
     found
+  end
+
+  # The whole quote (a larger quote discount, or cuts together): what it would then be worth, net
+  # before tax, can't go below what's billed on it, when the change lowers it.
+  def quote_billed_problems(ledger)
+    after = kept_totals
+    net = after.subtotal.cents - after.discount.cents
+    now = KeptPrices.new(quote).totals
+    return [] unless net < now.subtotal.cents - now.discount.cents && net < ledger.billed_net_cents
+
+    [ "Quote #{quote.number} is already billed #{Money.new(ledger.billed_net_cents, currency).format} before tax, more than it would then be worth " \
+      "(#{Money.new(net, currency).format}). Void or lower those invoices first, or make the discount smaller." ]
   end
 
   # An open job's line taking the new price can't go below the progress billed on it.

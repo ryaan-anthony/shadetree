@@ -306,6 +306,9 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     assert @business.reload.staff_approve_change_orders
     get admin_quote_change_order_path(@quote, o)
     assert_select "#change-order-mark-approved", /Mark approved/
+    post approve_admin_quote_change_order_path(@quote, o), params: { quote_response: { signer_name: "Pat Lee", message: "Phone" } }
+    assert_match "updated after you opened it", flash[:alert], "a form without a version is old"
+    assert_equal "sent", order.status
     post approve_admin_quote_change_order_path(@quote, o), params: { version: o.lock_version, quote_response: { signer_name: "Pat Lee", message: "" } }
     assert_response :unprocessable_content
     post approve_admin_quote_change_order_path(@quote, o), params: { version: o.lock_version, quote_response: { signer_name: "Pat Lee", message: "Agreed on the phone" } }
@@ -334,7 +337,7 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     assert_redirected_to client_link_path(link.token)
     assert_equal "This change can't be approved right now. #{@business.name} has been told and will be in touch.", flash[:alert]
     assert_no_match "Gutters", flash[:alert]
-    assert_match "can't apply", as_business(@business) { Notification.where(kind: "quote_approved").order(:id).last.title }
+    assert_match "can't apply", as_business(@business) { Notification.where(kind: "change_order_blocked").order(:id).last.title }
     assert_equal "sent", order.status
   ensure
     QuoteChangeOrder.class_eval { alias_method :apply!, :__apply; remove_method :__apply } if QuoteChangeOrder.private_method_defined?(:__apply) || QuoteChangeOrder.method_defined?(:__apply)
@@ -367,5 +370,21 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     post quote_the_rest_admin_quote_path(@quote)
     post quote_the_rest_admin_quote_path(@quote)
     assert_equal 1, as_business(@business) { Quote.where(rest_of_quote_id: @quote.id).count }
+  end
+
+  test "the client sees which work keeps its price, so the change's total adds up" do
+    job = as_business(@business) { Job.from_quote!(@quote.reload, by: @owner, picks: { line("t").id => "4" }).tap { _1.reload.complete!(by: @owner) } }
+    assert job
+    as_business(@business) do
+      o = QuoteChangeOrder.start!(@quote.reload, by: @owner)
+      o.assign_rows([ { "key" => "t", "unit_price" => "120" }, { "key" => "g" } ])
+      o.save!
+      o.mark_sent!(by: @owner, channel: "link")
+    end
+    sign_out @owner
+    get client_link_path(link.token)
+    assert_select "#change-order [data-kept]", /Tree removal: 4 done or billed keep their price of \$100\.00/
+    assert_select "#change-order", /New total\s*\$1,320\.00/m
+    assert_equal [ "Tree removal: 4 done or billed keep their price of $100.00" ], as_business(@business) { order.snapshot["kept"] }
   end
 end

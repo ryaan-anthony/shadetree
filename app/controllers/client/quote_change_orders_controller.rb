@@ -59,7 +59,7 @@ class Client::QuoteChangeOrdersController < ApplicationController
   end
 
   def tell_office(reason)
-    NotificationType.deliver("quote_approved", business: @business, subject: @document,
+    NotificationType.deliver("change_order_blocked", business: @business, subject: @document,
                              title: "#{@document.client.display_name} tried to approve #{@change_order.label.downcase} on quote #{@document.number}, but it can't apply",
                              body: reason, path: admin_quote_change_order_path(@document, @change_order))
   end

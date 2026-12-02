@@ -59,7 +59,10 @@ did for the quote. We keep their name, the time and exactly what they approved.
 
 Once they approve, the quote is updated at once. Their page lists every change since they
 approved, like "Dec 4: Tree removal: 10 to 12, +$240.00, approved by Pat Lee". If they decline, or
-don't answer in time, nothing changes.
+don't answer in time, nothing changes. If billing has moved on since you sent it, so the change
+can't apply as it is (say, it would now leave the quote worth less than what's billed), your client
+is told it can't be approved right now, and you get a notification, **A change couldn't apply**,
+saying why.
 
 ### When your client says yes on the phone
 

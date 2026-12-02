@@ -320,4 +320,77 @@ class QuoteChangeOrderFiguresTest < ActiveSupport::TestCase
     assert_equal [ @owner.id, true ], [ response.recorded_by_id, response.signature_valid? ]
     assert_equal 12, line("t").quantity.to_i
   end
+
+  test "R1 a reopened job with a kept price and progress billed, then a new price: signed is applied" do
+    approved_quote(tax: nil)
+    j = complete(make(t: 4))
+    approve!(change({ "t" => { "unit_price" => "120" } }))
+    as_business(@business) { j.reload.reopen! }
+    send!(as_business(@business) { WorkBilling.bill_progress!(j.reload, by: @owner, percent: "50") })
+    order = change({ "t" => { "unit_price" => "130" } })
+    signed = as_business(@business) { order.total_change_cents }
+    before = totals.approved
+    approve!(order)
+    assert_equal signed, totals.approved - before
+    assert_one_figure("R1")
+  end
+
+  test "R2 an open job with progress on its line, then a cut: signed is applied and it bills to $0" do
+    approved_quote(tax: nil)
+    j = make(t: 6)
+    send!(as_business(@business) { WorkBilling.bill_progress!(j.reload, by: @owner, percent: "20") })
+    order = change({ "t" => { "unit_price" => "90" } })
+    signed = as_business(@business) { order.total_change_cents }
+    before = totals.approved
+    reduce!(order)
+    assert_equal signed, totals.approved - before
+    assert_one_figure("R2")
+    complete(j)
+    send!(as_business(@business) { WorkBilling.bill_job!(j.reload, by: @owner) })
+    rest = complete(make(t: 4, g: 1))
+    send!(as_business(@business) { WorkBilling.bill_job!(rest.reload, by: @owner) })
+    assert_fully_billed("R2")
+  end
+
+  test "R3 a larger quote discount below quote-level progress already billed is refused in the builder, at send and at apply" do
+    approved_quote(tax: nil)
+    send!(as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner, percent: "100") })
+    cut = change({}, quote_discount: [ "percent", "50" ])
+    assert_match "already billed $1,200.00 before tax", as_business(@business) { cut.problems }.join
+    assert_raises(QuoteChangeOrder::Refused) { reduce!(cut) }
+    as_business(@business) { cut.reload.destroy! }
+    mixed = change({}, added: [ { "name" => "Hedge", "quantity" => "1", "unit_price" => "10" } ], quote_discount: [ "percent", "50" ])
+    assert_raises(QuoteChangeOrder::Refused) { as_business(@business) { mixed.reload.mark_sent!(by: @owner, channel: "link") } }
+    as_business(@business) { mixed.reload.destroy! }
+    assert_one_figure("R3: nothing applied")
+  end
+
+  test "R4 a fixed quote discount larger than what's left after a final bill is refused" do
+    approved_quote(tax: nil)
+    j = complete(make(t: 10))
+    send!(as_business(@business) { WorkBilling.bill_job!(j.reload, by: @owner) })
+    cut = change({}, quote_discount: [ "amount", "1100" ])
+    assert_match "already billed $1,000.00 before tax", as_business(@business) { cut.problems }.join
+    assert_raises(QuoteChangeOrder::Refused) { reduce!(cut) }
+    as_business(@business) { cut.reload.destroy! }
+    ok = change({}, quote_discount: [ "amount", "150" ])
+    assert_empty as_business(@business) { ok.problems }, "the gutters still to bill can take $150 off"
+    reduce!(ok)
+    rest = complete(make(g: 1))
+    send!(as_business(@business) { WorkBilling.bill_job!(rest.reload, by: @owner, discount: "all") })
+    assert_fully_billed("R4")
+  end
+
+  test "R5 an overrun typed again after a reopen is offered once and answered" do
+    approved_quote(tax: nil)
+    j = make(t: 10)
+    as_business(@business) { j.reload.complete!(by: @owner, done: { j.line_items.sole.id => "12" }) }
+    as_business(@business) { @quote.reload.waiting_change_order.destroy! }
+    as_business(@business) { j.reload.reopen! }
+    as_business(@business) { j.reload.complete!(by: @owner, done: { j.line_items.sole.id => "12" }) }
+    assert_equal({ "Tree removal" => 2 }, as_business(@business) { QuoteChangeOrder.work_done_for(j.reload, asked_again: true).raises.to_h { [ _1.name, _2.to_i ] } })
+    approve!(as_business(@business) { @quote.reload.waiting_change_order })
+    assert_equal [ 12, 12 ], [ line("t").quantity.to_i, as_business(@business) { j.reload.line_items.sole.quantity.to_i } ]
+    assert_empty as_business(@business) { QuoteChangeOrder.work_done_for(j.reload, asked_again: true).raises }
+  end
 end
