@@ -263,9 +263,11 @@ class Job < ApplicationRecord
   # QTE-09: `work` says what happens to them: "rebook" (back to to do, the default) or
   # "not_going_ahead" (dropped, with the optional note the client sees).
   CANCEL_WORK = %w[rebook not_going_ahead].freeze
+  class UnknownCancelChoice < StandardError; end
+
   def cancel!(by:, reason: nil, notify_client: true, work: "rebook", note: nil)
     work = work.to_s.presence || "rebook"
-    raise ArgumentError, "Choose what happens to the work." unless CANCEL_WORK.include?(work)
+    raise UnknownCancelChoice, "Choose what happens to the work." unless CANCEL_WORK.include?(work)
 
     under_quote_lock do
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?

@@ -188,7 +188,7 @@ class QuoteProgressTest < ActiveSupport::TestCase
     assert_equal [ 4, 6, "Six trees stay" ], [ line("t").to_do_quantity, line("t").not_going_ahead_quantity, line("t").not_going_ahead_note ]
     error = assert_raises(QuoteWork::Refused) { as_business(@business) { second.reload.reopen! } }
     assert_match "can't be reopened while its work is in another job or marked not going ahead", error.message
-    assert_raises(ArgumentError) { as_business(@business) { make(g: 1).reload.cancel!(by: @owner, work: "maybe") } }
+    assert_raises(Job::UnknownCancelChoice) { as_business(@business) { make(g: 1).reload.cancel!(by: @owner, work: "maybe") } }
 
     cancelled = events("job_cancelled")
     assert_equal %w[rebook not_going_ahead], cancelled.first(2).map { _1.data["work"] }
@@ -229,16 +229,80 @@ class QuoteProgressTest < ActiveSupport::TestCase
     assert_not as_business(@business) { @quote.reload.closed? }, "undoing reopens it"
   end
 
-  test "direct billing counts as done, and voiding it reopens the quote" do
+  test "a direct bill is done once it's sent; a draft is still to do, and voiding reopens the quote" do
     approved_quote(lines: [ { "key" => "m", "name" => "Mowing", "quantity" => "1", "unit_price" => "40" } ])
     invoice = as_business(@business) { Invoice.from_quote!(@quote.reload, by: @owner) }
-    assert_equal [ :done ], states("m").map(&:first)
-    assert as_business(@business) { @quote.reload.closed? }
+    assert_equal [ [ :to_do, 1 ] ], states("m"), "the client sees a draft's work as to do"
+    assert_equal invoice, parts("m").sole.draft, "staff see the draft"
+    assert_not as_business(@business) { @quote.reload.closed? }
+    as_business(@business) { invoice.reload.destroy! }
+    invoice = as_business(@business) { Invoice.from_quote!(@quote.reload, by: @owner) }
+    assert_empty events("quote_closed"), "drafts made and deleted close nothing"
+
     send!(invoice)
     assert_equal [ :billed ], states("m").map(&:first)
+    assert as_business(@business) { @quote.reload.closed? }
+    assert_equal 1, events("quote_closed").size
+
     as_business(@business) { invoice.reload.void!(reason: "Wrong client", by: @owner) }
     assert_equal [ [ :to_do, 1 ] ], states("m")
     assert_not as_business(@business) { @quote.reload.closed? }
+  end
+
+  test "billing a quote directly refreshes its progress once, not per line" do
+    approved_quote(tax: nil, lines: (1..10).map { { "key" => "l#{_1}", "name" => "Line #{_1}", "quantity" => "2", "unit_price" => "10" } })
+    refreshes = 0
+    counting = Module.new { define_method(:refresh_progress!) { |**kw| (refreshes += 1) && super(**kw) } }
+    Quote.prepend(counting)
+    invoice = as_business(@business) { Invoice.from_quote!(@quote.reload, by: @owner) }
+    assert_equal 0, refreshes, "a draft changes nothing"
+    send!(invoice)
+    assert_equal 1, refreshes, "sending refreshes once"
+    counting.send(:define_method, :refresh_progress!) { |**kw| super(**kw) } # back to doing nothing extra
+    queries = 0
+    counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+    approved_quote(tax: nil, lines: (1..10).map { { "key" => "l#{_1}", "name" => "Line #{_1}", "quantity" => "2", "unit_price" => "10" } })
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { as_business(@business) { Invoice.from_quote!(@quote.reload, by: @owner) } }
+    assert_operator queries, :<, 160, "10 direct lines took #{queries} queries"
+  end
+
+  test "a sent invoice being revised counts as the client has it, not its unsent edits" do
+    approved_quote(tax: nil)
+    job = complete(make(g: 1))
+    invoice = as_business(@business) { Invoice.from_job!(job.reload, by: @owner) }
+    send!(invoice)
+    assert_equal 200_00, totals.billed
+    as_business(@business) do
+      invoice.reload.revise!(by: @owner)
+      invoice.reload.line_items.find_by!(name: "Gutters").update!(unit_price: "999")
+    end
+    assert_equal 200_00, totals.billed, "still what was sent"
+    assert_equal [ :billed ], states("g").map(&:first)
+  end
+
+  test "Billed is what the invoices charged; a discount staff gave on one is its own line, and the column adds up" do
+    approved_quote # $1,700 + 10%
+    job = complete(make(t: 10, g: 1, s: 1))
+    invoice = as_business(@business) { Invoice.from_job!(job.reload, by: @owner) }
+    as_business(@business) { invoice.reload.tap { _1.set_discount("amount", "100") }.save! }
+    send!(invoice)
+    assert_equal 1_760_00, invoice.reload.total_cents
+    assert_equal [ 1_870_00, 1_760_00, 110_00, 0 ], [ totals.approved, totals.billed, totals.extra_discount, totals.still_expected ]
+  end
+
+  test "progress and its final bill: Billed is what the two charged, with the quote's discount and tax" do
+    approved_quote(discount: "170") # $1,530 + 10%
+    job = make(t: 10, g: 1, s: 1)
+    early = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner) }
+    as_business(@business) { early.reload.line_items.each { _1.update!(quantity: 1, unit_price: (_1.name == "Tree removal" ? "500" : "0")) } }
+    send!(early)
+    assert_equal 550_00, totals.billed, "progress charged with its tax"
+    assert_equal 1_683_00 - 550_00, totals.still_expected
+    complete(job)
+    final = as_business(@business) { Invoice.from_job!(job.reload, by: @owner, discount: "all") }
+    send!(final)
+    assert_equal early.reload.total_cents + final.reload.total_cents, totals.billed
+    assert_equal [ 1_683_00, 1_683_00, 0, 0 ], [ totals.approved, totals.billed, totals.extra_discount, totals.still_expected ]
   end
 
   test "the timeline records jobs made and cancelled, work dropped and undone, and the quote closing" do

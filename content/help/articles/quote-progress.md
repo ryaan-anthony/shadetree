@@ -22,23 +22,33 @@ where each service stands and what's been billed, so they don't have to call to 
 
 ![Where things stand: each service's progress, then what's been approved, billed and is still expected](client-quote-progress)
 
-Each service on the quote shows one of these:
+Each service on the quote shows one of these, and the top says how many are done, not going ahead
+and still to go:
 
-- **To do**: not booked yet.
+- **To do**: not booked yet, or on an invoice you haven't sent.
 - **Booked for** a day: the next visit of the job doing it.
 - **Done** and the day it was finished. If your crew did less than the job booked, it says how
   much, like "Done: 5 of 6".
 - **Billed**, with a link to the invoice. This shows only once you've sent the invoice, never while
-  it's a draft.
+  it's a draft. While you're revising a sent invoice, your client sees what it said when you sent it.
 - **Not going ahead**, with your note.
 
 When a service is split between jobs, each part shows its own number, like "6 Booked" and "4 To
 do". Something billed early on a progress invoice shows "Billed $300.00 of $1,000.00". Anything
 your crew added on site is listed under **Added during the work**, with what was billed for it.
 
-Below that are the money totals, with tax: **Approved**, any work **Not going ahead** or **Done
-short of the quote**, **Billed so far** and **Still expected**. Tax is worked out on each invoice,
-so these can differ from the invoices by a few cents. The page says so.
+Below that are the money totals, with tax:
+
+- **Approved**: the quote's total.
+- **Not going ahead** and **Done short of the quote**: work that won't be billed, if any.
+- **Billed so far**: exactly what the invoices you've sent for this quote charged, progress
+  invoices included. Drafts don't count until you send them.
+- **Extra discount on invoices**: shown only when you took something off an invoice yourself, so
+  it isn't counted as still owed.
+- **Over-billed**: progress billed for work that's now not going ahead or was done short. It's
+  taken off the next invoice for the quote. Once nothing is left to bill, it shows as **Owed back
+  to you** instead: refund it to your client yourself.
+- **Still expected**: what's left for your client to pay.
 
 Your client never sees job numbers, your reasons for cancelling, or internal notes. The quote's
 PDF stays as it was approved.
@@ -55,7 +65,8 @@ Your client decided to keep the old shed? Mark it **Not going ahead**.
 2. Press **Not going ahead** beside the service.
 3. To drop only part of it, lower **How many**. Work already in a job stays there.
 4. Type a **Note for the client** if you like, such as "You decided to wait until spring". They
-   see it on their quote page, so keep anything private out of it.
+   see it on their quote page, so keep anything private out of it. If the service already has a
+   note, it's filled in: change it, or clear it for none.
 5. Press **Mark not going ahead**.
 
 That work can't be booked into a job, and the totals take it off what's still expected. No email
@@ -69,7 +80,8 @@ their page.
 When you press **Cancel job** on a job from a quote, you choose what happens to its work:
 
 - **Rebook later** (the usual choice) puts it back to do on the quote, ready for another job.
-- **Not going ahead** marks it as work that won't be done, with an optional note your client sees.
+- **Not going ahead** marks it as work that won't be done. A **Note for the client** box appears
+  for an optional note they'll see.
 
 The reason you type for cancelling stays with your team.
 
@@ -79,6 +91,9 @@ The quote page and the quote list show how far along the work is, like "2 of 3 d
 **Partly done** tab shows approved quotes with some work finished.
 
 Once every service is done or not going ahead, the quote shows **Closed** and moves to the
-**Closed** tab. Your client's page says the work is finished. You can still press **Create
-invoice** for finished work that isn't billed yet. If you reopen a completed job, or press
-**Undo** on work that isn't going ahead, the quote goes back to **Approved**.
+**Closed** tab. Work you bill straight from the quote, without a job, counts as done once you send
+the invoice. Your client's page says the work is finished. You can still press **Create invoice**
+for finished work that isn't billed yet.
+
+The quote goes back to **Approved** if you reopen a completed job, press **Undo** on work that
+isn't going ahead, or void an invoice that billed the quote's work directly.

@@ -37,25 +37,33 @@ class AddQuoteProgress < ActiveRecord::Migration[8.1]
 
   private
 
-  # A line is finished when nothing of it is to do and no open job holds any of it (completed jobs
-  # and direct bills are done). Nothing was marked not going ahead before this migration.
+  # A line is finished when nothing of it is to do, no open job holds any of it, and no direct bill
+  # on it is still a draft (completed jobs and sent direct bills are done). Lines with quantity 0
+  # aren't work. Nothing was marked not going ahead before this migration. A quote closes at its
+  # last job's completion (else now); one already closed keeps its time, so a re-run changes nothing.
   def backfill
     execute <<~SQL.squish
       UPDATE quotes SET lines_finished_count = finished.count
       FROM (
         SELECT quote_line_items.quote_id, COUNT(*) AS count FROM quote_line_items
-        WHERE quote_line_items.claimed_quantity >= quote_line_items.quantity
+        WHERE quote_line_items.quantity > 0 AND quote_line_items.claimed_quantity >= quote_line_items.quantity
           AND NOT EXISTS (SELECT 1 FROM job_claims JOIN jobs ON jobs.id = job_claims.job_id
                           WHERE job_claims.quote_line_item_id = quote_line_items.id
                             AND jobs.status IN ('unscheduled', 'scheduled', 'in_progress'))
+          AND NOT EXISTS (SELECT 1 FROM job_claims
+                          JOIN invoice_line_items ON invoice_line_items.id = job_claims.invoice_line_item_id
+                          JOIN invoices ON invoices.id = invoice_line_items.invoice_id
+                          WHERE job_claims.quote_line_item_id = quote_line_items.id AND job_claims.job_id IS NULL
+                            AND invoices.status <> 'void' AND invoices.sent_at IS NULL)
         GROUP BY quote_line_items.quote_id
       ) finished
       WHERE quotes.id = finished.quote_id AND quotes.status = 'approved'
     SQL
     execute <<~SQL.squish
-      UPDATE quotes SET closed_at = CURRENT_TIMESTAMP
-      WHERE quotes.status = 'approved' AND quotes.lines_finished_count > 0
-        AND quotes.lines_finished_count = (SELECT COUNT(*) FROM quote_line_items WHERE quote_line_items.quote_id = quotes.id)
+      UPDATE quotes SET closed_at = COALESCE(
+        (SELECT MAX(jobs.completed_at) FROM jobs WHERE jobs.quote_id = quotes.id AND jobs.status = 'completed'), CURRENT_TIMESTAMP)
+      WHERE quotes.status = 'approved' AND quotes.closed_at IS NULL AND quotes.lines_finished_count > 0
+        AND quotes.lines_finished_count = (SELECT COUNT(*) FROM quote_line_items WHERE quote_line_items.quote_id = quotes.id AND quote_line_items.quantity > 0)
     SQL
   end
 end

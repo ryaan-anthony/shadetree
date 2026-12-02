@@ -79,7 +79,7 @@ class Admin::JobsController < Admin::BaseController
     @job.cancel!(by: current_user, reason: params[:reason], notify_client: params[:notify_client] != "0",
                  work: params[:work].presence || "rebook", note: params[:not_going_ahead_note])
     redirect_to admin_job_path(@job), notice: "Job #{@job.number} cancelled."
-  rescue Job::NotOpen, QuoteWork::Refused, ArgumentError, ActiveRecord::RecordInvalid => error
+  rescue Job::NotOpen, Job::UnknownCancelChoice, QuoteWork::Refused, ActiveRecord::RecordInvalid => error
     redirect_to admin_job_path(@job), alert: error.message.delete_prefix("Validation failed: ")
   end
 

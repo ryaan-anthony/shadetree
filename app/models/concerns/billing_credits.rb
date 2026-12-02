@@ -194,6 +194,21 @@ module BillingCredits
     raise ArgumentError, "#{short.map(&:name).to_sentence} is credited on #{crediting_invoices.pluck(:number).to_sentence} for more than that version charged. Void that invoice first." if short.any?
   end
 
+  # QTE-09: the invoice as the client has it: the version they were sent while it's being revised.
+  def charged_document = (version = sent_version) ? copy_from(version.snapshot, credits: true) : self
+
+  # QTE-09: what its own discount (staff's, not the quote's share) took off, with the tax it saved,
+  # as the client has it: its total without that discount, less its total.
+  def own_discount_with_tax_cents
+    document = charged_document
+    return 0 unless document.pricing_discount
+
+    priced = document.totals
+    without = Pricing::DocumentTotals.new(currency:, discount: nil, prices_include_tax: document.prices_include_tax, share: document.share_parts, prior: document.prior_tax,
+                                          lines: document.current_line_items.map { _1.to_pricing(document.tax_rate_list) } + document.pre_tax_credits.map(&:to_pricing))
+    [ without.total.cents - priced.total.cents, 0 ].max
+  end
+
   # The version the client was sent, while a sent invoice is being revised.
   def sent_version = (revisions.last if revision.to_i > 1 && status_in_database == "draft")
 

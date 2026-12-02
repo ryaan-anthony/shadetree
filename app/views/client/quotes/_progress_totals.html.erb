@@ -11,6 +11,9 @@
     <div class="flex justify-between gap-4"><dt class="text-subtle">Done short of the quote</dt><dd class="money text-ink">−<%= cash.(totals.shortfall) %></dd></div>
   <% end %>
   <div class="flex justify-between gap-4"><dt class="text-subtle">Billed so far</dt><dd class="money text-ink"><%= cash.(totals.billed) %></dd></div>
+  <% if totals.extra_discount.positive? %><%# owner, 2026-12-02: a discount given on an invoice itself %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Extra discount on invoices</dt><dd class="money text-ink">−<%= cash.(totals.extra_discount) %></dd></div>
+  <% end %>
   <% if totals.over_billed.positive? %>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Over-billed <span class="block text-sm2 text-muted">Taken off the next bill.</span></dt><dd class="money text-ink"><%= cash.(totals.over_billed) %></dd></div>
   <% end %>
@@ -20,4 +23,4 @@
   <%# PAY-07 adds deposits (paid, applied and left) here. %>
   <div class="flex justify-between gap-4 border-t border-line pt-1.5 font-semibold"><dt class="text-ink">Still expected</dt><dd class="money text-ink" id="quote-still-expected"><%= cash.(totals.still_expected) %></dd></div>
 </dl>
-<p class="mt-2 text-sm2 text-muted">Amounts include tax. Tax is worked out on each invoice, so these totals can differ from the invoices by a few cents.</p>
+<p class="mt-2 text-sm2 text-muted">Amounts include tax. Billed so far is what the invoices sent so far charged.</p>

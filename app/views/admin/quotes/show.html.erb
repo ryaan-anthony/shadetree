@@ -94,7 +94,7 @@
     <%= card do %>
       <dl class="grid gap-4 text-sm sm:grid-cols-4" id="quote-summary">
         <div><dt class="text-sm2 text-muted">Status</dt><dd class="mt-1"><%= quote_status_badge(quote) %>
-          <% if quote.shows_progress? && !quote.closed? %><span class="mt-1 block text-sm2 text-muted" id="quote-done-count"><%= quote.progress.done_label %></span><% end %></dd></div>
+          <% if quote.shows_progress? && !quote.closed? %><span class="mt-1 block text-sm2 text-muted" id="quote-done-count"><%= quote.progress(ledger:).done_label %></span><% end %></dd></div>
         <div><dt class="text-sm2 text-muted">Sent</dt><dd class="mt-1 text-ink"><%= quote.sent_at ? local_date(quote.sent_at.in_time_zone(current_business.time_zone).to_date) : "Not sent" %></dd></div>
         <div>
           <dt class="text-sm2 text-muted">Valid until</dt>
@@ -128,7 +128,7 @@
         <p><%= Quote::JOB_NEEDS_PROPERTY %> <%= link_to "Create job", new_admin_quote_job_path(quote), class: "font-semibold underline" %></p></div>
     <% end %>
     <% if quote.approved? && jobs.any? %><%= render "admin/quotes/jobs", quote:, jobs: %><% end %>
-    <% if quote.shows_progress? %><%= render "admin/quotes/progress", quote: %><% end %>
+    <% if quote.shows_progress? %><%= render "admin/quotes/progress", quote:, progress: quote.progress(ledger:) %><% end %>
     <%= render "admin/quotes/responses", quote:, sends_by_revision: @sends_by_revision %>
 
     <%= card do %>

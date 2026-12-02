@@ -8,27 +8,28 @@
       <li class="items-start" id="progress-line-<%= line.key %>">
         <div class="min-w-0 flex-1">
           <p class="font-medium text-ink"><%= line.name.presence || "Item" %> <span class="text-sm2 font-normal text-muted"><%= work_quantity(line) %></span></p>
-          <%= render "client/quotes/progress_parts", row:, staff: true %>
+          <%= render "client/quotes/progress_parts", row:, progress:, staff: true %>
         </div>
         <% if can?(:office) %>
           <div class="flex shrink-0 flex-wrap justify-end gap-2">
             <% if line.to_do_quantity.positive? %>
               <span class="contents" data-controller="modal">
                 <button type="button" class="<%= button_classes(:secondary, :sm) %>" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog"
-                        id="progress-drop-<%= line.key %>">Not going ahead</button>
+                        id="progress-drop-<%= line.key %>" aria-label="Not going ahead: <%= line.name.presence || "Item" %>">Not going ahead</button>
                 <%= modal id: "quote-drop-#{line.key}", title: "#{line.name.presence || "Item"}: not going ahead?",
                           description: "It won't be booked, and #{quote.client.display_name}'s quote page shows it with your note. No email is sent: let them know yourself." do %>
                   <%= form_with url: admin_quote_not_going_ahead_path(quote, key: line.key), class: "space-y-4" do %>
                     <div class="field">
                       <label class="label" for="quantity-<%= line.key %>">How many</label>
-                      <%= number_field_tag :quantity, QuoteWork.number(line.to_do_quantity), id: "quantity-#{line.key}", class: "input w-32", min: 0, max: line.to_do_quantity.to_s("F"), step: "any",
+                      <%= number_field_tag :quantity, QuoteWork.number(line.to_do_quantity), id: "quantity-#{line.key}", class: "input w-32", min: "0.0001", max: line.to_do_quantity.to_s("F"), step: "any",
                                            required: true, aria: { describedby: "quantity-#{line.key}-help" } %>
                       <p class="help" id="quantity-<%= line.key %>-help"><%= QuoteWork.number(line.to_do_quantity) %> of <%= QuoteWork.number(line.quantity) %> still to do. Work already in a job stays there.</p>
                     </div>
                     <div class="field">
                       <label class="label" for="note-<%= line.key %>">Note for the client <span class="label-optional">(optional)</span></label>
-                      <%= text_area_tag :note, line.not_going_ahead_note, id: "note-#{line.key}", class: "input", rows: 3, maxlength: QuoteLineItem::NOTE_LIMIT, placeholder: "You decided to keep the shed" %>
-                      <p class="help">They see this on their quote page. Keep anything private out of it.</p>
+                      <%= text_area_tag :note, line.not_going_ahead_note, id: "note-#{line.key}", class: "input", rows: 3, maxlength: QuoteLineItem::NOTE_LIMIT, placeholder: "You decided to keep the shed",
+                                        aria: { describedby: "note-#{line.key}-help" } %>
+                      <p class="help" id="note-<%= line.key %>-help">They see this on their quote page, so keep anything private out of it.<%= " It replaces the note there now; clear it for none." if line.not_going_ahead_note %></p>
                     </div>
                     <div class="flex flex-wrap justify-end gap-2">
                       <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Keep it</button>
@@ -40,6 +41,7 @@
             <% end %>
             <% if line.not_going_ahead? %>
               <%= button_to admin_quote_not_going_ahead_path(quote, key: line.key), method: :delete, class: button_classes(:tertiary, :sm), id: "progress-undo-#{line.key}",
+                            "aria-label": "Undo not going ahead: #{line.name.presence || "Item"}",
                             form: { class: "contents", data: { turbo_confirm: "Put #{QuoteWork.number(line.not_going_ahead_quantity)} of #{line.name.presence || "this item"} back to do? Its note comes off the client's page.", turbo_confirm_button: "Put back to do" } } do %>Undo<% end %>
             <% end %>
           </div>

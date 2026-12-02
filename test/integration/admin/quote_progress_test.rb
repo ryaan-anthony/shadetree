@@ -149,7 +149,8 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     assert_select "#progress-g [data-work=done]", /Done/
     assert_select "#progress-g [data-work=billed]", 0, "a draft invoice isn't billed"
     assert_select "#quote-progress-totals", /Approved\s*\$1,700\.00.*Not going ahead\s*−\$200\.00.*Billed so far\s*\$0\.00.*Still expected\s*\$1,500\.00/m
-    assert_select "#quote-progress", /Tax is worked out on each invoice/
+    assert_select "#quote-progress", /Billed so far is what the invoices sent so far charged/
+    assert_select "#quote-progress-count", "1 done · 2 to go"
     assert_no_match trees.number, response.body
     assert_no_match "Neighbour complained", response.body
     assert_no_match "Gate code", response.body
@@ -169,6 +170,6 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     get client_link_path(link.token)
     assert_select ".banner-success", /All the work on this quote is finished/
     assert_select ".quote-doc-meta", /Status\s*Closed/
-    assert_select "#quote-progress", /All done/
+    assert_select "#quote-progress-count", "2 done · 1 not going ahead", "the client's count keeps dropped work apart"
   end
 end

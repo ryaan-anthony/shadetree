@@ -33,15 +33,17 @@
             <%= text_field_tag :reason, nil, class: "input", maxlength: 200, placeholder: "Client changed their mind" %>
           </div>
           <% if job.quote && job.claims.any? { _1.quantity.to_d.positive? } %><%# QTE-09: what happens to the quote's work %>
-            <fieldset class="field" id="job-cancel-work">
+            <fieldset class="field" id="job-cancel-work" data-controller="dependent">
               <legend class="label">What happens to its work?</legend>
-              <label class="check"><%= radio_button_tag :work, "rebook", true %>
+              <label class="check"><%= radio_button_tag :work, "rebook", true, data: { action: "dependent#update" } %>
                 <span><span class="font-medium text-ink">Rebook later</span><span class="block text-sm2 text-muted">It's back to do on quote <%= job.quote.number %>, for another job.</span></span></label>
-              <label class="check mt-2"><%= radio_button_tag :work, "not_going_ahead", false %>
+              <label class="check mt-2"><%= radio_button_tag :work, "not_going_ahead", false, data: { action: "dependent#update", dependent_target: "source" } %>
                 <span><span class="font-medium text-ink">Not going ahead</span><span class="block text-sm2 text-muted">The client's quote page shows it won't be done.</span></span></label>
-              <label class="label mt-3" for="not_going_ahead_note">Note for the client <span class="label-optional">(optional)</span></label>
-              <%= text_field_tag :not_going_ahead_note, nil, class: "input", maxlength: QuoteLineItem::NOTE_LIMIT, placeholder: "You decided to keep the shed", aria: { describedby: "not-going-ahead-note-help" } %>
-              <p class="help" id="not-going-ahead-note-help">Shown on their quote page if it's not going ahead. The reason above stays with your team.</p>
+              <div class="mt-3" data-dependent-target="field" data-dependent-hide>
+                <label class="label" for="not_going_ahead_note">Note for the client <span class="label-optional">(optional)</span></label>
+                <%= text_field_tag :not_going_ahead_note, nil, class: "input", maxlength: QuoteLineItem::NOTE_LIMIT, placeholder: "You decided to keep the shed", aria: { describedby: "not-going-ahead-note-help" } %>
+                <p class="help" id="not-going-ahead-note-help">Shown on their quote page. The reason above stays with your team.</p>
+              </div>
             </fieldset>
           <% end %>
           <% if job.visits.scheduled.where(scheduled_on: current_business.today..).exists? %>

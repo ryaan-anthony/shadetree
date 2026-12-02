@@ -1,4 +1,4 @@
-<%# locals: (row:, staff: false, client_link: nil) -%>
+<%# locals: (row:, progress:, staff: false, client_link: nil) -%>
 <%# QTE-09: one line's progress, split by quantity where it's split. The client sees no job numbers,
     cancel reasons or internal notes: only the state, its date, the invoice that billed it (once
     sent) and a "Not going ahead" note. %>
@@ -10,9 +10,12 @@
       <%= status_badge(:work, part.state, work_part_label(part)) %>
       <% if part.state == :billed && part.invoice %>
         <% path = if staff then staff_invoice_path(part.invoice)
-                  elsif client_link && (link = ClientLink.active.where(linkable: part.invoice).order(created_at: :desc).first) then client_link_path(link.token)
+                  elsif client_link && (link = progress.invoice_links[part.invoice.id]) then client_link_path(link.token)
                   end %>
         <% if path %><%= link_to "Invoice #{part.invoice.number}", path, class: "font-medium text-ink underline underline-offset-2" %><% else %><span class="text-muted">Invoice <%= part.invoice.number %></span><% end %>
+      <% end %>
+      <% if staff && part.draft %><%# a direct bill not sent yet: still to do for the client %>
+        <span class="text-muted">In a draft invoice, <%= link_to part.draft.number, staff_invoice_path(part.draft), class: "font-medium text-ink underline underline-offset-2" %></span>
       <% end %>
       <% if part.state == :not_going_ahead && part.note %>
         <span class="basis-full whitespace-pre-line text-subtle" data-work-note>“<%= part.note %>”</span>

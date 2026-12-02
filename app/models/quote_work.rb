@@ -85,7 +85,6 @@ module QuoteWork
 
     JobClaim.create!(business: invoice_line.business, quote_line_item: line, invoice_line_item: invoice_line, quantity:)
     bump!(line, quantity)
-    refresh!(line.quote_id) # QTE-09: billed directly counts as done
   end
 
   # Raising takes what's free (the invoice refuses more, so the line never bills more than its
@@ -97,7 +96,6 @@ module QuoteWork
     wanted = [ wanted, claim.quantity.to_d ].max if claim.invoice_line_item.invoice.sent_at
     bump!(line, wanted - claim.quantity.to_d)
     claim.update!(quantity: wanted)
-    refresh!(line.quote_id)
   end
 
   # A claim with no job is freed when its invoice line is deleted (a draft deleted, a line removed)
@@ -110,7 +108,7 @@ module QuoteWork
         bump!(lines.fetch(claim.quote_line_item_id), -claim.quantity.to_d)
         claim.delete unless keep
       end
-      refresh!(quote_id)
+      refresh!(quote_id) if keep # QTE-09: a sent direct bill voided reopens it (a draft never closed it)
     end
   end
 
@@ -138,13 +136,15 @@ module QuoteWork
   end
 
   # QTE-09: marks `quantity` of a locked line's to-do work "Not going ahead", with the note the
-  # client sees (a blank note keeps the one it has). The check backs up the test, as for claims.
-  def drop!(line, quantity, note: nil)
+  # client sees. `replace_note`: the note becomes this one, blank clearing it (the mark dialog,
+  # which starts from the line's note); else a blank note keeps the one it has (cancelling a job).
+  # The check backs up the test, as for claims.
+  def drop!(line, quantity, note: nil, replace_note: false)
     quantity = quantity.to_d
     raise Refused, "Choose how much isn't going ahead." unless quantity.positive?
     raise Refused, "#{line.name.presence || "Item"}: #{number(line.to_do_quantity)} of #{number(line.quantity)} to do, not #{number(quantity)}." if quantity > line.to_do_quantity
 
-    move_dropped!(line, quantity, note:)
+    move_dropped!(line, quantity, note:, clear: replace_note && note.to_s.strip.empty?)
   end
 
   # QTE-09: undoes it: the line's work marked not going ahead is to do again (it's never in a job).

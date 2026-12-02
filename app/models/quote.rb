@@ -127,7 +127,8 @@ class Quote < ApplicationRecord
   # QTE-09: the progress the client's page shows: approved quotes only, and not recurring ones
   # (JOB-10's series view replaces it).
   def shows_progress? = approved? && !recurring?
-  def progress = @progress ||= QuoteProgress.new(self)
+  # ledger: a BillingLedger the page already read for this quote, shared rather than read twice.
+  def progress(ledger: nil) = @progress ||= QuoteProgress.new(self, ledger:)
 
   def reload(...)
     @progress = nil
@@ -169,7 +170,7 @@ class Quote < ApplicationRecord
 
       line = lines.values.find { _1.key == line_key.to_s } or raise ActiveRecord::RecordNotFound
       quantity = quantity.to_s.strip.presence ? parse_quantity(quantity) : line.to_do_quantity
-      QuoteWork.drop!(line, quantity, note:)
+      QuoteWork.drop!(line, quantity, note:, replace_note: true)
       ClientEvent.record!(client, :work_not_going_ahead, subject: self, by:,
                           items: [ work_item(line, quantity) ], note: line.not_going_ahead_note) # CLI-05
       refresh_progress!(by:)

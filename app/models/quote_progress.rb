@@ -14,12 +14,11 @@
 #                    kept, the rest at the current price; QTE-10 changes prices)
 #   not_going_ahead  work marked not going ahead, at the current price
 #   shortfall        what completed jobs did short of what they booked, at the current price
-#   billed           final bills after shares (before any staff discount on the invoice), plus
-#                    progress not yet credited; deposits aren't billing (PAY-07)
-#   still_expected   max(0, approved - not going ahead - shortfall - billed)
-#
-# Tax is worked out here on each total, and on each invoice per invoice, so totals can differ by a
-# few cents (the page says so).
+#   billed           what the quote's sent invoices (work and progress, as the client has them)
+#                    charged, after every discount, with tax; deposits aren't billing (PAY-07)
+#   extra_discount   what staff took off work invoices themselves (their own discount, not the
+#                    quote's), with the tax it saved (owner, 2026-12-02)
+#   still_expected   max(0, approved - not going ahead - shortfall - billed - extra discount)
 #
 # Later specs hook in here: PAY-07 adds deposits (paid, applied, left) and caps a deposit at
 # `still_expected_cents` less deposits not yet applied; JOB-10 gives recurring quotes a series view
@@ -31,9 +30,11 @@ class QuoteProgress
   STATES = %i[billed done booked to_do not_going_ahead].freeze
 
   # quantity: how much of the line; on: the date booked or done; invoice: what billed it;
-  # of: for a shortfall, what the job booked ("Done: 5 of 6"); note: not going ahead's.
-  Part = Data.define(:state, :quantity, :on, :invoice, :of, :note) do
-    def key = [ state, on, invoice&.id, of, note ]
+  # of: for a shortfall, what the job booked ("Done: 5 of 6"); note: not going ahead's; draft: to
+  # do, on a direct bill not sent yet (staff see "In a draft invoice").
+  Part = Data.define(:state, :quantity, :on, :invoice, :of, :note, :draft) do
+    def initialize(state:, quantity:, on: nil, invoice: nil, of: nil, note: nil, draft: nil) = super
+    def key = [ state, on, invoice&.id, of, note, draft&.id ]
   end
 
   # One quote line: its parts, its value (the amount the quote shows for it) and progress billed on
@@ -47,14 +48,18 @@ class QuoteProgress
   Added = Data.define(:line, :job, :billed_cents, :invoice)
 
   # Cents, each with tax. deposits: nil until PAY-07.
-  Totals = Data.define(:approved, :not_going_ahead, :shortfall, :billed, :over_billed, :owed, :deposits, :still_expected)
+  Totals = Data.define(:approved, :not_going_ahead, :shortfall, :billed, :extra_discount, :over_billed, :owed, :deposits, :still_expected)
 
   attr_reader :quote
 
-  def initialize(quote)
+  # ledger: the page's BillingLedger for this quote, when it has one already.
+  def initialize(quote, ledger: nil)
     @quote = quote
     @business = quote.business
-    @lines = quote.line_items.to_a
+    @ledger = ledger
+    @all_lines = quote.line_items.to_a
+    # A line with nothing to do (quantity 0) isn't work: it isn't listed, counted or waited for.
+    @lines = @all_lines.select { _1.quantity.to_d.positive? }
     @jobs = quote.jobs.to_a.index_by(&:id)
     @claims = JobClaim.where(quote_line_item_id: @lines.map(&:id)).includes(:job_line_item, invoice_line_item: :invoice).order(:id).to_a
     @job_lines = JobLineItem.where(job_id: @jobs.keys).includes(:claim).order(:position, :id).to_a
@@ -63,14 +68,15 @@ class QuoteProgress
   # --- Lines ------------------------------------------------------------------------------
 
   def rows
-    @rows ||= @lines.zip(quote_totals.lines).map do |line, result|
+    @rows ||= @all_lines.zip(quote_totals.lines).select { _1.first.quantity.to_d.positive? }.map do |line, result|
       Row.new(line:, parts: parts_of(line), value_cents: result.subtotal.cents, progress_cents: progress_held(line), finished: finished?(line))
     end
   end
 
-  # Finished: nothing to do, and every live claim on it is done (a completed job, or a direct bill).
+  # Finished: nothing to do, and every live claim on it is done: a completed job, or a direct bill
+  # that went out (a draft's work is still to do for the client).
   def finished?(line)
-    line.to_do_quantity <= 0 && live_claims(line).all? { _1.job_id.nil? || job(_1).status == "completed" }
+    line.to_do_quantity <= 0 && live_claims(line).all? { _1.job_id ? job(_1).status == "completed" : _1.invoice_line_item.invoice.sent_at.present? }
   end
 
   def finished_count = @lines.count { finished?(_1) }
@@ -79,14 +85,22 @@ class QuoteProgress
   # Closed once every line is done or not going ahead (a quote with no lines never closes).
   def all_finished? = @lines.any? && @lines.all? { finished?(_1) }
 
-  # "2 of 3 done"
+  # Staff: "2 of 3 done" (done or not going ahead).
   def done_label = "#{finished_count} of #{line_count} done"
+
+  # The client: "1 done · 1 not going ahead · 1 to go". A finished line none of which was done is
+  # not going ahead; any other finished line is done.
+  def client_label
+    finished, to_go = @lines.partition { finished?(_1) }
+    dropped, done = finished.partition { _1.not_going_ahead_quantity.to_d >= _1.quantity.to_d }
+    [ ("#{done.size} done" if done.any?), ("#{dropped.size} not going ahead" if dropped.any?), ("#{to_go.size} to go" if to_go.any?) ].compact.join(" · ")
+  end
 
   # Lines added on site to the quote's live jobs, with what's been billed for each.
   def added
     @added ||= @job_lines.select { _1.claim.nil? && job_by_id(_1.job_id)&.status != "cancelled" }.map do |job_line|
       bill = sent_finals.find { _1.job_line_item_id == job_line.id }
-      Added.new(line: job_line, job: job_by_id(job_line.job_id), billed_cents: (bill_net(bill) if bill), invoice: bill&.invoice)
+      Added.new(line: job_line, job: job_by_id(job_line.job_id), billed_cents: (charged_net(bill) if bill), invoice: bill&.invoice)
     end
   end
 
@@ -97,10 +111,11 @@ class QuoteProgress
       approved = with_tax(@lines.map { [ ledger.kept_value_cents(_1) - quote_part(_1), _1.taxable ] })
       dropped = with_tax(@lines.map { [ value(_1, _1.not_going_ahead_quantity), _1.taxable ] })
       short = with_tax(@lines.map { [ value(_1, shortfall_quantity(_1)), _1.taxable ] })
-      billed = billed_cents
+      billed = sent_invoices.sum { _1.charged_document.totals.total.cents }
+      extra = sent_invoices.select { _1.kind == "work" }.sum(&:own_discount_with_tax_cents)
       summary = ledger.summary
-      Totals.new(approved:, not_going_ahead: dropped, shortfall: short, billed:, over_billed: summary[:over_billed], owed: summary[:owed], deposits: nil,
-                 still_expected: [ approved - dropped - short - billed, 0 ].max)
+      Totals.new(approved:, not_going_ahead: dropped, shortfall: short, billed:, extra_discount: extra, over_billed: summary[:over_billed], owed: summary[:owed],
+                 deposits: nil, still_expected: [ approved - dropped - short - billed - extra, 0 ].max)
     end
   end
 
@@ -109,6 +124,13 @@ class QuoteProgress
   def still_expected_cents = totals.still_expected
 
   def ledger = @ledger ||= BillingLedger.new(quote:)
+
+  # { invoice id => its newest active client link } for the invoices that billed this quote's work,
+  # in one query, and only the quote's own client's (a link never points at someone else's bill).
+  def invoice_links
+    @invoice_links ||= ClientLink.active.where(linkable_type: "Invoice", linkable_id: sent_finals.map(&:invoice).select { _1.client_id == quote.client_id }.map(&:id))
+                                 .order(:created_at).index_by(&:linkable_id)
+  end
 
   private
 
@@ -127,10 +149,8 @@ class QuoteProgress
 
   def parts_of(line)
     parts = live_claims(line).map { part_for(_1) }
-    parts << Part.new(state: :to_do, quantity: line.to_do_quantity, on: nil, invoice: nil, of: nil, note: nil) if line.to_do_quantity.positive?
-    if line.not_going_ahead?
-      parts << Part.new(state: :not_going_ahead, quantity: line.not_going_ahead_quantity.to_d, on: nil, invoice: nil, of: nil, note: line.not_going_ahead_note)
-    end
+    parts << Part.new(state: :to_do, quantity: line.to_do_quantity) if line.to_do_quantity.positive?
+    parts << Part.new(state: :not_going_ahead, quantity: line.not_going_ahead_quantity.to_d, note: line.not_going_ahead_note) if line.not_going_ahead?
     merge(parts.reject { _1.quantity.zero? && _1.state != :not_going_ahead }).sort_by { STATES.index(_1.state) }
   end
 
@@ -140,25 +160,26 @@ class QuoteProgress
     job = job(claim)
     if job.open?
       on = next_visits[job.id]
-      return Part.new(state: on ? :booked : :to_do, quantity: claim.quantity.to_d, on:, invoice: nil, of: nil, note: nil)
+      return Part.new(state: on ? :booked : :to_do, quantity: claim.quantity.to_d, on:)
     end
     job_line = claim.job_line_item
     done = job_line ? job_line.quantity.to_d : claim.quantity.to_d
     of = claim.quantity.to_d if done < claim.quantity.to_d
     bill = job_line && sent_finals.find { _1.job_line_item_id == job_line.id }
     if bill
-      Part.new(state: :billed, quantity: done, on: nil, invoice: bill.invoice, of:, note: nil)
+      Part.new(state: :billed, quantity: done, invoice: bill.invoice, of:)
     else
-      Part.new(state: :done, quantity: done, on: job.completed_at&.in_time_zone(@business.time_zone)&.to_date, invoice: nil, of:, note: nil)
+      Part.new(state: :done, quantity: done, on: job.completed_at&.in_time_zone(@business.time_zone)&.to_date, of:)
     end
   end
 
-  # PAY-06's direct billing: done and billed with no job. Billed once its invoice went out.
+  # PAY-06's direct billing: done and billed with no job, once its invoice went out. Until then it's
+  # to do for the client (staff see the draft).
   def direct_part(claim)
     invoice = claim.invoice_line_item.invoice
-    return Part.new(state: :billed, quantity: claim.quantity.to_d, on: nil, invoice:, of: nil, note: nil) if invoice.sent_at
+    return Part.new(state: :billed, quantity: claim.quantity.to_d, invoice:) if invoice.sent_at && sent_final?(claim.invoice_line_item)
 
-    Part.new(state: :done, quantity: claim.quantity.to_d, on: invoice.created_at.in_time_zone(@business.time_zone).to_date, invoice: nil, of: nil, note: nil)
+    Part.new(state: :to_do, quantity: claim.quantity.to_d, draft: invoice)
   end
 
   # Parts that read the same are one part ("To do" from an unbooked job and the rest to do).
@@ -220,42 +241,21 @@ class QuoteProgress
     net + quote.tax_rate_list.sum { round(taxable * _1.percent.to_d / 100) }
   end
 
-  # Final bills of this quote's work on invoices that went out (not void, not drafts).
-  def sent_finals = @sent_finals ||= ledger.finals.select { _1.invoice.sent_at }
+  # Final bills of this quote's work on invoices that went out (not void, not drafts), as the client
+  # has them: a line added on a revision not sent yet isn't billed.
+  def sent_finals = @sent_finals ||= ledger.finals.select { sent_final?(_1) }
 
-  # Final bills, each after its share of its invoice's quote discount, with each invoice's tax;
-  # plus progress that went out and isn't credited yet, with its tax.
-  def billed_cents
-    finals = sent_finals.group_by(&:invoice).sum do |invoice, bills|
-      nets = bills.to_h { [ _1, bill_net(_1) ] }
-      net = nets.values.sum
-      next net if invoice.prices_include_tax
+  def sent_final?(bill) = bill.invoice.sent_at.present? && !bill.invoice.void? && ledger.charged_keys(bill.invoice).include?(bill.key)
 
-      net + nets.each_with_object(Hash.new(0)) { |(bill, cents), base| rates_of(bill).each { base[_1] += cents } }.sum { |rate, base| round(base * rate.percent.to_d / 100) }
-    end
-    progress = ledger.progress.select { _1.invoice.sent_at }.sum { [ ledger.charged_with_tax(_1) - ledger.credited_with_tax(_1), 0 ].max }
-    finals + progress
+  # A final bill's net charge, after every discount, before tax, as the client was sent it.
+  def charged_net(bill) = ledger.charged_keys(bill.invoice).fetch(bill.key, 0)
+
+  # The quote's work and progress invoices that went out and aren't void: its own, and its jobs'.
+  def sent_invoices
+    @sent_invoices ||= Invoice.where(quote_id: quote.id).or(Invoice.where(id: InvoiceJob.where(job_id: @jobs.keys).select(:invoice_id)))
+                              .where(kind: %w[work progress]).where.not(status: "void").where.not(sent_at: nil)
+                              .includes(:line_items, :revisions, credits: :source_invoice).order(:id).to_a
   end
-
-  # A final bill's net: its subtotal after its line share, less its part of the quote discount its
-  # invoice applied, shared over the invoice's final bills taxed alike by their subtotals.
-  def bill_net(bill)
-    (@bill_nets ||= {})[bill.id] ||= begin
-      invoice = bill.invoice
-      group = BillingLedger.group(rates_of(bill))
-      share = invoice.share_parts.select { BillingLedger.group(_1.first) == group }.sum { _2.cents }
-      subtotal = BillingLedger.subtotal_cents(bill, invoice.currency)
-      if share.positive?
-        alike = invoice.line_items.select { _1.final && BillingLedger.group(rates_of(_1)) == group }
-        weights = alike.to_h { [ _1.id, [ BillingLedger.subtotal_cents(_1, invoice.currency), 0 ].max ] }
-        subtotal - BillingLedger.largest_remainder(share, weights).fetch(bill.id, 0)
-      else
-        subtotal
-      end
-    end
-  end
-
-  def rates_of(bill) = bill.taxable ? (bill.own_tax_rate_list || bill.invoice.tax_rate_list) : []
 
   def round(value) = value.to_d.round(0, Money::ROUNDING).to_i
 end

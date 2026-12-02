@@ -174,6 +174,7 @@ class Invoice < ApplicationRecord
       end
       record!(:sent, by:, channel:, revision:)
       ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel:, revision:) # CLI-05
+      QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: work billed directly is done once it goes out
       apply_payments!(by:, nothing_due: true) if status == "sent" && nothing_due? # PAY-08: Paid at once
       rework_drafts! # PAY-08: the quote's other drafts credit what it now charges and leaves over-billed
       sends.create!(business:, user: by, channel:, recipient:, cc:, revision:)
@@ -310,6 +311,7 @@ class Invoice < ApplicationRecord
         update!(status: "sent", sent_at: Time.current, sent_by: by, issued_on: issued, due_on: due)
         record!(:sent, by:, channel: "payment", revision:)
         ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel: "payment", revision:) # CLI-05
+        QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09
       end
       payment.save!
       close_checkout_later # PAY-04: the balance changed under an open Checkout page
