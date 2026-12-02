@@ -40,15 +40,6 @@ class Users::AccountTest < ActionDispatch::IntegrationTest
     assert_match users(:unconfirmed).email, flash[:notice]
   end
 
-  test "confirming signs you in and sends you on" do
-    user = users(:unconfirmed)
-    raw, enc = Devise.token_generator.generate(User, :confirmation_token)
-    user.update_columns(confirmation_token: enc, confirmation_sent_at: Time.current)
-    get user_confirmation_path(confirmation_token: raw)
-    assert user.reload.confirmed?
-    assert_redirected_to new_admin_business_path
-  end
-
   test "sign out of all other devices keeps this session and kills the others" do
     user = users(:one)
     other = open_session

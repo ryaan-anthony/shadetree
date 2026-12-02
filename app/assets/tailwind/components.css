@@ -508,6 +508,9 @@
      mode draws where the ring (a box-shadow) is dropped. */
   .shell { min-height: 100vh; background: var(--color-canvas); }
   .staff svg { stroke-width: 1.75; }
+  /* SH-052: notes keep their line breaks (the whitespace-pre-line utility), and a long unbroken run
+     (a pasted link) wraps inside its card. An attribute selector, so the utility isn't a kit class. */
+  .staff [class~="whitespace-pre-line"] { overflow-wrap: anywhere; }
   .side {
     position: fixed;
     inset: 0 auto 0 0;
@@ -609,7 +612,8 @@
     letter-spacing: -0.02em;
   }
   .shell-main { display: flex; min-width: 0; flex-direction: column; }
-  /* The top bar keeps today's look (owner, 2026-11-23): the canvas tint over a hairline. */
+  /* The top bar keeps today's look (owner, 2026-11-23): the canvas over a hairline. Solid, so the
+     page doesn't show through it on scroll (SH-055). */
   .topbar {
     position: sticky;
     top: 0;
@@ -620,8 +624,7 @@
     height: var(--spacing-topbar);
     padding: 0 0.75rem;
     border-bottom: 1px solid var(--color-line);
-    background: color-mix(in srgb, var(--color-canvas) 86%, transparent);
-    backdrop-filter: saturate(1.4) blur(8px);
+    background: var(--color-canvas);
   }
   .content { width: 100%; max-width: 80rem; padding: 1rem 0.75rem 5.5rem; }
   .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
@@ -949,6 +952,16 @@
   .staff .data-table :is(th, td):first-child { padding-left: 1.125rem; }
   .staff .data-table :is(th, td):last-child { padding-right: 1.125rem; }
   .staff .data-table .primary { font-weight: 500; } /* the record in ink at 500 */
+  /* Team's Members table (.members-table): beside "Invite someone" at 1280px with the menu open
+     it gets about 640px, less than its four columns need with the role picker and Save side by
+     side (below 1280px the card moves under the lists). Save goes under the picker when the
+     column is short, and a long name or email wraps anywhere, as on phones; 9rem keeps an
+     everyday email on one line. Phones keep the stacked rows below. */
+  @media (width > 640px) {
+    .staff .data-table.members-table td form { flex-wrap: wrap; }
+    .staff .data-table.members-table td.primary { overflow-wrap: anywhere; }
+    .staff .data-table.members-table td.primary .sub { min-width: 9rem; }
+  }
   .staff .list > li { padding: 0.625rem 1.125rem; }
   @media (max-width: 640px) {
     .staff .data-table-stack tr { padding: 0.75rem 1.125rem; }

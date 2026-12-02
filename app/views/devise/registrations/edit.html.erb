@@ -15,8 +15,14 @@
         <%= f.field :first_name, autocomplete: "given-name" %>
         <%= f.field :last_name, autocomplete: "family-name", optional: true %>
       </div>
-      <%= f.field :email, as: :email, autocomplete: "email",
-                  help: (resource.pending_reconfirmation? ? "Waiting for you to confirm #{resource.unconfirmed_email}." : "Changing it sends a confirmation link to the new address.") %>
+      <% email_help = if resource.pending_reconfirmation?
+                        "Waiting for you to confirm #{resource.unconfirmed_email}."
+                      elsif !resource.confirmed? # #485: replaced straight away, with a new link
+                        "Not confirmed yet. If it's wrong, enter the right one and save: we'll send the link there instead."
+                      else
+                        "Changing it sends a confirmation link to the new address."
+                      end %>
+      <%= f.field :email, as: :email, autocomplete: "email", help: email_help %>
     <% end %>
     <%= card title: "Password", subtitle: "Leave blank to keep your current password." do %>
       <%= render "devise/shared/password_field", form: f, label: "New password" %>

@@ -27,6 +27,10 @@ scheduled on closed days, and so self-booking can build on it later.
       hours are set, every day counts as open, so nothing is shaded or warned about.*
 - [x] Owners/Admins add, edit and remove closures: a date or date range, optional partial-day
       hours, and a reason. *A closure can also repeat every year (decided, see below).*
+- [x] **Copy to weekdays** on Monday's row (shown even while it's closed) puts Monday's times, or
+      8 am to 5 pm while Monday is closed, on Monday to Friday and ticks them open, until saved;
+      Saturday and Sunday stay as they are (owner, 2026-12-01, #487). The first-run nudge is the "Your
+      hours aren't set yet" banner and the setup checklist's "Set your hours" step (ACC-05).
 - [x] Hours and closures are interpreted in the business's time zone.
 - [x] A shared query answers "is the business open at this time/date?" for other features
       (JOB-02 warnings, JOB-03 shading, backlog self-booking). *`OpeningHours`: `open_at?`,

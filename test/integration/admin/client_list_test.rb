@@ -121,6 +121,14 @@ class Admin::ClientListTest < ActionDispatch::IntegrationTest
     assert_equal uids.size, as_business(@business) { Client.where(uid: uids).count }
   end
 
+  test "the list and the picker find a name whatever its accents (#494)" do
+    ana = client("Ana Núñez")
+    post search_admin_clients_path, params: { q: "nunez" }
+    assert_select "tbody tr#client-#{ana.uid}"
+    post search_admin_clients_path(format: :json), params: { q: "núñez" }
+    assert_equal [ ana.uid ], response.parsed_body["clients"].pluck("uid")
+  end
+
   test "another business's clients never appear" do
     client("Maria Theirs", business: businesses(:two))
     post search_admin_clients_path, params: { q: "maria" }

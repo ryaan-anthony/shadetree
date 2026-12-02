@@ -114,7 +114,7 @@ class Branding
   end
 
   # Up to two initials, for the name-based wordmark.
-  def initials = name.split.filter_map { _1[0] }.first(2).join.upcase
+  def initials = Initials.of(name)
 
   # Shown unless the business's plan removes it (BIL-01); always on pages with no business, and
   # on stand-in businesses (samples, the styleguide) that aren't on a plan.

@@ -1,11 +1,13 @@
-# ACC-07: Team → Roles. Owners see what each role can do, and build roles of their own from
-# the permission catalog (starting blank or from another role). A role in use is deleted by
+# ACC-07: Team → Roles. Owners and Admins see what each role can do (Admins read only, owner,
+# 2026-12-01); Owners build roles of their own from the permission catalog (starting blank or
+# from another role). A role in use is deleted by
 # choosing where its members go. Custom roles are a plan feature: without it they keep working
 # and are shown read-only.
 class Admin::RolesController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   requires_permission :manage_owners
+  requires_permission :manage_team, only: %i[index edit] # read only without manage_owners
   before_action :require_feature, except: %i[index edit delete destroy] # old roles can always be removed
   before_action :set_role, only: %i[edit update delete destroy]
 
@@ -73,10 +75,10 @@ class Admin::RolesController < Admin::BaseController
 
   def role_params = params.expect(role: [ :name, { permissions: [] } ])
 
-  def editable? = current_business.entitlements.feature?(:custom_roles)
+  def editable? = can?(:manage_owners) && current_business.entitlements.feature?(:custom_roles)
 
   def require_feature
-    return if editable?
+    return if current_business.entitlements.feature?(:custom_roles)
 
     redirect_to admin_roles_path, alert: "Custom roles aren't included in your plan. Roles you already have keep working."
   end

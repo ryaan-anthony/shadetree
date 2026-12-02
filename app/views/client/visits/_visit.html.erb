@@ -35,7 +35,7 @@
     <div><dt class="text-sm2 text-muted">For</dt><dd class="text-ink"><%= job.title %></dd></div>
     <% if job.property %><div><dt class="text-sm2 text-muted">Where</dt><dd class="text-ink"><%= job.property.one_line %></dd></div><% end %>
     <% if visit.client_note.present? && visit.status != "cancelled" %>
-      <div><dt class="text-sm2 text-muted">A note from <%= @business.name %></dt><dd class="whitespace-pre-line text-ink"><%= visit.client_note %></dd></div>
+      <div><dt class="text-sm2 text-muted">A note from <%= @business.name %></dt><dd class="whitespace-pre-line wrap-anywhere text-ink"><%= visit.client_note %></dd></div>
     <% end %>
   </dl>
   <%= render "client_links/business_contact" %>

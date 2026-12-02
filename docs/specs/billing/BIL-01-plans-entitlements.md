@@ -56,6 +56,14 @@ change without a deploy, and give the whole app one way to ask "can this busines
 - The team size counts everyone with access, the owner included, plus pending invitations; it's
   checked on inviting, on resending an expired invitation and on reactivating a member. An
   invitation sent before a downgrade can still be accepted, and nobody is ever removed.
+- On a plan without "More than one location", Settings → Plan explains the feature in one
+  sentence with a link to its help article, and opening the Locations address says the plan
+  doesn't include it instead of a silent redirect. A business on a plan with it, or with a
+  second location already, sees no change (#513).
+- (owner, 2026-12-01) Plan page: compare plans is the main block, buttons in the header. The
+  top is a full-width summary of the plan, what's used of each limit, the locations sentence
+  and billing, with no feature list; under it Compare plans, each plan's column starting with
+  its name, price and button, then the limits and features.
 
 ## Implementation notes
 

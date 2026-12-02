@@ -47,6 +47,8 @@ limits are part of the brand.
   wait for the reset or a bigger plan. This replaces the earlier grace of one extra send.
 - Resends and revisions of quotes already sent still go out at or over the limit and never
   count; the owner declined a guard on revisions (2026-11-22).
+- Pending invitations keep counting toward the team size, and the Team page shows it; the
+  sidebar meter (BIL-06) stays quotes only (#499) (owner, 2026-12-01).
 
 ## Implementation notes
 
@@ -63,8 +65,12 @@ limits are part of the brand.
 - The notice's plan link deliberately follows the billing permission (who can change the plan),
   not business settings as BIL-06's meter does: the notice is an upgrade prompt, the meter a
   view of usage.
-- Team size: at the limit the team page shows the same kind of prompt instead of the invite
-  form (BIL-01 enforces it); members are never removed.
+- Team size: "Invite someone" shows the places used ("7 of 10 people on your plan (2 invited,
+  not yet joined)") and "1 place left" before the limit; the Members card counts joined and
+  invited people separately. At the limit the team page shows the same kind of prompt instead
+  of the invite form (BIL-01 enforces it): "See bigger plans" for anyone with billing, "Ask
+  <owner>" for others, and, with pending invitations, that revoking one frees a place (#499).
+  Members are never removed.
 - Nothing client-facing checks entitlements: sent quotes and invoices stay viewable, approvable
   and payable, and the request form keeps working (tested over the limit).
 - The count is claimed inside the send transaction under a row lock on the business, so two

@@ -66,11 +66,21 @@ class CatalogItem < ApplicationRecord
   scope :active, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
   scope :ordered, -> { order(:position, :name) }
+  # By name or description, accents ignored (#494, as CLI-02).
   scope :search, ->(query) {
     next all if query.blank?
 
-    term = "%#{sanitize_sql_like(query.strip)}%"
-    where("catalog_items.name ILIKE :term OR catalog_items.description ILIKE :term", term:)
+    query = query.strip
+    where(SearchFolding.matches(arel_table[:name], query).or(SearchFolding.matches(arel_table[:description], query)))
+  }
+
+  # #495: closest names first: names starting with the search, then names containing it, then
+  # items matched only by their description. Folded the same way as `search`.
+  scope :best_match_first, ->(query) {
+    query = query.to_s.strip
+    next all if query.empty?
+
+    order(SearchFolding.closeness(arel_table[:name], query))
   }
 
   before_create { self.position = (self.class.where(category_id:).maximum(:position) || -1) + 1 }

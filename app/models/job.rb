@@ -110,13 +110,14 @@ class Job < ApplicationRecord
     end
   end
 
-  # By number, title, or the client's name, email or phone.
+  # By number, title (accents ignored, #494), or the client's name, email or phone.
   def self.search(query)
     query = query.to_s.strip
     return all if query.empty?
 
-    like = "%#{sanitize_sql_like(query)}%"
-    where("jobs.number ILIKE :like OR jobs.title ILIKE :like", like:).or(where(client_id: Client.search(query).select(:id)))
+    where("jobs.number ILIKE ?", "%#{sanitize_sql_like(query)}%")
+      .or(where(SearchFolding.matches(arel_table[:title], query)))
+      .or(where(client_id: Client.search(query).select(:id)))
   end
 
   # JOB-09: a job for an approved quote's work. `picks` ({ quote line id => quantity }) is what

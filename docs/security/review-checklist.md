@@ -16,6 +16,20 @@ the issue named.
 - ✓ Session cookie HTTP-only, `SameSite=Lax`, secure in production; id renewed at sign-in.
 - ✓ Rate limits per IP: sign-in, password reset, confirmation and unlock emails.
 - fixed — sign-up had a per-IP limit but no bot check: now the hidden field and form timing.
+- ✓ Accepted risk (#510): paranoid mode covers sign-in, password reset,
+  confirmation and unlock. Three places do say whether an address has an account, each kept on
+  purpose:
+  - Sign-up says "Email has already been taken": owners who forgot they signed up need to be
+    told plainly. It's limited per IP and has the bot check above (owner, 2026-12-01).
+  - The invitation page says "<email> already has a Shadetree account. Sign in to accept." It's
+    reachable signed out through Copy link, but only with a valid invitation link: making one
+    emails the person named and is limited to 30 per hour per inviter.
+  - Changing your email on the account page says "already been taken". It needs a signed-in
+    session.
+- ✓ Accepted (#510, SH-046): lockout after 10 failures, not fewer, is the design above; sign-in
+  is also limited to 20 tries per 10 minutes per IP.
+- ✓ Team invitations: 30 invitations or resends per hour per person, and one email per
+  invitation every 5 minutes, so an inbox can't be flooded from the Team page (#510).
 - pending #194 — operators (OPS-01, not merged yet): two-factor with attempt limits and
   lockout, idle timeout, fresh code for access changes. Re-check once merged.
 - ✓ CSRF protection on every form (Rails defaults); the only API controller is the CSP report
@@ -71,6 +85,10 @@ the issue named.
   a few seconds old, attempts per IP (and requests per business per hour on the request form).
   Rejections are logged as `[abuse]`, which is how to tell when a lockdown is needed. Limit: a
   bot with many IP addresses that waits out the timing gets through at the per-IP rate.
+- ✓ Accepted (#510): the request form emails its acknowledgment to whatever address is typed,
+  within the limits above (no third-party challenge for now, PLT-13). Two identical requests
+  from two page loads are both kept; the owner can merge them by hand. Rejected attempts are
+  only logged, not shown to the owner.
 - ticketed — the contact form says "thank you" but keeps nothing; MKT-02 (#111) builds it.
 - ✓ Per-IP limits rely on `request.remote_ip`: behind the Cloudflare tunnel (ADR 0023) it's the
   visitor's address from `X-Forwarded-For`, trusted only from the tunnel connector

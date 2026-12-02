@@ -83,6 +83,10 @@ businesses never see any of it.
   use the job's location. `MarketingHelper::COMING_SOON` no longer lists locations.
 - Location badges on lists and document pages, a location on calendar cards and the visit panel,
   and a Location column (plus a locations table) in the data export (INS-02).
+- Team page (#515): "Works at" with the active locations each person is ticked at, else their
+  active default, else "no location yet", read-only, once the business has a second location
+  (`Admin::TeamController#member_locations`); beside the role, or a full-width
+  line on phones. The export's Location columns were already there.
 - Dev seeds: the feature comped for the demo business, a "North yard" location (Priya works
   there) with a logged request.
 

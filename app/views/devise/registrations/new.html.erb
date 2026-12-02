@@ -3,14 +3,24 @@
       title: "Create your account",
       lede: "Free to start. No card needed.",
       footer: safe_join([ "Already have an account? ", link_to("Sign in", new_session_path(resource_name), class: "font-semibold text-canopy hover:underline") ]) } do %>
-  <%= form_for(resource, as: resource_name, url: registration_path(resource_name), data: { turbo: false }) do |f| %><%# signs in: see sessions/new (PLT-13) %>
+  <%= form_for(resource, as: resource_name, url: registration_path(resource_name),
+               data: { turbo: false, controller: "email-suggestion", action: "submit->email-suggestion#guard input->email-suggestion#forget" }) do |f| %><%# signs in: see sessions/new (PLT-13) %>
     <%= render "devise/shared/error_messages", resource: resource %>
     <%= render "shared/form_guard", purpose: "sign-up" %>
     <div class="grid gap-4 sm:grid-cols-2">
-      <%= f.field :first_name, autocomplete: "given-name", autofocus: true, required: true %>
-      <%= f.field :last_name, autocomplete: "family-name", optional: true %>
+      <%= f.field :first_name, autocomplete: "given-name", autofocus: true, required: true, maxlength: 100 %><%# SH-096: User's limit %>
+      <%= f.field :last_name, autocomplete: "family-name", optional: true, maxlength: 100 %>
     </div>
-    <%= f.field :email, as: :email, autocomplete: "email", label: "Work email" %>
+    <div class="field">
+      <%= f.field :email, as: :email, autocomplete: "email", label: "Work email",
+                  help: "We'll email you a link to confirm it. You'll need it before anything goes to clients or teammates.",
+                  "aria-describedby": "email-suggestion", data: { email_suggestion_target: "input", action: "blur->email-suggestion#check" } %>
+      <p class="help text-ink" id="email-suggestion" data-email-suggestion-target="box" hidden><%# #485 %>
+        Did you mean <span class="font-semibold" data-email-suggestion-target="suggestion"></span>?
+        <button type="button" class="font-semibold text-canopy underline underline-offset-2" data-email-suggestion-target="accept" data-action="email-suggestion#accept">Use it</button>
+        or <button type="button" class="font-semibold text-canopy underline underline-offset-2" data-email-suggestion-target="keep" data-action="email-suggestion#keep">keep mine</button>
+      </p>
+    </div>
     <%= render "devise/shared/password_field", form: f %>
     <div class="field">
       <%= f.check :terms_of_service, required: true,
@@ -19,6 +29,6 @@
         <p class="error-text"><%= icon "alert-circle" %><%= resource.errors.full_messages_for(:terms_of_service).to_sentence %></p>
       <% end %>
     </div>
-    <%= f.submit_button "Create account", size: :lg, class: "mt-5 w-full" %>
+    <%= f.submit_button "Create account", size: :lg, class: "mt-5 w-full", data: { action: "pointerdown->email-suggestion#press" } %>
   <% end %>
 <% end %>
