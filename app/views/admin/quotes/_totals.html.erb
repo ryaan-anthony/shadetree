@@ -34,5 +34,9 @@
   <% client_credits.each do |invoice, amount| %>
     <div class="quote-totals-credit"><dt>Credit from <%= invoice.number %></dt><dd class="money">−<%= money(amount) %></dd></div>
   <% end %>
+  <%# PAY-07: deposits applied and refunded deposits taken back, after tax, for staff and clients alike. %>
+  <% (quote.respond_to?(:after_tax_credits) ? quote.after_tax_credits : []).each do |credit| %>
+    <div class="quote-totals-credit quote-totals-deposit"><dt><%= credit.label %></dt><dd class="money"><%= credit.take_back? ? "+" : "−" %><%= money(credit.amount) %></dd></div>
+  <% end %>
   <div class="quote-totals-total"><dt>Total</dt><dd class="money"><%= money(total) %></dd></div>
 </dl>

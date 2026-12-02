@@ -22,33 +22,33 @@ used up, so the client never pays twice and always sees how much of the deposit 
 
 ## Acceptance criteria
 
-- [ ] **Take a deposit** on an approved quote makes a deposit invoice for a fixed amount or a
+- [x] **Take a deposit** on an approved quote makes a deposit invoice for a fixed amount or a
       percent of the quote's total, at most still expected (QTE-09) less deposits not yet
       applied; for a series, still expected is the occurrences left, or the first one with no end
-      (JOB-10). It has one untaxed
-      line ("Deposit for Q-0004"), is sent and paid like any invoice (PAY-02, PAY-04, PAY-05),
-      and is marked as a deposit on staff and client pages. A quote can have several.
-- [ ] Billing before any work is done becomes "Take a deposit"; progress billing (PAY-08) stays
+      (JOB-10). It has one untaxed line ("Deposit for Q-0004"), is sent and paid like any invoice
+      (PAY-02, PAY-04, PAY-05), and is marked as a deposit on staff and client pages. Several.
+- [x] Billing before any work is done becomes "Take a deposit"; progress billing (PAY-08) stays
       for work under way.
-- [ ] Work invoices for the quote (PAY-06, job and quote alike, not progress invoices) apply what's
+- [x] Work invoices for the quote (PAY-06, job and quote alike, not progress invoices) apply what's
       been paid of its deposits and not yet applied, as a PAY-08 credit after tax ("Deposit
       applied −$300.00"), after the pre-tax progress and over-billed credits, up to the invoice's
       total due, oldest deposit first, until used up. A draft works it out again when sent.
-- [ ] A credit applied to an invoice that's later voided is free to apply again. The $0 rule
+- [x] A credit applied to an invoice that's later voided is free to apply again. The $0 rule
       looks at the total before credits; a sent invoice the deposit fully covers is Paid (PAY-08).
-- [ ] If a refund or a lost dispute (PAY-04) leaves less paid on a deposit than has been applied,
+- [x] If a refund or a lost dispute (PAY-04) leaves less paid on a deposit than has been applied,
       sent invoices don't change: the quote shows "Deposit over-applied $X", and the next work
       invoice for the quote takes it back as a positive adjustment, "Deposit refunded +$X" (a
       take-back credit). With no work invoice left to come, **Take back** on the quote makes a
-      take-back invoice for it.
-- [ ] When the quote closes (QTE-09) with deposit money unused, staff see "Unused deposit $X" on
+      take-back invoice for it. Money applied stays settled, even after a void: the deposit
+      never asks for it again; a refund of the unapplied part is asked again, as on any invoice.
+- [x] When the quote closes (QTE-09) with deposit money unused, staff see "Unused deposit $X" on
       the quote. Refunds stay in the provider's dashboard (07-payments D4).
-- [ ] The client's quote page shows deposits paid, applied and left (QTE-09).
-- [ ] Deposits count in the client's balance and the invoice list as any invoice does; the export
+- [x] The client's quote page shows deposits paid, applied and left (QTE-09).
+- [x] Deposits count in the client's balance and the invoice list as any invoice does; the export
       marks deposit invoices and lists credits applied (new columns at the end).
-- [ ] Owners, Admins and ACC-07 roles with office access take deposits; technicians can't
+- [x] Owners, Admins and ACC-07 roles with office access take deposits; technicians can't
       (tested). Another business's quotes are not found.
-- [ ] Works at 360 px. Tests: fixed and percent, the cap, several deposits, credit after tax,
+- [x] Works at 360 px. Tests: fixed and percent, the cap, several deposits, credit after tax,
       partly paid deposits, oldest first, a recompute at send, a void, a refund after applying,
       unused money, the race under PAY-06's lock, roles, tenancy.
 
@@ -72,11 +72,29 @@ used up, so the client never pays twice and always sees how much of the deposit 
 - A refund after a deposit was applied is taken back on the next work invoice, shown as
   "Deposit refunded +$X". Deposits credit work invoices only, not progress invoices
   (owner, 2026-11-22).
+- A deposit with payments can't be voided: with nothing left for it to come off, staff press
+  **Stop asking for the rest**; it's never released on its own (owner, 2026-12-02).
+- With no end, a series' deposit is at most the first visit's price; a percent is of one
+  visit (owner, 2026-12-02).
 
 ## Implementation notes
 
-- Adds `deposit` and `take_back` to PAY-08's `invoices.kind`. Applications are PAY-08's
-  `invoice_credits` of kind deposit (sign −) or take-back (sign +), pointing at the deposit
-  invoice, recorded under PAY-06's lock. Order on one invoice: progress, over-billed, deposit,
-  take-back. They sit after tax: `total_due` drops (or rises) by them, used by balance, lists
-  and the PDF; `ZeroTotalGuard` keeps looking at the total before credits.
+- Adds `deposit` and `take_back` to `invoices.kind`, and PAY-08 `invoice_credits` of those kinds
+  (− and +) pointing at the deposit, under PAY-06's lock, after progress and over-billed. After
+  tax: `total_due` moves by them; `ZeroTotalGuard` looks at the total before credits.
+- `QuoteDeposits`: deposits, the cap, a work invoice's credits (at each draft save and at send,
+  under the quote's lock; a deposit's payment or refund reworks the drafts). QTE-09's figures use
+  `DocumentTotals#charged`, the total before deposits; deposits are their own rows.
+- A deposit owes total − paid − refunded after applying − released (`covered_cents`, `OWED_SQL`;
+  `DepositInvoice#deposit_settlement`): a refund after applying stays settled as paying lowers the
+  balance; past what's applied (a void) it's released. Its pages add rows for these.
+- A series: cap from `SeriesProgress` (no end: one visit), oldest first per visit.
+- Progress billing isn't capped by deposits; once one is paid the progress dialog says "Bill at
+  most $X (still expected less deposits paid) or the rest of the deposit will be refunded".
+- The cap counts each deposit's owed and left. A deposit credit is held to the total before
+  deposits plus take-backs, so none sits unused beside a take-back and a due is never below zero.
+- A take-back invoice: one untaxed line, `deposit_invoice_id`; a draft holds its amount. Take back
+  shows only with no work left to bill and no unsent work invoice.
+- A deposit applied on a sent invoice is voided only after it. A work invoice billing the last of
+  the work warns of unpaid deposits: Void, or Stop asking for the rest if it has payments.
+- Work under way: a job in progress or done, or a work or progress invoice sent.

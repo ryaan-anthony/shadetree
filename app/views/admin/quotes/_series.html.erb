@@ -37,7 +37,8 @@
       </li>
     <% end %>
   </ul>
-  <div class="border-t border-line px-5 py-4"><%= render "client/quotes/series_totals", quote:, totals: SeriesProgress.new(series).totals, id: "quote-series-figures" %></div>
+  <% progress = SeriesProgress.new(series) %>
+  <div class="border-t border-line px-5 py-4"><%= render "client/quotes/series_totals", quote:, totals: progress.totals, deposits: progress.deposits.summary, id: "quote-series-figures" %></div>
   <% unless series.stopped? || quote.closed? %>
     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3" data-controller="modal">
       <p class="text-sm2 text-muted">Visits are booked <%= JobSeries::HORIZON_DAYS %> days ahead. To change the price or schedule, send a new quote and stop this one.</p>

@@ -16,6 +16,7 @@ class Invoice < ApplicationRecord
   include HasPdf
   include EmailedDocument # QTE-04, PAY-02: delivery warnings
   include BillingCredits # PAY-08: progress invoices, credits and discount shares
+  include DepositInvoice # PAY-07: deposits and take-backs
 
   STATUSES = %w[draft sent partially_paid paid void].freeze
   STATUS_LABELS = { "draft" => "Draft", "sent" => "Sent", "partially_paid" => "Partly paid", "paid" => "Paid", "void" => "Void" }.freeze
@@ -281,7 +282,16 @@ class Invoice < ApplicationRecord
   def overdue?(today = business.today) = outstanding? && due_on < today
 
   def amount_paid = Money.new(amount_paid_cents, currency)
-  def balance = Money.new([ total_cents - amount_paid_cents, 0 ].max, currency)
+  def balance = Money.new([ total_cents - covered_cents, 0 ].max, currency)
+
+  # What counts against the total: what's been paid. PAY-07: for a deposit, also what was refunded
+  # after it came off work invoices (take-backs bring that back, so it's never asked again here)
+  # and what it no longer asks for (DepositInvoice#deposit_settlement). Other invoices have none of
+  # these. `paid`: as of a given payment.
+  def covered_cents(paid = amount_paid_cents) = paid.to_i + deposit_refunded_applied_cents.to_i + deposit_released_cents.to_i
+
+  # The same in SQL, for lists and totals: what an invoice still owes.
+  OWED_SQL = "GREATEST(invoices.total_cents - invoices.amount_paid_cents - invoices.deposit_refunded_applied_cents - invoices.deposit_released_cents, 0)".freeze
 
   # The due date a choice of terms gives, from the issue date ("custom" keeps the one chosen).
   def due_on_for(terms, issued = issued_on)
@@ -312,6 +322,7 @@ class Invoice < ApplicationRecord
         record!(:sent, by:, channel: "payment", revision:)
         ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel: "payment", revision:) # CLI-05
         QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09
+        rework_drafts! # PAY-08, PAY-07: as mark_sent! does, the quote's other drafts credit what it now charges
       end
       payment.save!
       close_checkout_later # PAY-04: the balance changed under an open Checkout page
@@ -392,7 +403,7 @@ class Invoice < ApplicationRecord
     adjust_payment(payment, by:, reason:) do
       before = payment.summary
       payment.assign_attributes(attributes)
-      next payment unless payment_fits?(payment, available: balance.cents + payment.amount_cents_was.to_i)
+      next payment unless payment_fits?(payment, available: change_room_cents(payment))
 
       payment.save!
       record!(:payment_changed, by:, payment: payment.uid, reason: reason.to_s.squish.first(200), before:, after: payment.summary)
@@ -419,7 +430,9 @@ class Invoice < ApplicationRecord
     paid_cents = payments.unscope(:order).counted_sum.to_i
     return update_columns(amount_paid_cents: paid_cents, updated_at: Time.current) if void?
 
-    status = if paid_cents >= total_cents then "paid" elsif paid_cents.positive? then "partially_paid" else "sent" end
+    settle_deposit!(paid_cents) if deposit? # PAY-07: what's refunded after applying, before the status
+    covered = covered_cents(paid_cents)
+    status = if covered >= total_cents then "paid" elsif covered.positive? then "partially_paid" else "sent" end
     changed = status != self.status
     assign_attributes(amount_paid_cents: paid_cents, status:, paid_at: (status == "paid" ? (paid_at || Time.current) : nil))
     save!(validate: false)
@@ -429,6 +442,7 @@ class Invoice < ApplicationRecord
     ClientEvent.record!(client, :invoice_paid, subject: self, by:) if changed && status == "paid"
     ClientEvent.record!(client, :invoice_unpaid, subject: self, by:) if changed && status_previously_was == "paid"
     ClientLink.active.where(linkable: self).update_all(expires_at: client_link_expires_at)
+    rework_drafts! if deposit? # PAY-07: the quote's work drafts apply what's paid of it now
   end
 
   def record!(kind, by: nil, **data) = InvoiceEvent.record!(self, kind, by:, **data)
@@ -467,7 +481,7 @@ class Invoice < ApplicationRecord
   # What's owed on the outstanding invoices in a scope, per currency, and how much of it is overdue.
   def self.owed(today:)
     outstanding = where(status: OUTSTANDING)
-    sum_by = ->(scope) { scope.group(:currency).sum(Arel.sql("GREATEST(invoices.total_cents - invoices.amount_paid_cents, 0)")).map { |currency, cents| Money.new(cents.to_i, currency) } }
+    sum_by = ->(scope) { scope.group(:currency).sum(Arel.sql(OWED_SQL)).map { |currency, cents| Money.new(cents.to_i, currency) } }
     { outstanding: sum_by.(outstanding), overdue: sum_by.(outstanding.where(due_on: ...today)) }
   end
 
@@ -504,14 +518,18 @@ class Invoice < ApplicationRecord
   def pdf_fingerprint
     # #492: how to pay, as it is now (only when there is some, so other stored files stay as they are).
     how_to_pay = (Zlib.crc32(business.payment_instructions) if business.payment_instructions && outstanding? && balance.positive?)
-    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f, *how_to_pay, *progress_fingerprint ].join(":")
+    # PAY-07: a deposit's balance moves with what's applied, taken back and no longer asked (only
+    # when there's some, so other stored files stay as they are).
+    deposit = ([ deposit_refunded_applied_cents, deposit_released_cents ] if deposit? && covered_cents != amount_paid_cents)
+    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f, *how_to_pay, *progress_fingerprint, *deposit ].join(":")
   end
 
   # QTE-09: a progress invoice's "Where the work stands" moves as the quote's work and billing do, so
   # its figures are part of what a stored PDF must match.
   def progress_fingerprint
     summary = progress_summary or return []
-    summary.values_at(:quoted, :changes, :over_billed, :owed, :extra, :total, :before, :this, :after, :billed, :left, :percent).map { _1.respond_to?(:cents) ? _1.cents : _1 }
+    figures = summary.values_at(:quoted, :changes, :over_billed, :owed, :extra, :total, :before, :this, :after, :billed, :left, :percent).map { _1.respond_to?(:cents) ? _1.cents : _1 }
+    figures + ([ summary[:deposit_left].cents ] if summary[:deposit_left].positive?).to_a # PAY-07, only when shown
   end
 
   def pdf_footer
@@ -542,6 +560,17 @@ class Invoice < ApplicationRecord
   private
 
   # A payment can't be more than what's owed on the invoice.
+  # The most a recorded payment can be changed to: the balance plus what it was. PAY-07: a deposit
+  # whose money came off work invoices shows no balance, so a refund recorded by mistake could
+  # never be put back; it can be up to the deposit's amount less its other payments.
+  def change_room_cents(payment)
+    room = balance.cents + payment.amount_cents_was.to_i
+    return room unless deposit?
+
+    others = payments.unscope(:order).where.not(id: payment.id).counted_sum.to_i
+    [ room, total_cents - others ].max
+  end
+
   def payment_fits?(payment, available:)
     return false unless payment.valid?
 

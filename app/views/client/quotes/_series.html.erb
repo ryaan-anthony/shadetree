@@ -25,6 +25,6 @@
       <% end %>
     </ul>
   <% end %>
-  <div class="mt-4 border-t border-line pt-4"><%= render "client/quotes/series_totals", quote:, totals: progress.totals, id: "quote-series-totals" %></div>
+  <div class="mt-4 border-t border-line pt-4"><%= render "client/quotes/series_totals", quote:, totals: progress.totals, deposits: progress.deposits.summary, id: "quote-series-totals" %></div>
   <p class="mt-2 text-sm2 text-muted">Amounts include tax. Each visit is billed once it's done.</p>
 </section>

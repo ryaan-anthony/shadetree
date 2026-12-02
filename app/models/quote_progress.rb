@@ -29,8 +29,12 @@
 #                    priced higher on invoices, and the cents tax and discount placement move, so
 #                    approved + added - not going ahead - shortfall - billed - extra = still expected
 #
-# Later specs hook in here: PAY-07 adds deposits (paid, applied, left) and caps a deposit at
-# `still_expected_cents` less deposits not yet applied; JOB-10 gives recurring quotes a series view
+# PAY-07: every figure above is before deposits. A deposit isn't billed work, and a work invoice's
+# deposit applied only moves money paid up front, so Billed is what the work invoices charged
+# (`charged`, before their deposit and take-back credits) and still expected is the work to come.
+# The deposits are their own figures (`deposits`: QuoteDeposits' paid, applied, left), and a deposit
+# is capped at `still_expected_cents` less deposits not yet applied.
+# Later specs hook in here: JOB-10 gives recurring quotes a series view
 # (approved = per occurrence × occurrences; still expected = occurrences left) instead of this one;
 # QTE-10: `approved` is the quote on PAY-08's base (KeptPrices, ADR 0031's amendment): completed and
 # billed work at the price it kept through a change order, the rest at the line's current price.
@@ -59,7 +63,7 @@ class QuoteProgress
   # one of the quote's invoices (job nil). billed_cents: what was billed for it, with tax.
   Added = Data.define(:line, :job, :billed_cents, :invoice)
 
-  # Cents, each with tax. deposits: nil until PAY-07.
+  # Cents, each with tax. deposits: QuoteDeposits::Summary (PAY-07), apart from the rest.
   Totals = Data.define(:approved, :added, :not_going_ahead, :shortfall, :billed, :extra_discount, :work_total, :over_billed, :owed, :deposits, :still_expected) do
     # What the pages show as "Added during the work" (or "Changes"): the balancing row without
     # over-billing and what's owed back, which get rows of their own (both are in Billed so far for
@@ -142,20 +146,20 @@ class QuoteProgress
       value = QuoteValue.new(quote).total_cents
       dropped = [ QuoteValue.new(quote, dropped: true).total_cents - value, 0 ].max
       short = [ QuoteValue.new(quote, booked: true).total_cents - value, 0 ].max
-      billed = sent_invoices.sum { _1.charged_document.totals.total.cents }
+      billed = sent_invoices.sum { _1.charged_document.totals.charged.cents }
       extra = work_invoices.sum { pricing(_1)[:extra] }
       still = forward_cents
       work_total = billed + still
       summary = ledger.summary
       Totals.new(approved:, added: work_total + extra + dropped + short - approved, not_going_ahead: dropped, shortfall: short, billed:, extra_discount: extra,
-                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], deposits: nil, still_expected: still)
+                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], deposits: deposits.summary, still_expected: still)
     end
   end
 
   # PAY-08's figure for what's still to come, with tax: the quote's work drafts not sent yet as they
   # stand, and the rest of its work as one more work invoice would bill it (`forward_invoice`).
   def forward_cents
-    @forward_cents ||= unsent_work_drafts.sum { _1.totals.total.cents } + [ forward_invoice&.totals&.total&.cents.to_i, 0 ].max
+    @forward_cents ||= unsent_work_drafts.sum { _1.totals.charged.cents } + [ forward_invoice&.totals&.charged&.cents.to_i, 0 ].max
   end
 
   # The rest of the quote's work as one work invoice, in memory, never saved: each live job's lines
@@ -206,6 +210,9 @@ class QuoteProgress
   def still_expected_cents = totals.still_expected
 
   def ledger = @ledger ||= BillingLedger.new(quote:)
+
+  # PAY-07: the quote's deposits, read once for the page (they share this progress).
+  def deposits = @deposits ||= QuoteDeposits.new(quote, progress: self)
 
   # { invoice id => its newest active client link } for the invoices that billed this quote's work,
   # in one query, and only the quote's own client's (a link never points at someone else's bill).

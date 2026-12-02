@@ -66,6 +66,8 @@ which quote it came from.
 - Your crew adds photos and notes on each visit from **My day**, and logs what they did under
   **The work**. Their totals show beside each item, and in **Work log**.
 - **Add to-do work** takes more of the quote's work into the job.
+- Need money up front? Before the work starts, **Take a deposit** under **Invoices** bills part of
+  the quote ahead; it comes off the invoices for the work. See [Take a deposit](deposits).
 - When your crew completes the last visit, you get an **All visits done** alert, and the job shows
   a banner with **Complete**. The job doesn't complete itself.
 - When the work is done, press **Complete**. It asks how much of each item was done, starting from

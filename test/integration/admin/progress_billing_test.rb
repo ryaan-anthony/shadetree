@@ -19,7 +19,8 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
   end
 
-  def make = as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "1" }) }
+  # Under way (PAY-07: before that, a quote's work is billed up front with Take a deposit).
+  def make = as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "1" }).tap { _1.update_columns(status: "in_progress") } }
 
   test "a progress invoice from an open job, lowered, then credited on the job's final invoice" do
     job = make
@@ -371,7 +372,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
 
   test "#473: a job completed short shows what was done on the quote's Jobs card" do
     as_business(@business) { @quote.line_items.sole.update!(quantity: 10, unit_price: "100", unit: "visit") }
-    job = make
+    job = as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "1" }) }
     other = as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "4" }) }
     as_business(@business) { other.reload.complete!(by: users(:one), done: { other.line_items.sole.id => "2" }) }
     get admin_quote_path(@quote)

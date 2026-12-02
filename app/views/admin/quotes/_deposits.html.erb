@@ -1,0 +1,48 @@
+<%# locals: (quote:, deposits:) -%>
+<%# PAY-07: the quote's deposits for staff: each one, what's been paid, applied to work invoices and
+    left. A refund after a deposit was applied shows it over-applied: the next work invoice takes it
+    back, or Take back bills it when no work invoice is left. Once the quote closes, money not used
+    shows as unused: refunds stay in the payment provider's dashboard. %>
+<% summary = deposits.summary %>
+<% cash = ->(cents) { money(Money.new(cents, quote.currency)) } %>
+<%= card title: "Deposits", subtitle: "Paid deposits come off the work's invoices, oldest first.", id: "deposits", flush: true do %>
+  <ul class="list" id="quote-deposits">
+    <% deposits.deposits.each do |deposit| %>
+      <li id="deposit-<%= deposit.invoice.uid %>">
+        <%= link_to staff_invoice_path(deposit.invoice), class: "flex min-w-0 flex-1 items-center gap-3 text-sm hover:underline" do %>
+          <span class="min-w-0 flex-1"><span class="font-semibold text-ink"><%= deposit.invoice.number %></span>
+            <span class="block text-sm2 text-muted"><%= deposit.invoice.sent_at ? "Paid #{cash.(deposit.paid)} · taken off #{cash.(deposit.gross)}#{" · #{cash.(deposit.taken_back)} billed back" if deposit.taken_back.positive?}" : "Draft, not sent yet" %></span></span>
+          <%= invoice_status_badge(deposit.invoice) %>
+          <span class="money font-semibold text-ink"><%= cash.(deposit.amount) %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <% if summary.any? %>
+    <div class="border-t border-line px-4.5 py-3">
+      <dl class="space-y-1.5 text-sm" id="quote-deposit-totals">
+        <div class="flex justify-between gap-4"><dt class="text-subtle">Deposits paid</dt><dd class="money text-ink"><%= cash.(summary.paid) %></dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-subtle">Taken off invoices</dt><dd class="money text-ink"><%= cash.(summary.taken_off) %></dd></div>
+        <% if summary.taken_back.positive? %><div class="flex justify-between gap-4"><dt class="text-subtle">Refunded, then billed back</dt><dd class="money text-ink">+<%= cash.(summary.taken_back) %></dd></div><% end %>
+        <div class="flex justify-between gap-4 font-semibold"><dt class="text-ink">Deposit left</dt><dd class="money text-ink"><%= cash.(summary.left) %></dd></div>
+      </dl>
+    </div>
+  <% end %>
+  <% if summary.over_applied.positive? %>
+    <div class="border-t border-line px-4.5 py-3 text-sm2" id="quote-deposit-over-applied">
+      <p class="font-semibold text-ink">Deposit over-applied <%= cash.(summary.over_applied) %></p>
+      <p class="mt-0.5 text-muted">A refund left less paid than was taken off invoices. Sent invoices stay as they are.
+        <%= deposits.take_back? ? "No work invoice is left to take it back, so bill it on its own." : "The next work invoice adds it back as “Deposit refunded”." %></p>
+      <% if deposits.take_back? && can?(:office) %>
+        <%= button_to admin_quote_take_back_path(quote), class: "#{button_classes(:secondary, :sm)} mt-2", id: "quote-take-back",
+                      form: { data: { turbo_confirm: "Start an invoice for #{cash.(summary.over_applied)}, the deposit refunded after it was used?", turbo_confirm_button: "Take back" } } do %>Take back<% end %>
+      <% end %>
+    </div>
+  <% end %>
+  <% if summary.unused.positive? %>
+    <div class="border-t border-line px-4.5 py-3 text-sm2" id="quote-deposit-unused">
+      <p class="font-semibold text-ink">Unused deposit <%= cash.(summary.unused) %></p>
+      <p class="mt-0.5 text-muted"><%= quote.closed? ? "The quote is closed" : "Nothing is left to bill on the quote" %> with deposit money no invoice used. Refund it from your payment provider's dashboard, or by the way it was paid.</p>
+    </div>
+  <% end %>
+<% end %>

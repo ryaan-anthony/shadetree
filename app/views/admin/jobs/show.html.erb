@@ -117,9 +117,16 @@
     <%# PAY-08: with some of the quote's discount left, each asks how much to apply now (owner, 2026-11-23). %>
     <% progress_blocked = job.open? && ledger.progress_blocked? %><%# B11: nothing it could bill would leave room for the discount %>
     <% progress_ok = job.open? && !job.quote&.recurring? && !progress_blocked && ledger.progress_left?(job:) %><%# nothing left: a draft may bill it all %>
+    <%# PAY-07: as on the quote page, billing a quote's work before any of it is under way is a
+        deposit (on the quote); progress billing comes once work is under way. %>
+    <% deposits = (QuoteDeposits.new(job.quote) if job.quote&.approved? && progress_ok) %>
+    <% under_way = deposits.nil? || deposits.work_under_way? %>
+    <% deposit_button = (render("admin/quotes/take_deposit", quote: job.quote, room: deposits.room_cents, button_class: button_classes(:tertiary, :sm)) if !under_way && deposits.room_cents.positive?) %>
+    <% progress_ok &&= under_way %>
     <%# #506 (owner, 2026-12-01): it asks "Bill N% of what's left", with the discount when some is left. %>
     <% progress_button = (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job, progress: 1), label: "Create progress invoice", left: discount_left, currency: job.currency, percent: true,
-                                 id: "job-progress-invoice", button_class: button_classes(:tertiary, :sm), confirm: "Bill part of #{job.number} before it's done. A progress invoice is credited when the work is billed.") if progress_ok) %>
+                                 id: "job-progress-invoice", button_class: button_classes(:tertiary, :sm), confirm: "Bill part of #{job.number} before it's done. A progress invoice is credited when the work is billed.",
+                                 note: (deposits && deposit_cover_note(deposits))) if progress_ok) || deposit_button %>
     <% create = if discount_left.positive?
                   safe_join([ progress_button,
                               (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job), label: "Create invoice", left: discount_left, unused: ledger.unused_discount_cents, currency: job.currency,

@@ -823,3 +823,26 @@ Tenancy.with_business(business) do
     quote.save!
   end
 end
+
+# PAY-07: deposits. A kitchen deck took a 30% deposit, paid by check before any work was booked.
+Tenancy.with_business(business) do
+  owner = User.find_by!(email: "owner@example.com")
+  client = Client.order(:id).fourth || Client.order(:id).first
+  if client && !Quote.exists?(title: "Cedar deck")
+    quote = Quote.start(client:, created_by: owner)
+    quote.title = "Cedar deck"
+    quote.sync_line_items([ { "key" => "seed-0", "name" => "Cedar deck, 12 × 16 ft", "quantity" => "1", "unit_price" => "4200", "taxable" => "1" },
+                            { "key" => "seed-1", "name" => "Railings", "quantity" => "24", "unit_price" => "45", "taxable" => "1" } ])
+    quote.save!
+    quote.update_columns(status: "sent", sent_at: 2.weeks.ago, sent_by_id: owner.id)
+    auto = business.auto_create_jobs
+    business.update_columns(auto_create_jobs: false)
+    quote.record_response!(:approve, by: owner, signer_name: client.display_name, message: "Approved by phone")
+    business.update_columns(auto_create_jobs: auto)
+    deposit = QuoteDeposits.take!(quote.reload, kind: "percent", value: "30", by: owner)
+    deposit.mark_sent!(by: owner, channel: "link")
+    deposit.record_payment!(by: owner, amount: deposit.reload.balance.to_s, received_on: business.today - 3, payment_method: "check")
+    deposit.client_link!
+    quote.client_link!
+  end
+end

@@ -16,14 +16,18 @@
 module BillingCredits
   extend ActiveSupport::Concern
 
-  KINDS = %w[work progress].freeze
+  KINDS = %w[work progress].freeze # the kinds that bill work
+  # PAY-07: a deposit (money up front against an approved quote, not tied to any work) and a
+  # take-back (a refunded deposit's over-applied money billed back). Neither bills work.
+  DEPOSIT_KINDS = %w[deposit take_back].freeze
+  ALL_KINDS = (KINDS + DEPOSIT_KINDS).freeze
   APPLY_ALL = 1_000_000_000_000 # "Apply all": as much of the quote's discount as the range allows
 
   included do
     has_many :credits, -> { order(:position, :id).includes(:source_invoice) }, class_name: "InvoiceCredit", inverse_of: :invoice,
                                                                                 dependent: :delete_all, autosave: true
 
-    validates :kind, inclusion: { in: KINDS }
+    validates :kind, inclusion: { in: ALL_KINDS }
     validate { errors.add(:base, "Quote discount: “#{@bad_discount.first(20)}” isn't an amount. Type dollars and cents, like 1,250.00.") if @bad_discount }
     validate :takes_the_rest_of_the_quote_discount, if: -> { kind == "work" && quote_id && status_in_database == "draft" && sent_at_in_database.nil? && status == "sent" && billing_credits? }
     validate :progress_within_what_is_left, if: -> { progress? && status_in_database.in?([ nil, "draft" ]) && billing_credits? }
@@ -42,6 +46,9 @@ module BillingCredits
   end
 
   def progress? = kind == "progress"
+  def deposit? = kind == "deposit"
+  def take_back? = kind == "take_back"
+  def deposit_kind? = DEPOSIT_KINDS.include?(kind)
 
   # QTE-09: an invoice built in memory to price all the work left (QuoteProgress#forward_invoice):
   # its ledger reads the work as all done. Never saved.
@@ -50,7 +57,7 @@ module BillingCredits
   def forecast? = @forecast == true
 
   # What it's called wherever it's named: "Progress invoice INV-0004", as on the client's page.
-  def kind_label = progress? ? "Progress invoice" : "Invoice"
+  def kind_label = { "progress" => "Progress invoice", "deposit" => "Deposit invoice", "take_back" => "Deposit take-back invoice" }.fetch(kind, "Invoice")
 
   # #506 (owner, 2026-12-01): what a progress invoice is part of, for the client's page and PDF: the
   # quote's total and how the work changed since, what the quote's invoices that went out billed
@@ -62,30 +69,39 @@ module BillingCredits
   def progress_summary
     return unless progress? && !void? && (source = quote || job)
 
-    this = charged_document.totals.total.cents
+    # PAY-07: every figure here is what invoices charged for the work, before deposits (a deposit
+    # isn't work, and a work invoice's deposit applied only moves money paid up front); the
+    # deposits are their own rows (`deposit_left`), as on the quote page.
+    this = charged_document.totals.charged.cents
     money = ->(cents) { Money.new(cents, currency) }
     if quote && !quote.recurring?
       figures = quote.progress.totals
       quoted, total, extra, billed = figures.approved, figures.work_total, figures.extra_discount, figures.billed
       over, owed = figures.over_billed, figures.owed
       sent = quote.progress.sent_invoices.reject { _1.id == id }
-      before = sent.select { sent_at.nil? || _1.sent_at < sent_at || (_1.sent_at == sent_at && _1.id < id) }.sum { _1.charged_document.totals.total.cents }
+      before = sent.select { sent_at.nil? || _1.sent_at < sent_at || (_1.sent_at == sent_at && _1.id < id) }.sum { _1.charged_document.totals.charged.cents }
+      deposits = figures.deposits
       billed += this unless sent_at
     else
       quoted = quote&.total_cents
       total = quote ? quoted : job.totals.total.cents
       extra = over = owed = 0
       earlier = quote ? Invoice.where(quote_id: quote.id) : Invoice.where(id: InvoiceJob.where(job_id: job.id).select(:invoice_id))
+      # Work and progress only: deposits (PAY-07) aren't billed work; a recurring quote's are its
+      # own rows below.
+      deposits = QuoteDeposits.new(quote).summary if quote
       earlier = earlier.where(kind: KINDS).where.not(id:).where.not(status: "void").where.not(sent_at: nil).includes(:revisions, :line_items, :credits).to_a
-      before = earlier.select { sent_at.nil? || _1.sent_at < sent_at }.sum { _1.charged_document.totals.total.cents }
-      billed = earlier.sum { _1.charged_document.totals.total.cents } + this
+      before = earlier.select { sent_at.nil? || _1.sent_at < sent_at }.sum { _1.charged_document.totals.charged.cents }
+      billed = earlier.sum { _1.charged_document.totals.charged.cents } + this
     end
     after = billed - before - this
     # Changes since the quote leave out over-billing and what's owed back: their own rows (QTE-09).
     { source:, quoted: (money.(quoted) if quoted), changes: money.(quoted ? total + extra - over - owed - quoted : 0), over_billed: money.(over), owed: money.(owed),
       extra: money.(extra), total: money.(total), before: money.(before),
       this: money.(this), after: money.(after), billed: money.(billed), left: money.([ total - billed, 0 ].max),
-      percent: total.positive? ? (billed * 100 / total.to_d).floor.clamp(0, 100) : nil }
+      percent: total.positive? ? (billed * 100 / total.to_d).floor.clamp(0, 100) : nil,
+      # A deposit beyond what's left to bill won't come off anything: the row shows at most Left to bill.
+      deposit_paid: money.(deposits&.paid.to_i), deposit_left: money.([ deposits&.left.to_i, total - billed ].min.clamp(0..)) }
   end
 
   # #507: a progress invoice's prices leave out the client's share of the quote's discount (PAY-08:
@@ -102,9 +118,12 @@ module BillingCredits
   # Prices the lines with the shares, and the pre-tax credits as negative lines (credits: false is
   # the total before credits, which the $0 rule looks at and the client sees: its tax is this
   # invoice's tax plus what its credits carry, so lines, tax and "Credit from" rows add up).
-  def totals(credits: true)
+  # PAY-07: deposits applied and take-backs come after tax (after_tax: false leaves them out: the
+  # cap a deposit credit is held to).
+  def totals(credits: true, after_tax: credits)
     Pricing::DocumentTotals.new(currency:, discount: pricing_discount, prices_include_tax:, share: share_parts, prior: credits ? prior_tax : prior_before_credits, carried: (credits_carried unless credits),
-                                lines: current_line_items.map { _1.to_pricing(tax_rate_list) } + (credits ? pre_tax_credits.map(&:to_pricing) : []))
+                                lines: current_line_items.map { _1.to_pricing(tax_rate_list) } + (credits ? pre_tax_credits.map(&:to_pricing) : []),
+                                after_tax: (after_tax_credits.map(&:signed_amount) if after_tax))
   end
 
   # The applied quote discount by the rates of the lines it comes off: [[rates, Money]] (owner,
@@ -115,6 +134,7 @@ module BillingCredits
   end
 
   def pre_tax_credits = credits.reject(&:marked_for_destruction?).select(&:pre_tax?)
+  def after_tax_credits = credits.reject(&:marked_for_destruction?).select(&:after_tax?)
 
   def quote_discount_share = Money.new(quote_discount_share_cents.to_i, currency)
 
@@ -265,16 +285,18 @@ module BillingCredits
   # Nothing to pay once sent: Paid at once (a credit can bring a total to zero).
   def nothing_due? = billing_credits? && total_cents.zero?
 
-  def billing_credits? = (quote_id || job_id).present?
+  # PAY-07: deposits and take-backs bill no work, so PAY-08's shares, credits and checks skip them.
+  def billing_credits? = (quote_id || job_id).present? && !deposit_kind?
 
   # The invoices that went out whose credits use this one's progress, which a void would undo.
   def crediting_invoices = Invoice.where(id: InvoiceCredit.counted.where(source_invoice_id: id).where.not(invoice_id: id).select(:invoice_id)).order(:id)
 
-  def credited_later? = progress? && sent_at.present? && billing_credits? && crediting_invoices.exists?
+  # PAY-07: a deposit applied on a later invoice that went out waits for that one too.
+  def credited_later? = ((progress? && billing_credits?) || (deposit? && quote_id.present?)) && sent_at.present? && crediting_invoices.exists?
 
   # Drafts of the same quote (or job) never sent work out their shares and credits again.
   def rework_drafts!
-    return unless billing_credits?
+    return unless quote_id || job_id # PAY-07: a deposit's payments move what its quote's drafts apply
 
     drafts = Invoice.where(status: "draft", kind: %w[work progress], sent_at: nil).where.not(id:)
     drafts = quote_id ? drafts.where(quote_id:) : drafts.where(id: InvoiceJob.where(job_id:).select(:invoice_id))
@@ -387,9 +409,21 @@ module BillingCredits
     share_lines(ledger, lines, finals)
     apply_quote_discount!(discount_range(ledger, finals:))
     wanted = credits_wanted(ledger, finals)
-    return if wanted == pre_tax_credits.map { _1.snapshot.symbolize_keys }
+    unless wanted == pre_tax_credits.map { _1.snapshot.symbolize_keys }
+      pre_tax_credits.each(&:mark_for_destruction)
+      wanted.each { credits.build(**_1, business:) }
+    end
+    work_out_deposit_credits(wanted.size)
+  end
 
-    credits.each(&:mark_for_destruction)
+  # PAY-07: after the pre-tax credits, what's been paid of the quote's deposits and not yet applied,
+  # oldest first, up to the total due; then any refunded deposit's over-applied money, added back.
+  # Not on a forecast (QTE-09's still expected is before deposits) or a job without a quote.
+  def work_out_deposit_credits(position)
+    wanted = quote_id && !forecast? ? QuoteDeposits.new(quote, except: self).credits_for([ totals(after_tax: false).total.cents, 0 ].max, position:) : []
+    return if wanted == after_tax_credits.map { _1.snapshot.symbolize_keys }
+
+    after_tax_credits.each(&:mark_for_destruction)
     wanted.each { credits.build(**_1, business:) }
   end
 
@@ -641,6 +675,10 @@ module BillingCredits
     before = totals(credits: false)
     after = totals
     whole = (after.subtotal - after.discount + after.credit_total).negative? || after.discount < before.discount || after.taxes.any? { _1.amount.negative? }
+    # PAY-07: its deposit applied stays, so it can't charge less than that.
+    if !whole && after.total.negative? && (sources = after_tax_credits.select { _1.kind == "deposit" }.map { _1.source_invoice.number }.uniq).any?
+      return errors.add(:base, "That takes #{number} below the deposit applied from #{sources.to_sentence}. Void it and bill again instead.")
+    end
     return unless whole || lines_below_credits?(before)
 
     errors.add(:base, "That takes #{number} below what it credits for #{pre_tax_credits.map { _1.source_invoice.number }.uniq.to_sentence}. Void it and bill again instead.")

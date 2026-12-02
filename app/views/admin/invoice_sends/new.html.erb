@@ -11,6 +11,7 @@
   </div>
 <% end %>
 <%= render "admin/sends/needs_contact", document: @invoice %>
+<%= render "admin/invoices/unpaid_deposits", invoice: @invoice %>
 <% can_send = current_user.can_send_to_clients? && @invoice.contact_reachable? %>
 
 <% unless current_business.accepts_online_payments? || current_business.payment_instructions %>
