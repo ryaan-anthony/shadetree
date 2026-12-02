@@ -33,8 +33,7 @@ class DataExport::Table
     count = 0
     zone = Current.business.time_zone
     io << BOM << CSV.generate_line(columns.map(&:header))
-    records.in_batches(cursor: @cursor) do |batch|
-      rows = batch.to_a
+    records.find_in_batches(cursor: @cursor) do |rows| # in cursor order, as find_each was
       @batch&.call(rows)
       rows.each do |record|
         io << CSV.generate_line(columns.map { |column| cell(column.value.call(record), zone, column.number) })
