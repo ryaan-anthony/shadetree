@@ -1,0 +1,170 @@
+require "test_helper"
+
+# PAY-07: Take a deposit and Take back from the quote page, how deposits show on staff and client
+# pages (quote, invoice, PDF-shared document, email), the export, roles and tenancy.
+class Admin::DepositsTest < ActionDispatch::IntegrationTest
+  setup do
+    @business = businesses(:one)
+    @business.update!(auto_create_jobs: false)
+    @owner = users(:one)
+    @quote = as_business(@business) do
+      client = Client.create!(display_name: "Pat Lee", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
+      quote = Quote.start(client:, created_by: @owner)
+      quote.title = "Deck"
+      quote.tax_rate_list = [ Pricing::TaxRate.new(name: "State", percent: 10) ]
+      quote.sync_line_items([ { "key" => "d", "name" => "Deck", "quantity" => "1", "unit_price" => "1000" } ])
+      quote.save!
+      quote.update_columns(status: "approved")
+      quote
+    end
+    sign_in @owner
+    post switch_admin_business_path, params: { business: @business.uid }
+  end
+
+  def make = as_business(@business) { Job.from_quote!(@quote.reload, by: @owner, picks: { @quote.line_items.sole.id => "1" }) }
+  def latest = as_business(@business) { Invoice.order(:id).last }
+  def send!(invoice) = as_business(@business) { invoice.reload.mark_sent!(by: @owner, channel: "link") && invoice.reload }
+  def pay!(invoice) = as_business(@business) { invoice.reload.record_payment!(by: @owner, amount: invoice.reload.balance.to_s, received_on: @business.today, payment_method: "cash") && invoice.reload }
+
+  test "Take a deposit replaces progress billing before the work is under way; progress comes back once it is" do
+    job = make
+    get admin_quote_path(@quote)
+    assert_select "button#quote-take-deposit.btn-secondary", /Take a deposit/
+    assert_select "#quote-take-deposit-dialog form[action=?]", admin_quote_deposits_path(@quote) do
+      assert_select "input#deposit-amount[name=amount]"
+      assert_select "select#deposit-kind[name=deposit_kind] option[value=percent][selected]", /% of the quote's total/
+      assert_select ".help", /The quote's total is \$1,100\.00\. At most \$1,100\.00/
+    end
+    assert_select "#quote-progress-invoice", 0, "billing before any work is done is a deposit"
+
+    as_business(@business) { job.reload.update_columns(status: "in_progress") }
+    get admin_quote_path(@quote)
+    assert_select "button#quote-progress-invoice", /Create progress invoice/
+    assert_select "button#quote-take-deposit.btn-tertiary", /Take a deposit/, "still there for a second deposit"
+  end
+
+  test "a percent or a fixed amount makes a draft deposit invoice; too much comes back to the dialog, saying why" do
+    post admin_quote_deposits_path(@quote), params: { amount: "30", deposit_kind: "percent" }
+    deposit = latest
+    assert_redirected_to edit_admin_invoice_path(deposit)
+    assert_equal "Deposit invoice #{deposit.number} started for quote #{@quote.number}. Send it when it's ready.", flash[:notice]
+    assert_equal [ "deposit", 330_00, 0 ], [ deposit.kind, deposit.total_cents, deposit.tax_cents ]
+
+    get edit_admin_invoice_path(deposit)
+    assert_select "#invoice-deposit-items", /A deposit has one line, its amount/
+    assert_select "#invoice-deposit", /Deposit invoice: money up front/
+
+    post admin_quote_deposits_path(@quote), params: { amount: "800", deposit_kind: "amount" }
+    assert_redirected_to admin_quote_path(@quote)
+    assert_equal "Couldn't take a deposit: A deposit on #{@quote.number} can be at most $770.00: what's still expected, less deposits not yet applied.", flash[:alert]
+    follow_redirect!
+    assert_select "[data-controller=modal][data-modal-open-value=true] #quote-take-deposit-dialog" do
+      assert_select "input#deposit-amount[value=?]", "800"
+      assert_select "select#deposit-kind option[value=amount][selected]"
+      assert_select ".error-text", /at most \$770\.00/
+    end
+    post admin_quote_deposits_path(@quote), params: { amount: "770", deposit_kind: "amount" }
+    assert_equal 770_00, latest.total_cents
+    get admin_quote_path(@quote)
+    assert_select "#quote-take-deposit", 0, "no room left"
+  end
+
+  test "deposits on the staff and client pages, the final invoice's credit after tax and the export" do
+    deposit = pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
+
+    get admin_invoice_path(deposit)
+    assert_select "h1", /Deposit invoice #{deposit.number}/
+    assert_select "#invoice-deposit", /money up front for the quote/
+    get admin_quote_path(@quote)
+    assert_select "#quote-deposits", /#{deposit.number}.*Paid \$300\.00 · applied \$0\.00/m
+    assert_select "#quote-deposit-totals", /Deposit left\s*\$300\.00/
+    assert_select "#quote-progress-deposits", /Deposits paid\s*\$300\.00/
+    assert_select "#invoices", /Deposit invoice #{deposit.number}/
+
+    get client_link_path(as_business(@business) { deposit.client_link! }.token)
+    assert_select ".quote-doc-kicker", /Deposit invoice #{deposit.number}/
+    assert_select "#invoice-deposit-note", /A deposit for quote #{@quote.number}/
+    get client_link_path(as_business(@business) { @quote.client_link! }.token)
+    assert_select "#quote-progress-deposits", /Deposit left\s*Comes off the next invoice for the work\.\s*\$300\.00/
+    assert_select "#quote-still-expected", "$1,100.00", "still expected is before deposits"
+
+    job = make
+    as_business(@business) { job.reload.complete!(by: @owner) }
+    post admin_job_invoices_path(job)
+    final = latest
+    get edit_admin_invoice_path(final)
+    assert_select "#quote_totals .quote-totals-deposit", /Deposit applied from #{deposit.number}\s*−\$300\.00/
+    assert_select "#quote_totals .quote-totals-total", /\$800\.00/
+    as_business(@business) { final.reload.mark_sent!(by: @owner, channel: "link") }
+    get client_link_path(as_business(@business) { final.client_link! }.token)
+    assert_select ".quote-doc-totals", /State \(10%\)\s*\$100\.00\s*Deposit applied from #{deposit.number}\s*−\$300\.00\s*Total\s*\$800\.00/
+    get client_link_path(as_business(@business) { @quote.client_link! }.token)
+    assert_select "#quote-billed-so-far", "$1,100.00"
+    assert_select "#quote-still-expected", "$0.00"
+    assert_select "#quote-progress-deposits", /Taken off invoices\s*\$300\.00/
+
+    get download_admin_data_exports_path("invoices")
+    rows = CSV.parse(response.body.delete_prefix("﻿"), headers: true)
+    assert_equal [ "deposit", "0.00", "", "0.00", "" ], rows.find { _1["Invoice number"] == deposit.number }.values_at("Kind", "Deposits applied", "Deposits applied from", "Deposits taken back", "Takes back deposit")
+    assert_equal [ "work", "300.00", deposit.number, "0.00", "0.00" ], rows.find { _1["Invoice number"] == final.number }.values_at("Kind", "Deposits applied", "Deposits applied from", "Deposits taken back", "Credits before tax")
+  end
+
+  test "a refund after applying shows the deposit over-applied; with no work left, Take back bills it" do
+    deposit = pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
+    post admin_quote_invoices_path(@quote)
+    send!(latest)
+    as_business(@business) { deposit.reload.change_payment!(deposit.payments.sole, by: @owner, reason: "Refunded", amount: "200") }
+
+    get admin_quote_path(@quote)
+    assert_select "#quote-deposit-over-applied", /Deposit over-applied \$100\.00/
+    assert_select "button#quote-take-back", "Take back"
+    post admin_quote_take_back_path(@quote)
+    back = latest
+    assert_redirected_to edit_admin_invoice_path(back)
+    assert_equal [ "take_back", 100_00, deposit.id ], [ back.kind, back.total_cents, back.deposit_invoice_id ]
+    get edit_admin_invoice_path(back)
+    assert_select "#invoice-take-back", /Takes back what was refunded of deposit #{deposit.number}/
+    get admin_quote_path(@quote)
+    assert_select "#quote-deposit-over-applied", 0
+    post admin_quote_take_back_path(@quote)
+    assert_equal "Couldn't take it back: No deposit on #{@quote.number} is over-applied.", flash[:alert]
+  end
+
+  test "unused deposit money on a closed quote" do
+    pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
+    as_business(@business) { @quote.reload.drop_work!("d", quantity: nil, note: "Not this year", by: @owner) }
+    get admin_quote_path(@quote)
+    assert_select "#quote-deposit-unused", /Unused deposit \$300\.00/
+    get client_link_path(as_business(@business) { @quote.client_link! }.token)
+    assert_select "#quote-deposit-unused", 0, "staff only"
+  end
+
+  test "Owners, Admins and office roles take deposits; technicians and quote-only members can't" do
+    assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_quote_deposits_path(@quote), params: { amount: "1", deposit_kind: "amount" } }
+    assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_quote_take_back_path(@quote) }
+
+    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil } })
+    office = as_business(@business) { Role.create!(name: "Coordinator", permissions: %w[office]) }
+    quoting = as_business(@business) { Role.create!(name: "Estimator", permissions: %w[quote_requests send_own_quotes]) }
+    [ [ office, :redirect ], [ quoting, :forbidden ] ].each do |role, expected|
+      user = User.create!(email: "#{role.name.downcase}@example.com", password: "password123", first_name: role.name, confirmed_at: Time.current)
+      BusinessUser.create!(user:, business: @business, role: "custom", role_id: role.id)
+      sign_in user
+      post switch_admin_business_path, params: { business: @business.uid }
+      post admin_quote_deposits_path(@quote), params: { amount: "1", deposit_kind: "amount" }
+      assert_response expected, role.name
+      sign_out user
+    end
+  end
+
+  test "another business's quotes aren't found" do
+    theirs = as_business(businesses(:two)) do
+      client = Client.create!(display_name: "Zed", contact_methods_attributes: [ { kind: "phone", value: "5550100199" } ])
+      quote = Quote.create!(client:, title: "Theirs")
+      quote.update_columns(status: "approved")
+      quote
+    end
+    assert_not_found_across_businesses { post admin_quote_deposits_path(theirs), params: { amount: "1", deposit_kind: "amount" } }
+    assert_not_found_across_businesses { post admin_quote_take_back_path(theirs) }
+  end
+end

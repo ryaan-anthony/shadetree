@@ -83,7 +83,10 @@
       <p class="px-5 py-6 text-center text-sm text-muted" data-quote-builder-target="empty" <%= "hidden" if lines.any? %>>
         <%= @invoice.progress? ? "No items left. A progress invoice only bills the work." : "No items yet. Add one of your services or type a custom line." %>
       </p>
-      <% if @invoice.progress? %>
+      <% if @invoice.deposit_kind? %>
+        <%# PAY-07: one untaxed line, its amount: change the price; nothing else is added. %>
+        <p class="border-t border-line px-5 py-4 text-sm text-muted" id="invoice-deposit-items"><%= @invoice.deposit? ? "A deposit has one line, its amount, and isn't taxed: change the price to change it." : "A take-back has one line, the deposit refunded: change the price to take back less." %></p>
+      <% elsif @invoice.progress? %>
         <%# PAY-08 (owner, 2026-12-01): only the work's own lines, so it never charges more than is left. %>
         <p class="border-t border-line px-5 py-4 text-sm text-muted">A progress invoice only bills the work, so items can't be added here.</p>
       <% else %>

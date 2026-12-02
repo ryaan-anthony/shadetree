@@ -82,7 +82,7 @@ class QuoteProgressTest < ActiveSupport::TestCase
     assert_equal as_business(@business) { @quote.total_cents }, totals.approved
     assert_equal 1_870_00, totals.approved
     assert_equal [ 0, 0, 0, 1_870_00 ], [ totals.not_going_ahead, totals.shortfall, totals.billed, totals.still_expected ]
-    assert_nil totals.deposits, "PAY-07 adds deposits"
+    assert_not totals.deposits.any?, "no deposits (PAY-07)"
 
     drop("s", note: "You're keeping the shed")
     assert_equal 550_00, totals.not_going_ahead

@@ -137,6 +137,8 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
     numbers, quote = as_business(@business) { [ invoice.jobs.map(&:number), invoice.quote.number ] }
     assert_equal numbers.map { [ _1, "0", quote, "0", "yes", "0.00" ] }, lines.map { _1.fields.last(6) }
     row = download("invoices").find { _1["Invoice number"] == invoice.number }
-    assert_equal [ quote, numbers.join(", "), "work", "0.00", "0.00", "" ], row.fields.last(6) # PAY-08: kind, share, credits
+    assert_equal [ quote, numbers.join(", "), "work", "0.00", "0.00", "" ], row.fields.last(10).first(6) # PAY-08: kind, share, credits
+    assert_equal [ "Deposits applied", "Deposits applied from", "Deposits taken back", "Takes back deposit" ], row.headers.last(4) # PAY-07, at the end
+    assert_equal [ "0.00", "", "0.00", "" ], row.fields.last(4)
   end
 end

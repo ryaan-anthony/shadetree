@@ -16,6 +16,7 @@ class Invoice < ApplicationRecord
   include HasPdf
   include EmailedDocument # QTE-04, PAY-02: delivery warnings
   include BillingCredits # PAY-08: progress invoices, credits and discount shares
+  include DepositInvoice # PAY-07: deposits and take-backs
 
   STATUSES = %w[draft sent partially_paid paid void].freeze
   STATUS_LABELS = { "draft" => "Draft", "sent" => "Sent", "partially_paid" => "Partly paid", "paid" => "Paid", "void" => "Void" }.freeze
@@ -429,6 +430,7 @@ class Invoice < ApplicationRecord
     ClientEvent.record!(client, :invoice_paid, subject: self, by:) if changed && status == "paid"
     ClientEvent.record!(client, :invoice_unpaid, subject: self, by:) if changed && status_previously_was == "paid"
     ClientLink.active.where(linkable: self).update_all(expires_at: client_link_expires_at)
+    rework_drafts! if deposit? # PAY-07: the quote's work drafts apply what's paid of it now
   end
 
   def record!(kind, by: nil, **data) = InvoiceEvent.record!(self, kind, by:, **data)
@@ -511,7 +513,8 @@ class Invoice < ApplicationRecord
   # its figures are part of what a stored PDF must match.
   def progress_fingerprint
     summary = progress_summary or return []
-    summary.values_at(:quoted, :changes, :over_billed, :owed, :extra, :total, :before, :this, :after, :billed, :left, :percent).map { _1.respond_to?(:cents) ? _1.cents : _1 }
+    figures = summary.values_at(:quoted, :changes, :over_billed, :owed, :extra, :total, :before, :this, :after, :billed, :left, :percent).map { _1.respond_to?(:cents) ? _1.cents : _1 }
+    figures + ([ summary[:deposit_left].cents ] if summary[:deposit_left].positive?).to_a # PAY-07, only when shown
   end
 
   def pdf_footer

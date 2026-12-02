@@ -5,7 +5,7 @@
 <% business = invoice.business %>
 <header class="quote-doc-head">
   <div class="min-w-0">
-    <p class="quote-doc-kicker"><%= invoice.progress? ? "Progress invoice" : "Invoice" %> <%= invoice.number %></p>
+    <p class="quote-doc-kicker"><%= invoice.kind_label %> <%= invoice.number %></p>
     <h1 class="quote-doc-title"><%= invoice.title || "Invoice for #{invoice.client.display_name}" %></h1>
   </div>
   <dl class="quote-doc-meta">
@@ -22,6 +22,11 @@
 <% end %>
 
 <%= render "client/documents/lines", document: invoice, totals: %>
+<% if invoice.deposit? && invoice.quote %><%# PAY-07: marked as a deposit for the client %>
+  <p class="quote-doc-message" id="invoice-deposit-note">A deposit for quote <%= invoice.quote.number %>. Once it's paid, it comes off your invoices for the work.</p>
+<% elsif invoice.take_back? && invoice.deposit_invoice %>
+  <p class="quote-doc-message" id="invoice-take-back-note">Part of deposit <%= invoice.deposit_invoice.number %> was refunded after it came off your invoices, so it's billed back here.</p>
+<% end %>
 <% if invoice.includes_quote_discount_share? %><%# #507 %>
   <p class="quote-doc-message" id="invoice-discount-share">These prices include your share of the quote's discount.</p>
 <% end %>
@@ -68,6 +73,9 @@
       <% end %>
       <div><dt>Billed so far</dt><dd class="money" id="invoice-billed-so-far"><%= money(progress[:billed]) %></dd></div>
       <div><dt>Left to bill</dt><dd class="money" id="invoice-left-to-bill"><%= money(progress[:left]) %></dd></div>
+      <% if progress[:deposit_left].positive? %><%# PAY-07: the figures above are before deposits; what's paid up front comes off the work's invoices %>
+        <div><dt>Deposit paid, comes off a later invoice</dt><dd class="money" id="invoice-deposit-left"><%= money(progress[:deposit_left]) %></dd></div>
+      <% end %>
     </dl>
     <% if progress[:percent] %><p class="quote-doc-kicker mt-2"><%= progress[:percent] %>% of the <%= !progress[:changes].zero? || progress[:extra].positive? ? "work" : work %> is billed so far.</p><% end %>
   </div>
