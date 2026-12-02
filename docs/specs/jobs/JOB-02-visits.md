@@ -39,6 +39,15 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
 - [x] Non-blocking warnings appear when a visit is outside business hours, on a closure
       (CAT-06), or overlaps another visit for an assigned member.
       *Shown on the form before booking or moving a visit, with "Schedule anyway". A visit runs from its start to its latest arrival plus the duration; "anytime" visits are checked against the day.*
+- [x] A visit whose time has already passed, or whose date is more than 2 years away or ago, warns
+      the same way, with "Schedule anyway" (#502; warn, not refuse: owner, 2026-12-01).
+      *"That time has passed." (a start time 15 minutes after it; a window, once its latest arrival
+      has; "That day has passed." for anytime, on the visit's own clock), and "That's more than 2
+      years away (ago). Check the year." Only when a visit is booked or its day or clock times change,
+      so changing who went on a past visit doesn't warn, even after a time zone change. Until hours
+      are set, the form says "Your hours aren't set, so closed days can't be checked." with **Set
+      hours** for people who can change settings, else "Ask an owner or admin to set them." The
+      staging email-log check for "visit booked" emails (#502 item 3) was waived (owner, 2026-12-01).*
 - [x] Visits have statuses Scheduled, In progress, Completed, Cancelled; job status updates
       accordingly (JOB-01).
       *A job with a visit under way, or work done and more to come, is In progress; visits booked and none done is Scheduled; nothing booked is Unscheduled. Completing a job finishes a visit under way and cancels ones not started; cancelling a job cancels its open visits.*

@@ -29,6 +29,7 @@ class Admin::ScheduleMovesTest < ActionDispatch::IntegrationTest
   def fresh = as_business(@business) { @visit.reload.tap { _1.assignments.load } }
 
   test "CAT-07: on the all-locations calendar a branch in another zone is shown and dropped on the calendar's clock" do
+    travel_to Time.utc(2026, 11, 23, 13) # Monday morning, before the drop (#502 warns about past times)
     @business.update!(plan_overrides: { "features" => { "locations" => true } })
     chicago = as_business(@business) { Location.create!(name: "Chicago yard", timezone: "America/Chicago") }
     as_business(@business) { @job.update!(location: chicago) }

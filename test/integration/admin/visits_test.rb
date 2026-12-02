@@ -3,6 +3,7 @@ require "test_helper"
 # JOB-02: scheduling, moving, reassigning, cancelling and finishing visits from the job page.
 class Admin::VisitsTest < ActionDispatch::IntegrationTest
   setup do
+    travel_to Time.utc(2026, 11, 23, 15) # the visits below are still to come (#502 warns about past ones)
     @business = businesses(:one)
     @business.update!(timezone: "America/New_York")
     @tech = member_with_role(:technician)

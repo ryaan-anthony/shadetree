@@ -46,6 +46,17 @@ the visits they're on in **My day** on their phone.
 
 ![Schedule a visit: pick the date and arrival, tick who's going, add instructions, then press Schedule visit](schedule-a-visit)
 
+## Checks before it's booked
+
+Before booking, Shadetree tells you if the visit is outside your hours, on a day you're closed,
+when someone going is already booked, at a time that has already passed, or more than 2 years
+away or ago (often a mistyped year). Press **Schedule anyway** to book it as it is, or change it.
+Changing a visit asks the same way, with **Save anyway**, and moving one on the calendar with
+**Move anyway**.
+
+Closed days are checked only once your hours are set. Until then, the form says so, with a link to
+**Set hours**.
+
 ## Tell the client, or not
 
 If the client has an email address and you send visit emails, a box such as
