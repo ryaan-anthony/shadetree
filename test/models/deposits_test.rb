@@ -408,20 +408,14 @@ class DepositsTest < ActiveSupport::TestCase
     end
   end
 
-  # JOB-10 (#575) isn't merged: a stand-in for its `quote.series` (JobSeries#planned_count, nil with no
-  # end) and SeriesProgress#totals.still_expected.
-  test "JOB-10 seam: a series' still expected is the occurrences left, or the first one with no end" do
-    approved_quote(tax: nil) # $1,700 per occurrence
+  test "a recurring quote can't take a deposit until JOB-10 gives its series figure" do
+    approved_quote(tax: nil)
     as_business(@business) do
       quote = @quote.reload
       quote.define_singleton_method(:recurring?) { true }
-      series = Struct.new(:planned_count).new(12)
-      quote.define_singleton_method(:series) { series }
-      deposits = QuoteDeposits.new(quote)
-      deposits.define_singleton_method(:series_progress) { |_| Struct.new(:totals).new(Struct.new(:still_expected).new(5_100_00)) }
-      assert_equal 5_100_00, deposits.room_cents
-      series.planned_count = nil
-      assert_equal 1_700_00, QuoteDeposits.new(quote).room_cents, "no end: the first occurrence"
+      assert_equal 0, QuoteDeposits.new(quote).room_cents
+      error = assert_raises(QuoteDeposits::Refused) { QuoteDeposits.take!(quote, kind: "amount", value: "100", by: @owner) }
+      assert_equal "A recurring quote can't take a deposit yet.", error.message
     end
   end
 

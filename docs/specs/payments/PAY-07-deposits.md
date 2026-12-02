@@ -28,8 +28,8 @@ used up, so the client never pays twice and always sees how much of the deposit 
       (JOB-10). It has one untaxed
       line ("Deposit for Q-0004"), is sent and paid like any invoice (PAY-02, PAY-04, PAY-05),
       and is marked as a deposit on staff and client pages. A quote can have several.
-      *All built but the series cap: a seam on #575's `quote.series` and `SeriesProgress`,
-      completed when JOB-10 lands.*
+      *All built but the series cap, completed after JOB-10 merges; until then a recurring quote
+      can't take a deposit.*
 - [x] Billing before any work is done becomes "Take a deposit"; progress billing (PAY-08) stays
       for work under way.
 - [x] Work invoices for the quote (PAY-06, job and quote alike, not progress invoices) apply what's

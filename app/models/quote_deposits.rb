@@ -18,8 +18,8 @@
 #
 # The cap: a new deposit is at most QTE-09's still expected (`QuoteProgress#still_expected_cents`,
 # before deposits) less deposits not yet applied (what each asks for, paid or not, less what's
-# been applied of it). JOB-10: for a recurring quote, still expected is the occurrences left at
-# the per-occurrence total, or one occurrence when the series has no end (`series_still_expected`).
+# been applied of it). JOB-10: a recurring quote can't take a deposit until recurring jobs land
+# (its series cap is JOB-10's still expected).
 #
 # Read under PAY-06's lock (the quote's) wherever it decides money: taking a deposit, a take-back,
 # a work invoice's credits at each save and at send, a payment.
@@ -81,22 +81,13 @@ class QuoteDeposits
 
   # --- The cap ----------------------------------------------------------------------------
 
-  # What the client is still expected to pay for the quote's work (QTE-09), before deposits.
+  # What the client is still expected to pay for the quote's work (QTE-09), before deposits. None
+  # for a recurring quote until JOB-10 gives its series figure: it takes no deposit meanwhile.
   def still_expected_cents
-    @still_expected_cents ||= quote.recurring? ? series_still_expected_cents : progress.still_expected_cents
+    @still_expected_cents ||= quote.recurring? ? 0 : progress.still_expected_cents
   end
 
-  # JOB-10 (#575): a series' still expected is the occurrences left, as its SeriesProgress counts them
-  # (drafts, made jobs not billed, and each occurrence still to be made), or with no end
-  # (`planned_count` nil) the first one: one occurrence at the quote's total.
-  def series_still_expected_cents
-    series = quote.series
-    return quote.totals.total.cents if series.planned_count.nil?
-
-    series_progress(series).totals.still_expected
-  end
-
-  def series_progress(series) = SeriesProgress.new(series)
+  RECURRING = "A recurring quote can't take a deposit yet.".freeze
 
   # Deposits not yet applied: what each asks for, paid or not, less what's been applied of it.
   def unapplied_cents = deposits.sum(&:unapplied)
@@ -156,6 +147,7 @@ class QuoteDeposits
       QuoteWork.lock!(quote.id)
       quote.reload
       raise Refused, "Only an approved quote can take a deposit." unless quote.approved?
+      raise Refused, RECURRING if quote.recurring?
 
       cents = amount_cents(quote, kind, value)
       raise Refused, "A deposit can't be $0.00." unless cents.positive?
