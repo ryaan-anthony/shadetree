@@ -54,7 +54,9 @@
       <% if change_request&.message %>
         <blockquote class="mt-2 whitespace-pre-line border-l-2 border-current pl-3 [overflow-wrap:anywhere]"><%= change_request.message %></blockquote>
       <% end %>
-      <p class="mt-2"><%= @business.name %> will send you an updated quote at this same link.<%= " To add something, contact #{quote.business_contact_name} below." if quote.contact_reachable? %></p>
+      <%# #590 (R3-72): no withdraw (#490: no new states), so say plainly how to go back on it. %>
+      <p class="mt-2"><%= @business.name %> will send you an updated quote at this same link.</p>
+      <p class="mt-1" id="change-request-next">Changed your mind, or want to add something? <%= quote.contact_reachable? ? "Call or message #{quote.business_contact_name} below." : "Reply to #{@business.name}'s email." %></p>
     </div>
   </div>
 <% elsif state == :expired %>

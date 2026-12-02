@@ -26,7 +26,7 @@
     <% if empty.positive? %><p class="border-t border-line px-5 py-3 text-sm2 text-muted" id="empty-columns"><%= pluralize(empty, "column") %> with nothing in <%= empty == 1 ? "it" : "them" %> aren't shown.</p><% end %>
   <% end %>
 
-  <%= card title: "Clients you already have", subtitle: "Rows with the same email or phone as an existing client." do %>
+  <%= card title: "Clients you already have", subtitle: "Rows with the same email or phone as an existing client, or as an earlier row in this file." do %>
     <fieldset class="space-y-2">
       <legend class="sr-only">Clients you already have</legend>
       <% ClientImport::DUPLICATES.each do |value, label| %>
@@ -45,15 +45,16 @@
         <table class="data-table data-table-stack" id="import-preview">
           <thead><tr><th scope="col">Line</th><th scope="col">Client</th><th scope="col">Contact</th><th scope="col">Address</th><th scope="col"><span class="sr-only">Status</span></th></tr></thead>
           <tbody>
-            <% preview.each do |number, client, problems, duplicates| %>
+            <% preview.each do |number, client, problems, duplicates, earlier| %>
               <tr>
                 <td class="tabular text-muted"><span class="sm:hidden">Line </span><%= number %></td>
                 <td class="primary"><%= client.display_name.to_s.truncate(80).presence || "—" %><% if client.company_name.present? %><span class="sub"><%= client.company_name.truncate(80) %></span><% end %></td>
                 <td class="text-sm2"><%= safe_join(client.contact_methods.map { contact_value(_1).truncate(60) }, tag.br) %></td>
-                <td class="text-sm2"><% if (property = client.properties.first) %><%= [ property.address_line1, property.city, property.region, property.postal_code ].compact_blank.join(", ").truncate(120) %><% end %></td>
+                <td class="text-sm2"><% if (property = client.properties.first) %><%= [ property.address_line1, property.address_line2, property.city, property.region, property.postal_code ].compact_blank.join(", ").truncate(120) %><% end %></td>
                 <td>
                   <% if problems.any? %><%= status_badge(:client_import_row, "invalid", title: problems.to_sentence) %><p class="mt-1 text-sm2 text-danger"><%= problems.to_sentence %></p>
                   <% elsif duplicates.any? %><%= status_badge(:client_import_row, "duplicate", "Matches #{duplicates.first.display_name}") %>
+                  <% elsif earlier %><%= status_badge(:client_import_row, "duplicate", "Same as line #{earlier}") %><%# #590: in-file duplicate %>
                   <% else %><%= status_badge(:client_import_row, "new") %><% end %>
                 </td>
               </tr>

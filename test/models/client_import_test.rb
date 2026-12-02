@@ -83,6 +83,33 @@ class ClientImportTest < ActiveSupport::TestCase
     end
   end
 
+  test "one Address column with the whole address is split into its parts (#590)" do
+    as_business(businesses(:one)) do
+      import = ClientImport.new(business: businesses(:one), mapping: { "0" => "display_name", "1" => "address_line1" })
+      address = ->(text) { import.build_client([ "Ana", text ]).properties.first.slice(:address_line1, :address_line2, :city, :region, :postal_code).compact }
+      assert_equal({ "address_line1" => "12 Elm St", "city" => "Asheville", "region" => "NC", "postal_code" => "28801" }, address.("12 Elm St, Asheville, NC 28801"))
+      assert_equal({ "address_line1" => "12 Elm St", "address_line2" => "Apt 2", "city" => "Asheville", "region" => "NC", "postal_code" => "28801" },
+                   address.("12 Elm St, Apt 2, Asheville, NC 28801, USA"))
+      assert_equal({ "address_line1" => "12 Elm St", "city" => "Asheville", "region" => "NC", "postal_code" => "28801" }, address.("12 Elm St, Asheville NC 28801"))
+      assert_equal({ "address_line1" => "45 King St W", "city" => "Toronto", "region" => "ON", "postal_code" => "M5V 2T6" }, address.("45 King St W, Toronto, ON M5V 2T6"))
+      assert_equal({ "address_line1" => "12 Elm St", "city" => "Asheville" }, address.("12 Elm St, Asheville"))
+      assert_equal({ "address_line1" => "12 Elm St" }, address.("12 Elm St"), "no commas: the street")
+      assert_equal({ "address_line1" => "12, Elm St" }, address.("12, Elm St"), "can't be read: kept whole")
+
+      import.mapping = { "0" => "display_name", "1" => "address_line1", "2" => "city" }
+      assert_equal "12 Elm St, Unit B", import.build_client([ "Ana", "12 Elm St, Unit B", "Asheville" ]).properties.first.address_line1, "a City column: not split"
+    end
+  end
+
+  test "the preview marks a row with the same email or phone as an earlier row in the file (#590)" do
+    as_business(businesses(:one)) do
+      import = ClientImport.new(business: businesses(:one), mapping: { "0" => "display_name", "1" => "email", "2" => "phone" },
+                                preview_rows: [ [ 2, [ "Ana", "ana@example.com", "" ] ], [ 3, [ "Bo", "", "555-010-0200" ] ],
+                                                [ 4, [ "Ana Silva", "ANA@example.com", "" ] ], [ 5, [ "Bob", "", "(555) 010-0200" ] ], [ 6, [ "Cal", "", "" ] ] ])
+      assert_equal [ nil, nil, 2, 3, nil ], import.preview.map(&:last)
+    end
+  end
+
   test "likely duplicates are existing clients with the same email or phone" do
     as_business(businesses(:one)) do
       existing = Client.create!(display_name: "Maria", contact_methods_attributes: [ { kind: "phone", value: "(555) 010-0100" } ])

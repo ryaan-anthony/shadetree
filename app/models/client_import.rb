@@ -126,6 +126,7 @@ class ClientImport < ApplicationRecord
     contact = values["email"].flat_map { _1.split(/[;,\s]+/) }.compact_blank.map { { kind: "email", value: _1 } } +
               values["phone"].flat_map { _1.split(/[;,\n]+|:::/) }.map(&:strip).compact_blank.map { { kind: "phone", value: _1 } }
     address = %w[address_line1 address_line2 city region postal_code].index_with { one.(_1) }
+    address = split_full_address(address)
 
     Client.new(display_name: name, company_name: one.("company_name"), notes: values["notes"].join("\n").presence,
                tag_list: values["tags"].flat_map { _1.split(/,|:::/) }.map(&:strip).reject { _1.start_with?("*") }.join(","), client_import: self,
@@ -138,12 +139,52 @@ class ClientImport < ApplicationRecord
     Client.matching(emails: client.contact_methods.select(&:email?).map(&:value), phones: client.contact_methods.select(&:phone?).map(&:value))
   end
 
-  # The first rows as they'll be imported: [line number, client, problems, duplicates].
+  # The first rows as they'll be imported: [line number, client, problems, duplicates, the line
+  # of an earlier row in the file with the same email or phone]. The import treats that earlier
+  # row as a client you already have by then, so the preview says so too (#590).
   def preview
+    seen = {}
     preview_rows.map do |line, row|
       client = build_client(row)
-      [ line, client, problems_for(client), duplicates_of(client).to_a ]
+      keys = contact_keys(client)
+      earlier = keys.filter_map { seen[_1] }.min
+      keys.each { seen[_1] ||= line }
+      [ line, client, problems_for(client), duplicates_of(client).to_a, earlier ]
     end
+  end
+
+  COUNTRY_NAMES = /\A(usa?|u\.s\.a?\.?|united states( of america)?|canada|uk|united kingdom|australia|new zealand|ireland)\z/i
+  UNIT_PART = /\A(apt|apartment|unit|suite|ste|#|floor|fl|building|bldg|po box)\b/i
+  POSTCODE = /(?:\d{5}(?:-\d{4})?|[A-Z]\d[A-Z] ?\d[A-Z]\d|[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})/i
+
+  # #590: one Address column holding the whole address ("12 Elm St, Apt 2, Asheville, NC 28801")
+  # is split into street, line 2, city, state and ZIP, best effort, when no other column gives
+  # those. One that can't be read stays whole in the street line.
+  def split_full_address(address)
+    text = address["address_line1"]
+    return address unless text&.include?(",") && address.values_at("city", "region", "postal_code").all?(&:nil?)
+
+    parts = text.split(",").map(&:squish).compact_blank
+    parts.pop if parts.size > 2 && parts.last.match?(COUNTRY_NAMES)
+    return address if parts.size < 2
+
+    street = parts.shift
+    units = []
+    units << parts.shift while parts.size > 1 && parts.first.match?(UNIT_PART)
+    last = parts.pop
+    postal = last.match(/\A(?<rest>.*?)\s*(?<code>#{POSTCODE})\z/)&.then { last = _1[:rest].strip; _1[:code].upcase }
+    city, region = if last.blank? then [ nil, nil ]
+    elsif parts.any? then [ nil, last ] # "…, Asheville, North Carolina"
+    elsif (match = last.match(/\A(?<city>.+)\s+(?<region>[A-Z]{2,3})\z/)) then [ match[:city], match[:region] ] # "…, Asheville NC 28801"
+    elsif last.match?(/\A[A-Z]{2,3}\z/) then [ nil, last ]
+    else [ last, nil ]
+    end
+    city ||= parts.pop
+    units.concat(parts)
+    return address if street.match?(/\A\d{1,6}\z/) # "12, Elm St": not a street on its own
+
+    address.merge("address_line1" => street, "address_line2" => address["address_line2"] || units.join(", ").presence,
+                  "city" => city, "region" => region, "postal_code" => postal)
   end
 
   def mapped_fields = mapping.values
@@ -238,6 +279,16 @@ class ClientImport < ApplicationRecord
   end
 
   private
+
+  # A row's emails and phones, normalized as Client.matching compares them.
+  def contact_keys(client)
+    client.contact_methods.filter_map do |method|
+      value = ClientContactMethod.normalize(method.kind, method.value)
+      next if value.blank? || (method.phone? && value.length < ClientContactMethod::MIN_PHONE_DIGITS)
+
+      "#{method.kind}:#{value}"
+    end
+  end
 
   # :created, :skipped or :failed, and why if not created.
   def import_row(row)
