@@ -28,7 +28,7 @@ the deploy user backs up the databases and uploads, then restore-drills that bac
 
 | | Staging | Production |
 | --- | --- | --- |
-| Deploys | Every push to `main`, once CI has passed on it | A pushed tag `vX.Y.Z` on a commit of `main` whose CI passed |
+| Deploys | Every push to `main`, once CI and Deploy CI have passed on it | A pushed tag `vX.Y.Z` on a commit staging deployed successfully (promotion) |
 | Public hostname (`APP_HOST`) | `staging.getshadetree.com` | `getshadetree.com` |
 | VM, container | `stg-shadetree-vm.hostilecity.net`, `shadetree-web-staging-<sha>` | `shadetree-vm.hostilecity.net`, `shadetree-web-production-<sha>` |
 | Databases | `shadetree_staging` (+ `_cache`, `_queue`, `_cable`) | `shadetree_production` (+ the same three) |
@@ -251,10 +251,11 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - **Staging:** merge to `main`. When CI and Deploy CI have both passed, Actions → Deploy runs
   (started by whichever finishes second). Only `main`'s newest commit deploys: a run for an older
   one does nothing. By hand: Run workflow on `main`.
-- **Production:** once CI and Deploy CI have passed on `main` for the commit, tag it:
-  `git tag v1.4.0 <sha> && git push origin v1.4.0`, then approve the run. By hand: Run workflow,
-  "Use workflow from" the tag. A tag on a commit that isn't on `main`, or whose checks haven't
-  passed, is refused.
+- **Production** promotes what staging runs: once staging's deploy of a commit is green (Actions →
+  Deploy, or the staging environment's deployments), tag that commit:
+  `git tag v1.4.0 <sha> && git push origin v1.4.0`, then approve the run. It deploys the same image
+  staging ran, built once. By hand: Run workflow, "Use workflow from" the tag. A tag on a commit
+  staging never deployed successfully is refused, so merge, let staging deploy, check it, then tag.
 - What the workflow does, in order: a hosted job builds the image and pushes it to
   `ghcr.io/ryaan-anthony/shadetree:<sha>` (or finds it there already, as in a rollback); the
   runner checks the settings and the certificate, ships `ops/` to the VM, installs the backup, and
@@ -295,7 +296,8 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - **Production:** re-run the Deploy run of the last good tag (Actions → Deploy → the run → Re-run
   all jobs). Its image is in the registry, so nothing is built, and the roll-back is as gapless as
   a deploy. GitHub only re-runs runs from the last **30 days**; for an older release, push a new
-  tag on that commit (`git tag v1.4.1 <good sha>`), which rebuilds it.
+  tag on that commit (`git tag v1.4.1 <good sha>`); staging deployed it once, so the gate accepts it
+  (the image is rebuilt if the registry no longer holds it).
 - **Staging:** revert on `main`. Staging always runs `main`'s newest commit.
 - **By hand**, when GitHub isn't available: from a checkout with Kamal installed (`gem install kamal`
   at the version in `Gemfile.lock`), export what the Deploy workflow's job gives Kamal: the

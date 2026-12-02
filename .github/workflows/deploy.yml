@@ -13,9 +13,10 @@
 #
 #   staging     main's newest commit, once CI and Deploy CI have passed on it (workflow_run); or Run
 #               workflow on main
-#   production  a pushed tag vX.Y.Z on a commit of main whose CI and Deploy CI passed; or Run workflow
-#               on that tag. The repository's tag ruleset and the environment's required reviewer are
-#               what really protect it (docs/runbooks/operations.md); this gate is defence in depth.
+#   production  a pushed tag vX.Y.Z on a commit that staging deployed successfully (promotion: the same
+#               image, which already passed CI and Deploy CI and ran on staging); or Run workflow on that
+#               tag. The repository's tag ruleset and the environment's required reviewer are what
+#               really protect it (docs/runbooks/operations.md); this gate is defence in depth.
 #
 # Rollback: re-run an earlier Deploy run of the environment (its image is in the registry; Kamal
 # keeps the last containers on the VM). The backup lock is held around the deploy (ops/deploy/hold.sh),
@@ -38,6 +39,7 @@ on:
 permissions:
   contents: read
   actions: read # the gate reads CI's runs
+  deployments: read # and production's gate reads staging's deployments
 
 defaults:
   run:
@@ -79,22 +81,36 @@ jobs:
             *) echo "::error::run this workflow on main (staging) or on a tag vX.Y.Z (production), not $GITHUB_REF"; exit 1 ;;
           esac
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::could not resolve the commit"; exit 1; }
-          if [ "$environment" = staging ]; then
+          if [ "$environment" = production ]; then
+            # Promotion: production deploys only a commit that staging deployed successfully. GitHub records a
+            # deployment for each run of the deploy job; a later success marks earlier ones inactive, so any
+            # success among a deployment's statuses counts.
+            promoted=""
+            for id in $(gh api --paginate "repos/$REPO/deployments?environment=staging&sha=$sha&per_page=100" -q '.[].id'); do
+              if gh api --paginate "repos/$REPO/deployments/$id/statuses?per_page=100" -q '.[].state' | grep -qx success; then promoted=yes; break; fi
+            done
+            [ -n "$promoted" ] || { echo "::error::staging has not deployed $sha successfully: production only promotes a commit staging ran (tag main's commit once its staging deploy is green)"; exit 1; }
+          else
             # Staging always runs main's newest commit; an older run (a newer push is coming) does nothing.
             head="$(gh api "repos/$REPO/commits/main" -q .sha)"
             [ "$sha" = "$head" ] || skip "$sha is no longer main's head ($head)"
-          else
-            on_main="$(gh api "repos/$REPO/compare/$sha...main" -q .status)"
-            [[ "$on_main" =~ ^(ahead|identical)$ ]] || { echo "::error::$sha is not on main"; exit 1; }
+            # CI and Deploy CI both passed on main for the commit. Staging is started by whichever finishes
+            # second; the first one's run finds the other still running and does nothing. GitHub's run search
+            # (head_sha=, branch=, event=) misses runs, so the commit's runs are found from its own check runs.
+            run_ids="$(gh api --paginate "repos/$REPO/commits/$sha/check-runs?per_page=100" -q '.check_runs[].details_url' \
+              | sed -n 's#.*/actions/runs/\([0-9][0-9]*\)/job.*#\1#p' | sort -u)"
+            found=""
+            for id in $run_ids; do
+              found+="$(gh api "repos/$REPO/actions/runs/$id" -q '[.path, .event, .head_branch, .head_sha, .status + ":" + (.conclusion // "")] | join(" ")')"$'\n'
+            done
+            for workflow in ci.yml deploy-ci.yml; do
+              runs="$(awk -v path=".github/workflows/$workflow" -v sha="$sha" '$1 == path && $2 == "push" && $3 == "main" && $4 == sha { printf "%s ", $5 }' <<< "$found")"
+              runs="${runs% }"
+              if [[ " $runs " == *" completed:success "* ]]; then continue; fi
+              if [[ "$runs" =~ (queued|in_progress|waiting|pending|requested) ]]; then skip "$workflow is still running for $sha"; fi
+              echo "::error::$workflow has not passed on main for $sha (runs: ${runs:-none})"; exit 1
+            done
           fi
-          # CI and Deploy CI both passed on main for the commit. Staging is started by whichever
-          # finishes second; the first one's run finds the other still running and does nothing.
-          for workflow in ci.yml deploy-ci.yml; do
-            runs="$(gh api "repos/$REPO/actions/workflows/$workflow/runs?head_sha=$sha&event=push" -q '[.workflow_runs[] | .status + ":" + (.conclusion // "")] | join(" ")')"
-            if [[ " $runs " == *" completed:success "* ]]; then continue; fi
-            if [ "$environment" = staging ] && [[ "$runs" =~ (queued|in_progress|waiting|pending|requested) ]]; then skip "$workflow is still running for $sha"; fi
-            echo "::error::$workflow has not passed on main for $sha (runs: ${runs:-none})"; exit 1
-          done
           echo "Deploying $sha to $environment" | tee -a "$GITHUB_STEP_SUMMARY"
           { echo "environment=$environment"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
 
