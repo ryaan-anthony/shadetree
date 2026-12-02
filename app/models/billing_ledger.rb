@@ -41,10 +41,10 @@ class BillingLedger
   end
 
   def quote_line(id) = @quote_lines[id]
+  def job_line(id) = @job_lines[id]
 
   # { line key => net charged } as the client has the invoice (QTE-09): its sent version while revised.
   def charged_keys(invoice) = charged(invoice)
-  def job_line(id) = @job_lines[id]
 
   # Done: nothing to do and every live job on it completed (progress billing is for work not done).
   def done?(line) = line.to_do_quantity <= 0 && live_job_lines(line).all? { @jobs_by_id[_1.job_id].status == "completed" }

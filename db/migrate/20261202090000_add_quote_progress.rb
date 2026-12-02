@@ -39,8 +39,9 @@ class AddQuoteProgress < ActiveRecord::Migration[8.1]
 
   # A line is finished when nothing of it is to do, no open job holds any of it, and no direct bill
   # on it is still a draft (completed jobs and sent direct bills are done). Lines with quantity 0
-  # aren't work. Nothing was marked not going ahead before this migration. A quote closes at its
-  # last job's completion (else now); one already closed keeps its time, so a re-run changes nothing.
+  # aren't work. Nothing was marked not going ahead before this migration. A quote closes when its
+  # last job was completed or direct bill sent (else now); one already closed keeps its time, so a
+  # re-run changes nothing. Recurring quotes aren't skipped yet: none exists until JOB-10.
   def backfill
     execute <<~SQL.squish
       UPDATE quotes SET lines_finished_count = finished.count
@@ -60,8 +61,11 @@ class AddQuoteProgress < ActiveRecord::Migration[8.1]
       WHERE quotes.id = finished.quote_id AND quotes.status = 'approved'
     SQL
     execute <<~SQL.squish
-      UPDATE quotes SET closed_at = COALESCE(
-        (SELECT MAX(jobs.completed_at) FROM jobs WHERE jobs.quote_id = quotes.id AND jobs.status = 'completed'), CURRENT_TIMESTAMP)
+      UPDATE quotes SET closed_at = COALESCE(GREATEST(
+        (SELECT MAX(jobs.completed_at) FROM jobs WHERE jobs.quote_id = quotes.id AND jobs.status = 'completed'),
+        (SELECT MAX(invoices.sent_at) FROM invoices JOIN invoice_line_items ON invoice_line_items.invoice_id = invoices.id
+         JOIN job_claims ON job_claims.invoice_line_item_id = invoice_line_items.id AND job_claims.job_id IS NULL
+         WHERE invoices.quote_id = quotes.id AND invoices.status <> 'void' AND invoices.sent_at IS NOT NULL)), CURRENT_TIMESTAMP)
       WHERE quotes.status = 'approved' AND quotes.closed_at IS NULL AND quotes.lines_finished_count > 0
         AND quotes.lines_finished_count = (SELECT COUNT(*) FROM quote_line_items WHERE quote_line_items.quote_id = quotes.id AND quote_line_items.quantity > 0)
     SQL

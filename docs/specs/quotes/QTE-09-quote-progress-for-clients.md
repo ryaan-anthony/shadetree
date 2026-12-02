@@ -35,11 +35,11 @@ the quote closes once everything is done or not going ahead.
       - **Approved**: the latest approved quote, valued on PAY-08's base (completed or billed
         quantity at the price kept, the rest at the current price; QTE-10);
       - **Not going ahead** and **Shortfall**: what's dropped and what was done short, if any;
-      - **Billed**: what the sent invoices charged for the work, after every discount (before
-        deposits); **Extra discount on invoices**: staff's own, when there is some;
-      - **Over-billed**: PAY-08's, on its own line when there is some;
+      - **Billed**: what the sent invoices charged, after every discount (before deposits);
+        **Added during the work** (billed lines not on the quote) and **Extra discount on
+        invoices** (staff's own), each when there is some; **Over-billed**: PAY-08's;
       - **Deposits**: paid, applied and left (PAY-07, once it exists);
-      - **Still expected**: max(0, approved − not going ahead − shortfall − billed − extra).
+      - **Still expected**: max(0, approved + added − not going ahead − shortfall − billed − extra).
 - [x] Staff can mark a line, or the part of it still to do, "Not going ahead", with an optional
       note the client sees, and undo it while that part isn't in a job. JOB-09's check counts it,
       so it can't be booked, and a job reopening onto it is refused.
@@ -82,8 +82,8 @@ the quote closes once everything is done or not going ahead.
 - Done lines show their date. No email when work is marked not going ahead: staff tell the
   client, and the page shows the note (owner, 2026-11-22).
 - The total formulas and "Billed only once sent" (coordinator; follows the owner's model).
-- Billed matches what the sent invoices charged; a discount staff give on an invoice shows as
-  "Extra discount on invoices" and comes off still expected (owner, 2026-12-02).
+- Billed matches what the sent invoices charged; staff's own discounts show as "Extra discount on
+  invoices" and lines not on the quote as "Added during the work" (owner, 2026-12-02).
 
 ## Implementation notes
 
@@ -91,10 +91,9 @@ the quote closes once everything is done or not going ahead.
 - Closed is `quotes.closed_at`; the quote stays `approved`. `Quote#refresh_progress!` keeps it and
   `lines_finished_count` under the quote lock on every job complete/cancel/reopen, mark/undo and
   invoice send or direct-bill void. Quantity-0 lines aren't work. Backfilled.
-- `QuoteProgress`: `rows`, `added`, `totals`, `still_expected_cents`. Finished: nothing to do, every
-  live claim a completed job or a sent direct bill. Values: current price less the line's and the
-  quote's discount parts, with tax per rate; Approved uses `kept_value_cents`; Billed sums the sent
-  work and progress invoices' totals as the client has them (`charged_document`); extra is a work
-  invoice's own discount with the tax it saved (`own_discount_with_tax_cents`).
-- Later: PAY-07 adds deposit rows to `_progress_totals`, capping with `still_expected_cents`;
-  JOB-10's `recurring?` hides this view, refuses marking and stops closing. Seeds: "Garden makeover".
+- `QuoteProgress#totals`: values at the current price less line and quote discount parts, with
+  tax; Approved: `kept_value_cents`. Each sent work invoice, as the client has it, is priced at its
+  base (no own discounts or typed negative lines) and without lines not tied to a quote line:
+  extra = base − charged, added = base − that. Finished: each claim a completed job or sent bill.
+- Later: PAY-07 adds deposits to `_progress_totals`, capped by `still_expected_cents`; JOB-10's
+  `recurring?` hides this view, refuses marking and stops closing.

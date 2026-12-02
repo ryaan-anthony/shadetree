@@ -4,6 +4,9 @@
 <% cash = ->(cents) { money(Money.new(cents, quote.currency)) } %>
 <dl class="space-y-1.5 text-sm" id="quote-progress-totals">
   <div class="flex justify-between gap-4"><dt class="text-subtle">Approved</dt><dd class="money text-ink"><%= cash.(totals.approved) %></dd></div>
+  <% if totals.added.positive? %><%# lines billed that weren't on the quote %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Added during the work</dt><dd class="money text-ink">+<%= cash.(totals.added) %></dd></div>
+  <% end %>
   <% if totals.not_going_ahead.positive? %>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Not going ahead</dt><dd class="money text-ink">−<%= cash.(totals.not_going_ahead) %></dd></div>
   <% end %>

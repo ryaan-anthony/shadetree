@@ -197,16 +197,10 @@ module BillingCredits
   # QTE-09: the invoice as the client has it: the version they were sent while it's being revised.
   def charged_document = (version = sent_version) ? copy_from(version.snapshot, credits: true) : self
 
-  # QTE-09: what its own discount (staff's, not the quote's share) took off, with the tax it saved,
-  # as the client has it: its total without that discount, less its total.
-  def own_discount_with_tax_cents
-    document = charged_document
-    return 0 unless document.pricing_discount
-
-    priced = document.totals
-    without = Pricing::DocumentTotals.new(currency:, discount: nil, prices_include_tax: document.prices_include_tax, share: document.share_parts, prior: document.prior_tax,
-                                          lines: document.current_line_items.map { _1.to_pricing(document.tax_rate_list) } + document.pre_tax_credits.map(&:to_pricing))
-    [ without.total.cents - priced.total.cents, 0 ].max
+  # QTE-09: { line key => its links } as the client has the invoice (the sent version's while revised).
+  def charged_links
+    lines = (version = sent_version) ? version.snapshot["lines"].to_a : current_line_items.map(&:links)
+    lines.to_h { [ _1["key"], _1.slice("job_line_item_id", "quote_line_item_id") ] }
   end
 
   # The version the client was sent, while a sent invoice is being revised.

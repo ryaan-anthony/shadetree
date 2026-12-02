@@ -97,7 +97,8 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     job = make(t: 6)
     get admin_job_path(job)
     assert_select "#job-cancel-work input[name=work][value=rebook][checked]"
-    assert_select "#job-cancel-work input[name=work][value=not_going_ahead]"
+    assert_select "#job-cancel-work input[name=work][value=not_going_ahead][data-dependent-target=source]"
+    assert_select "#job-cancel-work [data-dependent-target=field][data-dependent-hide] input[name=not_going_ahead_note]", 1, "the note shows only for Not going ahead"
     patch cancel_admin_job_path(job), params: { reason: "Client changed plans", work: "not_going_ahead", not_going_ahead_note: "Six trees stay" }
     assert_equal [ 4, 6, "Six trees stay" ], [ line("t").to_do_quantity.to_i, line("t").not_going_ahead_quantity.to_i, line("t").not_going_ahead_note ]
     patch reopen_admin_job_path(job)

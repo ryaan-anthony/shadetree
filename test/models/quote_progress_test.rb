@@ -140,14 +140,14 @@ class QuoteProgressTest < ActiveSupport::TestCase
     approved_quote(tax: nil)
     job = make(g: 1)
     as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, name: "Downspout") }
-    added = progress.added.sole
+    added = as_business(@business) { @quote.reload.progress.added.sole }
     assert_equal [ "Downspout", nil ], [ added.line.name, added.billed_cents ]
 
     as_business(@business) { job.reload.complete!(by: @owner, prices: { job.line_items.find_by!(name: "Downspout").id => "40" }) }
     send!(as_business(@business) { Invoice.from_job!(job.reload, by: @owner) })
-    added = progress.added.sole
+    added = as_business(@business) { @quote.reload.progress.added.sole }
     assert_equal 40_00, added.billed_cents
-    assert_equal 240_00, totals.billed
+    assert_equal [ 240_00, 40_00, 1_500_00 ], [ totals.billed, totals.added, totals.still_expected ], "the trees and shed are still expected"
   end
 
   test "marking not going ahead: part or all of what's to do, with a note; undo puts it back" do
@@ -288,6 +288,59 @@ class QuoteProgressTest < ActiveSupport::TestCase
     send!(invoice)
     assert_equal 1_760_00, invoice.reload.total_cents
     assert_equal [ 1_870_00, 1_760_00, 110_00, 0 ], [ totals.approved, totals.billed, totals.extra_discount, totals.still_expected ]
+  end
+
+  test "a line typed on an invoice is added work: it doesn't cover the work still to do (E)" do
+    approved_quote # $1,700 + 10%
+    invoice = as_business(@business) { Invoice.from_job!(complete(make(g: 1)).reload, by: @owner) }
+    as_business(@business) do
+      invoice.reload.line_items.build(key: "fee", name: "Dump fee", quantity: 1, taxable: true, position: 9).unit_price = "1500"
+      invoice.save!
+    end
+    send!(invoice)
+    assert_equal [ 1_870_00, 1_650_00, 1_870_00, 1_650_00 ], [ totals.billed, totals.added, totals.approved, totals.still_expected ], "trees and shed: $1,500 + 10%"
+    typed = as_business(@business) { @quote.reload.progress.added.sole }
+    assert_equal [ "Dump fee", nil, 1_650_00, invoice ], [ typed.line.name, typed.job, typed.billed_cents, typed.invoice ]
+  end
+
+  test "a line added on site and billed is added work too (E2)" do
+    approved_quote
+    job = make(g: 1)
+    as_business(@business) { job.reload.line_items.create!(name: "Extra mulch", quantity: 1, unit_price: "1500", position: 9) }
+    complete(job)
+    send!(as_business(@business) { Invoice.from_job!(job.reload, by: @owner) })
+    assert_equal [ 1_870_00, 1_650_00, 1_650_00 ], [ totals.billed, totals.added, totals.still_expected ]
+    assert_equal 1_650_00, as_business(@business) { @quote.reload.progress.added.sole.billed_cents }, "with its tax"
+  end
+
+  test "a discount staff put on an invoice line, or a typed negative line, is extra discount (D, K)" do
+    approved_quote
+    job = complete(make(t: 10, g: 1, s: 1))
+    invoice = as_business(@business) { Invoice.from_job!(job.reload, by: @owner) }
+    as_business(@business) do
+      invoice.reload.line_items.find { _1.name == "Shed" }.tap { _1.set_discount("amount", "100") }.save!
+      invoice.reload.save!
+    end
+    send!(invoice)
+    assert_equal [ 1_760_00, 110_00, 0, 0 ], [ totals.billed, totals.extra_discount, totals.added, totals.still_expected ]
+    assert as_business(@business) { @quote.reload.closed? }
+
+    approved_quote
+    job = complete(make(t: 10, g: 1, s: 1))
+    invoice = as_business(@business) { Invoice.from_job!(job.reload, by: @owner) }
+    as_business(@business) do
+      invoice.reload.line_items.build(key: "gw", name: "Goodwill", quantity: 1, taxable: true, position: 9).unit_price = "-100"
+      invoice.save!
+    end
+    send!(invoice)
+    assert_equal [ 1_760_00, 110_00, 0, 0 ], [ totals.billed, totals.extra_discount, totals.added, totals.still_expected ]
+  end
+
+  test "a line discount carried over from the quote isn't extra (D2)" do
+    approved_quote(lines: [ { "key" => "t", "name" => "Tree removal", "quantity" => "10", "unit_price" => "100", "discount_kind" => "amount", "discount_value" => "50" },
+                            { "key" => "g", "name" => "Gutters", "quantity" => "1", "unit_price" => "200", "discount_kind" => "percent", "discount_value" => "10" } ])
+    send!(as_business(@business) { Invoice.from_job!(complete(make(t: 10, g: 1)).reload, by: @owner) })
+    assert_equal [ 1_243_00, 1_243_00, 0, 0 ], [ totals.approved, totals.billed, totals.extra_discount, totals.still_expected ]
   end
 
   test "progress and its final bill: Billed is what the two charged, with the quote's discount and tax" do
