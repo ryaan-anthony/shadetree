@@ -101,7 +101,6 @@ module DepositInvoice
   def deposit_is_one_untaxed_line
     noun = deposit? ? "A deposit" : "A take-back"
     errors.add(:base, "#{noun} needs an approved quote.") if quote.nil? || (deposit? && !quote.approved?)
-    errors.add(:base, QuoteDeposits::RECURRING) if deposit? && quote&.recurring?
     errors.add(:base, "A take-back names the deposit it takes back.") if take_back? && (deposit_invoice.nil? || deposit_invoice.quote_id != quote_id || !deposit_invoice.deposit?)
     lines = current_line_items
     return errors.add(:base, "#{noun} has one line, its amount.") unless lines.one?

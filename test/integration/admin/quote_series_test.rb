@@ -188,4 +188,22 @@ class Admin::QuoteSeriesTest < ActionDispatch::IntegrationTest
     assert_not_found_across_businesses { post stop_admin_quote_series_path(theirs), params: { after: "2027-02-01" } }
     assert_nil as_business(businesses(:two)) { theirs.series.reload.stopped_at }
   end
+
+  test "PAY-07: a repeating quote takes a deposit up to its Still expected, and both pages show it apart from the figures" do
+    save_builder
+    approve!
+    get admin_quote_path(@quote)
+    assert_select "#quote-take-deposit-dialog .help", /At most \$1,020\.00/, "12 visits × $85"
+    post admin_quote_deposits_path(@quote), params: { amount: "100", deposit_kind: "amount" }
+    deposit = as_business(@business) { Invoice.where(kind: "deposit").sole }
+    as_business(@business) do
+      deposit.mark_sent!(by: @owner, channel: "link")
+      deposit.reload.record_payment!(by: @owner, amount: "100", received_on: @business.today, payment_method: "cash")
+    end
+    get admin_quote_path(@quote)
+    assert_select "#quote-series-figures [data-figure=still-expected]", "$1,020.00", "before deposits"
+    assert_select "#quote-series-figures-deposits [data-figure=deposit-left]", "$100.00"
+    get client_link_path(as_business(@business) { @quote.client_link! }.token)
+    assert_select "#quote-series-totals-deposits", /Deposits paid\s*\$100\.00/
+  end
 end

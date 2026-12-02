@@ -418,17 +418,6 @@ class DepositsTest < ActiveSupport::TestCase
     end
   end
 
-  test "a recurring quote can't take a deposit until JOB-10 gives its series figure" do
-    approved_quote(tax: nil)
-    as_business(@business) do
-      quote = @quote.reload
-      quote.define_singleton_method(:recurring?) { true }
-      assert_equal 0, QuoteDeposits.new(quote).room_cents
-      error = assert_raises(QuoteDeposits::Refused) { QuoteDeposits.take!(quote, kind: "amount", value: "100", by: @owner) }
-      assert_equal "A recurring quote can't take a deposit yet.", error.message
-    end
-  end
-
   test "R1: a refund after applying, taken back on the next invoice, is paid once" do
     approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" },
                                       { "key" => "b", "name" => "Phase B", "quantity" => "1", "unit_price" => "600" } ])

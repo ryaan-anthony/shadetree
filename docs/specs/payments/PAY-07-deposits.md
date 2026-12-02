@@ -22,13 +22,11 @@ used up, so the client never pays twice and always sees how much of the deposit 
 
 ## Acceptance criteria
 
-- [ ] **Take a deposit** on an approved quote makes a deposit invoice for a fixed amount or a
+- [x] **Take a deposit** on an approved quote makes a deposit invoice for a fixed amount or a
       percent of the quote's total, at most still expected (QTE-09) less deposits not yet
       applied; for a series, still expected is the occurrences left, or the first one with no end
       (JOB-10). It has one untaxed line ("Deposit for Q-0004"), is sent and paid like any invoice
       (PAY-02, PAY-04, PAY-05), and is marked as a deposit on staff and client pages. Several.
-      *All built but the series cap, completed after JOB-10 merges; until then a recurring quote
-      can't take a deposit.*
 - [x] Billing before any work is done becomes "Take a deposit"; progress billing (PAY-08) stays
       for work under way.
 - [x] Work invoices for the quote (PAY-06, job and quote alike, not progress invoices) apply what's
@@ -88,6 +86,8 @@ used up, so the client never pays twice and always sees how much of the deposit 
 - A deposit owes total − paid − refunded after applying − released (`covered_cents`, `OWED_SQL`;
   `DepositInvoice#deposit_settlement`): a refund after applying stays settled as paying lowers the
   balance; past what's applied (a void) it's released. Its pages add rows for these.
+- A series (JOB-10): the cap is `SeriesProgress`'s still expected; each visit's invoice takes
+  deposits oldest first; its figures use `charged` and the series totals add deposit rows.
 - Progress billing isn't capped by deposits; once one is paid the progress dialog says "Bill at
   most $X (still expected less deposits paid) or the rest of the deposit will be refunded".
 - The cap counts each deposit's owed and left. A deposit credit is held to the total before

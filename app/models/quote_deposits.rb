@@ -21,8 +21,9 @@
 #
 # The cap: a new deposit is at most QTE-09's still expected (`QuoteProgress#still_expected_cents`,
 # before deposits) less deposits not yet applied (what each asks for, paid or not, less what's
-# been applied of it). JOB-10: a recurring quote can't take a deposit until recurring jobs land
-# (its series cap is JOB-10's still expected).
+# been applied of it). JOB-10: for a recurring quote, still expected is its series'
+# (`SeriesProgress#totals`: occurrences still to be made, or with no end those made so far), and
+# each visit's invoice takes deposits oldest first like any work invoice for the quote.
 #
 # Read under PAY-06's lock (the quote's) wherever it decides money: taking a deposit, a take-back,
 # a work invoice's credits at each save and at send, a payment.
@@ -48,10 +49,12 @@ class QuoteDeposits
 
   # except: the invoice being worked out or checked (its own credits and amount aren't counted).
   # progress: the page's QuoteProgress, when it has one already (never under a lock: it's read fresh).
-  def initialize(quote, except: nil, progress: nil)
+  # series_progress: the same for a recurring quote's SeriesProgress.
+  def initialize(quote, except: nil, progress: nil, series_progress: nil)
     @quote = quote
     @except_id = except&.id
     @progress = progress
+    @series_progress = series_progress
   end
 
   # The quote's deposits that aren't void, drafts too (they hold room under the cap), oldest first.
@@ -84,13 +87,11 @@ class QuoteDeposits
 
   # --- The cap ----------------------------------------------------------------------------
 
-  # What the client is still expected to pay for the quote's work (QTE-09), before deposits. None
-  # for a recurring quote until JOB-10 gives its series figure: it takes no deposit meanwhile.
+  # What the client is still expected to pay for the quote's work (QTE-09), before deposits; for a
+  # recurring quote, its series' (JOB-10).
   def still_expected_cents
-    @still_expected_cents ||= quote.recurring? ? 0 : progress.still_expected_cents
+    @still_expected_cents ||= quote.recurring? ? series_progress.totals.still_expected : progress.still_expected_cents
   end
-
-  RECURRING = "A recurring quote can't take a deposit yet.".freeze
 
   # Deposits not yet applied: what each asks for, paid or not, less what's been applied of it.
   def unapplied_cents = deposits.sum(&:unapplied)
@@ -150,7 +151,6 @@ class QuoteDeposits
       QuoteWork.lock!(quote.id)
       quote.reload
       raise Refused, "Only an approved quote can take a deposit." unless quote.approved?
-      raise Refused, RECURRING if quote.recurring?
 
       cents = amount_cents(quote, kind, value)
       raise Refused, "A deposit can't be $0.00." unless cents.positive?
@@ -191,19 +191,30 @@ class QuoteDeposits
     end
   end
 
-  # A work invoice is still to come: work left to bill, or a work invoice not sent yet.
-  def work_to_come? = progress.forward_invoice.present? || progress.unsent_work_drafts.any?
+  # A work invoice is still to come: work left to bill, or a work invoice not sent yet (`besides`:
+  # but that one). For a series: visits still to be made, or still expected on those made.
+  def work_to_come?(besides: nil)
+    if quote.recurring?
+      return true if !quote.series.made_all? || (series_progress.draft_ids - [ besides&.id ]).any?
+
+      draft = besides && series_progress.draft_ids.include?(besides.id) ? besides.totals.charged.cents : 0
+      series_progress.totals.still_expected - draft > 0
+    else
+      progress.forward_invoice.present? || (progress.unsent_work_drafts.map(&:id) - [ besides&.id ]).any?
+    end
+  end
 
   # Work under way (PAY-07: billing before it becomes Take a deposit): a job started or done, or
   # something billed for the work that went out.
   def work_under_way? = quote.jobs.any? { _1.status.in?(%w[in_progress completed]) } || progress.sent_invoices.any?
 
   def progress = @progress ||= QuoteProgress.new(quote)
+  def series_progress = @series_progress ||= SeriesProgress.new(quote.series)
 
   # Sent deposits still asking for money when `invoice` (a work draft) bills the last of the work:
   # once it goes out, nothing is left for them to come off, so staff are warned (never voided for them).
   def unpaid_when_last(invoice)
-    return [] if progress.forward_invoice.present? || (progress.unsent_work_drafts.map(&:id) - [ invoice.id ]).any?
+    return [] if work_to_come?(besides: invoice)
 
     deposits.select { _1.invoice.sent_at && _1.owed.positive? }
   end
@@ -215,7 +226,6 @@ class QuoteDeposits
   # still asking for money, once nothing is left for it to come off: no work left to bill, and no
   # work draft but `invoice` (the one billing the last of the work, when it's shown there).
   def releasable?(deposit, invoice: nil)
-    deposit.invoice.sent_at && !deposit.invoice.voidable? && deposit.owed.positive? && progress.forward_invoice.nil? &&
-      (progress.unsent_work_drafts.map(&:id) - [ invoice&.id ]).empty?
+    deposit.invoice.sent_at && !deposit.invoice.voidable? && deposit.owed.positive? && !work_to_come?(besides: invoice)
   end
 end
