@@ -308,7 +308,7 @@ Tenancy.with_business(business) do
   unless ServiceRequest.exists?
     services = CatalogItem.active.where(show_on_request_form: true).ordered.limit(2).map(&:uid)
     RequestSubmission.new(business:, name: "Hannah Brooks", email: "hannah@example.com", address_line1: "12 Maple St",
-                          city: "Asheville", region: "NC", postal_code: "28801", timing: "In the next few weeks",
+                          city: "Asheville", region: "NC", postal_code: "28801", timing: "As soon as possible",
                           description: "Front and back yard. The back gets a lot of shade.", service_ids: services).save
   end
   # CLI-04: one logged by phone, already in progress.
@@ -376,7 +376,8 @@ Tenancy.with_business(business) do
   # JOB-07: one open request nobody has yet, to book from a slot on the calendar.
   unless ServiceRequest.exists?(description: "Asked about taking down a dead maple by the drive.")
     client = Client.order(:id).offset(3).first || Client.order(:id).first
-    ServiceRequest.create!(client:, property: client.properties.first, source: "phone", created_by: owner, description: "Asked about taking down a dead maple by the drive.")
+    ServiceRequest.create!(client:, property: client.properties.first, source: "phone", created_by: owner, description: "Asked about taking down a dead maple by the drive.",
+                           timing: "As soon as possible") # #497: the badge in the help picture
   end
   # JOB-06 (owner, 2026-11-22): Priya's only work today is a call for a request, so Home shows
   # it under "Your visits today" instead of "Nothing booked". Made directly; nobody is emailed.

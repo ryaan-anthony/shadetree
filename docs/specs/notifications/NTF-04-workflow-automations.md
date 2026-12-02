@@ -82,8 +82,7 @@ build custom rules from a fixed list of triggers, conditions and actions.
     "done", "skipped" with why, or "failed". Anything unexpected marks the run failed.
 - Safeguards: events recorded while an automation acts trigger nothing (the flag is taken when
   the event is created). A template reaches a client once per document (`AutomationDelivery`).
-  Runs wait while the business is suspended (skipped if they came due meanwhile), and
-  `AutomationMailer` respects suppression.
+  Runs wait while the business is suspended (see Decisions); `AutomationMailer` respects suppression.
 - Pages: Settings → Automations (`Admin::AutomationsController`, `business_settings`) lists rules
   described in a sentence (`automation_summary`) with Turn on / off, the recipes
   (`AutomationRecipe`, which brings its template once) and recent activity. The form
@@ -94,6 +93,7 @@ build custom rules from a fixed list of triggers, conditions and actions.
   "invoice a completed job" action leaves a $0.00 (or credit) invoice as a draft; on a plan
   without automations, the page starts with "View only on Free".
 - #501: the form starts on no trigger, with hints per trigger; added recipes show On or Off.
+  #495: "Make a job" is skipped, saying why, when the job's property must be chosen (JOB-01).
 
 ## Open questions
 

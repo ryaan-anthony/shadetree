@@ -76,7 +76,7 @@ class Admin::CatalogPricesTest < ActionDispatch::IntegrationTest
     assert_nil price_of("Oven clean")
 
     # #548 review: a decimal comma isn't read as thousands, and a huge price is marked, not a crash.
-    patch admin_catalog_prices_path, params: { prices: { a.uid => "12,50", b.uid => "99999999" } }
+    patch admin_catalog_prices_path, params: { prices: { a.uid => "12,50", b.uid => "100000000" } }
     assert_response :unprocessable_content
     assert_select "#price_#{a.uid}_error", "Use a point for cents, e.g. 12.50"
     assert_select "input#price_#{a.uid}[value='12,50'][autofocus]"

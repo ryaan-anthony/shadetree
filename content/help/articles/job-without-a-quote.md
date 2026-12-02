@@ -3,7 +3,7 @@ title: Make a job without a quote, and change its items
 summary: For work agreed by phone or in person, make a job straight away, and change what it covers before you invoice.
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: new-job
     path: /admin/jobs/new
@@ -18,7 +18,8 @@ yourself.
 ## Make a job
 
 1. Open **Jobs** and press **New job**.
-2. Choose the **Client**, and the **Property** where the work is.
+2. Choose the **Client**, and the **Property** where the work is. A client with one property has
+   it filled in; with more than one, choose it, as the job can't be made without it.
 3. Give it a **Title**, like "Storm cleanup".
 4. Add **Instructions for the crew**: everyone on its visits sees these. **Internal notes** are for
    Owners and Admins only.

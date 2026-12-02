@@ -96,6 +96,21 @@ class Admin::InvoicePaymentsTest < ActionDispatch::IntegrationTest
     assert_match "is void", flash[:alert]
   end
 
+  test "a draft with a nameless line isn't paid on the spot, as it isn't sent (#493)" do
+    as_business(@business) do
+      @invoice.update_columns(status: "draft", sent_at: nil)
+      @invoice.line_items.sole.update_column(:name, "")
+    end
+    get new_admin_invoice_payment_path(@invoice)
+    assert_redirected_to edit_admin_invoice_path(@invoice)
+    assert_equal "Line 1 has no name. Name it or remove it before sending.", flash[:alert]
+    assert_no_difference -> { as_business(@business) { Payment.count } } do
+      record("200")
+    end
+    assert_redirected_to edit_admin_invoice_path(@invoice)
+    assert fresh.draft?
+  end
+
   test "a draft paid on the spot is marked sent and paid; a revision being prepared can't take one" do
     as_business(@business) { @invoice.update_columns(status: "draft", sent_at: nil) }
     get edit_admin_invoice_path(@invoice)

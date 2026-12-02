@@ -83,3 +83,6 @@ change without a deploy, and give the whole app one way to ask "can this busines
   validated (known keys, whole numbers or unlimited, features true or false).
 - Operators: `bin/rails plans:list`, `plans:set PLAN= LIMIT=|FEATURE=|FIELD= VALUE=`,
   `plans:comp BUSINESS= LIMIT=|FEATURE= VALUE=` (or `CLEAR=1`), `plans:sync`.
+- #495: the Plan page says what counts: a quote counts once, when first sent; sending again or
+  revising doesn't count, and archiving doesn't give it back. The sidebar meter is unchanged (it
+  links here).

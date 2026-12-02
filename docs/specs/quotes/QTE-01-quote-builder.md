@@ -55,7 +55,17 @@ catalog, adjusting quantities and prices, and seeing totals update live.
 
 ## Decisions
 
+- #495, 2026-12-01: with several properties a new quote (or a quote moved to that client) starts
+  on none and asks the owner to choose; it isn't sent until one is chosen (the issue's
+  recommendation, accepted by the owner, 2026-12-01). One property is still filled in for them,
+  also when the builder opens a draft whose client has since got their first one. Jobs follow the
+  same rule (JOB-01; owner, 2026-12-01).
+  The line's boxes say what to type: Unit's hint is "e.g. hour" and Price reads "Price per unit".
 - #289, 2026-11-22: the quote and invoice builders save one way, as you go. "Save draft" only
   shows if autosave isn't running. Leaving within the app waits for the save, and asks first if
   it can't be saved; failures show in red by the header and by "Changes save as you go", worded
   by cause (errors to fix, signed out, retrying). "Send quote" / "Send invoice" match the send page.
+- #493, 2026-12-01: a line may be saved without a name while drafting, but a draft quote or
+  invoice isn't sent until each line has one (the send says which lines; the builder marks them).
+  A fixed quote discount over the subtotal still comes off only up to it, and the builder says so
+  beside the box. A refused save (a negative quantity, say) leaves the totals as last saved.

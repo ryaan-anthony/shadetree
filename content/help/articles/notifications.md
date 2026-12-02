@@ -3,7 +3,7 @@ title: Notifications, and which ones you get by email
 summary: See what needs you under the bell, mark notifications read, and choose which ones also come by email.
 category: settings-team
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: notifications
     path: /admin/notifications

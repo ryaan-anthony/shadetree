@@ -497,7 +497,8 @@ class Invoice < ApplicationRecord
   def store_pdf? = !draft?
   # 2: terms in words, for clients too (owner, 2026-11-22), so sent invoices' stored PDFs redo.
   # 3: a long property address wraps instead of running into the next column (#412).
-  PDF_VERSION = 3
+  # 4: emoji and non-Latin scripts drawn instead of boxes (#489).
+  PDF_VERSION = 4
   def pdf_fingerprint
     [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f ].join(":")
   end

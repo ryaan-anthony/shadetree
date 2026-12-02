@@ -56,6 +56,13 @@ invoice. Jobs can also be created directly for work agreed by phone.
   stays unchanged; the invoice uses the job's items.*
 - ~~Job numbering: sequential per business like quotes?~~ *Decided: yes, J-0001, J-0002…*
 
+## Decisions
+
+- #495: a new job for a client with several properties starts with none chosen ("Choose a
+  property") and isn't saved without one; one property is filled in. A job from a quote takes the
+  quote's property; if the quote has none and the client has several, Create job asks for it, and
+  the automatic job and the "Make a job" automation are skipped, saying why (owner, 2026-12-01).
+
 ## Implementation notes
 
 - #289: the job filters read "Not finished" and "Ready to invoice".

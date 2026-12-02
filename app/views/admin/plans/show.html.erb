@@ -12,7 +12,9 @@
       <div id="limit-<%= key %>"><dt><%= label %></dt>
         <dd class="figure"><%= plan_limit_usage(@entitlements.limit(key), @entitlements.used(key), plan) %></dd>
         <% if key == "team_members" %><dd class="figure-note">Counting you and pending invitations</dd><% end %>
-        <% if key == "quotes_sent" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.</dd><% end %></div>
+        <%# #495: what counts, so archiving one to "get it back" isn't tried. %>
+        <% if key == "quotes_sent" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.
+          A quote counts once, the first time it's sent. Sending it again or revising it doesn't count, and archiving it doesn't give it back.</dd><% end %></div>
     <% end %>
   </dl>
   <%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>

@@ -29,8 +29,12 @@
             <%# No hover prefetch: opening a request records who saw it. %>
             <%= link_to admin_service_request_path(request), class: "block min-w-0 flex-1 px-4 py-3", data: { turbo_prefetch: false } do %>
               <span class="flex items-baseline justify-between gap-3">
-                <span class="min-w-0 truncate font-semibold text-ink">
-                  <% unless @seen_by_me.include?(request.id) %><span class="mr-1 inline-block size-2 rounded-full bg-canopy align-middle" title="Not opened by you"></span><span class="sr-only">Not opened by you. </span><% end %><%= request.client.display_name %><%= location_badge(request) %>
+                <span class="flex min-w-0 items-baseline">
+                  <span class="min-w-0 truncate font-semibold text-ink">
+                    <% unless @seen_by_me.include?(request.id) %><span class="mr-1 inline-block size-2 rounded-full bg-canopy align-middle" title="Not opened by you"></span><span class="sr-only">Not opened by you. </span><% end %><%= request.client.display_name %><%= location_badge(request) %>
+                  </span>
+                  <%# #497: outside the name's truncation, so a long name never hides it %>
+                  <% if request.asap? %><span class="sr-only">, </span><%= badge(ServiceRequest::TIMINGS.first, tone: :warning, dot: false, class: "ml-1 shrink-0", data: { asap: true }) %><% end %>
                 </span>
                 <span class="shrink-0 text-sm2 text-muted"><%= local_date_ago(request.created_at, time_of_day: true) %></span>
               </span>

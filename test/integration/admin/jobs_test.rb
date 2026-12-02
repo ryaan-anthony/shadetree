@@ -109,6 +109,69 @@ class Admin::JobsTest < ActionDispatch::IntegrationTest
     assert_match "Reopen it to make changes", flash[:alert]
   end
 
+  # #495 (owner, 2026-12-01): with several properties a new job asks; it isn't saved without one.
+  test "a job from scratch for a client with several properties starts on none and needs one" do
+    lake = as_business(@business) { @maria.properties.create!(address_line1: "77 Lake Rd") }
+    get new_admin_job_path(client: @maria.uid)
+    assert_select "select[name='job[property]'][aria-describedby=quote-property-choose] option[selected]", false
+    assert_select "select[name='job[property]'] option[value='']", "Choose a property"
+    assert_select "#quote-property-choose", /2 properties\. Choose the one this job is for\./
+    get property_options_admin_quotes_path(client: @maria.uid, name: "job[property]")
+    assert_select "select[name='job[property]'] option[selected]", false
+
+    post admin_jobs_path, params: { job: { client: @maria.uid, property: "", title: "Hedges" } }
+    assert_response :unprocessable_content
+    assert_select ".banner-danger", /choose where the work happens/
+
+    post admin_jobs_path, params: { job: { client: @maria.uid, property: lake.uid, title: "Hedges" } }
+    assert_equal lake, as_business(@business) { Job.order(:id).last.property }
+  end
+
+  # #495: a job from a quote keeps the quote's property; if it has none, it asks instead of guessing.
+  test "a job from a quote: the quote's property, else the picker asks when the client has several" do
+    with_property = approved_quote
+    bare = approved_quote # sent while the client had one property; it lost it after (or predates #495)
+    lake = as_business(@business) { @maria.properties.create!(address_line1: "77 Lake Rd") }
+    as_business(@business) { with_property.update_columns(property_id: lake.id) && bare.update_columns(property_id: nil) }
+    post admin_quote_job_path(with_property), params: { picks: { a: { take: "1", quantity: "1" } }, picker_token: "a" }
+    assert_equal lake, as_business(@business) { with_property.jobs.sole.property }
+
+    assert_raises(Job::NeedsProperty) { as_business(@business) { Job.from_quote!(bare) } } # automations and approval skip, saying so
+    get new_admin_quote_job_path(bare)
+    assert_select "#job-picker select[name='job[property]'][required][aria-required=true] option[value='']", "Choose a property"
+    post admin_quote_job_path(bare), params: { picks: { a: { take: "1", quantity: "0.5" } }, picker_token: "b", job: { property: "" } }
+    # The picker again as sent, with the box marked.
+    assert_response :unprocessable_content
+    assert_select "#job-picker select[name='job[property]'][aria-invalid=true][aria-describedby~=property-error]"
+    assert_select "#property-error", "Choose the property this job is for."
+    assert_select "#job-picker input[name='picks[a][take]'][checked]"
+    assert_select "#job-picker input[name='picks[a][quantity]'][value='0.5']"
+    assert_select "#job-picker input[name=picker_token][value=b]"
+    post admin_quote_job_path(bare), params: { job: "x" }
+    assert_response :bad_request, "a job param that isn't fields is refused"
+    post admin_quote_job_path(bare), params: { picks: { a: { take: "1", quantity: "1" } }, picker_token: "c", job: { property: lake.uid } }
+    assert_equal lake, as_business(@business) { bare.jobs.sole.property }
+  end
+
+  # #495: with the automatic job on, a quote with no property among several gets no job; the
+  # approval and the quote page say so, with the way to make it.
+  test "the automatic job waits for a property, and the quote page says so" do
+    @business.update!(auto_create_jobs: true)
+    quote = as_business(@business) do
+      approved_quote.tap { _1.update_columns(status: "sent", property_id: nil) && @maria.properties.create!(address_line1: "77 Lake Rd") }
+    end
+    post admin_quote_approval_path(quote), params: { quote_response: { signer_name: "Maria Lopez", message: "Phone" } }
+    assert_equal "Quote #{quote.number} marked approved. No job was made yet: choose where the work happens.", flash[:notice]
+    assert_empty as_business(@business) { quote.jobs.reload }
+    get admin_quote_path(quote)
+    assert_select "#quote-job-needs-property", /No job was made yet: choose where the work happens\./
+    assert_select "#quote-job-needs-property a[href=?]", new_admin_quote_job_path(quote), "Create job"
+
+    @business.update!(auto_create_jobs: false)
+    get admin_quote_path(quote)
+    assert_select "#quote-job-needs-property", false
+  end
+
   test "an archived client's quote says to restore them" do
     quote = approved_quote
     as_business(@business) { @maria.archive! }

@@ -29,7 +29,7 @@ class CatalogItemTest < ActiveSupport::TestCase
       { "$1,250.50" => 125_050, "1,250" => 125_000, "12.50" => 1250 }.each do |typed, cents|
         assert_equal cents, CatalogItem.create!(name: "Fee #{typed}", unit_price: typed).unit_price_cents
       end
-      huge = CatalogItem.new(name: "Mansion", unit_price: "99999999")
+      huge = CatalogItem.new(name: "Mansion", unit_price: "100000000") # #493: a line's ceiling
       assert_not huge.valid?
       assert_includes huge.errors[:unit_price], "is too large"
       assert CatalogItem.new(name: "Estate", unit_price: "21474836.47").valid?
@@ -44,6 +44,9 @@ class CatalogItemTest < ActiveSupport::TestCase
       assert item.errors.of_kind?(:custom_unit, :blank)
       assert item.errors.of_kind?(:duration_minutes, :in)
       assert_includes item.errors[:unit_price], "can't be negative"
+      item.unit_price_cents = DocumentLine::MAX_UNIT_PRICE_CENTS # #493: a line's ceiling
+      assert_not item.valid?
+      assert_includes item.errors[:unit_price], "is too large"
       assert_not CatalogItem.new(name: "x", unit: "gallon").valid?
     end
   end

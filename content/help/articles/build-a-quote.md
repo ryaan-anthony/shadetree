@@ -3,7 +3,7 @@ title: Build a quote
 summary: Add your services and prices, discounts and tax, a message and photos, and check it as your client will see it.
 category: quotes
 topics: [quote_builder]
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: quote-builder
     path: /admin/quotes/:quote/edit
@@ -17,8 +17,11 @@ until then, so take your time.
 
 1. Open **Quotes** and press **New quote**. (From a request, press **Create quote** instead:
    see [Take a request and turn it into a quote](take-requests).)
-2. Under **Client**, search by name, phone, email or address, and choose them.
+2. Under **Client**, choose them from your recent clients, or search by name, phone, email or
+   address.
 3. Press **Start quote**.
+4. If the client has more than one property, choose the one this quote is for under
+   **Property**. The quote can't be sent until you do.
 
 ## Add what you're doing
 
@@ -31,18 +34,22 @@ until then, so take your time.
    [services and prices](add-services-and-prices). The name, description and price come across,
    and you can change any of them on this quote.
 4. For something you don't keep as a service, press **Custom line** and type it in
-   **Item or service**.
+   **Item or service**. Every line needs a name before the quote can be sent.
 5. Set **Qty**, **Unit** and **Price** for each line. Use **Discount** on a line for money off
    that line, as a percent or an amount.
 6. Untick **Taxed** on any line that shouldn't have tax.
 
 Use the arrows beside a line to move it up or down, and the bin to remove it.
 
+**Unit** is what you count, like hour, visit or sq ft. Leave it blank for a single item.
+**Price** is for one unit: 2 hours at $40 comes to $80.
+
 ## Discounts and tax on the whole quote
 
 Under **Totals**:
 
-- **Quote discount** takes a percent or an amount off the whole quote.
+- **Quote discount** takes a percent or an amount off the whole quote. An amount can't take off
+  more than the subtotal.
 - **Tax** lists your tax rates. Tick the ones that apply to this quote. Your client's tax
   exemption and your default rates are already applied.
 

@@ -1,0 +1,95 @@
+#!/usr/bin/env ruby
+# Checks that a PDF draws emoji and non-Latin scripts instead of empty boxes (QTE-02, #489). Chrome
+# draws a character no installed font has as glyph 0 (.notdef, the box), and often still copies the
+# character into the PDF's text, so the text alone can't tell: the check fails on any glyph 0, and on
+# a sample character missing from the text. Run by Deploy CI against the image, and by
+# test/models/pdf_renderer_test.rb. Needs the pdf-reader gem.
+#
+#   script/ci/pdf_glyphs html          # prints the samples as HTML, for the PDF to render
+#   script/ci/pdf_glyphs check FILE    # fails unless FILE draws every sample
+module PdfGlyphs
+  SAMPLES = {
+    "emoji" => "🔧 🧹 🌿",
+    "Arabic" => "مرحبا بكم",
+    "Hebrew" => "שלום עולם",
+    "Devanagari" => "नमस्ते दुनिया",
+    "Thai" => "สวัสดีครับ"
+  }.freeze
+
+  def self.html = SAMPLES.map { |script, text| %(<p>#{script}: #{text}</p>) }.join("\n")
+
+  # The samples with a character the text lacks. Characters, not strings: a PDF's text holds
+  # right-to-left scripts in drawing order.
+  def self.missing(text)
+    SAMPLES.reject { |_, sample| sample.delete(" ").each_char.all? { text.include?(_1) } }.keys
+  end
+
+  def self.text(pdf) = reader(pdf).pages.map(&:text).join("\n")
+
+  # How many boxes (glyph 0) each font draws, by font name, on the pages and in the form XObjects
+  # they hold (Chrome draws text on the page itself, but a form would hide boxes from a page-only
+  # walk). Chrome writes fonts as Type0 with two-byte glyph ids, or as Type3 whose codes name glyphs
+  # "g<hex id>".
+  def self.boxes(pdf)
+    counts = Hash.new(0)
+    reader(pdf).pages.each { |page| count_boxes(page, page, counts, []) }
+    counts.select { |_, n| n.positive? }
+  end
+
+  def self.count_boxes(page, content, counts, seen)
+    objects = page.objects
+    fonts = content.fonts.transform_values { objects.deref(_1) }
+    font = nil
+    count = lambda do |string|
+      next unless font
+
+      ids = if font[:Subtype] == :Type0 then string.unpack("n*")
+      else
+        names = type3_names(objects, font)
+        string.bytes.map { names[_1].to_s.delete_prefix("g").to_i(16) }
+      end
+      name = (font[:BaseFont] || objects.deref(font[:FontDescriptor])&.dig(:FontName)).to_s
+      counts[name.sub(/\A[A-Z]{6}\+/, "")] += ids.count(0)
+    end
+    receiver = Object.new
+    receiver.define_singleton_method(:set_text_font_and_size) { |label, _| font = fonts[label] }
+    receiver.define_singleton_method(:show_text) { |string| count.(string) }
+    receiver.define_singleton_method(:move_to_next_line_and_show_text) { |string| count.(string) }
+    receiver.define_singleton_method(:set_spacing_next_line_show_text) { |_, _, string| count.(string) }
+    receiver.define_singleton_method(:show_text_with_positioning) { |array| array.grep(String).each { count.(_1) } }
+    content.walk(receiver)
+    content.xobjects.each_value do |stream|
+      next if stream.hash[:Subtype] != :Form || seen.any? { _1.equal?(stream) }
+
+      seen << stream
+      count_boxes(page, PDF::Reader::FormXObject.new(page, stream), counts, seen)
+    end
+  end
+
+  def self.type3_names(objects, font)
+    names = {}
+    code = 0
+    Array(objects.deref(objects.deref(font[:Encoding])&.dig(:Differences))).each do |entry|
+      entry.is_a?(Integer) ? code = entry : (names[code] = entry; code += 1)
+    end
+    names
+  end
+
+  def self.reader(pdf)
+    require "pdf-reader"
+    PDF::Reader.new(pdf.respond_to?(:read) ? StringIO.new(pdf.tap(&:rewind).read) : pdf)
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  case ARGV
+  in [ "html" ] then puts PdfGlyphs.html
+  in [ "check", file ]
+    boxes = PdfGlyphs.boxes(file)
+    missing = PdfGlyphs.missing(PdfGlyphs.text(file))
+    abort "FAIL the PDF draws empty boxes (glyph 0) in: #{boxes.map { "#{_1} (#{_2})" }.join(', ')}" if boxes.any?
+    abort "FAIL the PDF's text lacks: #{missing.join(', ')}" if missing.any?
+    puts "ok   the PDF draws #{PdfGlyphs::SAMPLES.keys.join(', ')}"
+  else abort "usage: script/ci/pdf_glyphs html | check FILE"
+  end
+end

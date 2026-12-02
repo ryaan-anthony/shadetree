@@ -135,6 +135,40 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
     assert_empty fresh(quote) { _1.line_items.to_a }
   end
 
+  test "a negative quantity is explained and the totals stay as last saved, never negative (#493)" do
+    quote = draft
+    patch admin_quote_path(quote), params: builder_params(quote, lines: [ { key: "k1", name: "Mowing", quantity: "2", unit_price: "50" } ]), as: :turbo_stream
+    assert_select "turbo-stream[target=quote_totals]", 1
+    quote = fresh(quote, &:itself)
+    patch admin_quote_path(quote), params: builder_params(quote, lines: [ { key: "k1", name: "Mowing", quantity: "-2", unit_price: "50" } ]), as: :turbo_stream
+    assert_response :unprocessable_content
+    assert_select "turbo-stream[target=builder_errors] template", /Mowing: Quantity can't be negative/
+    assert_select "turbo-stream[target=quote_totals]", 0
+    assert_select "turbo-stream[target=line-total-k1]", 0
+    assert_equal 2, fresh(quote) { _1.line_items.first.quantity }
+    # Very small quantities stay allowed.
+    patch admin_quote_path(quote), params: builder_params(fresh(quote, &:itself), lines: [ { key: "k1", name: "Mowing", quantity: "0.001", unit_price: "50" } ]), as: :turbo_stream
+    assert_response :ok
+  end
+
+  test "a fixed quote discount over the subtotal is said beside the box; the cap stays (#493)" do
+    quote = draft
+    lines = [ { key: "k1", name: "Mowing", quantity: "1", unit_price: "150" } ]
+    patch admin_quote_path(quote), params: builder_params(quote, lines:, discount_kind: "amount", discount_value: "500"), as: :turbo_stream
+    assert_response :ok
+    assert_select "turbo-stream[target=discount_note] template", /more than the subtotal, so only \$150\.00 comes off/
+    assert_equal 0, fresh(quote) { _1.totals.total.cents }
+    get edit_admin_quote_path(quote)
+    assert_select "#discount_note .error-text", /only \$150\.00 comes off/
+    assert_select "#quote_discount_value[aria-describedby=discount_note]"
+
+    patch admin_quote_path(quote), params: builder_params(fresh(quote, &:itself), lines:, discount_kind: "amount", discount_value: "100"), as: :turbo_stream
+    assert_select "turbo-stream[target=discount_note] template .error-text", 0
+
+    patch admin_quote_path(quote), params: builder_params(fresh(quote, &:itself), lines: [], discount_kind: "amount", discount_value: "100"), as: :turbo_stream
+    assert_select "turbo-stream[target=discount_note] template", /nothing to take it off yet/
+  end
+
   test "a failed save keeps nothing from the request: not the lines, not a good file sent with a bad one" do
     quote = draft
     upload = [ fixture_file_upload("logo.png", "image/png"), Rack::Test::UploadedFile.new(StringIO.new("not an image"), "image/gif", original_filename: "bad.gif") ]
@@ -166,6 +200,45 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
     lake = as_business(@business) { sam.properties.find_by!(address_line1: "77 Lake Rd") }
     patch admin_quote_path(quote), params: builder_params(quote, property: lake.uid).deep_merge(quote: { client: sam.uid }), as: :turbo_stream
     assert_equal lake, fresh(quote, &:property)
+  end
+
+  # #495 (owner, 2026-12-01): with several properties nothing is guessed, and it can't go out
+  # until one is chosen.
+  test "a client with several properties: the quote starts on none and isn't sent until one is chosen" do
+    lake = as_business(@business) { @maria.properties.create!(address_line1: "77 Lake Rd") }
+    quote = draft
+    assert_nil fresh(quote, &:property)
+    as_business(@business) { quote.sync_line_items([ { "key" => "a", "name" => "Mowing", "quantity" => "1", "unit_price" => "50" } ]) && quote.save! }
+
+    get edit_admin_quote_path(quote)
+    assert_select "select#quote_property_select[aria-describedby=quote-property-choose] option[value='']", "Choose a property"
+    assert_select "#quote-property-choose", /2 properties\. Choose the one this quote is for\./
+    get property_options_admin_quotes_path(client: @maria.uid)
+    assert_select "select#quote_property_select option[selected]", false
+
+    assert_raises(ArgumentError) { as_business(@business) { quote.reload.mark_sent!(by: users(:one), channel: "link") } }
+    get new_admin_quote_send_path(quote)
+    assert_redirected_to edit_admin_quote_path(quote)
+    assert_equal "Maria Lopez has more than one property. Choose the one this quote is for before sending.", flash[:alert]
+
+    patch admin_quote_path(quote), params: builder_params(quote, property: lake.uid, lines: [ { key: "a", name: "Mowing", quantity: "1", unit_price: "50" } ])
+    assert_equal lake, fresh(quote, &:property)
+    get new_admin_quote_send_path(quote)
+    assert_response :success
+    get edit_admin_quote_path(quote)
+    assert_select "select#quote_property_select option[value='']", false
+    assert_select "#quote-property-choose", false
+  end
+
+  # #495: started before the client had an address; their one property is filled in on opening.
+  test "a draft with no property takes the client's only property when the builder opens" do
+    sam = as_business(@business) { Client.create!(display_name: "Sam Okafor", contact_methods_attributes: [ { kind: "phone", value: "5550100101" } ]) }
+    quote = draft(sam)
+    assert_nil fresh(quote, &:property)
+    home = as_business(@business) { sam.properties.create!(address_line1: "9 Oak Ave") }
+    get edit_admin_quote_path(quote)
+    assert_equal home, fresh(quote, &:property)
+    assert_select "select#quote_property_select option[selected]", /9 Oak Ave/
   end
 
   test "changing the client resets the property and the taxes when exemption differs" do

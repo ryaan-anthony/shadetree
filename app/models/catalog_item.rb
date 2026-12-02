@@ -6,11 +6,10 @@ class CatalogItem < ApplicationRecord
   include HasMoney
 
   UNITS = { "each" => "each", "hour" => "hour", "visit" => "visit", "sq_ft" => "sq ft",
-            "linear_ft" => "linear ft", "custom" => "custom" }.freeze
+            "linear_ft" => "linear ft", "custom" => "something else" }.freeze
 
   belongs_to_business_record :category, class_name: "CatalogCategory", optional: true
   money :unit_price, currency: -> { business.currency_code }
-  MAX_PRICE_CENTS = 2_147_483_647
   # Money.parse drops every comma (thousands), so "12,50" would be 1,250.00. A comma before the
   # last one or two digits is taken as a decimal comma and refused, rather than guessed.
   DECIMAL_COMMA = /,\d{1,2}\z/
@@ -58,8 +57,9 @@ class CatalogItem < ApplicationRecord
   validates :custom_unit, presence: true, length: { maximum: 20 }, if: -> { unit == "custom" }
   # On unit_price, the field the form shows, so a negative price is marked where it was typed.
   validate { errors.add(:unit_price, "can't be negative") if unit_price_cents&.negative? }
-  # #548 review: the column is a 4-byte integer, so a bigger price is marked rather than failing on save.
-  validate { errors.add(:unit_price, "is too large") if unit_price_cents.to_i > MAX_PRICE_CENTS }
+  # #493: the same ceiling as a quote or invoice line's price, so the item can go on one. The
+  # column is bigint (#542), so #548's 4-byte cap isn't needed: this is the only "too large".
+  validate { errors.add(:unit_price, "is too large") if unit_price_cents.to_i >= DocumentLine::MAX_UNIT_PRICE_CENTS }
   validate { errors.add(:unit_price, DECIMAL_COMMA_MESSAGE) if @decimal_comma_input }
   validates :duration_minutes, numericality: { only_integer: true, in: 1..(24 * 60) }, allow_nil: true
 
@@ -135,7 +135,9 @@ class CatalogItem < ApplicationRecord
         next
       end
       cents = Money.parse(value, business.currency_code).cents rescue nil
-      errors.add(:base, "The price for #{Location.find_by(uid:)&.name || "a location"} isn't an amount we can read.") if cents.nil? || cents.negative?
+      place = Location.find_by(uid:)&.name || "a location"
+      errors.add(:base, "The price for #{place} isn't an amount we can read.") if cents.nil? || cents.negative?
+      errors.add(:base, "The price for #{place} is too large.") if cents.to_i >= DocumentLine::MAX_UNIT_PRICE_CENTS
     end
   end
 

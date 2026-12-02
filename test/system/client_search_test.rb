@@ -85,9 +85,15 @@ class ClientSearchSystemTest < ApplicationSystemTestCase
     within("#picker-demo") do
       input = find("input[type=search]")
       input.click
+      # #495: opening it lists recent clients (active ones only), most recent first.
+      group = find("[role=listbox] [role=group]", text: "Recent clients")
+      assert_equal "Recent clients", find_by_id(group["aria-labelledby"]).text
+      assert_equal [ "Sam Okafor", "Maria Lopez" ], all("[role=option] span.font-semibold").map(&:text).first(2)
+      assert_no_selector "[role=option]", text: "Old Okafor"
       input.fill_in(with: "maria")
       assert_equal "maria", input.value
       assert_selector "[role=option]", text: "Maria Lopez"
+      assert_no_selector "[role=option]", text: "Sam Okafor" # this search's results, not the recent list
       find("input[type=search]").send_keys(:down, :enter)
       assert_text "Maria Lopez"
       maria = as_business(@business) { Client.find_by!(display_name: "Maria Lopez") }

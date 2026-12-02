@@ -10,6 +10,7 @@ class Admin::InvoicePaymentsController < Admin::BaseController
 
   before_action :set_invoice
   before_action :set_payment, only: %i[edit update destroy]
+  before_action :require_named_lines, only: %i[new create]
 
   def new
     return redirect_to(helpers.staff_invoice_path(@invoice), alert: cannot_pay_message) unless @invoice.payable?
@@ -56,6 +57,12 @@ class Admin::InvoicePaymentsController < Admin::BaseController
   private
 
   def set_invoice = @invoice = Invoice.find_by_param!(params[:invoice_id])
+
+  # #493: paying a draft on the spot sends it, so its lines need names first, as for a send.
+  def require_named_lines
+    problem = @invoice.draft? && @invoice.unnamed_lines_problem or return
+    redirect_to edit_admin_invoice_path(@invoice), alert: problem
+  end
 
   # Only recorded payments are changed here.
   def set_payment

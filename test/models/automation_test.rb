@@ -69,6 +69,22 @@ class AutomationTest < ActiveSupport::TestCase
     assert_no_emails { perform_enqueued_jobs(only: ClientMailDeliveryJob) }
   end
 
+  # #495: staff can mark a declined quote approved; a "declined" email still waiting doesn't go.
+  test "a delayed quote_declined run is skipped once staff mark the quote approved" do
+    rule(trigger: "quote_declined", delay: 60.minutes, conditions: {}, name: "Sorry to miss you")
+    q = quote
+    q.mark_sent!(by: @owner, channel: "link")
+    q.reload.record_response!(:decline)
+    run = AutomationRun.find_by!(subject: q)
+    q.reload.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Called back")
+    travel 61.minutes do
+      perform_enqueued_jobs(only: [ AutomationRunJob ])
+      assert_no_emails { perform_enqueued_jobs(only: ClientMailDeliveryJob) }
+    end
+    assert_equal "skipped", run.reload.status
+    assert_equal "The quote isn't declined any more.", run.log.first["detail"]
+  end
+
   test "total and tag conditions" do
     rule(delay: 0, conditions: { "total_at_least" => "500" })
     small = quote(total: "100")
@@ -93,6 +109,20 @@ class AutomationTest < ActiveSupport::TestCase
     assert_equal 2, AutomationRun.where(subject: q).count
     assert_equal 1, AutomationDelivery.where(subject: q).count
     assert_match "already got", AutomationRun.where(subject: q).order(:id).last.log.first["detail"]
+  end
+
+  # #495 (owner, 2026-12-01): no property is guessed for a job; the run is skipped, saying why.
+  test "make a job is skipped when the quote has no property and the client has several" do
+    @business.update!(auto_create_jobs: false)
+    rule(trigger: "quote_approved", delay: 0, conditions: {}, actions: [ { "type" => "create_job" } ], name: "Job on approval")
+    q = quote
+    q.mark_sent!(by: @owner, channel: "link")
+    2.times { |i| @maria.properties.create!(address_line1: "#{i + 1} Elm St") }
+    now { q.reload.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Phone") }
+    run = AutomationRun.find_by!(subject: q)
+    assert_equal [ "skipped", "Choose the property this job is for." ],
+                 run.log.first.values_at("result", "detail")
+    assert_empty q.jobs.reload
   end
 
   test "an automation's own effects don't trigger other automations" do

@@ -16,6 +16,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
 
   before_action :set_invoice
   before_action :require_sendable
+  before_action :require_named_lines
   before_action :require_confirmed_sender, only: :create
   before_action -> { require_reachable_business(@invoice, new_admin_invoice_send_path(@invoice)) }, only: :create # #519
   zero_total_guard :@invoice, path: :new_admin_invoice_send_path
@@ -50,6 +51,12 @@ class Admin::InvoiceSendsController < Admin::BaseController
     else "Invoice #{@invoice.number} is #{@invoice.status_label.downcase}, so it isn't sent again."
     end
     redirect_to(@invoice.editable? ? edit_admin_invoice_path(@invoice) : admin_invoice_path(@invoice), alert: message)
+  end
+
+  # #493: a draft's lines all have names before it goes out (a client would see a nameless row).
+  def require_named_lines
+    problem = @invoice.editable? && @invoice.unnamed_lines_problem or return
+    redirect_to edit_admin_invoice_path(@invoice), alert: problem
   end
 
   def send_link

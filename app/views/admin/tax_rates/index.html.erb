@@ -1,7 +1,7 @@
 <%= render "admin/businesses/settings_header", current: "taxes" %>
 
 <div class="space-y-4">
-  <%= card title: "Tax rates", subtitle: "Rates marked default apply to taxable items on new quotes and invoices.", flush: true,
+  <%= card title: "Tax rates", subtitle: "Rates marked Default are added to taxable items on new quotes and invoices. Quotes already started keep their taxes.", flush: true,
            actions: (link_to(new_admin_tax_rate_path, class: button_classes(:secondary, :sm)) { icon("plus") + " Add a tax rate" } if @rates.any?) do %>
     <%# One way to add a rate at a time: the empty state's button, then this one in the header. %>
     <% if @rates.empty? %>
@@ -27,7 +27,7 @@
         <% end %>
       </ul>
       <% if @rates.none?(&:applies_by_default) %>
-        <div class="border-t border-line px-5 py-3 text-sm2 text-muted">No rate is a default, so new documents start without tax. You can still add one on each document.</div>
+        <div class="border-t border-line px-5 py-3 text-sm2 text-muted">No rate is a default, so new quotes and invoices start without tax. To make one a default, open it and tick "Apply to new quotes and invoices".</div>
       <% end %>
     <% end %>
   <% end %>

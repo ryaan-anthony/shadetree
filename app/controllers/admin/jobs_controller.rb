@@ -4,6 +4,8 @@ class Admin::JobsController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed, reads: %i[search]
   requires_permission :office
+  # #495: a `job` param that isn't a set of fields (a hand-made request) is refused, not a 500.
+  before_action { head :bad_request if params.key?(:job) && !params[:job].is_a?(ActionController::Parameters) }
   before_action :set_job, only: %i[show edit update complete cancel reopen]
   before_action :require_open, only: %i[edit update]
 
@@ -23,7 +25,8 @@ class Admin::JobsController < Admin::BaseController
   # From scratch, for work agreed by phone (?client=<uid> preselects the client).
   def new
     client = Client.active.find_by(uid: params[:client])
-    @job = Job.new(client:, property: client&.properties&.find_by(billing: true) || client&.properties&.first, location: current_membership.document_location)
+    # #495 (owner, 2026-12-01): a client's only property is filled in; with several, the owner picks.
+    @job = Job.new(client:, property: (client.properties.first if client&.properties&.one?), location: current_membership.document_location)
   end
 
   def create

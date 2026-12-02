@@ -25,7 +25,8 @@ module DocumentBuilder
     document = builder_document
     exempt_changed = client.tax_exempt != document.client.tax_exempt
     document.client = client
-    document.property = client.primary_property
+    # #495: a quote doesn't guess among several properties; the owner picks one.
+    document.property = (client.primary_property unless document.is_a?(Quote) && client.properties.many?)
     document.tax_rate_list = TaxRate.for_new_document(client:, location: document.location) if exempt_changed
     @client_changed = true
   end

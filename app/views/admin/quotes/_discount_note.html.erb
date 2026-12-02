@@ -1,0 +1,11 @@
+<%# locals: (document:, totals:) -%>
+<%# #493: a fixed discount past the subtotal comes off only up to it (Pricing::DocumentTotals); say so
+    beside the box, as a line's discount over its line is. Quotes and invoices. %>
+<% amount = document.discount_amount if document.discount_kind == "amount" %>
+<div id="discount_note" aria-live="polite">
+  <% if amount && amount > totals.subtotal %>
+    <p class="error-text"><%= icon "alert-circle" %>
+      <% if totals.subtotal.positive? %>That's more than the subtotal, so only <%= money(totals.subtotal) %> comes off.
+      <% else %>There's nothing to take it off yet. Add lines with prices first.<% end %></p>
+  <% end %>
+</div>

@@ -24,7 +24,7 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <%= f.field :quote_expiry_days, as: :number, label: "Days a quote stays valid", min: 1, max: 365,
                       help: "After that many days, the client can't approve it without asking you." %>
-          <%= f.field :quote_number_prefix, label: "Quote number prefix", maxlength: 8, help: "Quotes are numbered #{@business.quote_number_prefix.presence || "Q"}-0001, -0002…" %>
+          <%= f.field :quote_number_prefix, label: "Quote number prefix", maxlength: 8, help: "Quotes are numbered #{DocumentNumber.format(:quote, 1, prefix: @business.quote_number_prefix.presence || "Q")}, -0002…" %>
         </div>
         <%= f.field :quote_terms, as: :textarea, label: "Quote terms", optional: true, rows: 5,
                     placeholder: "e.g. Prices include materials. 50% deposit to schedule.",
@@ -45,7 +45,7 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <%= f.field :invoice_due_days, as: :number, label: "Days to pay, after it's issued", min: 0, max: 365,
                       help: "An invoice is issued when you send it. 0 means due on receipt." %>
-          <%= f.field :invoice_number_prefix, label: "Invoice number prefix", maxlength: 8, help: "Invoices are numbered #{@business.invoice_number_prefix.presence || "INV"}-0001…" %>
+          <%= f.field :invoice_number_prefix, label: "Invoice number prefix", maxlength: 8, help: "Invoices are numbered #{DocumentNumber.format(:invoice, 1, prefix: @business.invoice_number_prefix.presence || "INV")}…" %>
         </div>
         <%= f.field :invoice_terms, as: :textarea, label: "Invoice terms", optional: true, rows: 5,
                     placeholder: "e.g. Thank you for your business. Late payments may incur a fee." %>

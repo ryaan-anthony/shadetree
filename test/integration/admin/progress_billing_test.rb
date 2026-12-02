@@ -191,6 +191,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     assert_match "$4,000.00 was held to the most this invoice can take, $300.00.", response.body
     patch admin_invoice_path(invoice), params: { invoice: { quote_discount_applied: "40,00" } }, as: :turbo_stream
     assert_match "Quote discount: “40,00” isn&#39;t an amount. Type dollars and cents, like 1,250.00.", response.body
+    assert_select "turbo-stream[target=quote_discount_label]", 0, "#493: a refused save doesn't redraw it"
     assert_equal 300_00, invoice.reload.quote_discount_share_cents, "refused, not guessed at"
     assert gutters
   end

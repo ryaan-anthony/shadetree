@@ -43,8 +43,8 @@ be sent by the technician straight away; anything else still goes to "Ready for 
       may be edited. A $0.00 total qualifies like any other, after the usual $0 confirmation.
 - [x] It's checked when the button shows, and again inside the send's transaction (as the plan
       allowance is claimed, BIL-03), so a late autosave can't slip a change through.
-- [x] On a qualifying draft the technician sees "Send quote" (sending as QTE-07 allows: to the
-      client's emails on file, or the copy link) and can still choose "Ready for review".
+- [x] On a qualifying draft the send page accepts (property chosen, lines named: #495, #493) the technician
+      sees "Send quote" (to emails on file, or the copy link) and can still choose "Ready for review".
 - [x] On a draft that doesn't qualify, they see only "Ready for review", with a short reason
       naming the first thing that needs the office ("Gutter clean: price changed", "Over $500.00",
       "Tax changed"). A line whose service price changed after it was added reads "Gutter clean:
@@ -58,11 +58,11 @@ be sent by the technician straight away; anything else still goes to "Ready for 
 - [x] Turning a service's switch off, archiving it, or changing its price stops new sends of
       drafts using it; quotes already sent are unaffected.
 - [x] The switch, the cap and the reasons work at 360 px.
-- [x] Tests cover qualifying and non-qualifying drafts (custom line, price edit, changed price
-      list, discount, mixed services, archived service, taxable change, changed unit, changed tax
-      rates or "prices include tax", another location, the cap with tax, $0.00, edited terms and
-      email, a revision), no grace send, an unconfirmed email, the recheck inside
-      the send, roles, the plan limit, and tenancy.
+- [x] Tests cover qualifying and non-qualifying drafts (custom line, price edit, changed price list,
+      discount, mixed services, archived service, taxable change, changed unit, changed tax rates or
+      "prices include tax", another location, the cap with tax, $0.00, edited terms and email, a
+      revision), no grace send, an unconfirmed email, the recheck inside the send, roles, the plan
+      limit, and tenancy.
 
 ## Implementation notes
 

@@ -3,7 +3,7 @@ title: Add your services and prices
 summary: Keep the services you sell with their usual prices, so quotes and invoices take a minute, and set up your tax rates.
 category: services-prices
 topics: [services]
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: services-list
     path: /admin/catalog
@@ -24,7 +24,7 @@ service up once with its usual price; you can still change the price on any quot
 2. Type its **Name**, like "Lawn mowing".
 3. Add a **Description for clients**. It's shown under the service on quotes and invoices.
 4. Enter the **Default price**, and choose what it's **Per**: each, hour, visit, sq ft, linear ft,
-   or custom for your own unit. Leave the price blank to price it on each quote.
+   or something else for your own unit. Leave the price blank to price it on each quote.
 5. Choose a **Category**, or type a new one, to keep the list tidy.
 6. Add a **Typical duration (minutes)** if you know it. It helps fill in visit lengths.
 7. Press **Add service**.
@@ -60,6 +60,9 @@ so nothing you've sent changes behind your client's back.
 ## Tax rates
 
 Your tax rates live in **Settings**, under **Money**, **Taxes**. Press **Add a tax rate**, give it a
-name your clients will recognize, like "State sales tax", and its **Rate**, then press **Add rate**. Rates marked default are
-added to taxable items on new quotes and invoices. You can change the rates on any single quote or
-invoice.
+name your clients will recognize, like "State sales tax", and its **Rate**, then press **Add rate**.
+
+Tick **Apply to new quotes and invoices** to make it a default: it's added to taxable items on
+every new quote and invoice. Quotes you'd already started don't get it, so tick the rate under
+**Tax** on those. You can change the rates on any single quote or invoice. When only some lines
+are taxed, your client sees **Taxed** under those lines.

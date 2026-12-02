@@ -34,6 +34,9 @@ own. You can:
 - start again with **Duplicate**, in the **···** menu;
 - or **Archive** it, in the **···** menu, to clear it from your lists.
 
+Changed their mind and said yes on the phone? Press **Mark approved**, as in
+[turn a quote into a job](turn-a-quote-into-a-job). Their decline stays on the quote too.
+
 ## It expired
 
 After its valid-until date your client can't approve it. They can press

@@ -174,6 +174,54 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_equal "Add at least one line before sending.", flash[:alert]
   end
 
+  test "a line with no name is kept while drafting but stops the send, with a note beside it (#493)" do
+    as_business(@business) do
+      @quote.sync_line_items([ { "key" => "a", "name" => "Leaf cleanup", "quantity" => "1", "unit_price" => "180" },
+                               { "key" => "b", "name" => " ", "quantity" => "1", "unit_price" => "40" } ])
+      @quote.save!
+    end
+    get new_admin_quote_send_path(@quote)
+    assert_redirected_to edit_admin_quote_path(@quote)
+    assert_equal "Line 2 has no name. Name it or remove it before sending.", flash[:alert]
+    assert_no_difference -> { as_business(@business) { QuoteSend.count } } do
+      send_email
+    end
+    assert fresh.draft?
+
+    follow_redirect!
+    assert_select "#line-b .error-text", /Give this line a name before sending/
+    assert_select "#line-a .error-text", false
+
+    # Named, the next autosave clears the note; a line still nameless keeps it.
+    lines = { "0" => { key: "a", name: "", quantity: "1", unit_price: "180" }, "1" => { key: "b", name: "Hedges", quantity: "1", unit_price: "40" } }
+    patch admin_quote_path(@quote), params: { quote: { lock_version: fresh.lock_version, lines_present: "1", lines: } }, as: :turbo_stream
+    assert_response :ok
+    assert_select "turbo-stream[action=update][target=line-name-note-b]", 1
+    assert_select "turbo-stream[target=line-name-note-a]", 0
+  end
+
+  # #495 and #493 together: the property is asked for first, then the nameless line.
+  test "a draft needing a property and with a nameless line: the property message, then the line's" do
+    home = as_business(@business) do
+      @quote.client.properties.create!(address_line1: "77 Lake Rd")
+      @quote.client.properties.create!(address_line1: "9 Oak Ave").tap do
+        @quote.update!(property: nil)
+        @quote.sync_line_items([ { "key" => "a", "name" => "Leaf cleanup", "quantity" => "1", "unit_price" => "180" },
+                                 { "key" => "b", "name" => "", "quantity" => "1", "unit_price" => "40" } ])
+        @quote.save!
+      end
+    end
+    get new_admin_quote_send_path(@quote)
+    assert_redirected_to edit_admin_quote_path(@quote)
+    assert_equal "Maria Lopez has more than one property. Choose the one this quote is for before sending.", flash[:alert]
+
+    as_business(@business) { @quote.reload.update!(property: home) }
+    get new_admin_quote_send_path(@quote)
+    assert_redirected_to edit_admin_quote_path(@quote)
+    assert_equal "Line 2 has no name. Name it or remove it before sending.", flash[:alert]
+    assert fresh.draft?
+  end
+
   test "an unconfirmed account can see the page but can't send" do
     unconfirmed = users(:unconfirmed)
     BusinessUser.create!(user: unconfirmed, business: @business, role: "admin", active: true)

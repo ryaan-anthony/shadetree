@@ -15,7 +15,7 @@
         <%= f.label :unit, "Per", class: "label" %>
         <div class="flex gap-2">
           <%= f.select :unit, CatalogItem::UNITS.map { |key, label| [ label, key ] }, {}, class: "select", data: { custom_unit_target: "select", action: "custom-unit#toggle" } %>
-          <%= f.text_field :custom_unit, class: "input", placeholder: "e.g. bag", maxlength: 20, "aria-label": "Custom unit",
+          <%= f.text_field :custom_unit, class: "input", placeholder: "e.g. yard, bag", maxlength: 20, "aria-label": "Custom unit",
                            hidden: @item.unit != "custom", data: { custom_unit_target: "input" }, "aria-invalid": (@item.errors[:custom_unit].any? || nil) %>
         </div>
         <% if @item.errors[:custom_unit].any? %><p class="error-text"><%= icon "alert-circle" %>Custom unit <%= @item.errors[:custom_unit].to_sentence %></p><% end %>

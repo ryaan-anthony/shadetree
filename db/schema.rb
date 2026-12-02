@@ -268,7 +268,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.text "description"
     t.string "unit", default: "each", null: false
     t.string "custom_unit"
-    t.integer "unit_price_cents"
+    t.bigint "unit_price_cents"
     t.boolean "taxable", default: true, null: false
     t.integer "duration_minutes"
     t.boolean "show_on_request_form", default: true, null: false

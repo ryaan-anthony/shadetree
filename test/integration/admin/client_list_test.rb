@@ -106,6 +106,21 @@ class Admin::ClientListTest < ActionDispatch::IntegrationTest
     assert_equal "(555) 010-0100", response.parsed_body["clients"].first["contact"]
   end
 
+  test "an empty picker search lists recent active clients, most recent first" do
+    older = client("Ana Older")
+    newer = client("Zed Newer")
+    as_business(@business) { older.touch_activity!(1.minute.from_now) && newer.touch_activity!(2.minutes.from_now) }
+    gone = client("Gone Client")
+    as_business(@business) { gone.archive! }
+    client("Their Client", business: businesses(:two))
+    post search_admin_clients_path(format: :json), params: { q: " " }
+    uids = response.parsed_body["clients"].pluck("uid")
+    assert_operator uids.index(newer.uid), :<, uids.index(older.uid)
+    assert_not_includes uids, gone.uid
+    assert_operator uids.size, :<=, Admin::ClientsController::PICKER_LIMIT
+    assert_equal uids.size, as_business(@business) { Client.where(uid: uids).count }
+  end
+
   test "the list and the picker find a name whatever its accents (#494)" do
     ana = client("Ana Núñez")
     post search_admin_clients_path, params: { q: "nunez" }

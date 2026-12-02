@@ -34,6 +34,8 @@ per-location pricing, bundles or pricing rules.
 - [ ] A reusable item picker (search, recent, by category) is available for quotes, invoices,
       jobs and the public request form.
 - [ ] Price changes never alter existing documents (documents copy values when items are added).
+- [ ] A default price has the same ceiling as a quote or invoice line's (under $100,000,000); a
+      larger one is refused with a message beside the box (#493).
 - [ ] Technicians cannot view or edit the catalog.
 - [ ] Tests cover validations, archive behavior, role access and tenancy.
 

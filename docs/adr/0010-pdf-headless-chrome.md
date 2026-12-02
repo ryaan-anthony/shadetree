@@ -37,4 +37,7 @@ Regenerate only when a new revision is sent.
 - Implemented in QTE-02: `PdfRenderer` (Chrome with no network and scripts off, one render per
   process at a time) and `HasPdf`. A sent document's PDF is made in a background job and stored
   until the document itself changes, so downloads are served from storage.
+- A PDF draws only the fonts installed in the image (Liberation, Noto CJK, Noto core and Noto
+  colour emoji, about 146 MB installed, 91 MB of it CJK): QTE-02 lists them, and Deploy CI checks that emoji and
+  the major non-Latin scripts come out as text, not boxes (#489).
 - **Cost:** none beyond VPS memory headroom.
