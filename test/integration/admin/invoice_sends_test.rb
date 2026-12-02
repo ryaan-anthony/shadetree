@@ -37,6 +37,36 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", admin_invoice_send_path(@invoice), /Get the link/
   end
 
+  test "the invoice's message to the client starts the email, above the usual or the business's own wording (#488)" do
+    as_business(@business) { @invoice.update!(message: "Thanks for your business!") }
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "textarea[name='invoice_send[message]']", text: /\AThanks for your business!\n\nHi Maria,\n\nThanks for your business. Your invoice is ready/
+
+    as_business(@business) { MessageTemplate.create!(kind: "invoice_sent", subject: "Invoice {{invoice_number}}", body: "Hello {{client_first_name}}.") }
+    with_fake_pdf_renderer do
+      2.times do # sending again starts from the note once, not twice
+        get new_admin_invoice_send_path(@invoice)
+        assert_select "textarea[name='invoice_send[message]']", text: "Thanks for your business!\n\nHello Maria."
+        send_email(message: "Thanks for your business!\n\nHello Maria.")
+      end
+      perform_enqueued_jobs
+      assert_match "Thanks for your business!", ActionMailer::Base.deliveries.last.text_part.body.to_s
+    end
+  end
+
+  test "the longest note above the longest template still fits the message and sends (#488)" do
+    as_business(@business) do
+      @invoice.update!(message: "n" * 5_000)
+      MessageTemplate.create!(kind: "invoice_sent", subject: "Invoice {{invoice_number}}", body: "t" * 5_000)
+    end
+    get new_admin_invoice_send_path(@invoice)
+    message = css_select("textarea[name='invoice_send[message]']").first.text
+    assert_equal 10_002, message.length
+    with_fake_pdf_renderer { send_email(message:) }
+    assert_redirected_to admin_invoice_path(@invoice)
+    assert_equal "sent", fresh.status
+  end
+
   test "sending by email marks it sent, records the send and emails the client the link and the PDF" do
     with_fake_pdf_renderer do
       send_email(cc: "partner@example.com")
@@ -167,6 +197,38 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     assert_match "Confirm your email address", flash[:alert]
     post admin_invoice_send_path(@invoice), params: { channel: "link" }
     assert_equal "draft", fresh.status
+  end
+
+  test "#519: with no phone or email on the business, the page says so and nothing can be sent" do
+    @business.update!(phone: nil, email: nil)
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "#needs-contact", /Add your business phone or email/
+    assert_select "input[type=submit][disabled][value=?]", "Send invoice"
+    assert_select "button[disabled]", /Get the link/
+    assert_select "p", "Add your phone or email in Settings to get the link."
+    send_email
+    assert_redirected_to new_admin_invoice_send_path(@invoice)
+    post admin_invoice_send_path(@invoice), params: { channel: "link" }
+    assert_equal "draft", fresh.status
+
+    # Settings comes back to the invoice's send page once saved.
+    patch admin_business_path, params: { back: new_admin_invoice_send_path(@invoice), business: { email: "office@example.com" } }
+    assert_redirected_to new_admin_invoice_send_path(@invoice)
+    assert_equal "Settings saved.", flash[:notice]
+  end
+
+  test "#519: an invoice from another location names it, and its own phone is enough" do
+    @business.update!(phone: nil, email: nil, plan_overrides: { "features" => { "locations" => true } })
+    north = as_business(@business) { Location.create!(name: "North yard").tap { @invoice.update!(location: _1) } }
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "#needs-contact", /Add a phone or email for North yard, or your business's/ do
+      assert_select "a[href=?]", admin_locations_path, text: "Locations"
+    end
+    as_business(@business) { north.update!(phone: "555-0199") }
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "#needs-contact", false
+    post admin_invoice_send_path(@invoice), params: { channel: "link" }
+    assert_equal "sent", fresh.status
   end
 
   test "technicians can't send; other businesses' invoices aren't found" do

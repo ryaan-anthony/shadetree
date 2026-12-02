@@ -18,6 +18,24 @@ class CatalogItemTest < ActiveSupport::TestCase
     end
   end
 
+  test "a decimal comma and a price past the column's limit are marked, not guessed or crashed (#548 review)" do
+    as_business(@business) do
+      [ "12,50", "1.250,5", " 7,5 " ].each do |typed|
+        priced = CatalogItem.new(name: "Trip fee", unit_price: typed)
+        assert_not priced.valid?, typed
+        assert_equal [ "Use a point for cents, e.g. 12.50" ], priced.errors[:unit_price]
+        assert_equal typed, priced.unit_price_before_type_cast
+      end
+      { "$1,250.50" => 125_050, "1,250" => 125_000, "12.50" => 1250 }.each do |typed, cents|
+        assert_equal cents, CatalogItem.create!(name: "Fee #{typed}", unit_price: typed).unit_price_cents
+      end
+      huge = CatalogItem.new(name: "Mansion", unit_price: "100000000") # #493: a line's ceiling
+      assert_not huge.valid?
+      assert_includes huge.errors[:unit_price], "is too large"
+      assert CatalogItem.new(name: "Estate", unit_price: "21474836.47").valid?
+    end
+  end
+
   test "validates name, unit, custom unit and duration" do
     as_business(@business) do
       item = CatalogItem.new(name: " ", unit: "custom", duration_minutes: 0, unit_price_cents: -1)

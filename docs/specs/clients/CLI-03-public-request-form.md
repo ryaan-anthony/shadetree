@@ -26,7 +26,8 @@ threads. Each submission becomes a client (or matches one) and a request in the 
 
 - [x] Each business has a public request page at a stable, human-friendly URL (based on a
       unique business handle editable by Owners/Admins); it uses the client-facing layout and
-      branding. *`/request/<handle>`, defaulting to the business name.*
+      branding. *`/request/<handle>`, defaulting to the business name; #498: apostrophes are
+      dropped ("Big Sal's" -> `big-sals-...`), for new handles only (owner, 2026-12-01).*
 - [x] The form collects name, email and/or phone, service address, interested services
       (multi-select from active catalog items flagged for the form; optional), description,
       preferred timing (free text or simple options), and photos (limited count/size). *Timing
@@ -42,6 +43,7 @@ threads. Each submission becomes a client (or matches one) and a request in the 
       subject (#497).*
 - [x] Owners/Admins can turn the form on/off and set intro text; when off, the page shows contact
       details instead.
+      *#498: off by default; one click turns it on from setup or the empty Requests list.*
 - [x] Settings show the link with copy and a QR code download.
 - [x] Spam protection is invisible to normal users; excessive submissions are rate limited.
       *Hidden field, minimum 3 s on the page, 5 per IP per 10 minutes, 60 per business per hour.*

@@ -50,6 +50,18 @@ class Admin::CatalogTest < ActionDispatch::IntegrationTest
     assert_select "section", /Lawn care.*Weekly mow.*\$45\.50.*visit/m
   end
 
+  test "the single-service form refuses a decimal comma and a too-large price (#548 review)" do
+    as_member(@owner)
+    post admin_catalog_items_path, params: { catalog_item: { name: "Weekly mow", unit_price: "12,50" } }
+    assert_response :unprocessable_content
+    assert_select ".error-text", /Use a point for cents, e\.g\. 12\.50/
+    assert_select "input[value='12,50']"
+    post admin_catalog_items_path, params: { catalog_item: { name: "Weekly mow", unit_price: "100000000" } }
+    assert_response :unprocessable_content
+    assert_select ".error-text", /is too large/
+    assert_nil as_business(@business) { CatalogItem.find_by(name: "Weekly mow") }
+  end
+
   test "an existing category is reused when typed with different case" do
     lawn = as_business(@business) { CatalogCategory.create!(name: "Lawn care") }
     as_member(@owner)

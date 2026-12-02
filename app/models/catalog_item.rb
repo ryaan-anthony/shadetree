@@ -10,6 +10,20 @@ class CatalogItem < ApplicationRecord
 
   belongs_to_business_record :category, class_name: "CatalogCategory", optional: true
   money :unit_price, currency: -> { business.currency_code }
+  # Money.parse drops every comma (thousands), so "12,50" would be 1,250.00. A comma before the
+  # last one or two digits is taken as a decimal comma and refused, rather than guessed.
+  DECIMAL_COMMA = /,\d{1,2}\z/
+  DECIMAL_COMMA_MESSAGE = "Use a point for cents, e.g. 12.50"
+  def self.decimal_comma?(value) = value.is_a?(String) && value.strip.match?(DECIMAL_COMMA)
+
+  prepend(Module.new do
+    def unit_price=(value)
+      @decimal_comma_input = (value if CatalogItem.decimal_comma?(value))
+      super(@decimal_comma_input ? nil : value)
+    end
+
+    def unit_price_before_type_cast = @decimal_comma_input || super
+  end)
   has_many :location_prices, dependent: :delete_all # CAT-08
   validate :location_prices_readable, if: -> { @location_price_inputs }
   after_save :save_location_prices, if: -> { @location_price_inputs }
@@ -43,8 +57,10 @@ class CatalogItem < ApplicationRecord
   validates :custom_unit, presence: true, length: { maximum: 20 }, if: -> { unit == "custom" }
   # On unit_price, the field the form shows, so a negative price is marked where it was typed.
   validate { errors.add(:unit_price, "can't be negative") if unit_price_cents&.negative? }
-  # #493: the same ceiling as a quote or invoice line's price, so the item can go on one.
+  # #493: the same ceiling as a quote or invoice line's price, so the item can go on one. The
+  # column is bigint (#542), so #548's 4-byte cap isn't needed: this is the only "too large".
   validate { errors.add(:unit_price, "is too large") if unit_price_cents.to_i >= DocumentLine::MAX_UNIT_PRICE_CENTS }
+  validate { errors.add(:unit_price, DECIMAL_COMMA_MESSAGE) if @decimal_comma_input }
   validates :duration_minutes, numericality: { only_integer: true, in: 1..(24 * 60) }, allow_nil: true
 
   scope :active, -> { where(archived_at: nil) }
@@ -104,6 +120,10 @@ class CatalogItem < ApplicationRecord
     @location_price_inputs.each do |uid, value|
       next if value.empty?
 
+      if self.class.decimal_comma?(value)
+        errors.add(:base, "The price for #{Location.find_by(uid:)&.name || "a location"}: #{DECIMAL_COMMA_MESSAGE}.")
+        next
+      end
       cents = Money.parse(value, business.currency_code).cents rescue nil
       place = Location.find_by(uid:)&.name || "a location"
       errors.add(:base, "The price for #{place} isn't an amount we can read.") if cents.nil? || cents.negative?

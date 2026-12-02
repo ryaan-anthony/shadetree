@@ -3,7 +3,7 @@ title: Take a request and turn it into a quote
 summary: Where new work lands, how to log a call, and how to quote it without retyping anything.
 category: clients-requests
 topics: [requests]
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: requests-list
     path: /admin/requests
@@ -36,7 +36,8 @@ press **Log request**. They'll see it on their day.
 
 If your request form is on, **Copy form link** at the top of **Requests** copies its address.
 Put it on your website, in your email signature or in a text. Turn the form on or off in
-**Settings** under **Request form**.
+**Settings** under **Request form**. While it's off and nothing is waiting, **Turn it on** on
+**Requests** switches it on in one press.
 
 ## Work through a request
 

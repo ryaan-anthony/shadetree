@@ -530,8 +530,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000001) do
     t.index ["created_at"], name: "index_email_events_on_created_at"
     t.index ["email_message_id"], name: "index_email_events_on_email_message_id"
     t.index ["event_key"], name: "index_email_events_on_event_key", unique: true
-    t.check_constraint "event_type::text = ANY (ARRAY['bounce'::character varying, 'complaint'::character varying]::text[])", name: "email_events_type"
-    t.check_constraint "recipient_role::text = ANY (ARRAY['to'::character varying, 'cc'::character varying]::text[])", name: "email_events_role"
+    t.check_constraint "event_type::text = ANY (ARRAY['bounce'::character varying::text, 'complaint'::character varying::text])", name: "email_events_type"
+    t.check_constraint "recipient_role::text = ANY (ARRAY['to'::character varying::text, 'cc'::character varying::text])", name: "email_events_role"
   end
 
   create_table "email_messages", force: :cascade do |t|
@@ -559,7 +559,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000001) do
     t.index ["provider_message_id"], name: "index_email_messages_on_provider_message_id", unique: true
     t.index ["related_type", "related_id"], name: "index_email_messages_on_related"
     t.index ["uid"], name: "index_email_messages_on_uid", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'sent'::character varying::text, 'delivered'::character varying::text, 'bounced'::character varying::text, 'complained'::character varying::text, 'failed'::character varying::text, 'suppressed'::character varying::text])", name: "email_messages_status"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'delivered'::character varying, 'bounced'::character varying, 'complained'::character varying, 'failed'::character varying, 'suppressed'::character varying]::text[])", name: "email_messages_status"
   end
 
   create_table "email_suppressions", force: :cascade do |t|
@@ -664,7 +664,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000001) do
     t.index ["source_invoice_id"], name: "index_invoice_credits_on_source_invoice_id"
     t.index ["source_line_item_id"], name: "index_invoice_credits_on_source_line_item_id"
     t.check_constraint "amount_cents > 0", name: "invoice_credits_amount_positive"
-    t.check_constraint "kind::text = ANY (ARRAY['progress'::character varying, 'over_billed'::character varying]::text[])", name: "invoice_credits_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['progress'::character varying::text, 'over_billed'::character varying::text])", name: "invoice_credits_kind"
   end
 
   create_table "invoice_events", force: :cascade do |t|
@@ -828,7 +828,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000001) do
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "invoices_discount_kind"
     t.check_constraint "discount_percent IS NULL OR discount_percent >= 0::numeric AND discount_percent <= 100::numeric", name: "invoices_discount_percent_range"
     t.check_constraint "due_on >= issued_on", name: "invoices_due_after_issue"
-    t.check_constraint "kind::text = ANY (ARRAY['work'::character varying, 'progress'::character varying]::text[])", name: "invoices_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['work'::character varying::text, 'progress'::character varying::text])", name: "invoices_kind"
     t.check_constraint "payment_terms::text = ANY (ARRAY['due_on_receipt'::character varying::text, 'net_7'::character varying::text, 'net_15'::character varying::text, 'net_30'::character varying::text, 'custom'::character varying::text])", name: "invoices_payment_terms"
     t.check_constraint "quote_discount_chosen_cents IS NULL OR quote_discount_chosen_cents >= 0", name: "invoices_quote_discount_chosen_nonnegative"
     t.check_constraint "quote_discount_share_cents >= 0", name: "invoices_quote_discount_share_nonnegative"
@@ -1168,7 +1168,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000001) do
     t.index ["business_id", "quote_id", "occurred_at"], name: "index_quote_events_on_business_id_and_quote_id_and_occurred_at"
     t.index ["quote_id"], name: "index_quote_events_on_quote_id"
     t.index ["user_id"], name: "index_quote_events_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['archived'::character varying, 'unarchived'::character varying, 'expiry_extended'::character varying, 'duplicated'::character varying, 'revised'::character varying, 'repriced'::character varying, 'ready_for_review'::character varying, 'sent_without_review'::character varying]::text[])", name: "quote_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['archived'::character varying::text, 'unarchived'::character varying::text, 'expiry_extended'::character varying::text, 'duplicated'::character varying::text, 'revised'::character varying::text, 'repriced'::character varying::text, 'ready_for_review'::character varying::text, 'sent_without_review'::character varying::text])", name: "quote_events_kind"
   end
 
   create_table "quote_line_items", force: :cascade do |t|
@@ -1664,7 +1664,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000001) do
     t.index ["recorded_by_id"], name: "index_work_entries_on_recorded_by_id"
     t.index ["user_id"], name: "index_work_entries_on_user_id"
     t.index ["visit_id"], name: "index_work_entries_on_visit_id"
-    t.check_constraint "source::text = ANY (ARRAY['logged'::character varying, 'time'::character varying]::text[])", name: "work_entries_source"
+    t.check_constraint "source::text = ANY (ARRAY['logged'::character varying::text, 'time'::character varying::text])", name: "work_entries_source"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

@@ -1,4 +1,7 @@
 <%= page_header "Services & prices", lede: "What you sell, with default prices. Pick from these when building quotes and invoices." do %>
+  <% if @unpriced_count.positive? %><%# #483 %>
+    <%= link_to "Set your prices", admin_catalog_prices_path, class: button_classes(:secondary), title: "Price the services that say \"Price on quote\", all on one page" %>
+  <% end %>
   <%= link_to "Add starter services", admin_catalog_presets_path, class: button_classes(:secondary), title: "Common services for your trade, ready to price" %>
   <%= link_to new_admin_catalog_item_path, class: button_classes do %><%= icon "plus" %> Add service<% end %>
 <% end %>

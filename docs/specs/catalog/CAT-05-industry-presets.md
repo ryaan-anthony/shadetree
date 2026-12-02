@@ -36,6 +36,9 @@ empty and the first quote can be built immediately.
 - [x] Industry data is seeded in every environment and can be updated by operators
       (a console/command is enough until the operator console exists).
 - [x] Tests cover adding, de-duplication and tenancy.
+- [x] Right after starter services are added (from the catalog or the setup checklist), the owner
+      sees one "Set your prices" page with a price box per unpriced service and saves once;
+      blank boxes stay "Price on quote" with no error (#483).
 
 ## Out of scope
 
@@ -49,6 +52,14 @@ empty and the first quote can be built immediately.
   `db/seeds/industry_presets.yml`; the operator owns the content from here.
 - ~~Include suggested prices?~~ Resolved: no. Owners fill in their own prices.
 
+## Decisions
+
+- **Bulk pricing** (owner, 2026-12-01, #483): a "Set your prices" page right after adding starter
+  services, one price box per row; a blank box stays "Price on quote". Editing prices in the
+  Services list rows can follow later.
+- **No CSV import for services** for now (owner, 2026-12-01, #483); the prices page covers the
+  common case of a few dozen services.
+
 ## Implementation notes
 
 - #289: placeholders across the app use the industry's first starter service ("e.g. General pest
@@ -56,3 +67,8 @@ empty and the first quote can be built immediately.
 - #495: landscaping's "Hedge and shrub trimming" is priced per visit (60 minutes), not per hour.
   Existing databases pick it up with `bin/rails presets:sync OVERWRITE=1` or an operator edit.
   A custom unit shows as "something else" in the unit lists ("e.g. yard, bag").
+- #483: `Admin::CatalogPricesController` (`/admin/catalog/prices`) lists the active services with
+  no price; services that already have one aren't shown, so saving never changes a set price.
+  Both ways of adding starters lead there (the checklist's one-click add carries `from=setup`
+  and returns Home on save or skip). Services & prices shows **Set your prices** while any
+  service is unpriced.

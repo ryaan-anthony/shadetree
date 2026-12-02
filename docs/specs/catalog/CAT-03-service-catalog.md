@@ -54,3 +54,5 @@ per-location pricing, bundles or pricing rules.
 
 - #289: shown to owners as "Services & prices" (sidebar, page title, "Add a service" in the
   builders); routes and code keep "catalog".
+- #483: **Set your prices** (`/admin/catalog/prices`) prices every unpriced service on one page;
+  see CAT-05.

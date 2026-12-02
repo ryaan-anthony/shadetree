@@ -35,6 +35,49 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", admin_quote_send_path(@quote), /Get the link/
   end
 
+  test "the quote's message to the client starts the email, above the usual or the business's own wording (#488)" do
+    as_business(@business) { @quote.update!(message: "Thanks for having us out.\r\nHere's what we discussed.") }
+    get new_admin_quote_send_path(@quote)
+    assert_select "textarea[name='quote_send[message]']", text: /\AThanks for having us out.\nHere's what we discussed.\n\nHi Maria,\n\nThanks for the chance/
+
+    as_business(@business) do
+      MessageTemplate.create!(kind: "quote_sent", subject: "Quote {{quote_number}}", body: "Hello {{client_first_name}}.")
+      MessageTemplate.create!(name: "Spring offer", subject: "Offer", body: "Hey {{client_first_name}}.")
+    end
+    get new_admin_quote_send_path(@quote)
+    note = "Thanks for having us out.\nHere's what we discussed."
+    assert_select "textarea[name='quote_send[message]']", text: "#{note}\n\nHello Maria."
+    assert_select("option", text: "Your usual wording") { assert_equal "#{note}\n\nHello Maria.", _1.first["data-message"] }
+    assert_select("option", text: "Spring offer") { assert_equal "#{note}\n\nHey Maria.", _1.first["data-message"] }
+
+    with_fake_pdf_renderer do
+      send_email(message: "#{note}\n\nHello Maria.")
+      perform_enqueued_jobs
+      assert_match "Here's what we discussed.", ActionMailer::Base.deliveries.last.text_part.body.to_s
+    end
+    get new_admin_quote_send_path(@quote) # sending again starts from the note once, not twice
+    assert_select "textarea[name='quote_send[message]']", text: "#{note}\n\nHello Maria."
+  end
+
+  test "the longest note above the longest template still fits the message and sends (#488)" do
+    as_business(@business) do
+      @quote.update!(message: "n" * 5_000)
+      MessageTemplate.create!(kind: "quote_sent", subject: "Quote {{quote_number}}", body: "t" * 5_000)
+    end
+    get new_admin_quote_send_path(@quote)
+    message = css_select("textarea[name='quote_send[message]']").first.text
+    assert_equal 10_002, message.length
+    with_fake_pdf_renderer { send_email(message:) }
+    assert_redirected_to admin_quote_path(@quote)
+    assert_equal "sent", fresh.status
+  end
+
+  test "without a message to the client, the email starts with the wording alone" do
+    as_business(@business) { @quote.update!(message: "  ") }
+    get new_admin_quote_send_path(@quote)
+    assert_select "textarea[name='quote_send[message]']", text: /\AHi Maria,/
+  end
+
   test "sending by email freezes the quote, records the send and usage once, and emails the client" do
     with_fake_pdf_renderer do
       send_email(cc: "partner@example.com")
@@ -191,6 +234,50 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     post admin_quote_send_path(@quote), params: { channel: "link" }
     assert_equal "draft", fresh.status
     assert_equal 0, usage_count
+  end
+
+  test "#519: with no phone or email on the business, the page says so and nothing can be sent" do
+    @business.update!(phone: nil, email: nil)
+    get new_admin_quote_send_path(@quote)
+    assert_select "#needs-contact", /Add your business phone or email/ do
+      assert_select "a[href=?]", edit_admin_business_path(back: new_admin_quote_send_path(@quote), anchor: "business_phone"), text: "Add them in Settings"
+    end
+    assert_select "input[type=submit][disabled][value=?]", "Send quote"
+    assert_select "button[disabled]", /Get the link/
+    assert_select "p", "Add your phone or email in Settings to get the link."
+    send_email # from a page loaded before: back to the send page, which says why
+    assert_redirected_to new_admin_quote_send_path(@quote)
+    assert_nil flash[:alert]
+    post admin_quote_send_path(@quote), params: { channel: "link" }
+    assert_equal "draft", fresh.status
+    assert_equal 0, usage_count
+
+    # Settings comes back to the send page once saved; a phone alone is enough.
+    get edit_admin_business_path(back: new_admin_quote_send_path(@quote))
+    assert_select "input[type=hidden][name=back][value=?]", new_admin_quote_send_path(@quote)
+    # Sent with from=requests too (#540), back to the send page still wins.
+    patch admin_business_path, params: { back: new_admin_quote_send_path(@quote), from: "requests", business: { phone: "555-0100" } }
+    assert_redirected_to new_admin_quote_send_path(@quote)
+    assert_equal "Settings saved.", flash[:notice]
+    follow_redirect!
+    assert_select "#needs-contact", false
+    post admin_quote_send_path(@quote), params: { channel: "link" }
+    assert_equal "sent", fresh.status
+  end
+
+  test "#519: a sent quote can't be sent again once the business has no phone or email" do
+    post admin_quote_send_path(@quote), params: { channel: "link" }
+    @business.update!(phone: nil, email: nil)
+    send_email
+    assert_redirected_to new_admin_quote_send_path(@quote)
+    assert_equal 1, as_business(@business) { @quote.sends.count }
+  end
+
+  test "#519: Settings only goes back to a send page" do
+    [ "https://evil.example/admin/quotes/x/send/new", "//evil.example/admin", "/admin/clients", "/admin/quotes/x/send/new\n/evil" ].each do |back|
+      patch admin_business_path, params: { back:, business: { phone: "555-0100" } }
+      assert_redirected_to edit_admin_business_path, back
+    end
   end
 
   test "technicians can't send the office's quotes (QTE-08: only their own drafts); other businesses' quotes aren't found" do
