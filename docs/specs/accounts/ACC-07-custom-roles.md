@@ -60,7 +60,8 @@ Let Owners create custom roles from a fixed catalog of permissions, alongside th
   Technicians: removing access isn't granting it (owner, 2026-11-22).
 - Admins can read Team → Roles and each custom role, but not change, add or delete them
   (owner, 2026-12-01). So can any role that can manage the team, not just built-in Admins
-  (owner, 2026-12-01, as built in #550). The schedule permission says that making a new job needs the
+  (owner, 2026-12-01, as built in #550), and the invite form's "See what each role can do" link
+  shows to them too (owner, 2026-12-01). The schedule permission says that making a new job needs the
   clients-and-work permission (#500).
 - **Owner-only, never in a custom role:** `billing` (plan, deleting the business, the payment
   account) and `manage_owners`.
@@ -82,7 +83,7 @@ Let Owners create custom roles from a fixed catalog of permissions, alongside th
   the role. `RoleEvent` records created / changed (name, permissions added and removed) /
   assigned / deleted, shown as the role's history.
 - The Team page's Roles button and the invite form's "See what each role can do" link show to
-  everyone who can open Roles (`manage_team`), not only Owners (owner, 2026-12-01).
+  everyone who can open Roles (`manage_team`), not only Owners.
 - Plan gating: without the feature, roles are read-only (still deletable), can't be given to
   anyone new (a pending invitation with one becomes Technician on acceptance), and keep
   working; members who have one can still be deactivated and reactivated.

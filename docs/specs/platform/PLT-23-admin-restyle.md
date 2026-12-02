@@ -32,7 +32,7 @@ stand in for it. The operator console, marketing site and client pages don't cha
       mockups' 1440px width (24px sides below it, so wide tables fit). The Team page's Members
       table fits beside "Invite someone" at 1280px with the menu open: a role's Save goes under its
       picker when the column is short, and a long name or email wraps. Below 1280px "Invite
-      someone" moves under the lists, so the table has the full width (owner, 2026-12-01).
+      someone" moves under the lists, so the table has the full width.
 - [ ] **Collapse menu** hides the sidebar on desktop; phones keep the drawer, with 44px rows.
 - [ ] **Top bar** keeps today's look and controls (Help, Notifications), with no logo.
 - [ ] **Cards:** white, 10px corners, a 1px ring and a faint shadow in place of borders, a 15px
@@ -77,3 +77,5 @@ stand in for it. The operator console, marketing site and client pages don't cha
 - No warning-tone toast (owner, 2026-11-30).
 - Mockup data follows the dev seeds: Dana Whitaker owns Oakline, on Starter (3 of 30 quotes), and
   *Backyard trees and gutters* is Grace Chen's (owner, 2026-11-30).
+- Team page: "Invite someone" sits beside the lists from 1280px and under them below it
+  (owner, 2026-12-01).

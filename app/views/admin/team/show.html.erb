@@ -122,7 +122,7 @@
         <%= f.field :email, as: :email, required: true, placeholder: "name@example.com" %>
         <%= f.field :role, as: :select, choices: role_options(BusinessUser.new(business: current_business, role: BusinessUser::CUSTOM), @custom_roles, built_in: BusinessUser::ROLES.reverse),
                     help: safe_join([ "Technicians work their own visits and draft quotes for the office to send: on a request, they mark the site visit or call done, then press Create quote. Admins run the office. Owners also handle billing. ",
-                                      (link_to("See what each role can do", admin_roles_path, class: "underline") if can?(:manage_team)) ].compact) %><%# anyone who can open Roles (ACC-07) %>
+                                      link_to("See what each role can do", admin_roles_path, class: "underline") ]) %><%# everyone here can open Roles (ACC-07) %>
         <%= f.submit_button "Send invitation", class: "mt-4 w-full", disabled: !current_user.can_send_to_clients? %>
       <% end %>
     <% else %>
