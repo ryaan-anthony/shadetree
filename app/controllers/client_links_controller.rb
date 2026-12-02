@@ -24,6 +24,12 @@ class ClientLinksController < ApplicationController
 
   # From the "no longer active" page: tell the business the client wants a new link.
   def request_fresh
+    # #491: someone signed in to the business isn't the client asking.
+    if staff_viewer?
+      return redirect_to(client_link_path(@client_link.token),
+                         alert: "You're signed in to #{@business.name}, so no request was sent. To give your client a new link, send the document again.")
+    end
+
     @client_link.request_fresh_link!(device: client_device) unless @client_link.fresh_link_requested_at&.after?(1.hour.ago)
     @requested = true
     render "client_links/unavailable", status: :ok

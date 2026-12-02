@@ -52,7 +52,7 @@
         <%# PAY-02 (#492): unlike the starting points above, every unpaid invoice shows what's here now. %>
         <%= f.field :payment_instructions, as: :textarea, label: "How clients can pay", optional: true, rows: 3, maxlength: 1_000,
                     placeholder: "e.g. Check made out to #{@business.name.presence || "Rivera Home Services"}, or cash or card in person.",
-                    help: "Shown next to the amount due on every unpaid invoice and its PDF. Leave blank and clients are asked to contact you#{" or pay online" if @business.accepts_online_payments?}." %>
+                    help: "Shown next to the amount due on every unpaid invoice and its PDF. Leave blank and, without card payments, clients are asked to contact you." %>
       <% end %>
     <% elsif tab == "request_form" %>
       <%= render "request_form_tab", f: %>

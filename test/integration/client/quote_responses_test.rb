@@ -216,7 +216,7 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
   test "#491: someone signed in to the business sees what the client sees, isn't counted as a view and can't answer" do
     sign_in users(:one)
     get client_link_path(@link.token)
-    assert_select "#staff-viewer-banner", /You're signed in to #{@business.name}\. This is what your client sees\..*isn't counted as a view, and you can't answer for your client here\./m
+    assert_select "#staff-viewer-banner", /You're signed in to #{@business.name}\. This is what your client sees\..*Opening it here isn't counted as a view, and you can't answer for your client here\./m
     assert_select "#staff-viewer-banner a[href=?]", admin_quote_path(@quote), "Back to the quote"
     assert_select "#quote-actions [inert] button[tabindex=\"-1\"]", 3
     assert_select "#quote-actions form", false
@@ -225,7 +225,7 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
 
     approve
     assert_redirected_to client_link_path(@link.token)
-    assert_equal "You're signed in to #{@business.name}, so nothing was recorded. If your client said yes, use Mark approved on the quote.", flash[:alert]
+    assert_equal "You're signed in to #{@business.name}, so nothing was recorded. Sign out to answer as the client; if your client said yes, use Mark approved.", flash[:alert]
     post decline_client_quote_path(@link.token), params: { version: fresh.lock_version }
     post request_changes_client_quote_path(@link.token), params: { version: fresh.lock_version, quote_response: { message: "Testing" } }
     assert_empty responses
@@ -244,6 +244,17 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     assert_select "#staff-viewer-banner", false
     assert_select "form[action=?]", request_quote_update_path(@link.token)
     assert_equal 1, as_business(@business) { @link.reload.views_count }
+  end
+
+  test "#491: a technician of the business gets the banner and the buttons off, without links to staff pages they can't open" do
+    sign_in member_with_role(:technician)
+    get client_link_path(@link.token)
+    assert_select "#staff-viewer-banner"
+    assert_select "#staff-viewer-banner a", false
+    assert_select "#quote-actions [inert] button", 3
+    assert_select "#staff-viewer-answer", /The buttons are off while you're signed in\./
+    assert_select "#staff-viewer-answer a", false
+    assert_equal 0, as_business(@business) { @link.reload.views_count }
   end
 
   test "#491: someone signed in to another business is a visitor like any other" do

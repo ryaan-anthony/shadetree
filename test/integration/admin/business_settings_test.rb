@@ -63,6 +63,11 @@ class Admin::BusinessSettingsTest < ActionDispatch::IntegrationTest
     assert_select "label[for=business_payment_instructions]", /How clients can pay/
     patch admin_business_path(tab: "documents"), params: { business: { payment_instructions: "  Check or cash on the day.\n" } }
     assert_equal "Check or cash on the day.", @business.reload.payment_instructions
+    # Line breaks from the browser (\r\n) count as one character, before the length check.
+    patch admin_business_path(tab: "documents"), params: { business: { payment_instructions: "Check\r\nor cash\r" } }
+    assert_equal "Check\nor cash", @business.reload.payment_instructions
+    patch admin_business_path(tab: "documents"), params: { business: { payment_instructions: ("x\r\n" * 500).strip } }
+    assert_response :redirect, "1,000 characters once \\r\\n is one"
     patch admin_business_path(tab: "documents"), params: { business: { payment_instructions: " " } }
     assert_nil @business.reload.payment_instructions
     patch admin_business_path(tab: "documents"), params: { business: { payment_instructions: "x" * 1_001 } }

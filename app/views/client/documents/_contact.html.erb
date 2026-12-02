@@ -1,12 +1,12 @@
-<%# locals: (document:, ask: true) -%>
+<%# locals: (document:, ask: true, pay: false) -%>
 <%# How a client reaches the business about a quote or invoice (#519): its Call and Email buttons,
     or, when it has neither, who to contact, so the page never ends in an empty box; then the
     street address, the same lines as the PDF's letterhead (#514), and the hours. Shared by both
     pages. An invoice's ways to pay (#492) sit by the amount due and point here ("contact … below").
-    ask: false where a heading or banner already asks. %>
+    ask: false where a heading or banner already asks; pay: an invoice with no other way to pay says so here, once. %>
 <div id="contact-business">
   <% unless document.contact_reachable? %>
-    <p class="mt-3 text-center text-sm2 text-muted"><%= "Questions? " if ask %>Contact <%= document.business_contact_name %>.</p>
+    <p class="mt-3 text-center text-sm2 text-muted" id="contact-who"><% if pay %>To pay, or with questions, contact <%= document.business_contact_name %>.<% else %><%= "Questions? " if ask %>Contact <%= document.business_contact_name %>.<% end %></p>
   <% end %>
   <%= render "client_links/business_contact", address: true %>
 </div>

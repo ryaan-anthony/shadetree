@@ -45,6 +45,14 @@ class Client::InvoicePaymentsTest < ActionDispatch::IntegrationTest
     assert_select "#pay + #how-to-pay", /Other ways to pay\s*Or a check to Test Business One\./
   end
 
+  test "#491: Pay stays on for someone signed in to the business, to take a card for the client, and the banner says so" do
+    sign_in users(:one)
+    get client_link_path(@link.token)
+    assert_select "#staff-viewer-banner", /Pay works here if you're taking a card for your client\./
+    assert_select "#pay-button"
+    assert_equal 0, as_business(@business) { @link.reload.views_count }
+  end
+
   test "the client pays the balance on Stripe Checkout and comes back to a thank-you page" do
     get client_link_path(@link.token)
     assert_select "#pay-button", /Pay \$200\.00/

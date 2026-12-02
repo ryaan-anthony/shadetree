@@ -204,7 +204,7 @@ class Business < ApplicationRecord
 
   # PAY-02 (#492): how clients can pay other than online (check, cash, bank transfer), in the
   # owner's words, beside what's due on the invoice page and PDF.
-  normalizes :payment_instructions, with: ->(text) { text.to_s.strip.presence }
+  normalizes :payment_instructions, with: ->(text) { text.to_s.gsub(/\r\n?/, "\n").strip.presence } # line breaks as one character, before the length check
 
   # ACC-05's product metric: seconds from setting the business up (straight after sign-up for a
   # new owner) to its first quote sent. From the business, not the owner, so a second business or

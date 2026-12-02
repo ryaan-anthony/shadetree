@@ -82,15 +82,13 @@ connected — lets the client pay.
   draft or a revision marks it sent (who, when) and logs a "sent" event with the channel; an
   unpaid sent invoice can be sent again; paid and void ones can't. The email's button says
   "View invoice" until PAY-04 adds paying.
-- A draft first sent after its issue date goes out issued today, its due date following its
-  terms (a custom date keeps its distance from the issue date), so it never arrives overdue; the send
-  page says so first. Revisions keep their dates.
+- A draft first sent after its issue date goes out issued today, due by its terms (a custom date
+  keeps its distance), so it never arrives overdue; the send page says so. Revisions keep theirs.
 - An email still queued when the invoice is revised or voided isn't sent: it's marked failed
   ("changed before the email went out") for staff to send again. Quotes do the same. Client
   emails are enqueued only after the send's transaction commits, and the hourly cap is one
   count for quote and invoice sends.
-- The send history and delivery problems (a bounce) show on the invoice, as on quotes; the
-  history partial is now shared (`admin/sends/_history`).
+- The send history and delivery problems (a bounce) show on the invoice, as on quotes (`admin/sends/_history`).
 - A client's first view notifies the office in-app (NTF-02 type `invoice_viewed`, email off
   by default, like quotes).
 - The payment area arrives with PAY-03/PAY-04. Recording a payment by hand has no default method and ticks "Email a
@@ -98,3 +96,5 @@ connected — lets the client pay.
 - #289: a first send of an invoice that comes to $0.00 (or less) asks first, as quotes do
   (QTE-04); the "invoice a completed job" automation leaves one as a draft. A $0.00 invoice can
   be sent by hand once confirmed (owner, 2026-11-22).
+- #491: Pay stays on for staff so a card can be taken for the client over the phone (the banner
+  says so).

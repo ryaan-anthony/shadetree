@@ -57,13 +57,13 @@ class Client::InvoicePageTest < ActionDispatch::IntegrationTest
 
     @business.update!(phone: nil, email: nil)
     get client_link_path(@link.token)
-    assert_select ".client-card #contact-business > p:first-child", "Questions? Contact #{@business.name}."
+    assert_select ".client-card #contact-business > p:first-child", "To pay, or with questions, contact #{@business.name}." # #492: once
     assert_select "#contact-business a", false
 
     @business.update!(plan_overrides: { "features" => { "locations" => true } })
     as_business(@business) { @invoice.update_columns(location_id: Location.create!(name: "North yard").id) }
     get client_link_path(@link.token)
-    assert_select "#contact-business > p:first-child", "Questions? Contact #{@business.name} · North yard."
+    assert_select "#contact-business > p:first-child", "To pay, or with questions, contact #{@business.name} · North yard."
   end
 
   test "#514: the contact card shows the street address, the same lines as the PDF's letterhead, and no empty line without one" do
@@ -113,10 +113,34 @@ class Client::InvoicePageTest < ActionDispatch::IntegrationTest
     assert_select "#how-to-pay", false
   end
 
+  test "#492: with no phone or email and no other way to pay, the page says who to contact once" do
+    @business.update!(phone: nil, email: nil)
+    get client_link_path(@link.token)
+    assert_select "#amount-due #how-to-pay", false
+    assert_select "#contact-who", "To pay, or with questions, contact #{@business.name}."
+    assert_equal 1, response.body.scan("contact #{@business.name}").size + response.body.scan("Contact #{@business.name}").size
+  end
+
+  test "#492: paid and void PDFs don't depend on the how-to-pay words, so they aren't made again for them" do
+    set_invoice(status: "paid", amount_paid_cents: @invoice.total_cents)
+    before = as_business(@business) { @invoice.reload.pdf_fingerprint }
+    @business.update!(payment_instructions: "Check or cash.")
+    assert_equal before, as_business(@business) { Invoice.find(@invoice.id).pdf_fingerprint }
+  end
+
+  test "#491: an invoice link a signed-in member says is no longer active asks for nothing" do
+    as_business(@business) { @link.revoke! }
+    sign_in users(:one)
+    post request_fresh_client_link_path(@link.token)
+    assert_redirected_to client_link_path(@link.token)
+    assert_match "so no request was sent", flash[:alert]
+    assert_nil as_business(@business) { @link.reload.fresh_link_requested_at }
+  end
+
   test "#491: someone signed in to the business sees a banner and isn't counted as a view" do
     sign_in users(:one)
     get client_link_path(@link.token)
-    assert_select "#staff-viewer-banner", /You're signed in to #{@business.name}\. This is what your client sees\. Your visit isn't counted as a view\./
+    assert_select "#staff-viewer-banner", /You're signed in to #{@business.name}\. This is what your client sees\. Opening it here isn't counted as a view\./
     assert_select "#staff-viewer-banner a[href=?]", admin_invoice_path(@invoice), "Back to the invoice"
     assert_equal 0, as_business(@business) { @link.reload.views_count }
   end

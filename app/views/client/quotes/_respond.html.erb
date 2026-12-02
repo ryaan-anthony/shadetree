@@ -14,7 +14,7 @@
   </div>
   <% if client_link %>
     <p class="mt-2 text-sm2 text-muted" id="staff-viewer-answer">Your client answers here. The buttons are off while you're signed in.
-      If they said yes, use <%= link_to "Mark approved", admin_quote_path(quote), class: "font-medium text-ink underline-offset-2 hover:underline" %> on the quote.</p>
+      <% if staff_viewer_office? %>If they said yes, use <%= link_to "Mark approved", admin_quote_path(quote), class: "font-medium text-ink underline-offset-2 hover:underline" %> on the quote.<% end %></p>
   <% else %>
     <p class="mt-2 text-sm2 text-muted">Your client answers here. The buttons don't work in the preview.</p>
   <% end %>

@@ -12,8 +12,8 @@ screenshots:
 
 When you send an invoice, your client gets a link to its own page. They don't need an account or
 an app. To see it as they will, press **View as client** on the invoice. (If you open your
-client's own link while you're signed in, the page says so, and your visit isn't counted as a
-view.)
+client's own link while you're signed in, the page says so, and opening it isn't counted as a
+view. **Pay** still works there, so you can take a card for your client over the phone.)
 
 ![The invoice as your client sees it: they check the items and the balance due, then pay online or another way, or download the PDF](client-invoice-page)
 

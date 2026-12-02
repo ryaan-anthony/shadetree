@@ -501,7 +501,7 @@ class Invoice < ApplicationRecord
   PDF_VERSION = 4
   def pdf_fingerprint
     # #492: how to pay, as it is now (only when there is some, so other stored files stay as they are).
-    how_to_pay = business.payment_instructions&.then { Zlib.crc32(_1) }
+    how_to_pay = (Zlib.crc32(business.payment_instructions) if business.payment_instructions && outstanding? && balance.positive?)
     [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f, *how_to_pay ].join(":")
   end
 

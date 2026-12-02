@@ -45,7 +45,8 @@ archive what isn't going anywhere.
       was changed still does. The notice names who drafted it, if someone else.*
 - [x] Requests appear on the client's page.
 - [x] A form request that matched an existing client under a different name shows the name typed
-      ("Typed as …") in its inbox row, on the client's timeline and on the request (#511).
+      ("Typed as …") in its inbox row, on the client's timeline and on the request (#511). *It's
+      compared with the client's current name, so renaming the client can make it appear or go.*
 - [x] Internal notes can be added to a request.
 - [x] Technicians have no access; tenancy and role tests exist.
 

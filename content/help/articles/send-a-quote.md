@@ -64,7 +64,7 @@ sent it, and how.
 
 To see the quote as your client does, press **View as client** on the quote. If you open your
 client's own link while you're signed in to Shadetree, the page says **You're signed in to** your
-business: your visit isn't counted as a view, and the answer buttons are off, so you can't approve
+business: opening it isn't counted as a view, and the answer buttons are off, so you can't approve
 by mistake. If your client said yes on the phone, press **Mark approved** on the quote instead.
 
 ## Sent the wrong price?
