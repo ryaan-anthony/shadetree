@@ -60,8 +60,8 @@ invoice-sent:
   digest: ce5557a1d0dc2e525607f18b9b75db774486d3a415ee1f6acf604e4375516234
   captured_on: '2026-12-01'
 job-page:
-  digest: 8b375ab27745675f87cb39811e962edf15502fa32303dd14b63b52e1e5a9146c
-  captured_on: '2026-12-01'
+  digest: f6dedc8004434ecd5613f89e8efa55b9f7332094ec31e58c4bfb53127a272e10
+  captured_on: '2026-12-02'
 job-picker:
   digest: 8df7100777001f8f2097f6a1e17741872a7dfb8dee5c4816026b8ce005877236
   captured_on: '2026-12-01'
