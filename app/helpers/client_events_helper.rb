@@ -61,7 +61,8 @@ module ClientEventsHelper
     when "note_added" then [ "message-square", subject&.body || "Note deleted", nil ]
     # QTE-09: a quote's work, as jobs take it, drop it and finish it.
     when "job_created"
-      [ "briefcase", "Job #{subject&.number} made from quote #{data["quote"]}#{work_items_note(data)}".squish, subject && admin_job_path(subject) ]
+      occurrence = " (visit #{data["occurrence"]} of a repeating quote)" if data["occurrence"] # JOB-10
+      [ "briefcase", "Job #{subject&.number} made from quote #{data["quote"]}#{occurrence}#{work_items_note(data)}".squish, subject && admin_job_path(subject) ]
     when "job_cancelled"
       how = { "rebook" => "back to do", "not_going_ahead" => "not going ahead" }[data["work"]]
       [ "x-circle", "Job #{subject&.number} cancelled#{"; #{how}: #{work_items_text(data)}" if how && data["items"].present?}#{note_text(data)}", subject && admin_job_path(subject) ]

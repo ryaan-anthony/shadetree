@@ -37,9 +37,24 @@ class Quote < ApplicationRecord
   has_many :jobs, -> { order(:id) }, inverse_of: :quote, dependent: :nullify
   has_many :invoices, dependent: :restrict_with_exception # PAY-01: what it was billed as
 
-  # JOB-10 makes quotes recurring (each occurrence billed from its own job, never directly, PAY-06);
-  # until it ships none is.
-  def recurring? = false
+  # JOB-10: a quote that repeats has a series (set up in the builder): approved once, it makes a job
+  # per occurrence, each billed from its own job (PAY-06), never from the quote.
+  has_one :series, class_name: "JobSeries", inverse_of: :quote, dependent: :destroy, autosave: true
+  def recurring? = series.present? && !series.marked_for_destruction?
+
+  # JOB-10: what stops a recurring draft going out (no first date, say); nil when nothing does.
+  def schedule_problem = (series.problem if draft? && recurring?)
+
+  # JOB-10: a repeating quote whose first visit's date has passed can't be approved as is: its first
+  # visits would be missed. The client asks for an updated quote (a revision with new dates).
+  def schedule_passed? = recurring? && series.starts_on.present? && series.starts_on < series.today
+  def schedule_passed_message = "The first visit date has passed. Ask #{business.name} for an updated quote."
+
+  # JOB-10: what the client is still expected to pay for a repeating quote's visits, with tax (the
+  # figure its page shows; PAY-07 caps deposits with it). nil for other quotes.
+  def series_still_expected_cents = (SeriesProgress.new(series).totals.still_expected if recurring?)
+
+  class SchedulePassed < StandardError; end
   has_many :line_items, -> { order(:position, :id) }, class_name: "QuoteLineItem", inverse_of: :quote,
            dependent: :delete_all, autosave: true
 
@@ -62,6 +77,7 @@ class Quote < ApplicationRecord
   scope :with_work_to_do, -> { where(status: "approved").where(<<~SQL.squish) }
     EXISTS (SELECT 1 FROM quote_line_items WHERE quote_line_items.quote_id = quotes.id
             AND quote_line_items.claimed_quantity + quote_line_items.not_going_ahead_quantity < quote_line_items.quantity)
+    AND NOT EXISTS (SELECT 1 FROM job_series WHERE job_series.quote_id = quotes.id)
   SQL
   scope :unarchived, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
@@ -145,8 +161,9 @@ class Quote < ApplicationRecord
 
     Job.refresh_values!(self) # #507: work dropped or back, or a job's work changing, moves its jobs' shares
     reload
-    finished = progress.finished_count
-    closing = progress.all_finished? && !recurring?
+    # JOB-10: a recurring quote closes when its series ends; its lines are never claimed or finished.
+    finished = recurring? ? 0 : progress.finished_count
+    closing = recurring? ? series.ended? : progress.all_finished?
     changes = { lines_finished_count: finished, closed_at: (closing ? closed_at || Time.current : nil) }
     return if changes.all? { |key, value| self[key] == value }
 
@@ -297,6 +314,7 @@ class Quote < ApplicationRecord
       copy.priced_for_location = pricing_location # CAT-08: copied prices; a different location offers its own
       copy.assign_attributes(message:, internal_notes:) if same_client
       copy.sync_line_items(BuiltDocument.rows_from(current_line_items))
+      series&.copy_for(copy) # JOB-10: it repeats the same way
       attachments.each { copy.attachments.attach(_1.blob) } if same_client
       copy.save!
       QuoteEvent.record!(copy, :duplicated, by:, from: number)
@@ -307,7 +325,7 @@ class Quote < ApplicationRecord
   # Staff can also record an approval after the client asked for changes or declined (they
   # agreed on the phone after all; #495, owner 2026-12-01), but not on an expired quote: its
   # dates come first.
-  def staff_can_approve? = status.in?(%w[sent changes_requested declined]) && !past_expiry?
+  def staff_can_approve? = status.in?(%w[sent changes_requested declined]) && !past_expiry? && !schedule_passed?
 
   # Why a response was refused; the message is for the client page.
   class NotOpen < StandardError; end
@@ -326,6 +344,7 @@ class Quote < ApplicationRecord
       staff_approval = by && kind == "approved" && staff_can_approve?
       raise NotOpen, "This quote isn't open for a response." unless (open_for_response? || staff_approval) && !client.erased?
       raise Changed, "This quote was updated after you opened it." if version && version.to_i != lock_version
+      raise SchedulePassed, schedule_passed_message if kind == "approved" && schedule_passed? # JOB-10
 
       response = responses.create!(business:, kind:, client_link: link, recorded_by: by, quote_version: lock_version, revision:, **attributes)
       # Only the status changes; the quote's content was frozen when it was sent, so its
@@ -341,7 +360,7 @@ class Quote < ApplicationRecord
       QuoteEvent.record!(self, :unarchived, by:) if unarchived
       ClientEvent.record!(client, "quote_#{kind}", subject: self, by:, revision:, via: link && !by ? "client" : "staff") # CLI-05
       response
-    end.tap { create_job_after_approval(by) if kind == "approved" }
+    end.tap { (recurring? ? start_series_after_approval(by) : create_job_after_approval(by)) if kind == "approved" }
   end
 
   # QTE-04: what the client sees is frozen from here on (changes after sending are revisions,
@@ -383,6 +402,7 @@ class Quote < ApplicationRecord
       raise ArgumentError, "a #{status} quote can't be sent" unless draft? || sent? || copy_sendable?
       raise ArgumentError, "the client's details were erased" if client.erased? # INS-02
       raise ArgumentError, "choose the quote's property first" if needs_property? # #495
+      raise ArgumentError, schedule_problem if schedule_problem # JOB-10
 
       copy = approved? # #289: a copy of what was approved: not usage, not a first quote, no automations
       # QTE-07: sent, so no longer waiting for review (the quote's history keeps who marked it).
@@ -408,7 +428,7 @@ class Quote < ApplicationRecord
 
   # Whether it can go out: it needs something to quote, and a valid-until date that hasn't
   # passed (an expired quote is renewed with a revision, QTE-06).
-  def sendable? = (draft? || sent?) && line_items.any? && !past_expiry? && !client.erased? && !needs_property?
+  def sendable? = (draft? || sent?) && line_items.any? && !past_expiry? && !client.erased? && !needs_property? && schedule_problem.nil?
 
   JOB_NEEDS_PROPERTY = "No job was made yet: choose where the work happens."
 
@@ -418,7 +438,7 @@ class Quote < ApplicationRecord
   # #495: approved, the automatic job is on, work is still to do and no job was made, because
   # the quote names no property among several (Job::NeedsProperty).
   def automatic_job_waiting_for_property?
-    approved? && business.auto_create_jobs && job_needs_property? && jobs.none? && line_items.any? { _1.to_do_quantity.positive? }
+    approved? && !recurring? && business.auto_create_jobs && job_needs_property? && jobs.none? && line_items.any? { _1.to_do_quantity.positive? }
   end
 
   # #495: a draft with no property whose client now has exactly one takes it.
@@ -502,6 +522,7 @@ class Quote < ApplicationRecord
   CLIENT_LINK_GRACE = 30.days
   def client_link_expires_at
     default = ClientLink::DEFAULT_LIFETIME.from_now
+    return [ series.link_expires_at, default ].max if approved? && recurring? # JOB-10: alive while it runs
     return default unless expires_on
 
     [ expires_on.in_time_zone(business.time_zone).end_of_day + CLIENT_LINK_GRACE, default ].max
@@ -548,6 +569,17 @@ class Quote < ApplicationRecord
       Tenancy.with_business(business) { Job.from_quote!(self, by:) }
     rescue ActiveRecord::RecordInvalid, Job::NotOpen, QuoteWork::Refused => e
       Rails.logger.info("No automatic job for quote #{id}: #{e.message}")
+    rescue StandardError => e
+      Rails.error.report(e, context: { quote_id: id })
+    end
+  end
+
+  # JOB-10: no automatic job for a recurring quote (JOB-01): its series starts instead, once the
+  # approval has committed, making the first jobs and sending "Your schedule". If it fails, the
+  # nightly run starts it.
+  def start_series_after_approval(by)
+    ActiveRecord.after_all_transactions_commit do
+      Tenancy.with_business(business) { series.start!(by:) }
     rescue StandardError => e
       Rails.error.report(e, context: { quote_id: id })
     end

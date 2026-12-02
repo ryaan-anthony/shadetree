@@ -771,6 +771,38 @@ Tenancy.with_business(business) do
   end
 end
 
+# JOB-10: a repeating quote: monthly lawn treatment, approved, its first visits booked by its series.
+Tenancy.with_business(business) do
+  owner = User.find_by!(email: "owner@example.com")
+  client = Client.order(:id).fourth || Client.order(:id).first
+  if client && !Quote.exists?(title: "Monthly lawn treatment")
+    quote = Quote.start(client:, property: client.properties.first, created_by: owner)
+    quote.title = "Monthly lawn treatment"
+    quote.sync_line_items([ { "key" => "seed-0", "name" => "Fertilize and weed control", "quantity" => "1", "unit_price" => "85", "taxable" => "1" } ])
+    quote.build_series(frequency: "monthly", starts_on: business.today + 20, ends: "count", occurrences_count: 6, timing: "window",
+                       start_time: "08:00", window_end_time: "10:00", duration_minutes: 60)
+    quote.save!
+    # Sent without a send record or usage, so the help pictures' quote counts stay as they were.
+    quote.update_columns(status: "sent", sent_at: 2.weeks.ago, sent_by_id: owner.id)
+    quote.record_response!(:approve, by: owner, signer_name: client.display_name, message: "Agreed by phone")
+    quote.client_link!
+  end
+end
+
+# JOB-10: a draft being set up to repeat weekly, for the builder's help picture.
+Tenancy.with_business(business) do
+  owner = User.find_by!(email: "owner@example.com")
+  client = Client.order(:id).fourth || Client.order(:id).first
+  if client && !Quote.exists?(title: "Weekly mowing")
+    quote = Quote.start(client:, property: client.properties.first, created_by: owner)
+    quote.title = "Weekly mowing"
+    quote.sync_line_items([ { "key" => "seed-0", "name" => "Mow, edge and blow", "quantity" => "1", "unit_price" => "45", "taxable" => "1" } ])
+    quote.build_series(frequency: "weekly", starts_on: business.today + 5, ends: "never", timing: "window", start_time: "09:00", window_end_time: "12:00",
+                       duration_minutes: 45, crew_ids: [ owner.id ])
+    quote.save!
+  end
+end
+
 # PAY-07: deposits. A kitchen deck took a 30% deposit, paid by check before any work was booked.
 Tenancy.with_business(business) do
   owner = User.find_by!(email: "owner@example.com")

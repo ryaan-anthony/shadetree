@@ -1,6 +1,15 @@
 en:
   activerecord:
     attributes:
+      job_series: # JOB-10: the builder's Repeat card
+        occurrences_count: "Number of visits"
+        duration_minutes: "Estimated hours"
+        duration_hours: "Estimated hours"
+        ends_on: "Last date"
+        starts_on: "First visit"
+        interval_months: "Months between visits"
+        start_time: "Arrival time"
+        window_end_time: "Latest arrival"
       quote_response:
         signer_name: "Full name"
         email: "Email for your copy"

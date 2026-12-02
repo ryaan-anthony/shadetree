@@ -27,6 +27,9 @@ and press **Create job**.
 The job is at the quote's property. If the quote has none and the client has more than one, no job
 is made for you: press **Create job** and choose the **Property** first.
 
+A quote that repeats, like weekly mowing, works differently: its visits are booked as jobs on their
+own, one per visit. See [Repeat work on a schedule](repeat-work).
+
 ## They said yes by phone?
 
 Open the quote and press **Mark approved**. It's there even if they asked for changes or

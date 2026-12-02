@@ -14,6 +14,7 @@ class Admin::QuoteJobsController < Admin::BaseController
 
   def new
     return redirect_to(admin_quote_path(@quote)) unless @quote.approved?
+    return redirect_to(admin_quote_path(@quote, anchor: "series"), alert: Job::RECURRING_MAKES_JOBS) if @quote.recurring? # JOB-10
 
     @lines = @quote.line_items.to_a
     @token = SecureRandom.base58(24)
@@ -32,7 +33,7 @@ class Admin::QuoteJobsController < Admin::BaseController
     render :new, status: :unprocessable_content
   rescue Job::NotOpen, QuoteWork::Refused, ActiveRecord::RecordInvalid => error
     reason = @quote.client.archived? ? "#{@quote.client.display_name} is archived. Restore them first." : error.message.delete_prefix("Validation failed: ")
-    redirect_to (@quote.approved? ? new_admin_quote_job_path(@quote) : admin_quote_path(@quote)), alert: "Couldn't make a job from quote #{@quote.number}: #{reason}"
+    redirect_to (@quote.approved? && !@quote.recurring? ? new_admin_quote_job_path(@quote) : admin_quote_path(@quote)), alert: "Couldn't make a job from quote #{@quote.number}: #{reason}"
   end
 
   private

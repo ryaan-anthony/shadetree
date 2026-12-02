@@ -221,6 +221,11 @@ Rails.application.routes.draw do
       # QTE-09: a line's work marked "Not going ahead", and undone.
       post "work/:key/not-going-ahead", to: "quote_not_going_ahead#create", as: :not_going_ahead, constraints: { key: %r{[^/]+} }
       delete "work/:key/not-going-ahead", to: "quote_not_going_ahead#destroy", constraints: { key: %r{[^/]+} }
+      # JOB-10: a repeating quote's series: skip one visit, or stop it.
+      resource :series, only: [], controller: "quote_series" do
+        post :skip
+        post :stop
+      end
     end
 
     # Invoices (PAY-01)

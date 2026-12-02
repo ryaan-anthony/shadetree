@@ -53,6 +53,11 @@ Under **Totals**:
 - **Tax** lists your tax rates. Tick the ones that apply to this quote. Your client's tax
   exemption and your default rates are already applied.
 
+## Work that repeats
+
+For work done again and again, like weekly mowing, tick **Repeat this work** in the **Repeat** card
+and set how often. Price the quote for one visit. See [Repeat work on a schedule](repeat-work).
+
 ## Add a message, terms and photos
 
 - **Message to client** appears at the top of the quote, like "Thanks for having us out." It

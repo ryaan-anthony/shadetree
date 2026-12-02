@@ -1,0 +1,30 @@
+<%# locals: (quote:) -%>
+<%# JOB-10: a repeating quote's page, once approved: the next visit, how many are done, what's been
+    billed and what's still expected (QTE-09's view for repeating work). The PDF stays as approved. %>
+<% series = quote.series %>
+<% progress = SeriesProgress.new(series) %>
+<% next_date = series.next_date %>
+<% day = ->(date) { date.strftime(date.year == @business.today.year ? "%a, %b %-d" : "%a, %b %-d, %Y") } %>
+<% coming = series.occurrences.select { _1.state.in?(%i[upcoming planned]) && _1.on >= @business.today }.first(4) %>
+<section class="client-card mb-4 p-5 sm:p-8" id="quote-series" aria-labelledby="series-h">
+  <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <h2 id="series-h" class="text-base font-semibold text-ink">Your schedule</h2>
+    <p class="text-sm2 text-muted" id="series-done-count"><%= series.done_label %></p>
+  </div>
+  <p class="mt-1 text-sm text-subtle"><%= series.summary(quote.totals.total) %></p>
+  <% if series.stopped? %>
+    <p class="mt-3 text-sm text-ink" id="series-stopped">These visits have stopped<%= " after #{local_date(series.stopped_after)}" if series.stopped_after && series.stop_reason.nil? %>.</p>
+  <% elsif next_date %>
+    <p class="mt-3 text-sm text-ink" id="series-next">Next visit <span class="font-semibold"><%= day.(next_date) %></span></p>
+  <% end %>
+  <% if coming.any? %>
+    <ul class="mt-2 divide-y divide-line text-sm" aria-label="Coming visits">
+      <% coming.each do |occurrence| %>
+        <li class="flex justify-between gap-4 py-2"><span class="text-ink"><%= day.(occurrence.on) %></span>
+          <span class="text-muted"><%= occurrence.state == :upcoming ? "Booked" : "To be booked" %></span></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <div class="mt-4 border-t border-line pt-4"><%= render "client/quotes/series_totals", quote:, totals: progress.totals, id: "quote-series-totals" %></div>
+  <p class="mt-2 text-sm2 text-muted">Amounts include tax. Each visit is billed once it's done.</p>
+</section>

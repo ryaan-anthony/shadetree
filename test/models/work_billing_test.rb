@@ -102,7 +102,7 @@ class WorkBillingTest < ActiveSupport::TestCase
     as_business(@business) { Invoice.where(quote: @quote).find_each(&:destroy!) }
     @quote.define_singleton_method(:recurring?) { true }
     error = assert_raises(WorkBilling::Refused) { as_business(@business) { Invoice.from_quote!(@quote, by: @owner) } } # JOB-10 sets recurring?
-    assert_match "is recurring", error.message
+    assert_match "repeats: bill each visit from its own job", error.message
   end
 
   test "deleting a draft frees its lines; a directly billed line follows its quantity on the draft and frees what it drops" do
