@@ -126,6 +126,7 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
       assert_select "button[aria-haspopup=dialog]", /Complete/
     end
     assert_select "#job-complete", count: 1, message: "one Complete, in the banner"
+    assert_match "visits not started yet are marked not needed", response.body, "the Complete box says what happens to them (#496)"
     assert_equal "in_progress", @job.reload.status
 
     schedule(scheduled_on: "2026-11-30")

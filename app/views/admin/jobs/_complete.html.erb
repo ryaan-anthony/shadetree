@@ -5,7 +5,7 @@
 <div class="contents" data-controller="modal">
   <button type="button" class="<%= button_classes(rank, *size) %>" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog"><%= icon "check" %> Complete</button>
   <%= modal id: "job-complete", title: "Complete #{job.number}?",
-            description: "Confirm what was done. Completing is final: anything not done stays off this job, and visits not started yet are cancelled." do %>
+            description: "Confirm what was done. Completing is final: anything not done stays off this job, and visits not started yet are marked not needed." do %>
     <%= form_with url: complete_admin_job_path(job), method: :patch, class: "space-y-4" do %>
       <% if job.line_items.any? %>
         <ul class="space-y-3" aria-label="What was done">
