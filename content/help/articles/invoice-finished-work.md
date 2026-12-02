@@ -3,7 +3,7 @@ title: Invoice finished work and record a payment
 summary: Bill finished work, send the invoice, record cash and check payments, and fix or take tax off an invoice.
 category: invoices-payments
 topics: [invoices]
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: invoice-draft
     path: /admin/invoices/:invoice/edit

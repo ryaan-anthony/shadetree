@@ -3,7 +3,7 @@ title: Make a job without a quote, and change its items
 summary: For work agreed by phone or in person, make a job straight away, and change what it covers before you invoice.
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: new-job
     path: /admin/jobs/new
