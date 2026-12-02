@@ -21,6 +21,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   before_action :require_sendable
   before_action :require_without_review, if: -> { without_review? && @quote.draft? }
   before_action :require_confirmed_sender, only: :create
+  before_action -> { require_reachable_business(@quote, new_admin_quote_send_path(@quote)) }, only: :create # #519
   before_action :require_quote_allowance, only: :create
   zero_total_guard :@quote, path: :new_admin_quote_send_path
 
@@ -203,13 +204,14 @@ class Admin::QuoteSendsController < Admin::BaseController
 
     values = MessageTemplate::Values.quote(@quote).merge(MessageTemplate::Values.sender(current_user, current_business))
     [ [ "Your usual wording", *usual_wording ] ] +
-      custom.map { [ _1.name, MessageTemplate.render_subject(_1.subject, values), MessageTemplate.render(_1.body, values) ] }
+      custom.map { [ _1.name, MessageTemplate.render_subject(_1.subject, values), MessageTemplate.with_note(@quote.message, MessageTemplate.render(_1.body, values)) ] }
   end
 
-  # NTF-03: the business's own wording for this email if it has some, else the standard.
+  # NTF-03: the business's own wording for this email if it has some, else the standard; the
+  # document's own message to the client above either (#488).
   def usual_wording
     subject, message = templated_wording unless @quote.approved? # a copy isn't asking for an answer (#289)
-    [ subject || QuoteMailer.default_subject(@quote), message || default_message ]
+    [ subject || QuoteMailer.default_subject(@quote), MessageTemplate.with_note(@quote.message, message || default_message) ]
   end
 
   def templated_wording

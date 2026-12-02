@@ -15,6 +15,13 @@ module AtLocation
   # business's (the main location's are the business's anyway).
   def contact = location || business
 
+  # QTE-04/PAY-02 (#519): whether a client could reach the business about it, by phone or email.
+  # Sending a quote or invoice waits until it can.
+  def contact_reachable? = contact.contact_phone.present? || contact.contact_email.present?
+
+  # Who the client contacts: the business, and the location's name when it has several.
+  def business_contact_name = [ business.name, contact.contact_label ].compact.join(" · ")
+
   private
 
   def location_source = nil

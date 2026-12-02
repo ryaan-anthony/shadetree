@@ -75,6 +75,7 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
         post admin_business_path, params: { business: { name: "New Crew", industry: "cleaning" } }, headers: { "User-Agent" => "Agent/1" }
       end
       business = Business.find_by!(name: "New Crew")
+      business.update!(phone: "555-0100") # #519: sending needs a phone or email
       quote = as_business(business) do
         client = Client.create!(display_name: "Maria", contact_methods_attributes: [ { kind: "email", value: "maria@example.com" } ])
         Quote.start(client:).tap { _1.sync_line_items([ { "key" => "a", "name" => "Cleanup", "quantity" => "1", "unit_price" => "100", "taxable" => "0" } ]); _1.save! }

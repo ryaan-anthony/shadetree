@@ -37,7 +37,8 @@ Press **Save visit emails**. You can still skip the email for one change from th
 ## Your own templates
 
 Templates you add under **Your own templates** show up in the send form for quotes and invoices:
-a follow-up, a seasonal offer, a thank-you.
+a follow-up, a seasonal offer, a thank-you. If the quote or invoice has a **Message to client**,
+it goes above whichever wording you start from.
 
 ## Let automations follow up
 

@@ -21,6 +21,7 @@ class Admin::CatalogItemsController < Admin::BaseController
     @groups = @items.group_by(&:category).sort_by { |category, _| category ? [ 0, category.position, category.name ] : [ 1 ] }
     @archived_count = CatalogItem.archived.count
     @without_review_count = CatalogItem.active.where(send_without_review: true).count # QTE-08
+    @unpriced_count = CatalogItem.active.where(unit_price_cents: nil).count # #483: priced together on one page
     # CAT-08: each item's prices at other locations (active ones, with several locations).
     @overrides = if current_business.multiple_locations?
       LocationPrice.joins(:location).merge(Location.active).where(catalog_item: @items).includes(:location, :business)

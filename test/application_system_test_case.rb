@@ -61,6 +61,9 @@ Selenium::WebDriver::Window.prepend(ResizeWaitsForViewport)
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
     options.add_option("goog:loggingPrefs", { browser: "ALL" }) # so a failure can show the console
+    # No CSS transitions (base.css honours reduced motion): the phone drawer's 0.2s slide let a click
+    # land where a moving button was about to be, so "Collapse menu" sometimes hit the business switcher.
+    options.add_argument("--force-prefers-reduced-motion")
   end
 
   # Icon-only buttons are named with aria-label; let click_on and assert_button find them.

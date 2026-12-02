@@ -13,6 +13,7 @@
         <p class="flex-1">Confirm your email address before sending anything to clients. Check your inbox for the link.</p>
       </div>
     <% end %>
+    <%= render "admin/sends/needs_contact", document: quote %>
     <% if !saved %>
       <p class="-mt-2 mb-4 text-sm2 text-muted" id="review-reason">It can be sent once your changes save.</p>
     <% elsif quote.ready_for_review? %><%# the header says the office has it %>
