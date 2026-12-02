@@ -9,6 +9,9 @@
     <% @invoice.client_credits.each do |invoice, amount| %><%# PAY-08 %>
       <p style="margin:4px 0 0;font-size:13px;color:#64748b;">After a credit of <%= money(amount) %> from <%= invoice.number %></p>
     <% end %>
+    <% @invoice.after_tax_credits.each do |credit| %><%# PAY-07 %>
+      <p style="margin:4px 0 0;font-size:13px;color:#64748b;"><%= credit.take_back? ? "Including #{money(credit.amount)} of deposit #{credit.source_invoice.number}, refunded after it was used" : "After your deposit of #{money(credit.amount)} from #{credit.source_invoice.number}" %></p>
+    <% end %>
   </td></tr>
 </table>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:<%= @branding.button_color %>;">

@@ -665,7 +665,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.index ["source_invoice_id"], name: "index_invoice_credits_on_source_invoice_id"
     t.index ["source_line_item_id"], name: "index_invoice_credits_on_source_line_item_id"
     t.check_constraint "amount_cents > 0", name: "invoice_credits_amount_positive"
-    t.check_constraint "kind::text = ANY (ARRAY['progress'::character varying::text, 'over_billed'::character varying::text])", name: "invoice_credits_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['progress'::character varying::text, 'over_billed'::character varying::text, 'deposit'::character varying::text, 'take_back'::character varying::text])", name: "invoice_credits_kind"
   end
 
   create_table "invoice_events", force: :cascade do |t|
@@ -811,12 +811,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.bigint "quote_discount_chosen_cents"
     t.jsonb "quote_discount_parts", default: [], null: false
     t.jsonb "tax_prior", default: [], null: false
+    t.bigint "deposit_invoice_id"
+    t.bigint "deposit_refunded_applied_cents", default: 0, null: false
+    t.bigint "deposit_released_cents", default: 0, null: false
     t.index ["business_id", "location_id"], name: "index_invoices_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_invoices_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "due_on"], name: "index_invoices_on_business_id_and_status_and_due_on"
     t.index ["business_id"], name: "index_invoices_on_business_id"
     t.index ["client_id"], name: "index_invoices_on_client_id"
     t.index ["created_by_id"], name: "index_invoices_on_created_by_id"
+    t.index ["deposit_invoice_id"], name: "index_invoices_on_deposit_invoice_id"
     t.index ["id", "status"], name: "index_invoices_on_id_and_status", unique: true
     t.index ["job_id"], name: "index_invoices_on_job_id"
     t.index ["property_id"], name: "index_invoices_on_property_id"
@@ -830,7 +834,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "invoices_discount_kind"
     t.check_constraint "discount_percent IS NULL OR discount_percent >= 0::numeric AND discount_percent <= 100::numeric", name: "invoices_discount_percent_range"
     t.check_constraint "due_on >= issued_on", name: "invoices_due_after_issue"
-    t.check_constraint "kind::text = ANY (ARRAY['work'::character varying::text, 'progress'::character varying::text])", name: "invoices_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['work'::character varying::text, 'progress'::character varying::text, 'deposit'::character varying::text, 'take_back'::character varying::text])", name: "invoices_kind"
     t.check_constraint "quote_discount_chosen_cents IS NULL OR quote_discount_chosen_cents >= 0", name: "invoices_quote_discount_chosen_nonnegative"
     t.check_constraint "quote_discount_share_cents >= 0", name: "invoices_quote_discount_share_nonnegative"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'sent'::character varying::text, 'partially_paid'::character varying::text, 'paid'::character varying::text, 'void'::character varying::text])", name: "invoices_status"
@@ -1790,6 +1794,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   add_foreign_key "invoices", "active_storage_blobs", column: "pdf_blob_id", on_delete: :nullify
   add_foreign_key "invoices", "businesses"
   add_foreign_key "invoices", "clients"
+  add_foreign_key "invoices", "invoices", column: "deposit_invoice_id"
   add_foreign_key "invoices", "jobs"
   add_foreign_key "invoices", "locations"
   add_foreign_key "invoices", "locations", column: "priced_for_location_id", on_delete: :nullify

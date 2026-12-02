@@ -1,4 +1,4 @@
-<%# locals: (url:, label:, left:, currency:, id:, button_class: nil, menu: false, confirm: nil, whole: false, unused: 0, percent: false) -%>
+<%# locals: (url:, label:, left:, currency:, id:, button_class: nil, menu: false, confirm: nil, whole: false, unused: 0, percent: false, note: nil) -%>
 <%# PAY-08 (owner, 2026-11-23): billing part of a quote with a discount asks how much of it to apply
     now. $0 is "Apply later": what isn't used carries forward, and the last invoice takes the rest.
     The draft shows the range again, with any minimum the work left needs.
@@ -24,7 +24,8 @@
             <span class="input-addon" aria-hidden="true">%</span>
           </div>
           <% if refused %><p class="error-text" role="alert"><%= icon "alert-circle" %><%= refused["message"] %></p><% end %>
-          <p class="help" id="<%= id %>-percent-hint">Each line starts at this share of what's left to bill, like 30 for a 30% deposit. You can change the amounts on the draft.</p>
+          <p class="help" id="<%= id %>-percent-hint">Each line starts at this share of what's left to bill, like 30 for 30%. You can change the amounts on the draft.</p>
+          <% if note %><p class="help" id="<%= id %>-deposit-note"><%= icon "info" %> <%= note %></p><% end %><%# PAY-07: paid deposits already cover what's left %>
         </div>
       <% end %>
       <% if left.positive? %>

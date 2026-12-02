@@ -1,0 +1,30 @@
+<%# locals: (quote:, room:, button_class:) -%>
+<%# PAY-07: Take a deposit. A fixed amount, or a percent of the quote's total, at most what's still
+    expected less deposits not yet applied. It makes a draft deposit invoice, sent and paid like any
+    other. A refused amount comes back to the dialog. %>
+<% refused = flash[:deposit].presence %>
+<% currency = quote.currency %>
+<div class="contents" data-controller="modal"<%= tag.attributes(data: { modal_open_value: ("true" if refused) }) %>>
+  <button type="button" class="<%= button_class %>" id="quote-take-deposit" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog"><%= icon "dollar-sign" %> Take a deposit</button>
+  <%= modal id: "quote-take-deposit-dialog", title: "Take a deposit",
+            description: "Money up front, like 30% before you order materials. It's an invoice of its own; once it's paid, it comes off #{quote.client.display_name}'s invoices for the work." do %>
+    <%= form_with url: admin_quote_deposits_path(quote), class: "space-y-4" do %>
+      <div class="field">
+        <label class="label" for="deposit-amount">Deposit</label>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= text_field_tag :amount, refused ? refused["value"] : "", id: "deposit-amount", inputmode: "decimal", required: true, autofocus: true, placeholder: "30",
+                             class: "input w-32 text-right tabular", aria: { describedby: "deposit-amount-hint", invalid: ("true" if refused) } %>
+          <label class="sr-only" for="deposit-kind">Deposit as</label>
+          <%= select_tag :deposit_kind, options_for_select([ [ quote.recurring? ? "% of one visit" : "% of the quote's total", "percent" ], [ "#{Money.currency(currency).symbol} amount", "amount" ] ], refused&.dig("kind").presence || "percent"),
+                         id: "deposit-kind", class: "select w-auto" %>
+        </div>
+        <% if refused %><p class="error-text" role="alert"><%= icon "alert-circle" %><%= refused["message"] %></p><% end %>
+        <p class="help" id="deposit-amount-hint"><%= quote.recurring? ? "Each visit is" : "The quote's total is" %> <%= money(quote.totals.total) %>. At most <%= money(Money.new(room, currency)) %>: what's still expected, less deposits not yet applied. It isn't taxed: tax is charged on the work's invoices.</p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Cancel</button>
+        <%= button_tag "Take a deposit", name: nil, class: button_classes(:primary) %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

@@ -1,6 +1,11 @@
 <%# locals: (invoice:) -%>
 <%# What the invoice bills: its jobs (PAY-06: a quote's invoice can bill several) and quote, linked both ways (PAY-01). %>
 <% jobs = invoice.jobs.to_a.presence || Array(invoice.job) %>
+<% if invoice.deposit? %><%# PAY-07 %>
+  <p class="text-sm2 text-muted" id="invoice-deposit">Deposit invoice: money up front for the quote. Once it's paid, it comes off the work's invoices, oldest deposit first.</p>
+<% elsif invoice.take_back? && invoice.deposit_invoice %>
+  <p class="text-sm2 text-muted" id="invoice-take-back">Takes back what was refunded of deposit <%= link_to invoice.deposit_invoice.number, staff_invoice_path(invoice.deposit_invoice), class: "font-medium text-ink hover:underline", data: { turbo_frame: "_top" } %> after it came off the work's invoices.</p>
+<% end %>
 <% if invoice.progress? %><%# PAY-08 %>
   <p class="text-sm2 text-muted" id="invoice-progress">Progress invoice: it bills part of the work before it's done, and is credited on the final invoice.</p>
 <% end %>

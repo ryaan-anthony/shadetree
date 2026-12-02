@@ -1,0 +1,7 @@
+<%# locals: (deposit:, owed:) -%>
+<%# PAY-07: stop asking for the rest of a deposit that can't be voided (it has payments), once there's
+    nothing left for it to come off. What's paid of it still comes off the work's invoices. %>
+<%= button_to "Stop asking for the rest", release_admin_invoice_path(deposit), method: :patch,
+              class: button_classes(:secondary, :sm), aria: { label: "Stop asking for the rest of #{deposit.number}" },
+              form: { class: "contents", data: { turbo_confirm: "#{deposit.number} will no longer ask for the #{money(Money.new(owed, deposit.currency))} not paid. What's been paid of it still comes off the work's invoices.",
+                                                 turbo_confirm_button: "Stop asking" } } %>

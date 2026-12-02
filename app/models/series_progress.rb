@@ -14,6 +14,9 @@
 #
 # Each occurrence's job is billed on its own (PAY-06), so once every occurrence is billed or not
 # going ahead, still expected is $0.
+#
+# PAY-07: every figure is before deposits (`charged`: a deposit applied on a visit's invoice only
+# moves money paid up front); the deposits are their own rows (`deposits`), as on QuoteProgress.
 class SeriesProgress
   Totals = Data.define(:each, :approved, :not_going_ahead, :billed, :still_expected, :changes)
 
@@ -31,9 +34,9 @@ class SeriesProgress
       planned = series.planned_count
       approved = (each * planned if planned)
       dropped = each * not_going_ahead_count
-      billed = sent_invoices.sum { _1.charged_document.totals.total.cents }
+      billed = sent_invoices.sum { _1.charged_document.totals.charged.cents }
       on_invoices = InvoiceLineItem.where(job_line_item_id: live_jobs.flat_map { _1.line_items.map(&:id) }).where.not(invoice_status: "void").distinct.pluck(:job_line_item_id).to_set
-      still = drafts.sum { _1.totals.total.cents } + live_jobs.sum { unbilled_cents(_1, on_invoices) } + (each * to_make_count)
+      still = drafts.sum { _1.totals.charged.cents } + live_jobs.sum { unbilled_cents(_1, on_invoices) } + (each * to_make_count)
       changes = approved ? billed + still + dropped - approved : 0
       Totals.new(each:, approved:, not_going_ahead: dropped, billed:, still_expected: still, changes:)
     end
@@ -55,6 +58,12 @@ class SeriesProgress
     taken = series.taken_numbers
     (1..last).count { !taken.include?(_1) }
   end
+
+  # PAY-07: the quote's deposits (paid, applied, left), capped by this still expected.
+  def deposits = @deposits ||= QuoteDeposits.new(@quote, series_progress: self)
+
+  # The series' work drafts not sent yet.
+  def draft_ids = drafts.map(&:id)
 
   def sent_invoices
     @sent_invoices ||= invoices.select { _1.sent_at }.select { _1.kind == "work" || _1.kind == "progress" }

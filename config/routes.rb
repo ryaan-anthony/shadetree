@@ -216,6 +216,8 @@ Rails.application.routes.draw do
       resource :approval, only: :create, controller: "quote_approvals" # QTE-05: on the client's behalf
       resource :job, only: %i[new create], controller: "quote_jobs" # JOB-01: an approved quote becomes a job; JOB-09: its picker
       resources :invoices, only: :create, controller: "quote_invoices" # PAY-01: an approved quote, billed
+      resources :deposits, only: :create, controller: "quote_deposits" # PAY-07: Take a deposit
+      resource :take_back, only: :create, controller: "quote_take_backs" # PAY-07: a refunded deposit billed back
       # QTE-09: a line's work marked "Not going ahead", and undone.
       post "work/:key/not-going-ahead", to: "quote_not_going_ahead#create", as: :not_going_ahead, constraints: { key: %r{[^/]+} }
       delete "work/:key/not-going-ahead", to: "quote_not_going_ahead#destroy", constraints: { key: %r{[^/]+} }
@@ -238,6 +240,7 @@ Rails.application.routes.draw do
         post :discard_revision
         patch :void
         patch :reprice # CAT-08
+        patch :release # PAY-07: stop asking for the rest of a deposit
       end
       resources :attachments, only: :destroy, controller: "invoice_attachments"
     end

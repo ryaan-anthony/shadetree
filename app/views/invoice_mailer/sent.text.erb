@@ -4,6 +4,7 @@
 <%= @invoice.payments? ? "Balance due" : "Amount due" %>: <%= money(@invoice.balance) %>
 Due <%= l(@invoice.due_on) %>
 <% @invoice.client_credits.each do |invoice, amount| %>After a credit of <%= money(amount) %> from <%= invoice.number %>
+<% end %><% @invoice.after_tax_credits.each do |credit| %><%= credit.take_back? ? "Including #{money(credit.amount)} of deposit #{credit.source_invoice.number}, refunded after it was used" : "After your deposit of #{money(credit.amount)} from #{credit.source_invoice.number}" %>
 <% end %>
 View the invoice: <%= client_link_url(@link.token) %>
 

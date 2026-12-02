@@ -219,7 +219,7 @@ class DataExport < ApplicationRecord
       column("Cancelled", &:cancelled_at)
       column("Cancel reason", &:cancel_reason)
     end,
-    Table.new("invoices", "Invoices", "One row per invoice, with totals, taxes and what's been paid.", scope: -> { Invoice.includes(:client, :property, :job, :quote, :jobs, :line_items, :location, :credits) }) do
+    Table.new("invoices", "Invoices", "One row per invoice, with totals, taxes and what's been paid.", scope: -> { Invoice.includes(:client, :property, :job, :quote, :jobs, :line_items, :location, :deposit_invoice, credits: :source_invoice) }) do
       column("Invoice number", &:number)
       column("Client ID") { _1.client.uid }
       column("Client") { _1.client.display_name }
@@ -232,7 +232,7 @@ class DataExport < ApplicationRecord
       column("Tax", number: true) { money.(_1.tax_cents, _1.currency) }
       column("Total", number: true) { money.(_1.total_cents, _1.currency) }
       column("Paid", number: true) { money.(_1.amount_paid_cents, _1.currency) }
-      column("Balance", number: true) { money.(_1.total_cents.to_i - _1.amount_paid_cents.to_i, _1.currency) }
+      column("Balance", number: true) { money.(_1.total_cents.to_i - _1.covered_cents, _1.currency) } # PAY-07: a deposit applied is settled
       column("Issued", &:issued_on)
       column("Due", &:due_on)
       column("Sent", &:sent_at)
@@ -252,8 +252,14 @@ class DataExport < ApplicationRecord
       # before tax for progress billed earlier (and on which invoices).
       column("Kind", &:kind)
       column("Quote discount share", number: true) { money.(_1.quote_discount_share_cents, _1.currency) }
-      column("Credits before tax", number: true) { money.(_1.credits.sum(&:amount_cents), _1.currency) }
-      column("Credits from") { _1.credits.map { |credit| credit.source_invoice.number }.uniq.join(", ") }
+      column("Credits before tax", number: true) { money.(_1.credits.select(&:pre_tax?).sum(&:amount_cents), _1.currency) }
+      column("Credits from") { _1.credits.select(&:pre_tax?).map { |credit| credit.source_invoice.number }.uniq.join(", ") }
+      # PAY-07: deposits (Kind "deposit"; a refunded one billed back is "take_back", naming its
+      # deposit), and the deposits a work invoice applied after tax and took back.
+      column("Deposits applied", number: true) { money.(_1.credits.select { |credit| credit.kind == "deposit" }.sum(&:amount_cents), _1.currency) }
+      column("Deposits applied from") { _1.credits.select { |credit| credit.kind == "deposit" }.map { |credit| credit.source_invoice.number }.uniq.join(", ") }
+      column("Deposits taken back", number: true) { money.(_1.credits.select(&:take_back?).sum(&:amount_cents), _1.currency) }
+      column("Takes back deposit") { _1.deposit_invoice&.number }
     end,
     Table.new("invoice_lines", "Invoice line items", "Each line on each invoice.", scope: -> { InvoiceLineItem.includes(:invoice, job_line_item: :job, quote_line_item: :quote) },
               cursor: %i[invoice_id position id]) do

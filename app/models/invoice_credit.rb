@@ -2,15 +2,20 @@
 # was done is credited on that line's final bill ("Billed earlier on INV-0003"), and progress left
 # over on work with nothing left to bill (over-billing) on the quote's next invoice. Both come off
 # before tax, at the tax rates the progress was charged at, so tax is charged once: the invoice
-# prices them as negative lines. PAY-07 adds deposits and take-backs, after tax.
+# prices them as negative lines.
+#
+# PAY-07: deposits and take-backs come after tax. A deposit credit takes what's been paid of a
+# deposit invoice off a work invoice ("Deposit applied −$300.00"); a take-back adds back what a
+# refund left over-applied ("Deposit refunded +$100.00"). Both point at the deposit invoice.
 #
 # Written under PAY-06's lock (the quote, then the invoice) and worked out again on a draft each
 # time it's saved, so a draft is right when it's sent; a sent invoice's credits don't change.
 class InvoiceCredit < ApplicationRecord
   include BusinessOwned
 
-  KINDS = %w[progress over_billed].freeze
+  KINDS = %w[progress over_billed deposit take_back].freeze
   PRE_TAX = %w[progress over_billed].freeze
+  AFTER_TAX = %w[deposit take_back].freeze
 
   belongs_to :invoice, inverse_of: :credits
   belongs_to :source_invoice, class_name: "Invoice"
@@ -26,6 +31,12 @@ class InvoiceCredit < ApplicationRecord
   scope :counted, -> { joins(:invoice).where.not(invoices: { sent_at: nil }).where.not(invoices: { status: "void" }) }
 
   def pre_tax? = PRE_TAX.include?(kind)
+  def after_tax? = AFTER_TAX.include?(kind)
+  def take_back? = kind == "take_back"
+
+  # PAY-07: what it does to the total due, in cents: a deposit applied takes off, a take-back adds.
+  def signed_cents = kind == "take_back" ? amount_cents : -amount_cents
+  def signed_amount = Money.new(signed_cents, invoice.currency)
 
   def amount = Money.new(amount_cents, invoice.currency)
 
@@ -41,7 +52,9 @@ class InvoiceCredit < ApplicationRecord
   # The tax it carries, in cents.
   def tax_cents = tax_charged.sum { _1["cents"].to_i }
 
-  def label = "#{kind == "progress" ? "Billed earlier" : "Over-billed"} on #{source_invoice.number}"
+  LABELS = { "progress" => "Billed earlier on", "over_billed" => "Over-billed on", "deposit" => "Deposit applied from", "take_back" => "Deposit refunded on" }.freeze
+
+  def label = "#{LABELS.fetch(kind)} #{source_invoice.number}"
 
   # What a revision keeps, so a discarded revision puts the same credits back.
   def snapshot = attributes.slice(*%w[kind source_invoice_id source_line_item_id amount_cents tax_rates tax_charged position])

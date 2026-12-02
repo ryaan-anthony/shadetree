@@ -28,7 +28,17 @@
   <% if totals.owed.positive? %>
     <div class="flex justify-between gap-4" id="quote-owed"><dt class="text-subtle">Owed back to you <span class="block text-sm2 text-muted">Billed for work that won't be done, with nothing left to take it off.</span></dt><dd class="money text-ink">+<%= cash.(totals.owed) %></dd></div>
   <% end %>
-  <%# PAY-07 adds deposits (paid, applied and left) here. %>
   <div class="flex justify-between gap-4 border-t border-line pt-1.5 font-semibold"><dt class="text-ink">Still expected</dt><dd class="money text-ink" id="quote-still-expected"><%= cash.(totals.still_expected) %></dd></div>
 </dl>
-<p class="mt-2 text-sm2 text-muted">Amounts include tax. Billed so far is what the invoices sent so far charged.</p>
+<%# PAY-07: deposits apart from the column above (all of it is before deposits): paid, taken off the
+    work's invoices, and what's left to come off the next one. %>
+<% deposits = totals.deposits %>
+<% if deposits&.any? %>
+  <dl class="mt-3 space-y-1.5 border-t border-line pt-3 text-sm" id="quote-progress-deposits">
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Deposits paid</dt><dd class="money text-ink"><%= cash.(deposits.paid) %></dd></div>
+    <div class="flex justify-between gap-4"><dt class="text-subtle">Taken off invoices</dt><dd class="money text-ink"><%= cash.(deposits.taken_off) %></dd></div>
+    <% if deposits.taken_back.positive? %><div class="flex justify-between gap-4"><dt class="text-subtle">Refunded, then billed back</dt><dd class="money text-ink">+<%= cash.(deposits.taken_back) %></dd></div><% end %>
+    <div class="flex justify-between gap-4"><dt class="text-subtle"><% if deposits.unused.positive? %>Unused deposit, to be refunded<% else %>Deposit left <span class="block text-sm2 text-muted">Comes off the next invoice for the work.</span><% end %></dt><dd class="money text-ink" id="quote-deposit-left"><%= cash.(deposits.left) %></dd></div>
+  </dl>
+<% end %>
+<p class="mt-2 text-sm2 text-muted">Amounts include tax. Billed so far is what the invoices sent so far charged<%= " for the work, before deposits" if deposits&.any? %>.</p>

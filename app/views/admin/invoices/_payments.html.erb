@@ -31,5 +31,21 @@
   <%# PLT-20: the payments' total; the balance is the summary's, at the top of the page. %>
   <dl class="quote-totals border-t border-line px-5 py-3 text-sm" id="payments-total">
     <div class="font-semibold text-ink"><dt>Paid</dt><dd class="money"><%= money(invoice.amount_paid) %></dd></div>
+    <% if invoice.deposit? && !invoice.void? && invoice.covered_cents != invoice.amount_paid_cents %><%# PAY-07: so a refunded deposit's page adds up %>
+      <% if invoice.deposit_refunded_after_applying.positive? %>
+        <div id="payments-deposit-refunded"><dt>Taken off invoices, then refunded</dt><dd class="money"><%= money(invoice.deposit_refunded_after_applying) %></dd></div>
+      <% end %>
+      <% if invoice.deposit_released.positive? %>
+        <div id="payments-deposit-released"><dt>No longer asked for</dt><dd class="money"><%= money(invoice.deposit_released) %></dd></div>
+      <% end %>
+      <div class="font-semibold text-ink"><dt>Balance</dt><dd class="money"><%= money(invoice.balance) %></dd></div>
+    <% end %>
   </dl>
+  <% if invoice.deposit? && invoice.quote && !invoice.void? && invoice.balance.positive? &&
+        (ledger = invoice.quote.progress.deposits) && (entry = ledger.deposits.find { _1.invoice.id == invoice.id }) && ledger.releasable?(entry) %>
+    <div class="border-t border-line px-5 py-3 text-sm" id="payments-deposit-release">
+      <p class="text-muted">Nothing is left to bill on <%= invoice.quote.number %>, so the rest of this deposit has nothing to come off.</p>
+      <div class="mt-2"><%= render "admin/invoices/release_deposit", deposit: invoice, owed: entry.owed %></div>
+    </div>
+  <% end %>
 <% end %>

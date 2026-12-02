@@ -23,6 +23,10 @@ module Pricing
   #    extracted (gross ÷ (1 + rates)), split between rates by percentage, and the total
   #    stays what the client saw on the lines.
   #
+  # 7. PAY-07: deposits applied and take-backs (`after_tax`: signed Money, a deposit negative) come
+  #    off (or on) after tax: `charged` is the total before them, what the invoice charges for its
+  #    work; `total` is what's due.
+  #
   #   totals = Pricing::DocumentTotals.new(
   #     currency: "USD",
   #     lines: [ Pricing::Line.new(quantity: 2, unit_price: Money.parse("40", "USD"), tax_rates: [ state ]) ],
@@ -33,10 +37,11 @@ module Pricing
     LineResult = Data.define(:line, :amount, :discount, :subtotal, :taxable)
     TaxResult = Data.define(:rate, :base, :amount)
 
-    attr_reader :currency, :lines, :discount, :share, :credit_total, :taxes, :subtotal, :total
+    attr_reader :currency, :lines, :discount, :share, :credit_total, :taxes, :subtotal, :total, :charged, :after_tax_total
 
-    def initialize(currency:, lines:, discount: nil, prices_include_tax: false, share: nil, prior: nil, carried: nil)
+    def initialize(currency:, lines:, discount: nil, prices_include_tax: false, share: nil, prior: nil, carried: nil, after_tax: nil)
       @currency = Money.currency(currency).code
+      @after_tax_total = Money.sum(Array(after_tax).map { check_currency(_1) }, @currency)
       @prior = prior || {}
       @carried = carried || {}
       @prices_include_tax = prices_include_tax
@@ -51,7 +56,7 @@ module Pricing
     def tax_total = Money.sum(taxes.map(&:amount), currency)
 
     # Total before tax (for tax-inclusive documents, the total with the tax taken out).
-    def net_total = total - tax_total
+    def net_total = charged - tax_total
 
     private
 
@@ -78,7 +83,8 @@ module Pricing
       taxed = taxable + @share_parts.map { Money.zero(currency) - _2 }
       @taxes = prices_include_tax? ? inclusive_taxes(taxed_lines, taxed) : exclusive_taxes(taxed_lines, taxed)
       after_discount = @subtotal - @discount + @credit_total
-      @total = prices_include_tax? ? after_discount : after_discount + Money.sum(@taxes.map(&:amount), currency)
+      @charged = prices_include_tax? ? after_discount : after_discount + Money.sum(@taxes.map(&:amount), currency)
+      @total = @charged + @after_tax_total
     end
 
     def exclusive_taxes(raw_lines, taxable)
