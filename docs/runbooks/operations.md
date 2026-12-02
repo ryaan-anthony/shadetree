@@ -311,7 +311,9 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - **Rolling back past #509 (usual invoice terms):** older releases only know the listed terms and
   fail on an invoice saved as `net_14` and the like. First, on the current release, run
   `kamal app exec -d production --reuse "bin/rails invoices:usual_terms_to_custom"`: those
-  invoices (and their sent versions) become a chosen date, each due date kept. Then roll back.
+  invoices (and their sent versions) become a chosen date, each due date kept. It also switches
+  off automations whose invoice step keeps a draft to check (an older release would email those
+  invoices) and lists each business and rule: tell those owners. Then roll back.
 
 ## Backups
 

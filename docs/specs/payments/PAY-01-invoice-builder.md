@@ -31,8 +31,8 @@ and tax behavior, carry payment terms and a due date, and track their status thr
       not a copy). *`PricedDocument`, `BuiltDocument` and `DocumentLine` (models), `DocumentBuilder`
       (controllers), and the quote builder's partials and script with `scope: "invoice"`.*
 - [x] Invoice fields: number (sequential per business, prefix from settings), issue date, payment
-      terms (due on receipt, net 7/15/30, custom date) and computed due date, message, terms,
-      internal notes, attachments (e.g. completion photos selectable from the job).
+      terms (due on receipt, net 7/15/30, the business's usual days, custom date) and computed
+      due date, message, terms, internal notes, attachments (e.g. completion photos from the job).
 - [x] Statuses: Draft, Sent, Partially paid, Paid, Void; Overdue is derived from due date and
       shown as an indicator. Status changes are recorded.
 - [x] Sent invoices can only be changed by revision (recorded, client sees latest) while unpaid;
@@ -59,8 +59,8 @@ and tax behavior, carry payment terms and a due date, and track their status thr
 - The list's totals are what's owed (total less paid) on the sent and partly paid invoices in the
   tab and search shown, and how much of that is overdue.
 - Payment terms: due on receipt, net 7/15/30, or a custom date. New invoices take the business's
-  "invoice due days" setting: one of the terms when it matches, else a custom date that many days
-  out. Overdue isn't stored: a sent or partly paid invoice past its due date, for the business's today.
+  "invoice due days": one of the terms when it matches, else its own "Within N days" terms (#509).
+  Overdue isn't stored: a sent or partly paid invoice past its due date, for the business's today.
 - An invoice from a quote bills the quote's lines as agreed; one from a job bills the job's lines
   as they are now (with changes made on site). Either way it stays with that client. PAY-06
   replaces the quote case: a quote's invoice bills its completed jobs' lines as done, and a
@@ -78,9 +78,10 @@ and tax behavior, carry payment terms and a due date, and track their status thr
   "14 days after it's issued") instead of "Net 15", invoices already sent included (owner, 2026-11-22).
 - #289 A: a $0.00 invoice can be sent by hand after the confirm step; automations leave it as a
   draft (PAY-02, NTF-04). Built as is (owner, 2026-11-22).
-- #508 (a): an invoice with payments still can't be revised or voided. Its banner says the way
-  out ("first edit or delete the payment below, or issue a new invoice for the difference"), and
-  each recorded payment has a visible **Edit payment** (PAY-05). Credit notes later (owner, 2026-12-01).
+- #508 (a): an invoice with payments still can't be revised or voided. Its banner says the way out
+  ("first edit or delete the payment under Payments, or issue a new invoice for the difference"),
+  and each recorded payment has a visible **Edit payment** (PAY-05). Credit notes later (owner,
+  2026-12-01).
 - #520: the invoice list's summary counts drafts apart, as they aren't owed yet: "Nothing awaiting
   payment. 1 draft not sent yet." (owner, 2026-12-01).
 - #509: the business's usual days to pay are their own choice of terms ("Within 14 days", stored
