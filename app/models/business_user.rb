@@ -95,6 +95,7 @@ class BusinessUser < ApplicationRecord
 
     Tenancy.with_business(business) do
       transaction do
+        lock! # before any visit's job (Visit.lock_crew): a booking for them waits, then fails validation
         visits = open_visits
         visits.each do |visit|
           crew = (visit.assignments.map(&:user_id) - [ user_id ]) | [ reassign_to&.user_id ].compact

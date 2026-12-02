@@ -11,7 +11,8 @@ class Ops::TeamLimitReport
     return [] if ids.empty?
 
     Tenancy.across_businesses(reason: "operator console: businesses over their team limit (#579)") do
-      drafts = Quote.where(business_id: ids, status: "draft", archived_at: nil).group(:business_id).count
+      # Held: drafts whose send would count as a new quote (never sent; revisions of sent quotes still go out).
+      drafts = Quote.where(business_id: ids, status: "draft", archived_at: nil).where.not(id: QuoteSend.select(:quote_id)).group(:business_id).count
       Business.where(id: ids).includes(:plan).order(Arel.sql("team_over_limit_since NULLS LAST"), :id).limit(SHOWN).map do |business|
         entitlements = Entitlements.for(business)
         since = business.team_over_limit_since

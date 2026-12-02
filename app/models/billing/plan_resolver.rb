@@ -54,8 +54,9 @@ class Billing::PlanResolver
         BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, reason: result.reason)
       end
       # #579: a smaller team size applies now (no grace period): invitations that don't fit are
-      # withdrawn and the most recently joined members deactivated. Never on an upgrade.
-      TeamLimit.new(@business).enforce!
+      # withdrawn and the most recently joined members deactivated. Only when the plan's own team
+      # size went down (never on an upgrade, nor when an operator's override sets it either way).
+      TeamLimit.new(@business).enforce! if TeamLimit.reduced?(@business, from:, to: result.plan)
     end
     TeamLimit.sync!(@business)
     result.plan

@@ -54,7 +54,8 @@ limits are part of the brand.
   exceed it, new quotes can't be sent and new visits can't be booked. Reminders, visits already
   booked, a visit in progress, completing and invoicing jobs and payments keep working; a quote
   sent before is still approved and its job made, with booking held and the reason on the job.
-  A recurring quote's series keeps booking what the client agreed to. Automations that would
+  A recurring quote's series keeps booking what the client agreed to, and change orders (QTE-10)
+  still go out, as they amend an approved quote like a resend. Restoring a cancelled visit waits. Automations that would
   send a quote (none yet) leave it a draft logged "Held: over your plan's team limit". A banner
   says how to fix it; deactivating someone or upgrading clears it at once, and an upgrade never
   reactivates anyone. Operators see these businesses on the console's home (seats used against

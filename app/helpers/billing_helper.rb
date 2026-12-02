@@ -14,28 +14,20 @@ module BillingHelper
   # The plan a business moves to when nothing else applies (BIL-05), looked up once a request.
   def free_plan = @free_plan ||= Plan.default!
 
-  # #484: what changes when a trial ends on Free, in the owner's own numbers for quotes and team
-  # (owner, 2026-12-01), and a general sentence for the rest. Free's limits and features with the
-  # business's overrides on top, as Entitlements resolves them. A trial counts quotes by calendar
-  # month, as Free does.
-  # #579: what a smaller team size would do on the day it applies (TeamLimit#preview), in words:
-  # invitations withdrawn, then the most recently joined deactivated, never an Owner.
-  # #579: the team size a business would have on `plan` (its overrides still apply), or nil.
-  def team_limit_on(business, plan)
-    limits = business.plan_overrides.fetch("limits", {})
-    limits.key?("team_members") ? limits["team_members"] : plan.limits["team_members"]
-  end
-
   # #579: the smaller plans that would change the team, with what each would do, for the warning
-  # before a downgrade on Settings → Plan.
+  # before a downgrade on Settings → Plan. Each plan's team size with the business's overrides on
+  # top, as Entitlements resolves it.
   def team_downgrades(business, plans)
-    used = business.entitlements.used(:team_members)
+    entitlements = business.entitlements
+    used = entitlements.used(:team_members)
     plans.reject { _1 == business.plan }.filter_map do |option|
-      limit = team_limit_on(business, option)
+      limit = entitlements.limit(:team_members, plan: option)
       [ option, TeamLimit.new(business, limit:).preview ] if limit && limit < used
     end
   end
 
+  # #579: what a smaller team size would do on the day it applies (TeamLimit#preview), in words:
+  # invitations withdrawn, then the most recently joined deactivated, never an Owner.
   def team_reduction_sentence(outcome)
     parts = []
     parts << "#{pluralize(outcome.withdraw.size, "pending invitation")} (#{outcome.withdraw.map(&:email).to_sentence}) would be withdrawn" if outcome.withdraw.any?
@@ -46,10 +38,14 @@ module BillingHelper
     sentence.strip
   end
 
+  # #484: what changes when a trial ends on Free, in the owner's own numbers for quotes and team
+  # (owner, 2026-12-01), and a general sentence for the rest. Free's limits and features with the
+  # business's overrides on top, as Entitlements resolves them. A trial counts quotes by calendar
+  # month, as Free does.
   def trial_free_changes(business)
     free = free_plan
     overrides = business.plan_overrides
-    free_limit = ->(key) { overrides.fetch("limits", {}).fetch(key) { free.limits[key] } }
+    free_limit = ->(key) { business.entitlements.limit(key, plan: free) }
     free_feature = ->(key) { overrides.fetch("features", {}).fetch(key) { free.features[key] == true } }
     entitlements = business.entitlements
     lines = []

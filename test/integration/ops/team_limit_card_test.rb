@@ -15,6 +15,10 @@ class Ops::TeamLimitCardTest < ActionDispatch::IntegrationTest
     as_business(business) do
       client = Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
       Quote.start(client:).tap { _1.save! }
+      # A revision of a sent quote is a draft too, but it can still go out: not held.
+      sent = Quote.start(client:).tap { _1.save! }
+      sent.update_columns(status: "draft", revision: 2)
+      QuoteSend.create!(quote: sent, business:, user: users(:one), channel: "link", revision: 1)
     end
     get ops_root_path
     assert_select "#over-team-limit li", 1

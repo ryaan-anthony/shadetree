@@ -8,9 +8,10 @@ class Admin::VisitsController < Admin::BaseController
   before_action :set_job
   before_action :set_visit, only: %i[edit update cancel restore complete]
   before_action :require_open_job, only: %i[new create]
-  # #579: while the team is over the plan's size, new visits wait (staff booking them here); existing
-  # ones still change, and a recurring quote's series keeps booking what the client agreed to.
-  before_action(only: %i[new create]) { redirect_to admin_job_path(@job), alert: TeamLimit.frozen_message(current_business) if TeamLimit.frozen?(current_business) }
+  # #579: while the team is over the plan's size, new visits wait (staff booking them here, or
+  # putting a cancelled one back); existing ones still change, and a recurring quote's series keeps
+  # booking what the client agreed to.
+  before_action(only: %i[new create restore]) { redirect_to admin_job_path(@job), alert: TeamLimit.frozen_message(current_business) if TeamLimit.frozen?(current_business) }
 
   def new
     on = Visit.parse_date(params[:on]) # from the calendar's "Needs scheduling" (JOB-03); never a past day

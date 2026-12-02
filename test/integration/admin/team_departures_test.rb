@@ -83,6 +83,11 @@ class Admin::TeamDeparturesTest < ActionDispatch::IntegrationTest
   test "changing a visit's crew says who was notified (R3-17)" do
     patch admin_job_visit_path(@job, @alone), params: { visit: { assignee_ids: [ @staying.id ] } }
     assert_match "Technician and Technician were notified.", flash[:notice]
+
+    # Only people who are actually told are named: not someone who has left (kept on it from before #583).
+    member(@leaving).update!(active: false)
+    patch admin_job_visit_path(@job, @shared), params: { visit: { assignee_ids: [ @owner.id ] } }
+    assert_match(/Visit saved: [^.]+\. Technician was notified\.\z/, flash[:notice]) # @staying, taken off; not @leaving
   end
 
   test "reactivating is refused when the plan has no free place (#579)" do

@@ -70,6 +70,12 @@ class Admin::TeamFreezeTest < ActionDispatch::IntegrationTest
     get admin_job_path(@job)
     assert_select "#visits-held", frozen_message
 
+    # Putting a cancelled visit back on the calendar is a booking too.
+    cancelled = as_business(@business) { @job.visits.create!(scheduled_on: Date.new(2026, 12, 2), status: "cancelled", cancelled_at: Time.current) }
+    patch restore_admin_job_visit_path(@job, cancelled)
+    assert_equal frozen_message, flash[:alert]
+    assert_equal "cancelled", as_business(@business) { cancelled.reload.status }
+
     patch complete_admin_job_visit_path(@job, @visit)
     assert_equal "completed", as_business(@business) { @visit.reload.status }
     patch complete_admin_job_path(@job)

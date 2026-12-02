@@ -93,6 +93,8 @@ class TeamLimitTest < ActiveSupport::TestCase
     resolve!(at: 1.day.from_now + 1.minute)
     assert @business.business_users.active.owners.count == 3
     assert TeamLimit.frozen?(@business)
+    notice = as_business(@business) { Notification.where(user: @owner, kind: "team_limit_applied").sole }
+    assert_equal "Your owners are more than Free includes: new quotes and visits are on hold", notice.title
     assert_equal "Test Business One has more people than its Free plan includes (3 of 2), so new quotes and new visits wait. Deactivate someone on the Team page, or upgrade on Settings → Plan.",
                  TeamLimit.frozen_message(@business)
     assert @business.reload.team_over_limit_since
@@ -143,5 +145,51 @@ class TeamLimitTest < ActiveSupport::TestCase
     travel Invitation::LIFETIME
     TeamLimit.sweep!
     assert_nil @business.reload.team_over_limit_since
+  end
+
+  test "a lower operator override freezes but deactivates nobody, even when the plan changes later (review probe)" do
+    resolve!(at: 1.day.from_now + 1.minute) # the trial ends on Free (2) with just the owner
+    a = join("A", at: 9.days.ago)
+    b = join("B", at: 8.days.ago)
+    @business.update!(plan_overrides: { "limits" => { "team_members" => 1 } })
+    assert TeamLimit.frozen?(@business)
+
+    travel 2.days
+    @business.update!(comp_plan: plans(:business), comp_ends_at: 3.days.from_now) # an upgrade
+    resolve!
+    assert_equal [ true, true ], [ a, b ].map { membership(_1).reload.active? }
+
+    resolve!(at: 4.days.from_now) # the comp ends: back on Free, the override still decides
+    assert_equal plans(:free), @business.reload.plan
+    assert_equal [ true, true ], [ a, b ].map { membership(_1).reload.active? }
+    assert TeamLimit.frozen?(@business)
+  end
+
+  test "only a lower plan limit counts as a reduction" do
+    assert TeamLimit.reduced?(@business, from: plans(:business), to: plans(:starter))
+    assert TeamLimit.reduced?(@business, from: plans(:starter), to: plans(:free))
+    assert_not TeamLimit.reduced?(@business, from: plans(:free), to: plans(:starter))
+    assert_not TeamLimit.reduced?(@business, from: plans(:starter), to: plans(:business))
+    @business.update!(plan_overrides: { "limits" => { "team_members" => 5 } })
+    assert_not TeamLimit.reduced?(@business, from: plans(:business), to: plans(:free)), "the override decides, whatever the plan"
+  end
+
+  test "inviting, resending and accepting count places on the business as committed, taken under its lock (review SF1/SF4)" do
+    resolve!(at: 1.day.from_now + 1.minute) # Free: 2 people, the owner so far
+    expired = invite("expired@example.com", at: 10.days.ago)
+    pending = invite("pending@example.com", at: 1.minute.ago)
+    stale = Business.find(@business.id).tap(&:entitlements) # loaded before the change below
+    Business.find(@business.id).update!(plan_overrides: { "limits" => { "team_members" => 1 } }) # committed meanwhile
+
+    fresh = as_business(@business) { Invitation.new(business: stale, email: "new@example.com", role: "technician", invited_by: @owner) }
+    assert_not as_business(@business) { fresh.valid? }
+    assert_match "Your Free plan includes 1 people", fresh.errors[:base].first
+
+    expired.association(:business).target = stale
+    assert_raises(Invitation::TeamFull) { as_business(@business) { expired.resend! } }
+
+    pending.association(:business).target = stale
+    accepter = User.create!(email: "pending@example.com", password: "password123", first_name: "P", confirmed_at: Time.current)
+    assert_raises(Invitation::NoSeats) { pending.accept!(accepter) }
   end
 end

@@ -29,8 +29,9 @@ class Entitlements
     overrides.key?(key) ? overrides[key] == true : plan.features[key] == true
   end
 
-  # The limit, or nil when it's unlimited.
-  def limit(key)
+  # The limit, or nil when it's unlimited. `plan:` asks what it would be on another plan, with this
+  # business's overrides still on top (Settings → Plan's warnings before a downgrade, #579).
+  def limit(key, plan: self.plan)
     key = key.to_s
     raise ArgumentError, "Unknown limit #{key.inspect}" unless Plan::LIMITS.key?(key)
 

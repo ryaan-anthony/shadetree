@@ -49,7 +49,7 @@ class TeamLimit
   # it). Returns the outcome.
   def enforce!
     outcome = preview
-    return outcome unless outcome.any?
+    return outcome unless outcome.any? || outcome.still_over # Owners alone over: they still hear why work is on hold
 
     Tenancy.with_business(business) do
       outcome.withdraw.each { withdraw!(_1) }
@@ -62,6 +62,16 @@ class TeamLimit
       notify_owners(outcome, deactivated)
     end
     outcome
+  end
+
+  # Whether moving from one plan to another lowers this business's team size: the plan's own limit
+  # goes down (nil is unlimited) and no operator override decides it instead. Only then does a
+  # plan change deactivate anyone; a lower override freezes new work but removes nobody.
+  def self.reduced?(business, from:, to:)
+    return false if business.plan_overrides.fetch("limits", {}).key?("team_members")
+
+    old, new = from&.limits&.[]("team_members"), to.limits["team_members"]
+    !new.nil? && (old.nil? || new < old)
   end
 
   # Whether new work waits: more seats used than the plan includes.
@@ -118,7 +128,12 @@ class TeamLimit
     plan_name = Entitlements.for(business).plan.name
     parts = [ (deactivated.size == 1 ? "1 person deactivated" : "#{deactivated.size} people deactivated" if deactivated.any?),
               ("#{withdrawn.size} #{"invitation".pluralize(withdrawn.size)} withdrawn" if withdrawn.any?) ].compact
-    NotificationType.deliver("team_limit_applied", business:, title: "Your team now fits #{plan_name}: #{parts.to_sentence}",
+    title = if outcome.still_over
+      "Your owners are more than #{plan_name} includes: new quotes and visits are on hold#{": #{parts.to_sentence}" if parts.any?}"
+    else
+      "Your team now fits #{plan_name}: #{parts.to_sentence}"
+    end
+    NotificationType.deliver("team_limit_applied", business:, title:,
                              body: deactivated.map { _1["name"] }.to_sentence.presence,
                              path: Rails.application.routes.url_helpers.admin_team_path,
                              email: ->(user) { BillingMailer.with(business:, user:, plan_name:, limit:, deactivated:, withdrawn:, still_over: outcome.still_over).team_reduced })

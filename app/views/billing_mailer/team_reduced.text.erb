@@ -1,6 +1,6 @@
 Hi <%= @user.first_name.presence || "there" %>,
 
-<%= @business.name %> is now on <%= @plan_name %>, which includes <%= pluralize(@limit, "person") %>, counting you and invitations not yet accepted. To fit, Shadetree made these changes, starting with the people who joined most recently. Owners are never deactivated.
+<%= @business.name %> is now on <%= @plan_name %>, which includes <%= pluralize(@limit, "person") %>, counting you and invitations not yet accepted.<% if @deactivated.any? || @withdrawn.any? %> To fit, Shadetree made these changes, starting with the people who joined most recently.<% end %> Owners are never deactivated.
 <% if @deactivated.any? %>
 
 Deactivated:

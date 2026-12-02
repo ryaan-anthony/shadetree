@@ -30,6 +30,7 @@ class BillingMailer < ApplicationMailer
   def team_reduced
     @business, @user, @plan_name, @limit, @deactivated, @withdrawn, @still_over =
       params.values_at(:business, :user, :plan_name, :limit, :deactivated, :withdrawn, :still_over)
-    mail to: @user.email, subject: "#{@business.name}'s team now fits your #{@plan_name} plan"
+    subject = @still_over ? "New quotes and visits are on hold for #{@business.name}" : "#{@business.name}'s team now fits your #{@plan_name} plan"
+    mail to: @user.email, subject:
   end
 end

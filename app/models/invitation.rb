@@ -88,10 +88,14 @@ class Invitation < ApplicationRecord
   # Accepted and revoked ones can't be resent. The wait is checked and the send recorded under a
   # lock, so two presses at once send one email; the email is queued once that has committed (the
   # job queue is another database, so it would otherwise read the old expiry).
+  # The business is locked first (the order accept, reactivation and a downgrade use, #579), so the
+  # last place can't be taken twice.
   def resend!
-    with_lock do
+    transaction do
+      entitlements = Entitlements.for(Business.lock.find(business_id))
+      lock!
       raise NotResendable unless status.in?(%i[pending expired])
-      raise TeamFull, business.entitlements.team_limit_message if status == :expired && !business.entitlements.within?(:team_members)
+      raise TeamFull, entitlements.team_limit_message if status == :expired && !entitlements.within?(:team_members)
       raise SentRecently if sent_recently?
 
       update!(expires_at: LIFETIME.from_now, last_sent_at: Time.current)
@@ -117,16 +121,17 @@ class Invitation < ApplicationRecord
 
     Tenancy.with_business(business) do
       transaction do
-        Business.lock.find(business_id)
+        locked = Business.lock.find(business_id) # as committed now: a plan or limit changed meanwhile counts
+        entitlements = Entitlements.for(locked)
         lock!
         raise NotAcceptable, "This invitation is no longer valid" unless pending?
 
         membership = BusinessUser.find_or_initialize_by(business:, user:)
-        if (membership.new_record? || !membership.active?) && !Entitlements.for(business).within?(:team_members, adding: 0)
-          raise NoSeats, "#{business.name} has no free seats on its plan. Ask the owner."
+        if (membership.new_record? || !membership.active?) && !entitlements.within?(:team_members, adding: 0)
+          raise NoSeats, "#{locked.name} has no free seats on its plan. Ask the owner."
         end
         # ACC-07: on a plan without custom roles, nobody new gets one: the invitation's becomes Technician.
-        granted = role == BusinessUser::CUSTOM && !business.entitlements.feature?(:custom_roles) ? { role: "technician", role_id: nil } : { role:, role_id: }
+        granted = role == BusinessUser::CUSTOM && !entitlements.feature?(:custom_roles) ? { role: "technician", role_id: nil } : { role:, role_id: }
         membership.assign_attributes(**granted, active: true, deactivated_at: nil) if membership.new_record? || !membership.active?
         membership.save!
         update!(accepted_at: Time.current, accepted_by: user)
@@ -144,10 +149,14 @@ class Invitation < ApplicationRecord
 
   def enqueue_invite = InvitationMailer.with(invitation_id: id, business_id:).invite.deliver_later
 
-  # BIL-01: the plan's team size counts active members and pending invitations.
+  # BIL-01: the plan's team size counts active members and pending invitations. Checked against the
+  # business locked inside the save's transaction (#579), so an invitation and a reactivation or
+  # accept can't both take the last place.
   def within_team_limit
-    entitlements = business&.entitlements
-    return if entitlements.nil? || entitlements.within?(:team_members)
+    return if business.nil?
+
+    entitlements = Entitlements.for(business.persisted? ? Business.lock.find(business_id) : business)
+    return if entitlements.within?(:team_members)
 
     errors.add(:base, entitlements.team_limit_message)
   end

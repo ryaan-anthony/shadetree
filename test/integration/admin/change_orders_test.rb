@@ -387,4 +387,19 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     assert_select "#change-order", /New total\s*\$1,320\.00/m
     assert_equal [ "Tree removal: 4 done or billed keep their price of $100.00" ], as_business(@business) { order.snapshot["kept"] }
   end
+
+  # #579: a change order amends a quote the client already approved, like a resend, so it still
+  # goes out while the team is over the plan's size (only new quotes wait).
+  test "a change order is still sent while the team is over the plan's size" do
+    2.times { member_with_role(:technician) } # 3 people on Free's 2
+    assert TeamLimit.frozen?(@business)
+    post admin_quote_change_orders_path(@quote)
+    save_rows({ "t" => {}, "g" => {}, "new1" => { "name" => "Stump grinding", "quantity" => "2", "unit_price" => "120" } })
+    assert_emails 1 do
+      perform_enqueued_jobs do
+        post admin_quote_change_order_send_path(@quote, order), params: { quote_send: { to: "pat@example.com", subject: "A change", message: "Hi Pat" } }
+      end
+    end
+    assert_equal "sent", order.status
+  end
 end

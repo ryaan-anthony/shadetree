@@ -130,7 +130,7 @@
         <%= f.submit_button "Send invitation", class: "mt-4 w-full", disabled: !current_user.can_send_to_clients? %>
       <% end %>
     <% else %>
-      <%# BIL-03: at the plan's team size (the same words as the invitation error); nobody is removed. %>
+      <%# BIL-03: at (or, after a downgrade, over) the plan's team size, the same words as the invitation error. %>
       <%# #499: the upgrade step for whoever can change the plan, and that revoking an invitation frees a place. %>
       <% pending = pending_count.positive? %>
       <p class="text-sm text-subtle" id="team-limit"><%= entitlements.team_limit_message.delete_suffix(" See Settings → Plan.").delete_suffix(" Revoke an invitation to make room, or see Settings → Plan.") %>
