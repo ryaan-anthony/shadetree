@@ -13,6 +13,15 @@
 <%= render "admin/sends/needs_contact", document: @invoice %>
 <% can_send = current_user.can_send_to_clients? && @invoice.contact_reachable? %>
 
+<% unless current_business.accepts_online_payments? || current_business.payment_instructions %>
+  <%# #492: clients can't pay online, and nothing tells them how else to pay. %>
+  <div class="banner banner-info mb-4" id="how-clients-pay-prompt"><%= icon "info" %>
+    <p class="flex-1">Your client can't pay online, so tell them how to pay, for example by check or in cash.
+      <% if can?(:business_settings) %>Add it under <%= link_to "How clients can pay", edit_admin_business_path(tab: "documents", anchor: "business_payment_instructions"), class: "font-semibold underline-offset-2 hover:underline" %> in Settings: every invoice shows it.
+      <% else %>An owner can add it under How clients can pay in Settings.<% end %>
+      Until then, the invoice asks them to contact you.</p>
+  </div>
+<% end %>
 <% if issued != @invoice.issued_on %>
   <div class="banner banner-info mb-4"><%= icon "calendar" %>
     <p class="flex-1">This draft was started <%= local_date(@invoice.issued_on) %>. Sent now, it's issued today and due <%= local_date(due) %>.</p>

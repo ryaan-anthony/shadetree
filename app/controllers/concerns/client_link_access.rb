@@ -45,6 +45,30 @@ module ClientLinkAccess
     render_link_unavailable unless @client_link.usable?
   end
 
+  # #491 (owner, 2026-12-01): a signed-in member of this link's business (an owner checking what
+  # the client sees) gets a banner, isn't counted as a view and can't answer for the client. A
+  # narrow, deliberate exception to "client pages ignore sign-in" (ACC-06, #317): nothing else on
+  # these pages reads it, and a browser whose session has ended is signed out here as before.
+  def staff_viewer? = staff_viewer_membership.present?
+
+  # Whether that member can open the staff pages the banner links to (the quote, invoice or job,
+  # and Mark approved there); technicians can't.
+  def staff_viewer_office? = staff_viewer_membership&.can?(:office) || false
+
+  def staff_viewer_membership
+    return @staff_viewer_membership if defined?(@staff_viewer_membership)
+
+    @staff_viewer_membership = (current_user.business_users.active.find_by(business: @business) if @business && user_signed_in?)
+  end
+
+  # Answers from a staff viewer aren't recorded: Mark approved on the quote records who did it.
+  def refuse_staff_answer
+    return unless staff_viewer?
+
+    redirect_to client_link_path(@client_link.token),
+                alert: "You're signed in to #{@business.name}, so nothing was recorded. Sign out to answer as the client; if your client said yes, use Mark approved."
+  end
+
   # Runs a one-time action (approve, pay) at most once, only if this link allows it.
   def client_link_action!(action, &)
     @client_link.perform_once!(action, device: client_device, &)

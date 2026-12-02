@@ -53,7 +53,9 @@ after it's issued** in **Settings**; change it for one invoice under **Payment t
 draft. As with quotes, your business phone or email needs to be in **Settings** first.
 
 If you take card payments, your client can pay online from the invoice. You'll see the payment on
-the invoice when it arrives.
+the invoice when it arrives. Without them, the send page asks you to fill in **How clients can
+pay** in **Settings**, so the invoice says how to pay you: see
+[What your client sees on an invoice](what-clients-see-on-an-invoice).
 
 ## Record a payment
 

@@ -29,6 +29,24 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
     assert_not_found_across_businesses { post admin_service_request_notes_path(@service_request), params: { service_request_note: { body: "x" } } }
   end
 
+  test "#511: a form request that matched a client under another name shows the name typed in the list, the timeline and the request" do
+    get admin_service_requests_path
+    assert_select "#request-#{@service_request.uid} [data-typed-name]", false, "the client's own request under their own name looks as before"
+
+    as_business(@business) { @service_request.update!(contact_name: "Jane Stranger") }
+    get admin_service_requests_path
+    assert_select "#request-#{@service_request.uid}", /Maria Lopez.*Typed as “Jane Stranger”/m
+    get admin_client_path(@maria)
+    assert_select "#client-timeline", /Request for Weekly mowing received \(typed as “Jane Stranger”\)/
+    get admin_service_request_path(@service_request)
+    assert_select "dl", /Name typed\s*Jane Stranger/
+
+    # Only a different name counts: case and spacing aside, it's the same person.
+    as_business(@business) { @service_request.update!(contact_name: "maria  LOPEZ") }
+    get admin_service_requests_path
+    assert_select "#request-#{@service_request.uid} [data-typed-name]", false
+  end
+
   test "the inbox lists new requests with a count in the navigation" do
     get admin_service_requests_path
     assert_select ".side-link", /Requests\s*1/

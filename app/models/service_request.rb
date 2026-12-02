@@ -80,6 +80,16 @@ class ServiceRequest < ApplicationRecord
   # kept: uids are case-sensitive).
   def reference = "R-#{uid.first(8)}"
 
+  # #511: the name typed on the form when it matched an existing client under a different name
+  # (someone else using their email or phone), so lists and the timeline can show both; nil
+  # otherwise, including the client's own requests under their own name.
+  def typed_name
+    return unless matched_existing_client && source == "form" && contact_name && client
+
+    same = ->(name) { name.to_s.unicode_normalize(:nfkc).squish.casecmp?(contact_name.unicode_normalize(:nfkc).squish) }
+    contact_name unless same.(client.display_name)
+  end
+
   # #289: how staff name it in lists (the reference is for support, shown on the request page).
   def title
     return "Request" if service_names.empty?

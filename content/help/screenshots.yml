@@ -21,7 +21,7 @@ business-details:
   digest: 946d3fba92774cc1eb1605dd14b32a199a9fefe08102032458375eeb7631c8c2
   captured_on: '2026-12-02'
 client-invoice-page:
-  digest: 579f4ab0a34055e52ffbf6e811e610b2f6a02ef8cae669c0f52952a0fcfc4f8c
+  digest: 452bb7ddffed2dfef82abe85ead03948ba36a4657ef56f1a9a39076b7ac18579
   captured_on: '2026-12-02'
 client-page:
   digest: 69b0daae8df73a54b76705cfbe7cfd21f128e0faac5720d3fe78b9d47e21ad34

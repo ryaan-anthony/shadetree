@@ -11,13 +11,15 @@ screenshots:
 ---
 
 When you send an invoice, your client gets a link to its own page. They don't need an account or
-an app. To see it as they will, press **View as client** on the invoice.
+an app. To see it as they will, press **View as client** on the invoice. (If you open your
+client's own link while you're signed in, the page says so, and opening it isn't counted as a
+view. **Pay** still works there, so you can take a card for your client over the phone.)
 
-![The invoice as your client sees it: they check the items and the balance due, then pay or download the PDF](client-invoice-page)
+![The invoice as your client sees it: they check the items and the balance due, then pay online or another way, or download the PDF](client-invoice-page)
 
 ## What's on it
 
-- Your logo, business name and contact details, in your brand color.
+- Your logo, business name and contact details, with your address, in your brand color.
 - **Invoice** and its number, who it's **Billed to**, the **Property**, when it was **Issued** and
   when it's **Due**.
 - The items, discounts, tax and total, and any **Terms**.
@@ -31,7 +33,20 @@ If you let clients pay part of an invoice, they choose an **Amount to pay** and 
 page, come back to **Thank you for your payment**, and you're told. See
 [Take card payments online](take-card-payments).
 
-Without card payments, they pay you as usual, and you record it: see
+## Paying another way
+
+Tell clients how else they can pay, like "Check made out to Oakline Lawn & Landscape, or cash when
+we visit":
+
+1. Open **Settings**, then **Quotes, jobs & invoices**.
+2. Under **Invoices**, write it in **How clients can pay**.
+3. Press **Save changes**.
+
+Every unpaid invoice shows it under **How to pay**, next to the amount due, and on its PDF. If
+you take card payments too, it's under the **Pay** button as **Other ways to pay**. Leave it blank
+and, without card payments, the invoice asks your client to contact you to pay.
+
+When they've paid, record it: see
 [Invoice finished work and record a payment](invoice-finished-work).
 
 ## Later
