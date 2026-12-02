@@ -124,7 +124,7 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     approve(name: " ", terms: "0")
     assert_response :unprocessable_content
     assert_select "[data-modal-open-value=true] #quote-approve"
-    assert_select "#quote-approve", /Type your full name to sign\..*Confirm that you agree to the quote and its terms\./m
+    assert_select "#quote-approve", /Type your full name to sign\..*Tick the box to confirm that you agree\./m
     assert_equal "sent", fresh.status
     assert_empty responses
   end
@@ -175,6 +175,95 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     # Answered: nothing more from this page until a new version is sent.
     post approve_client_quote_path(@link.token), params: { version: fresh.lock_version, quote_response: { signer_name: "Maria", terms_accepted: "1" } }
     assert_equal "This quote has already been answered.", flash[:alert]
+  end
+
+  test "#490: after asking for changes the client sees their own words, when they sent them, and what happens next" do
+    post request_changes_client_quote_path(@link.token), params: { version: fresh.lock_version, quote_response: { message: "Can you leave out the hedges?\nAnd add mulch." } }
+    get client_link_path(@link.token)
+    sent_on = I18n.l(responses.sole.created_at.in_time_zone(@business.time_zone).to_date)
+    assert_select "#change-request p.font-semibold", "You asked for changes on #{sent_on}."
+    assert_select "#change-request blockquote.whitespace-pre-line", "Can you leave out the hedges? And add mulch."
+    assert_match "Can you leave out the hedges?\nAnd add mulch.", response.body # its line breaks kept
+    assert_select "#change-request", /#{@business.name} will send you an updated quote at this same link\. To add something, contact #{@business.name} below\./
+
+    # A revision sent since is a new quote to answer: the old request isn't shown on it.
+    as_business(@business) do
+      @quote.reload.revise!(by: users(:one))
+      @quote.reload.mark_sent!(by: users(:one), channel: "link")
+    end
+    get client_link_path(@link.token)
+    assert_select "#change-request", false
+    assert_no_match "leave out the hedges", response.body
+  end
+
+  test "#490: the agreement mentions terms only when the quote has some, and each box has its own label" do
+    get client_link_path(@link.token)
+    assert_select "#quote-approve label.check", /I agree to the quote and its terms\./
+    boxes = css_select("#quote-actions textarea")
+    assert_equal 2, boxes.map { _1["id"] }.uniq.size
+    assert_select "#quote-decline label[for=?]", "decline_quote_response_message", /\AReason/
+    assert_select "#quote-request-changes label[for=?]", "request_changes_quote_response_message", /\AYour changes/
+    assert_select "label[for=?]", "quote_response_message", false
+    assert_select "textarea#decline_quote_response_message"
+    assert_select "textarea#request_changes_quote_response_message"
+
+    as_business(@business) { @quote.update_columns(terms: nil) }
+    get client_link_path(@link.token)
+    assert_select "#quote-approve label.check", /I agree to this quote\./
+    assert_select "#quote-approve", text: /terms/, count: 0
+  end
+
+  test "#491: someone signed in to the business sees what the client sees, isn't counted as a view and can't answer" do
+    sign_in users(:one)
+    get client_link_path(@link.token)
+    assert_select "#staff-viewer-banner", /You're signed in to #{@business.name}\. This is what your client sees\..*Opening it here isn't counted as a view, and you can't answer for your client here\./m
+    assert_select "#staff-viewer-banner a[href=?]", admin_quote_path(@quote), "Back to the quote"
+    assert_select "#quote-actions [inert] button[tabindex=\"-1\"]", 3
+    assert_select "#quote-actions form", false
+    assert_select "#staff-viewer-answer a[href=?]", admin_quote_path(@quote), "Mark approved"
+    assert_equal 0, as_business(@business) { @link.reload.views_count }
+
+    approve
+    assert_redirected_to client_link_path(@link.token)
+    assert_equal "You're signed in to #{@business.name}, so nothing was recorded. Sign out to answer as the client; if your client said yes, use Mark approved.", flash[:alert]
+    post decline_client_quote_path(@link.token), params: { version: fresh.lock_version }
+    post request_changes_client_quote_path(@link.token), params: { version: fresh.lock_version, quote_response: { message: "Testing" } }
+    assert_empty responses
+    assert_equal "sent", fresh.status
+
+    # An expired quote: no asking for an update for the client either.
+    as_business(@business) { @quote.update_columns(expires_on: @business.today - 1) }
+    get client_link_path(@link.token)
+    assert_select "form[action=?]", request_quote_update_path(@link.token), false
+    post request_quote_update_path(@link.token)
+    assert_nil fresh.update_requested_at
+
+    # Signed out, it's the client's page again.
+    sign_out :user
+    get client_link_path(@link.token)
+    assert_select "#staff-viewer-banner", false
+    assert_select "form[action=?]", request_quote_update_path(@link.token)
+    assert_equal 1, as_business(@business) { @link.reload.views_count }
+  end
+
+  test "#491: a technician of the business gets the banner and the buttons off, without links to staff pages they can't open" do
+    sign_in member_with_role(:technician)
+    get client_link_path(@link.token)
+    assert_select "#staff-viewer-banner"
+    assert_select "#staff-viewer-banner a", false
+    assert_select "#quote-actions [inert] button", 3
+    assert_select "#staff-viewer-answer", /The buttons are off while you're signed in\./
+    assert_select "#staff-viewer-answer a", false
+    assert_equal 0, as_business(@business) { @link.reload.views_count }
+  end
+
+  test "#491: someone signed in to another business is a visitor like any other" do
+    sign_in users(:two)
+    get client_link_path(@link.token)
+    assert_select "#staff-viewer-banner", false
+    assert_equal 1, as_business(@business) { @link.reload.views_count }
+    approve
+    assert_equal "approved", fresh.status
   end
 
   test "an expired quote can't be answered" do

@@ -20,4 +20,4 @@ en:
               too_long: "Keep it to %{count} characters."
             terms_accepted:
               format: "%{message}"
-              accepted: "Confirm that you agree to the quote and its terms."
+              accepted: "Tick the box to confirm that you agree."

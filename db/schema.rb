@@ -236,6 +236,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.boolean "online_partial_payments", default: false, null: false
     t.bigint "without_review_cap_cents"
     t.boolean "show_team_profiles", default: false, null: false
+    t.text "payment_instructions"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"

@@ -44,6 +44,8 @@ Tenancy.with_business(business) do
   # PLT-15: default quote terms, so a quote's document on the staff page shows its Terms heading
   # (the second heading after its title was dropped there).
   business.update!(quote_terms: "Prices are valid for 30 days. We'll confirm the visit date once you approve.") if business.quote_terms.blank?
+  # PAY-02 (#492): how clients can pay besides online, shown on invoices.
+  business.update!(payment_instructions: "Check made out to Oakline Lawn & Landscape, or cash when we visit.") if business.payment_instructions.blank?
   Closure.find_or_create_by!(reason: "Christmas Day") { _1.assign_attributes(starts_on: Date.new(2026, 12, 25), repeats_yearly: true) }
   eve = Date.new(business.today.year, 12, 24)
   Closure.find_or_create_by!(reason: "Christmas Eve, closing at noon") { _1.assign_attributes(starts_on: eve, part_of_day: true, start_time: "12:00", end_time: "") }

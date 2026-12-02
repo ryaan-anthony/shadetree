@@ -26,6 +26,14 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     post admin_invoice_send_path(@invoice), params: { invoice_send: { to: "maria@example.com", subject: "Your invoice", message: "Hi Maria" }.merge(fields) }
   end
 
+  test "#492: without online payments, the send page asks the owner to say how clients can pay, until they have" do
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "#how-clients-pay-prompt a[href=?]", edit_admin_business_path(tab: "documents", anchor: "business_payment_instructions"), "How clients can pay"
+    @business.update!(payment_instructions: "Check or cash.")
+    get new_admin_invoice_send_path(@invoice)
+    assert_select "#how-clients-pay-prompt", false
+  end
+
   test "the builder links to sending; the send page prefills the client's email, the subject and a message" do
     get edit_admin_invoice_path(@invoice)
     assert_select "a[href=?]", new_admin_invoice_send_path(@invoice), /Send/

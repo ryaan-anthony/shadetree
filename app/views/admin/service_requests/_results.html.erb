@@ -38,6 +38,9 @@
                 </span>
                 <span class="shrink-0 text-sm2 text-muted"><%= local_date_ago(request.created_at, time_of_day: true) %></span>
               </span>
+              <% if (typed = request.typed_name) %><%# #511: matched by email or phone, typed under another name %>
+                <span class="mt-0.5 block truncate text-sm2 text-ink" data-typed-name><%= icon "alert-circle", class: "mr-1 inline size-3.5 align-text-bottom text-warning" %>Typed as “<%= typed %>”</span>
+              <% end %>
               <% if request.service_names.any? %><span class="mt-0.5 block truncate text-sm2 text-ink"><%= request.service_names.join(", ") %></span><% end %>
               <% if request.description %><span class="mt-0.5 block truncate text-sm2 text-subtle"><%= truncate(request.description, length: 160) %></span><% end %>
               <span class="mt-1 block truncate text-sm2 text-muted">

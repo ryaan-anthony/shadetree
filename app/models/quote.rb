@@ -455,6 +455,9 @@ class Quote < ApplicationRecord
 
   def expired? = past_expiry? && status == "sent"
 
+  # #490: what the client asked to change on this revision, shown back to them while they wait.
+  def change_request = (responses.reverse.find { _1.kind == "changes_requested" && _1.revision == revision } if status == "changes_requested")
+
   # QTE-02: the PDF. Sent quotes keep theirs (the same file until something on it changes);
   # drafts are rendered fresh for staff.
   def pdf_html = PdfDocument.render("pdfs/quote", quote: self, business:)

@@ -26,9 +26,8 @@ class ShadetreeFormBuilder < ActionView::Helpers::FormBuilder
   }.freeze
 
   def field(method, as: :text, label: nil, help: nil, optional: false, choices: nil, currency: "$", **options)
-    id = field_id(method)
+    id = options[:id] ||= field_id(method) # a caller's id labels the field too (#490)
     errors = error_messages(method)
-    options[:id] ||= id
     options[:"aria-invalid"] = "true" if errors.any?
     described_by = [ ("#{id}_help" if help), ("#{id}_error" if errors.any?), options[:"aria-describedby"] ] # the caller's ids kept (PLT-22)
     options[:"aria-describedby"] = token_list(described_by) if described_by.any?(&:present?)

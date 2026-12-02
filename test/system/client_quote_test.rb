@@ -32,7 +32,7 @@ class ClientQuoteSystemTest < ApplicationSystemTestCase
     click_on "Approve quote"
     within("#quote-approve") do
       fill_in "Type your full name to sign", with: "Maria Lopez"
-      check "I agree to the quote and its terms."
+      check "I agree to this quote." # no terms on this quote (#490)
       click_on "Approve quote"
     end
     assert_text "Thanks, Maria Lopez. You're all set."
@@ -46,7 +46,8 @@ class ClientQuoteSystemTest < ApplicationSystemTestCase
       fill_in "Your changes", with: "Can you skip the side yard?"
       click_on "Send to #{@business.name}"
     end
-    assert_text "You asked for changes."
+    assert_text "You asked for changes on"
+    assert_selector "#change-request blockquote", text: "Can you skip the side yard?" # #490: their own words back
     assert_equal "changes_requested", as_business(@business) { @quote.reload.status }
   end
 end

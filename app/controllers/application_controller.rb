@@ -5,7 +5,7 @@ class ApplicationController < ActionController::Base
   include AbuseProtection
   include ImpersonationSupport # OPS-03
 
-  helper_method :feature?, :current_user_session
+  helper_method :feature?, :current_user_session, :staff_viewer?, :staff_viewer_office?
 
   # Pages anyone may open, signed in or not: client links, the request form, the marketing
   # site. A browser whose session was ended elsewhere (ACC-06) is signed out quietly there and
@@ -25,6 +25,11 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  # #491: someone signed in to the business on one of its client pages (ClientLinkAccess). Never
+  # elsewhere, so the staff previews and every other page answer no.
+  def staff_viewer? = false
+  def staff_viewer_office? = false
 
   # This browser's session (ACC-06), for the account page.
   def current_user_session

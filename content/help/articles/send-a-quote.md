@@ -3,7 +3,7 @@ title: Send a quote, and what your client sees
 summary: Email the quote or text the link yourself, what your client can do with it, and how to fix a quote you've already sent.
 category: quotes
 topics: [send]
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: send-quote-page
     path: /admin/quotes/:quote/send/new
@@ -42,8 +42,8 @@ Once a quote is sent, press **Copy client link** on its page to copy the same li
 
 ## What your client sees
 
-The link opens your quote with your name, logo and colors, and buttons to call or email you.
-Your client doesn't need an account or an app.
+The link opens your quote with your name, logo and colors, buttons to call or email you, and your
+address. Your client doesn't need an account or an app.
 
 ![The quote as your client sees it: they press Approve quote, Ask for changes or Decline quote](client-quote-page)
 
@@ -51,13 +51,21 @@ They can:
 
 - **Approve quote**: they type their full name to sign, and you're told straight away. The record
   of exactly what they agreed to is kept with the quote.
-- **Ask for changes**: they tell you what to change, and you're told.
+- **Ask for changes**: they tell you what to change, and you're told. Their page then shows what
+  they asked for and that you'll send an updated quote.
 - **Decline quote**: they can say why.
 
 Once they've approved, the page tells them to contact you if they need to change something.
 
 You're also told when they first open it. **Sent so far** on the send page lists every time you
 sent it, and how.
+
+## Opening your client's link yourself
+
+To see the quote as your client does, press **View as client** on the quote. If you open your
+client's own link while you're signed in to Shadetree, the page says **You're signed in to** your
+business: opening it isn't counted as a view, and the answer buttons are off, so you can't approve
+by mistake. If your client said yes on the phone, press **Mark approved** on the quote instead.
 
 ## Sent the wrong price?
 

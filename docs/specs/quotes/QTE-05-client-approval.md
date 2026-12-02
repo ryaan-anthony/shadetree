@@ -67,6 +67,13 @@ response is recorded with strong evidence and the business is told immediately.
   recorded with who did it; the decline stays in the record (owner, 2026-12-01; #495). An
   archived one comes back to the lists, under Approved, and a delayed "A quote is declined"
   automation that hasn't run yet is skipped.
+- After asking for changes, the client's page shows their own message and the day they sent it,
+  and that an updated quote will come to the same link; no new states (owner, 2026-12-01; #490).
+  The agreement line mentions terms only when the quote has some; each dialog's box has its own id.
+- Someone signed in to the business who opens the client's own link sees a banner ("This is what
+  your client sees"), isn't counted as a view, and the answer buttons are off, pointing to Mark
+  approved (owner, 2026-12-01; #491). A narrow, deliberate exception to "client pages ignore
+  sign-in" (ACC-06): an ended session is signed out there as before.
 
 ## Open questions
 

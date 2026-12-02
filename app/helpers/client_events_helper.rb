@@ -8,7 +8,9 @@ module ClientEventsHelper
     data = event.data
     case event.kind
     when "request_received"
-      [ "inbox", "#{subject&.title || "Request"} received#{" (entered by staff)" if subject&.created_by_id}", subject && admin_service_request_path(subject) ]
+      # #511: a form request that matched this client under another name says who typed it.
+      note = if subject&.created_by_id then " (entered by staff)" elsif (typed = subject&.typed_name) then " (typed as “#{typed}”)" end
+      [ "inbox", "#{subject&.title || "Request"} received#{note}", subject && admin_service_request_path(subject) ]
     when "quote_sent"
       what = data["copy"] ? "Copy of approved quote" : "Quote" # #289
       [ "send", "#{what} #{subject&.number} sent #{CHANNELS[data["channel"]]} #{revision_note(data) unless data["copy"]}".squish, subject && staff_quote_path(subject) ]

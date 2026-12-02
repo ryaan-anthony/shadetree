@@ -23,6 +23,15 @@ class Admin::QuoteRevisionsTest < ActionDispatch::IntegrationTest
 
   def fresh = as_business(@business) { @quote.reload }
 
+  # The client answers from their own browser: someone signed in to the business can't (#491).
+  def as_client
+    sign_out :user
+    yield
+  ensure
+    sign_in users(:one)
+    post switch_admin_business_path, params: { business: @business.uid }
+  end
+
   def revise
     with_fake_pdf_renderer { post revise_admin_quote_path(@quote) }
   end
@@ -63,14 +72,16 @@ class Admin::QuoteRevisionsTest < ActionDispatch::IntegrationTest
   test "while it's being revised the client sees that, not the unfinished edits, and can't answer or download" do
     revise
     save_lines([ { key: "a", name: "Leaf removal", quantity: "1", unit_price: "200", taxable: "0" } ])
-    get client_link_path(@link.token)
-    assert_response :success
-    assert_select "h1", "#{@business.name} is updating this quote"
-    assert_no_match "Leaf removal", response.body
-    get client_quote_pdf_path(@link.token)
-    assert_redirected_to client_link_path(@link.token)
-    post approve_client_quote_path(@link.token), params: { version: fresh.lock_version, quote_response: { signer_name: "Maria", terms_accepted: "1" } }
-    assert_equal "#{@business.name} is updating this quote. You'll get the new version soon.", flash[:alert]
+    as_client do
+      get client_link_path(@link.token)
+      assert_response :success
+      assert_select "h1", "#{@business.name} is updating this quote"
+      assert_no_match "Leaf removal", response.body
+      get client_quote_pdf_path(@link.token)
+      assert_redirected_to client_link_path(@link.token)
+      post approve_client_quote_path(@link.token), params: { version: fresh.lock_version, quote_response: { signer_name: "Maria", terms_accepted: "1" } }
+      assert_equal "#{@business.name} is updating this quote. You'll get the new version soon.", flash[:alert]
+    end
   end
 
   test "sending the revision shows the client the latest, refuses the old page, and counts no new usage" do
@@ -84,12 +95,14 @@ class Admin::QuoteRevisionsTest < ActionDispatch::IntegrationTest
     assert_equal [ 1, 2 ], as_business(@business) { quote.sends.map(&:revision).sort }
     assert_equal 1, as_business(@business) { UsageEvent.where(subject: quote).count }
 
-    get client_link_path(@link.token)
-    assert_select ".quote-doc-lines tbody tr", 1
-    assert_no_match "Side yard edging", response.body
-    # A page opened on revision 1 can't approve revision 2.
-    post approve_client_quote_path(@link.token), params: { version: old_version, quote_response: { signer_name: "Maria", terms_accepted: "1" } }
-    assert_equal "This quote was updated after you opened it. Check this version, then approve again.", flash[:alert]
+    as_client do
+      get client_link_path(@link.token)
+      assert_select ".quote-doc-lines tbody tr", 1
+      assert_no_match "Side yard edging", response.body
+      # A page opened on revision 1 can't approve revision 2.
+      post approve_client_quote_path(@link.token), params: { version: old_version, quote_response: { signer_name: "Maria", terms_accepted: "1" } }
+      assert_equal "This quote was updated after you opened it. Check this version, then approve again.", flash[:alert]
+    end
 
     get admin_quote_path(@quote)
     assert_select "#quote-revisions", /Rev 2.*Current.*Rev 1.*superseded/m
@@ -105,7 +118,7 @@ class Admin::QuoteRevisionsTest < ActionDispatch::IntegrationTest
     assert_equal "Maria Lopez", as_business(@business) { fresh.client.display_name }
 
     post admin_quote_send_path(@quote), params: { channel: "link" }
-    post decline_client_quote_path(@link.token), params: { version: fresh.lock_version, quote_response: { message: "Still no" } }
+    as_client { post decline_client_quote_path(@link.token), params: { version: fresh.lock_version, quote_response: { message: "Still no" } } }
     assert_equal "declined", fresh.status
     assert_equal [ 1, 2 ], as_business(@business) { @quote.responses.map(&:revision) }
   end
@@ -114,9 +127,11 @@ class Admin::QuoteRevisionsTest < ActionDispatch::IntegrationTest
     old_version = fresh.lock_version
     revise
     post admin_quote_send_path(@quote), params: { channel: "link" }
-    post decline_client_quote_path(@link.token), params: { version: old_version }
-    assert_match "updated after you opened it", flash[:alert]
-    post request_changes_client_quote_path(@link.token), params: { version: old_version, quote_response: { message: "x" } }
+    as_client do
+      post decline_client_quote_path(@link.token), params: { version: old_version }
+      assert_match "updated after you opened it", flash[:alert]
+      post request_changes_client_quote_path(@link.token), params: { version: old_version, quote_response: { message: "x" } }
+    end
     assert_equal "sent", fresh.status
   end
 

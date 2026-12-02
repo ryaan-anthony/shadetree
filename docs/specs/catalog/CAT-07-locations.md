@@ -11,10 +11,9 @@ depends_on: [CAT-06, JOB-03, BIL-01]
 
 ## Summary
 
-Some businesses run more than one base — two branches of a cleaning company, or a landscaper
-with a north and south yard. Let a business add locations, each with its own address, contact
-details, time zone, hours and team, and filter work by location — while single-location
-businesses never see any of it.
+Some businesses run more than one base (two branches, a north and a south yard). Let a business add
+locations, each with its own address, contact details, time zone, hours and team, and filter work
+by location, while single-location businesses never see any of it.
 
 ## User stories
 
@@ -33,7 +32,7 @@ businesses never see any of it.
       default for documents they create.
 - [x] Requests, quotes, jobs and invoices belong to a location. The request form can be
       per-location or ask the client to choose.
-- [x] Client-facing pages, PDFs and emails show that location's contact details.
+- [x] Client-facing pages, PDFs and emails show that location's contact details (#514: its address too).
 - [x] Lists, the calendar and the dashboard can be filtered by location. The filter is
       remembered per member.
 - [x] Scheduling warnings and reminders use the location's hours and time zone.
@@ -50,9 +49,10 @@ businesses never see any of it.
 
 ## Decisions
 
-- **Visibility filters only** (recommendation accepted): no location-scoped permissions, and
-  ACC-07 roles are unchanged.
+- **Visibility filters only** (recommendation accepted): no location permissions; ACC-07 unchanged.
 - **One payment account per business** for now (the current model); see the open question.
+- The client page shows the street address, the same lines as the PDF (owner, 2026-12-01, #514).
+  A document already at an archived location says "(archived)" in its Location field and badge.
 - The main location's address, contact details, time zone, hours and closures stay on the
   business profile (Settings → Business and Hours), so single-location businesses see no change.
 - A member's filter starts where their new documents do (their default, else the one location
