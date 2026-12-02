@@ -182,7 +182,10 @@ module WorkBilling
         item.quantity = (item.quantity.to_d * share / 100).round(4, BigDecimal::ROUND_HALF_UP) if share < 100
       end
       if share < 100
-        fit_scaled!(invoice, items.zip(rows.map { |_, left| (left * share / 100).round(0, BigDecimal::ROUND_HALF_UP).to_i }))
+        targets = rows.map { |_, left| (left * share / 100).round(0, BigDecimal::ROUND_HALF_UP).to_i }
+        raise BadPercent, "#{QuoteWork.number(share)}% of what's left comes to $0.00. Bill a larger share." if targets.all?(&:zero?)
+
+        fit_scaled!(invoice, items.zip(targets))
       else
         fit_progress!(invoice, items.zip(rows.map(&:last)))
       end

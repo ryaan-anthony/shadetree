@@ -8,7 +8,7 @@
   <%# #507: progress already billed comes off too, so the invoice can come to less, even $0.00. %>
   <%= button_to url, class: button_class, id:, form: { class: "contents", data: { turbo_confirm: "#{"#{confirm} " if confirm}This invoice finishes the quote, so it applies the rest of its discount, #{money(Money.new(left, currency))}. Anything billed earlier as progress is taken off too.", turbo_confirm_button: label } } do %><%= icon "invoice" %> <%= label %><% end %>
 <% else %>
-<% refused = (flash[:progress_percent] if percent) %><%# #506: a percent refused comes back to its dialog %>
+<% refused = (flash[:progress_percent] if percent).presence %><%# #506: a percent refused comes back to its dialog %>
 <div class="contents" data-controller="modal"<%= tag.attributes(data: { modal_open_value: ("true" if refused) }) %>>
   <button type="button" class="<%= menu ? "menu-item" : button_class %>" id="<%= id %>" data-action="modal#open<%= " menu#close" if menu %>" data-modal-target="return" aria-haspopup="dialog"><%= icon(label.include?("progress") ? "plus" : "invoice") %> <%= label %></button>
   <%= modal id: "#{id}-dialog", title: label, description: confirm do %>
@@ -19,11 +19,11 @@
           <%# The first field, focused when the dialog opens; the browser keeps what's typed and says
               what's wrong before anything is sent (the server refuses the same). %>
           <div class="input-group w-32">
-            <%= number_field_tag :percent, refused || "100", id: "#{id}-percent", min: 1, max: 100, step: 0.01, required: true, autofocus: true, class: "input text-right tabular",
+            <%= number_field_tag :percent, refused ? refused["value"] : "100", id: "#{id}-percent", min: 1, max: 100, step: 0.01, required: true, autofocus: true, class: "input text-right tabular",
                                  aria: { describedby: "#{id}-percent-hint", invalid: ("true" if refused) }, data: { action: "focus->fill#select" } %>
             <span class="input-addon" aria-hidden="true">%</span>
           </div>
-          <% if refused %><p class="error-text" role="alert"><%= icon "alert-circle" %>Type a percent from 1 to 100, like 30.</p><% end %>
+          <% if refused %><p class="error-text" role="alert"><%= icon "alert-circle" %><%= refused["message"] %></p><% end %>
           <p class="help" id="<%= id %>-percent-hint">Each line starts at this share of what's left to bill, like 30 for a 30% deposit. You can change the amounts on the draft.</p>
         </div>
       <% end %>

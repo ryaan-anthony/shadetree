@@ -60,12 +60,16 @@ module BillingCredits
     else QuoteValue.new(quote).total_cents
     end
     earlier = quote ? Invoice.where(quote_id: quote.id) : Invoice.where(id: InvoiceJob.where(job_id: job.id).select(:invoice_id))
-    earlier = earlier.where.not(id:).where.not(status: "void").where.not(sent_at: nil).includes(:revisions)
-    earlier = earlier.where(sent_at: ...sent_at) if sent_at
+    earlier = earlier.where(kind: KINDS).where.not(id:).where.not(status: "void").where.not(sent_at: nil).includes(:revisions, :line_items, :credits)
+    earlier = earlier.where(sent_at: ...sent_at).to_a if sent_at
     before = earlier.sum { (version = _1.sent_version) ? version.total.cents : _1.total_cents }
+    # What staff took off work invoices themselves, with tax (as QTE-09 counts it): not still to bill.
+    extra = earlier.select { _1.kind == "work" }.sum(&:own_discount_with_tax_cents)
+    changes = quoted ? total - quoted : 0
+    total -= extra
     billed = before + total_cents
     money = ->(cents) { Money.new(cents, currency) }
-    { source:, quoted: (money.(quoted) if quoted), changes: money.(quoted ? total - quoted : 0), total: money.(total), before: money.(before),
+    { source:, quoted: (money.(quoted) if quoted), changes: money.(changes), extra: money.(extra), total: money.(total), before: money.(before),
       this: money.(total_cents), left: money.([ total - billed, 0 ].max), percent: total.positive? ? (billed * 100 / total.to_d).floor.clamp(0, 100) : nil }
   end
 
@@ -230,6 +234,21 @@ module BillingCredits
 
   # The version the client was sent, while a sent invoice is being revised.
   def sent_version = (revisions.last if revision.to_i > 1 && status_in_database == "draft")
+
+  # QTE-09: the invoice as the client has it: the version they were sent while it's being revised.
+  def charged_document = (version = sent_version) ? copy_from(version.snapshot, credits: true) : self
+
+  # QTE-09: what its own discount (staff's, not the quote's share) took off, with the tax it saved,
+  # as the client has it: its total without that discount, less its total.
+  def own_discount_with_tax_cents
+    document = charged_document
+    return 0 unless document.pricing_discount
+
+    priced = document.totals
+    without = Pricing::DocumentTotals.new(currency:, discount: nil, prices_include_tax: document.prices_include_tax, share: document.share_parts, prior: document.prior_tax,
+                                          lines: document.current_line_items.map { _1.to_pricing(document.tax_rate_list) } + document.pre_tax_credits.map(&:to_pricing))
+    [ without.total.cents - priced.total.cents, 0 ].max
+  end
 
   # #289: the $0 rule looks at the total before credits (PAY-08).
   def sendable_total? = totals(credits: false).total.positive?

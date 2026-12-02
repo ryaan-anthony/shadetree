@@ -54,8 +54,8 @@ which quote it came from.
 
 ![A job: schedule visits, see what your crew logged, press Complete when it's done](job-page)
 
-- **Value** is what the job's invoices will bill, after its share of the quote's discount. When
-  a quote is split into several jobs, their Values add up to the quote's total.
+- **Value** is what the job's invoices will bill, after its share of the quote's discount, to
+  within a cent. When a quote is split into several jobs, their Values add up to the quote's total.
 - **Schedule visit** books the work on the schedule. See
   [Book visits on the schedule](book-visits-on-the-schedule).
 - **Add instructions** for the crew: what to bring, where to start. **Access notes** (gate codes and

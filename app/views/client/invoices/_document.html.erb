@@ -45,6 +45,11 @@
         <div><dt>Quote <%= progress[:source].number %> total</dt><dd class="money"><%= money(progress[:quoted]) %></dd></div>
         <% if !progress[:changes].zero? %><%# work added on site, prices or tax changed, less work done %>
           <div><dt>Changes since the quote</dt><dd class="money"><%= progress[:changes].positive? ? "+" : "−" %><%= money(progress[:changes].abs) %></dd></div>
+        <% end %>
+        <% if progress[:extra].positive? %><%# a discount staff gave on an invoice itself, as QTE-09 shows it %>
+          <div><dt>Extra discount on invoices</dt><dd class="money">−<%= money(progress[:extra]) %></dd></div>
+        <% end %>
+        <% if !progress[:changes].zero? || progress[:extra].positive? %>
           <div><dt>Total for the work</dt><dd class="money"><%= money(progress[:total]) %></dd></div>
         <% end %>
       <% else %>
@@ -54,7 +59,7 @@
       <div><dt>This invoice</dt><dd class="money"><%= money(progress[:this]) %></dd></div>
       <div><dt>Left to bill</dt><dd class="money"><%= money(progress[:left]) %></dd></div>
     </dl>
-    <% if progress[:percent] %><p class="quote-doc-kicker mt-2"><%= progress[:percent] %>% of the <%= !progress[:changes].zero? ? "work" : work %> is billed, with this invoice.</p><% end %>
+    <% if progress[:percent] %><p class="quote-doc-kicker mt-2"><%= progress[:percent] %>% of the <%= !progress[:changes].zero? || progress[:extra].positive? ? "work" : work %> is billed, with this invoice.</p><% end %>
   </div>
 <% end %>
 

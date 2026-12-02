@@ -405,6 +405,69 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
       assert_operator live.sum(&:total_cents), :<, @quote.total_cents, "the cancelled job's work is to do again, not in a job"
       assert_equal @quote.total_cents, QuoteValue.new(@quote).total_cents, "the live jobs and the work to do still add up"
     end
+
+    # A line's percent discount is worked out once and shared too: 3 × $10.10 at 5% off, 7% tax.
+    quote = as_business(@business) do
+      quote = Quote.start(client: @quote.client, created_by: users(:one))
+      quote.tax_rate_list = [ Pricing::TaxRate.new(name: "State", percent: "7") ]
+      quote.sync_line_items([ { "key" => "p", "name" => "Panels", "quantity" => "3", "unit_price" => "10.10", "discount_kind" => "percent", "discount_value" => "5" } ])
+      quote.save!
+      quote.tap { _1.update_columns(status: "approved") }
+    end
+    panels = 3.times.map { as_business(@business) { Job.from_quote!(quote.reload, picks: { quote.line_items.sole.id => "1" }) } }
+    as_business(@business) do
+      assert_equal 30_79, quote.reload.total_cents
+      assert_equal 30_79, panels.sum { _1.reload.total_cents }, "each 5% rounded alone came to $30.78"
+      invoice = WorkBilling.bill_progress!(panels.first.reload, by: users(:one), percent: "50").tap { _1.reload.mark_sent!(by: users(:one), channel: "link") }
+      assert invoice.reload.progress_summary[:changes].zero?, "no “Changes since the quote −$0.01”"
+    end
+  end
+
+  test "#507: a title-only save leaves siblings alone; a money change takes the quote's lock and refreshes them; values are read once" do
+    split_quote
+    first, second = 2.times.map do
+      as_business(@business) do
+        Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "1" }).tap do |job|
+          assert_equal Job.find(job.id).total_cents, job.total_cents, "from_quote! returns the job with its cached totals refreshed"
+        end
+      end
+    end
+    as_business(@business) do
+      second.update_columns(total_cents: 1)
+      first.reload.update!(title: "Front beds")
+      assert_equal 1, second.reload.total_cents, "no money changed: siblings aren't refreshed"
+      locks = []
+      sub = ->(*, payload) { locks << payload[:sql] if payload[:sql].match?(/FROM "quotes".*FOR UPDATE/m) }
+      ActiveSupport::Notifications.subscribed(sub, "sql.active_record") { first.reload.update!(tax_rates: [ { "name" => "State", "percent" => "8" } ]) }
+      assert_not_empty locks, "the quote's row is locked before the job's (JOB-09's order)"
+      assert_not_equal 1, second.reload.total_cents, "refreshed"
+      job = first.reload
+      assert_same job.totals, job.totals
+    end
+  end
+
+  test "#506: the summary takes off a discount staff gave on a work invoice, with its tax" do
+    as_business(@business) { @quote.line_items.sole.update!(quantity: 2, unit_price: "500") }
+    one, two = 2.times.map { as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "1" }) } }
+    as_business(@business) do
+      WorkBilling.bill_progress!(two.reload, by: users(:one), percent: "50").reload.mark_sent!(by: users(:one), channel: "link")
+      one.reload.complete!(by: users(:one))
+      work = Invoice.from_job!(one.reload, by: users(:one))
+      work.set_discount("amount", "50")
+      work.save!
+      work.reload.mark_sent!(by: users(:one), channel: "link")
+      last = WorkBilling.bill_progress!(two.reload, by: users(:one)).tap { _1.reload.mark_sent!(by: users(:one), channel: "link") }
+      summary = last.reload.progress_summary
+      assert_equal [ 50_00, 950_00, 0, 100 ], [ summary[:extra].cents, summary[:total].cents, summary[:left].cents, summary[:percent] ]
+    end
+  end
+
+  test "#506: N% that comes to $0.00 on every line is refused" do
+    as_business(@business) { @quote.line_items.sole.update!(unit_price: "0.01") }
+    job = make
+    post admin_job_invoices_path(job, progress: 1, percent: "10")
+    assert_equal "Couldn't start an invoice: 10% of what's left comes to $0.00. Bill a larger share.", flash[:alert]
+    assert_equal 0, as_business(@business) { Invoice.count }
   end
 
   test "#507: the backfill and the export agree with the job page" do
@@ -517,7 +580,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     post admin_job_invoices_path(job, progress: 1, percent: "150")
     follow_redirect!
     assert_select "[data-controller=modal][data-modal-open-value=true] #job-progress-invoice-percent[value='150'][aria-invalid=true]"
-    assert_select "#job-progress-invoice-dialog .error-text", /Type a percent from 1 to 100/
+    assert_select "#job-progress-invoice-dialog .error-text", "Bill from 1% to 100% of what's left, like 30."
     assert_select "#flash .toast", text: /150/, count: 0
   end
 

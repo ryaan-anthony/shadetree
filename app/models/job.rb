@@ -56,7 +56,14 @@ class Job < ApplicationRecord
   validates :cancel_reason, length: { maximum: 200 }
   validate(if: -> { @lines_assigned }) { errors.add(:base, "A job can have at most #{MAX_LINES} items.") if line_items.reject(&:marked_for_destruction?).size > MAX_LINES }
   validate :keeps_billed_lines, if: -> { @lines_assigned }
-  after_save(if: :quote_id) { Job.refresh_values!(quote) } # #507: a job's quantities move its siblings' shares
+  # #507: a save that changes a quote's job's money (lines, tax, discount, status, its cached
+  # totals) takes the quote's lock first (JOB-09's order: quote, jobs, lines), then works its
+  # siblings' cached totals out again, as its quantities and tax move their shares by a cent.
+  before_save :lock_quote_for_money, if: -> { quote_id && money_changing? }
+  after_save(if: -> { @money_changed }) do
+    @money_changed = false
+    Job.refresh_values!(quote)
+  end
   # A change to the lines alone still changes the job's row, so its lock_version is checked
   # (and the lines saved) only if nobody else saved the job since the form was opened.
   before_save { self.updated_at = Time.current if !new_record? && line_items.any? { _1.changed_for_autosave? } && !changed? }
@@ -144,7 +151,7 @@ class Job < ApplicationRecord
       refresh_values!(quote) # #507: its Value (and its siblings') counts the quote's discount shares, read through the claims
       quote.attachments.each { job.attachments.attach(_1.blob) }
       quote.association(:jobs).reset # the caller's quote now has it
-      job
+      job.take_cached_totals! # returns it, as refreshed (a reload would forget it's new, which the picker reads)
     end
   rescue ActiveRecord::RecordNotUnique
     quote.reload
@@ -226,7 +233,9 @@ class Job < ApplicationRecord
         QuoteWork.claim!(self, line, quantity, job_line:)
       end
       line_items.reset
+      forget_values
       save!
+      Job.refresh_values!(quote) # #507: more of the quote's work moves its siblings' shares
     end
   end
 
@@ -363,6 +372,7 @@ class Job < ApplicationRecord
   # The rows in the form, in the order they were sent.
   def line_items_attributes=(rows)
     @lines_assigned = true
+    forget_values
     rows = rows.respond_to?(:values) ? rows.values : Array(rows)
     rows = rows.map(&:to_h)
     kept, removed = rows.partition { !ActiveModel::Type::Boolean.new.cast(_1["_destroy"]) }
@@ -440,21 +450,39 @@ class Job < ApplicationRecord
     line_items.to_h { [ _1.id, logged.fetch(_1.id, _1.quantity) ] }
   end
 
-  # JOB-09: the quote's lines, locked in order (the quote and this job first), for claim changes.
   # #507 (owner, 2026-12-01): a quote's job is valued as its invoices will bill it, its share of
   # the quote's discounts taken (QuoteValue), so its live jobs and the work not in a job add up to
-  # the quote's total. Recurring quotes don't share (JOB-10).
+  # the quote's total. Recurring quotes don't share (JOB-10). Read once per instance (the job page
+  # asks for it several times); forgotten when its lines are assigned, on reload and on save.
   def totals
-    (value = quote_value) ? value.totals_for(self) : super
+    return @totals if @totals
+
+    @totals = (value = quote_value) ? value.totals_for(self) : super
   end
 
-  def quote_value = QuoteValue.for(self)
+  # The cached totals as saved (by refresh_values!), without a reload.
+  def take_cached_totals!
+    columns = %w[subtotal_cents discount_total_cents tax_cents total_cents]
+    assign_attributes(columns.zip(Job.where(id:).pick(*columns)).to_h)
+    clear_attribute_changes(columns)
+    forget_values
+    self
+  end
+
+  def quote_value = defined?(@quote_value) ? @quote_value : (@quote_value = QuoteValue.for(self))
+
+  def reload(*)
+    forget_values
+    super
+  end
 
   # #507's backfill: every business's quote jobs, a business at a time. Returns how many quotes.
   def self.refresh_all_values!
     Business.find_each.sum do |business|
       Tenancy.with_business(business) do
-        Quote.where(id: Job.where.not(quote_id: nil).select(:quote_id)).find_each.count { |quote| refresh_values!(quote) || true }
+        transaction do # a business at a time: no long lock on every job
+          Quote.where(id: Job.where.not(quote_id: nil).select(:quote_id)).find_each.count { |quote| refresh_values!(quote) || true }
+        end
       end
     end
   end
@@ -498,6 +526,7 @@ class Job < ApplicationRecord
 
   def above_quote(value = quote_value) = Money.new(above_quote_cents(value), currency)
 
+  # JOB-09: the quote's lines, locked in order (the quote and this job first), for claim changes.
   def quote_lines
     return {} unless quote_id
 
@@ -583,4 +612,26 @@ class Job < ApplicationRecord
   end
 
   def location_source = quote
+
+  def forget_values = remove_instance_variable_if(:@totals, :@quote_value)
+
+  def remove_instance_variable_if(*names) = names.each { remove_instance_variable(_1) if instance_variable_defined?(_1) }
+
+  # #507: what changes a quote's job's money: its lines, tax, discount, status or cached totals.
+  def money_changing?
+    new_record? || line_items.any? { _1.new_record? || _1.marked_for_destruction? || _1.changed_for_autosave? } ||
+      will_save_change_to_any?(*%w[status tax_rates prices_include_tax discount_kind discount_percent discount_amount_cents subtotal_cents discount_total_cents tax_cents total_cents])
+  end
+
+  def will_save_change_to_any?(*columns) = columns.any? { will_save_change_to_attribute?(_1) }
+
+  def lock_quote_for_money
+    Quote.where(id: quote_id).lock.pluck(:id)
+    @money_changed = true
+  end
+
+  def cache_totals
+    forget_values
+    super
+  end
 end

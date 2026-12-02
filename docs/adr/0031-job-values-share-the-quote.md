@@ -26,6 +26,7 @@ quote with $100 off came to $200.01: the parts must add up to the quote to the c
 
 Option 3. `QuoteValue` takes a quote's live jobs and the work not in a job (to do, or billed
 straight from the quote) as parts. Each line's fixed discount is split over the parts by quantity,
+a line's percent discount is worked out once on the line's whole amount and split by amount,
 and the quote's discount (a percent one in dollars, as PAY-08 counts it) by quoted value, each with
 `BillingLedger.largest_remainder`; what nobody holds (a shortfall) is unused. Tax is rounded on the
 running total part by part (`Pricing::DocumentTotals`' `prior`, as PAY-08's invoices do), so the
@@ -37,9 +38,12 @@ never reads a job's Value: PAY-08's arithmetic is unchanged.
 
 ## Consequences
 
-- The Value, the lists and the export agree, and split jobs add up to the quote.
-- Saving a quote's job reads its siblings (a few queries); the export works each quote out once
-  per batch.
+- The Value, the lists and the export agree, and split jobs add up to the quote. Each job's Value
+  matches what its own invoices bill to within a cent: billing rounds shares and tax in the order
+  invoices go out (PAY-08), the Value in job order. Together they add up to the quote.
+- A save that changes a quote's job's money takes the quote's lock first (JOB-09's order), then
+  refreshes its siblings (a few queries); a save that changes no money (a title) doesn't. The export
+  works each quote out once per batch.
 - A raised price moves only its own job's Value; a change to quantities can move a sibling's
   share by a cent, which the refresh keeps in step.
 - **Cost:** none.

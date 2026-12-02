@@ -44,7 +44,7 @@ class QuoteValue
   # #505: how much more a job's items come to than its quote approved for the same work, before tax
   # and the quote's discount (lines added on site, prices raised).
   def above_quote_cents(job)
-    approved = job.current_line_items.sum { |line| (quote_line = quote_line_of(line)) ? approved_cents(quote_line, line.quantity.to_d, line_share(line)) : 0 }
+    approved = job.current_line_items.sum { |line| (quote_line = quote_line_of(line)) ? approved_cents(quote_line, line.quantity.to_d, approved_share(line, quote_line)) : 0 }
     [ totals_for(job).subtotal.cents - approved, 0 ].max
   end
 
@@ -53,12 +53,24 @@ class QuoteValue
   def job_key(job) = [ :job, job.id || job.object_id ]
   def quote_line_of(line) = line.id && @by_id[@claimed[line.id]]
 
-  # What the quote approved for this much of a line: its price, less its discount.
+  # What the quote approved for this much of a line: its price, less its discount (`share`, its
+  # part of the line's discount, when it's known; else a percent worked out on it).
   def approved_cents(quote_line, quantity, share)
     gross = round(quantity * quote_line.unit_price_cents.to_i)
-    off = quote_line.discount_kind == "percent" ? round(gross * quote_line.discount_percent.to_d / 100) : share
+    off = share || (quote_line.discount_kind == "percent" ? round(gross * quote_line.discount_percent.to_d / 100) : 0)
     [ gross - off, 0 ].max
   end
+
+  # A job line's part of its quote line's discount, for what the quote approved: its share, unless
+  # its price or percent changed on the job (then the quote's percent on the quote's price).
+  def approved_share(line, quote_line)
+    return line_share(line) unless quote_line.discount_kind == "percent"
+
+    line_share(line) if takes_percent?(line, quote_line) && line.unit_price_cents.to_i == quote_line.unit_price_cents.to_i
+  end
+
+  # A job line still carrying its quote line's percent: it takes a share of the line's discount.
+  def takes_percent?(line, quote_line) = quote_line.discount_kind == "percent" && line.discount_kind == "percent" && line.discount_percent.to_d == quote_line.discount_percent.to_d
 
   # The quote line's quantity not in a live job: to do, or billed straight from the quote.
   def rest_quantity(quote_line)
@@ -68,17 +80,30 @@ class QuoteValue
     [ quote_line.quantity.to_d - @in_jobs.fetch(quote_line.id, 0).to_d, 0 ].max
   end
 
-  # Each job line's (and the rest's) part of its quote line's fixed discount, by quantity.
+  # Each job line's (and the rest's) part of its quote line's discount: a fixed one by quantity; a
+  # percent one worked out once on the line's whole amount (the parts' amounts, and what nobody
+  # holds at the quote's price) and split by amount, so the parts add up to the quote's discount.
   def line_shares
-    @line_shares ||= @quote_lines.select { _1.discount_kind == "amount" && _1.quantity.to_d.positive? }.each_with_object({}) do |quote_line, shares|
-      weights = @jobs.flat_map(&:current_line_items).select { quote_line_of(_1) == quote_line }.to_h { [ _1.object_id, _1.quantity.to_d ] }
-      weights[:rest] = rest_quantity(quote_line)
-      weights[:unused] = [ quote_line.quantity.to_d - weights.values.sum, 0 ].max
-      shares[quote_line.id] = BillingLedger.largest_remainder([ quote_line.discount_amount_cents.to_i, 0 ].max, weights)
+    @line_shares ||= @quote_lines.select { _1.discount_kind.in?(%w[amount percent]) && _1.quantity.to_d.positive? }.each_with_object({}) do |quote_line, shares|
+      holders = @jobs.flat_map(&:current_line_items).select { quote_line_of(_1) == quote_line }
+      if quote_line.discount_kind == "amount"
+        weights = holders.to_h { [ _1.object_id, _1.quantity.to_d ] }
+        weights[:rest] = rest_quantity(quote_line)
+        weights[:unused] = [ quote_line.quantity.to_d - weights.values.sum, 0 ].max
+        shares[quote_line.id] = BillingLedger.largest_remainder([ quote_line.discount_amount_cents.to_i, 0 ].max, weights)
+      else
+        price = quote_line.unit_price_cents.to_i
+        weights = holders.select { takes_percent?(_1, quote_line) }.to_h { [ _1.object_id, round(_1.quantity.to_d * _1.unit_price_cents.to_i) ] }
+        weights[:rest] = round(rest_quantity(quote_line) * price)
+        weights[:unused] = round([ quote_line.quantity.to_d - holders.sum { _1.quantity.to_d } - rest_quantity(quote_line), 0 ].max * price)
+        whole = round([ weights.values.sum, 0 ].max * quote_line.discount_percent.to_d / 100)
+        shares[quote_line.id] = BillingLedger.largest_remainder(whole, weights.transform_values { [ _1, 0 ].max })
+      end
     end
   end
 
   def line_share(line) = (quote_line = quote_line_of(line)) ? line_shares.dig(quote_line.id, line.object_id).to_i : 0
+  def percent_taker?(line) = (quote_line = quote_line_of(line)) && takes_percent?(line, quote_line)
   def rest_share(quote_line) = line_shares.dig(quote_line.id, :rest).to_i
 
   # The quote's discount by part, by the quoted value each holds.
@@ -89,7 +114,7 @@ class QuoteValue
         {}
       else
         weights = @jobs.to_h do |job|
-          [ job_key(job), job.current_line_items.sum { |line| (quote_line = quote_line_of(line)) ? approved_cents(quote_line, line.quantity.to_d, line_share(line)) : 0 } ]
+          [ job_key(job), job.current_line_items.sum { |line| (quote_line = quote_line_of(line)) ? approved_cents(quote_line, line.quantity.to_d, approved_share(line, quote_line)) : 0 } ]
         end
         weights[:rest] = @quote_lines.sum { approved_cents(_1, rest_quantity(_1), rest_share(_1)) }
         weights[:unused] = [ whole.subtotal.cents - weights.values.sum, 0 ].max
@@ -117,7 +142,9 @@ class QuoteValue
   def job_part(job)
     lines = job.current_line_items.map do |line|
       share = line_share(line)
-      line.to_pricing(job.tax_rate_list).with(share: (Money.new(share, quote.currency) if share.positive?))
+      priced = line.to_pricing(job.tax_rate_list)
+      priced = priced.with(discount: nil) if percent_taker?(line) # its share of the line's percent comes as `share`
+      priced.with(share: (Money.new(share, quote.currency) if share.positive?))
     end
     [ lines, discount_for(job_key(job)) || job.pricing_discount, job.prices_include_tax ]
   end
@@ -130,8 +157,7 @@ class QuoteValue
 
       share = rest_share(quote_line)
       priced = quote_line.to_pricing(rates)
-      Pricing::Line.new(quantity:, unit_price: priced.unit_price, tax_rates: priced.tax_rates, discount: (priced.discount if quote_line.discount_kind == "percent"),
-                        share: (Money.new(share, quote.currency) if share.positive?))
+      Pricing::Line.new(quantity:, unit_price: priced.unit_price, tax_rates: priced.tax_rates, share: (Money.new(share, quote.currency) if share.positive?))
     end
     [ lines, discount_for(:rest), quote.prices_include_tax ]
   end

@@ -46,7 +46,7 @@ Every progress invoice tells your client how far along the billing is: the quote
 you billed before, this invoice, and what's left to bill, with the share billed so far. It's on
 their invoice page and in the PDF. If the work changed since the quote (items added on site, a
 different tax), a **Changes since the quote** row and the **Total for the work** show it, so the
-numbers add up.
+numbers add up. A discount you gave on an invoice yourself shows as **Extra discount on invoices**.
 
 ![A progress invoice shows the client the quote's total, what was billed before, this invoice and what's left to bill](progress-client-summary)
 
