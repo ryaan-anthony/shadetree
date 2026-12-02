@@ -4,7 +4,7 @@
 <% cash = ->(cents) { money(Money.new(cents, quote.currency)) } %>
 <dl class="space-y-1.5 text-sm" id="quote-progress-totals">
   <div class="flex justify-between gap-4"><dt class="text-subtle">Approved</dt><dd class="money text-ink"><%= cash.(totals.approved) %></dd></div>
-  <%# Work added on site or typed on an invoice, prices and tax changed during the work (QuoteValue) %>
+  <%# The balancing row: work added on site or typed on an invoice, prices and tax changed during the work %>
   <% if totals.added.positive? %>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Added during the work</dt><dd class="money text-ink" id="quote-progress-added-total">+<%= cash.(totals.added) %></dd></div>
   <% elsif totals.added.negative? %>
@@ -20,11 +20,12 @@
   <% if totals.extra_discount.positive? %><%# owner, 2026-12-02: a discount given on an invoice itself %>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Extra discount on invoices</dt><dd class="money text-ink">−<%= cash.(totals.extra_discount) %></dd></div>
   <% end %>
+  <%# Over-billing is part of Billed so far, not a row of its own in the sum: said under it. %>
   <% if totals.over_billed.positive? %>
-    <div class="flex justify-between gap-4"><dt class="text-subtle">Over-billed <span class="block text-sm2 text-muted">Taken off the next bill.</span></dt><dd class="money text-ink"><%= cash.(totals.over_billed) %></dd></div>
+    <p class="pl-3 text-sm2 text-muted" id="quote-over-billed">Billed so far includes <span class="money"><%= cash.(totals.over_billed) %></span> over-billed for work that won't be done. It comes off a later bill for this quote where there's matching work to take it off; Still expected already counts that.</p>
   <% end %>
   <% if totals.owed.positive? %>
-    <div class="flex justify-between gap-4"><dt class="text-subtle">Owed back to you</dt><dd class="money text-ink"><%= cash.(totals.owed) %></dd></div>
+    <p class="pl-3 text-sm2 text-muted" id="quote-owed">Billed so far includes <span class="money"><%= cash.(totals.owed) %></span> that nothing left on this quote can take off: it's owed back to you.</p>
   <% end %>
   <%# PAY-07 adds deposits (paid, applied and left) here. %>
   <div class="flex justify-between gap-4 border-t border-line pt-1.5 font-semibold"><dt class="text-ink">Still expected</dt><dd class="money text-ink" id="quote-still-expected"><%= cash.(totals.still_expected) %></dd></div>

@@ -51,11 +51,16 @@ Below that are the money totals, with tax:
 - **Extra discount on invoices**: shown only when you took something off an invoice yourself (a
   discount on the invoice or one of its lines, a lower price, or a line with a minus price), so it
   isn't counted as still owed.
-- **Over-billed**: progress billed for work that's now not going ahead or was done short. It's
-  taken off the next invoice for the quote. Once nothing is left to bill, it shows as **Owed back
-  to you** instead: refund it to your client yourself.
-- **Still expected**: what's left for your client to pay. A progress invoice shows the same amount
-  as **Left to bill**.
+- **Still expected**: what your client will still be billed, worked out the way their invoices
+  will be: what's left of the work, the quote's discount left, and less what progress invoices
+  already charged for it. Once everything's billed it's $0.00. A progress invoice shows the same
+  amount as **Left to bill**.
+
+If progress was billed for work that's now not going ahead or was done short, a line under
+**Billed so far** says how much was over-billed. It comes off a later invoice for the quote when
+there's matching work left to take it off (work taxed the same way), and **Still expected** already
+counts that. When nothing left can take it off, it says it's **owed back** to your client instead:
+refund it yourself.
 
 Your client never sees job numbers, your reasons for cancelling, or internal notes. The quote's
 PDF stays as it was approved.

@@ -173,4 +173,13 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     assert_select ".quote-doc-meta", /Status\s*Closed/
     assert_select "#quote-progress-count", "2 done · 1 not going ahead", "the client's count keeps dropped work apart"
   end
+
+  test "a quote closed with none of its work going ahead says so, not that it was done and billed" do
+    %w[t g s].each { |key| as_business(@business) { @quote.reload.drop_work!(key, by: @owner) } }
+    link = as_business(@business) { ClientLink.issue!(@quote) }
+    sign_out @owner
+    get client_link_path(link.token)
+    assert_select ".banner-success", /This quote is closed.\s*None of its work is going ahead/
+    assert_no_match "what was done and billed", response.body
+  end
 end

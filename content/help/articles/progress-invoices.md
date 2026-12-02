@@ -102,8 +102,8 @@ that work is taken off too, so tax is only charged once.
 
 ## If you billed too much
 
-- **Over-billed** is progress that went past the work done. It's taken off your client's next
-  invoice for the same quote.
+- **Over-billed** is progress that went past the work done. It's taken off a later invoice for the
+  same quote when there's matching work left to take it off (work taxed the same way).
 - **Owed to the client** is what's left when there's no later invoice to take it off. Shadetree
   credits nothing automatically. You refund it yourself. See [Give a refund, or fix a payment](refunds).
 

@@ -46,9 +46,13 @@ never reads a job's Value: PAY-08's arithmetic is unchanged.
   works each quote out once per batch.
 - A raised price moves only its own job's Value; a change to quantities can move a sibling's
   share by a cent, which the refresh keeps in step.
-- QTE-09 (#572) builds the client's money on the same sum: the quote page's Still expected and a
-  progress invoice's Left to bill are one figure (`QuoteProgress#totals`): QuoteValue's total, plus
-  lines typed or priced higher on work invoices, less staff's own discounts, less what the sent
-  invoices charged. Work marked not going ahead isn't in the rest; marking it, undoing it, and every
-  change that closes or reopens a quote refresh the jobs' cached totals.
+- The quote's discount share for a job is spread over its quote-tied lines only (per line, as
+  PAY-08's invoices take it off the lines charged), never onto work added on site.
+- QTE-09 (#572): the quote page's Still expected and a progress invoice's Left to bill are one
+  figure (`QuoteProgress#totals`), and it's PAY-08's own: the unsent work drafts plus the rest of the
+  work priced as one more work invoice would bill it ("Apply all", progress and over-billing
+  credited where PAY-08 can credit them), so a fully billed quote ends at exactly $0 whatever the
+  tax mix. QuoteValue gives the Values and, as differences, what work not going ahead and a
+  shortfall come to; it leaves work not going ahead out of the rest. Marking it, undoing it, and
+  every change that closes or reopens a quote refresh the jobs' cached totals.
 - **Cost:** none.

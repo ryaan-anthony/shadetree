@@ -431,7 +431,10 @@ class Job < ApplicationRecord
     raise QuoteWork::Refused, "Say how many were done." unless quantity&.positive?
     raise QuoteWork::Refused, "Choose a service or type what was done." unless catalog_item || name.to_s.strip.present?
 
-    with_lock do
+    # The quote's lock first (JOB-09's order): its save changes the job's money (#507), which locks
+    # the quote and refreshes the sibling jobs; taking the job first could deadlock with marking work
+    # not going ahead or completing a sibling (quote, then jobs).
+    under_quote_lock do
       raise NotOpen, "#{number} is #{status_label.downcase}, so its work can't change." unless open?
 
       attributes = { position: line_items.maximum(:position).to_i + 1, quantity: }

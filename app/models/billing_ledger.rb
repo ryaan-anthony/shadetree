@@ -20,8 +20,11 @@
 class BillingLedger
   attr_reader :quote, :jobs, :progress, :finals
 
-  def initialize(quote: nil, job: nil, except: nil, current: [])
+  # forecast (QTE-09): reading for an invoice that bills all the work left, as if it were all done
+  # (QuoteProgress#forward_invoice): the discount scales for a shortfall or work not going ahead.
+  def initialize(quote: nil, job: nil, except: nil, current: [], forecast: false)
     @quote = quote
+    @forecast = forecast
     @current = current # the excepted invoice's lines: its direct bills are work done, for a shortfall
     @jobs = quote ? quote.jobs.to_a : [ job ]
     @except_id = except&.id
@@ -49,7 +52,7 @@ class BillingLedger
   # Done: nothing to do and every live job on it completed (progress billing is for work not done).
   def done?(line) = line.to_do_quantity <= 0 && live_job_lines(line).all? { @jobs_by_id[_1.job_id].status == "completed" }
 
-  def self.for(invoice) = new(quote: invoice.quote, job: (invoice.job unless invoice.quote), except: invoice, current: invoice.current_line_items)
+  def self.for(invoice) = new(quote: invoice.quote, job: (invoice.job unless invoice.quote), except: invoice, current: invoice.current_line_items, forecast: invoice.forecast?)
 
   # A line's subtotal in cents: quantity × price, less its own discount and share.
   def self.subtotal_cents(line, currency = line.document_currency) = Pricing::DocumentTotals.new(currency:, lines: [ line.to_pricing([]) ]).lines.first.subtotal.cents
@@ -295,7 +298,7 @@ class BillingLedger
   def all_done?
     return @all_done if defined?(@all_done)
 
-    @all_done = quote.present? && @quote_lines.values.none? { _1.to_do_quantity.positive? } && @jobs.all? { _1.status.in?(%w[completed cancelled]) }
+    @all_done = quote.present? && (@forecast || (@quote_lines.values.none? { _1.to_do_quantity.positive? } && @jobs.all? { _1.status.in?(%w[completed cancelled]) }))
   end
 
   # How much of a quote line was done (billed, or completed to bill), at most all of it: 1 till the

@@ -43,6 +43,12 @@ module BillingCredits
 
   def progress? = kind == "progress"
 
+  # QTE-09: an invoice built in memory to price all the work left (QuoteProgress#forward_invoice):
+  # its ledger reads the work as all done. Never saved.
+  attr_writer :forecast
+
+  def forecast? = @forecast == true
+
   # What it's called wherever it's named: "Progress invoice INV-0004", as on the client's page.
   def kind_label = progress? ? "Progress invoice" : "Invoice"
 

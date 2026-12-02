@@ -91,9 +91,9 @@ the quote closes once everything is done or not going ahead.
 - Closed is `quotes.closed_at`; the quote stays `approved`. `Quote#refresh_progress!` keeps it and
   `lines_finished_count` under the quote lock on every job complete/cancel/reopen, mark/undo and
   invoice send or direct-bill void. Quantity-0 lines aren't work. Backfilled.
-- One money definition with #506's progress summary (`QuoteProgress#totals`, ADR 0031): total for
-  the work = QuoteValue (jobs' Values, the rest less not going ahead) + invoice additions − extra;
-  Still expected = Left to bill = it − billed. Each sent work invoice is priced at its job or quote
-  line's price and discount: added = higher price or typed line, extra = staff's own discounts.
+- One money definition with #506's summary (`QuoteProgress#totals`, ADR 0031): Still expected =
+  Left to bill = PAY-08's forward figure (unsent work drafts + the rest priced as one more invoice
+  would bill it); total = billed + it. Not going ahead and shortfall are QuoteValue differences;
+  "added" balances the rows. Extra: a work invoice's staff discounts against its job or quote line.
 - Later: PAY-07 adds deposits to `_progress_totals`, capped by `still_expected_cents`; JOB-10's
   `recurring?` hides this view, refuses marking and stops closing.

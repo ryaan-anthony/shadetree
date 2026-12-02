@@ -23,8 +23,13 @@
   <div class="banner banner-success mb-4" role="status"><%= icon "check-circle" %>
     <div class="flex-1">
       <% if quote.closed? %><%# QTE-09 %>
-        <p class="font-semibold">All the work on this quote is finished.</p>
-        <p class="mt-1">Everything is done or not going ahead. Below is what was done and billed.</p>
+        <% if quote.progress.all_dropped? %>
+          <p class="font-semibold">This quote is closed.</p>
+          <p class="mt-1">None of its work is going ahead. Below is where it stands.</p>
+        <% else %>
+          <p class="font-semibold">All the work on this quote is finished.</p>
+          <p class="mt-1">Everything is done or not going ahead. Below is what was done and billed.</p>
+        <% end %>
       <% else %>
       <p class="font-semibold"><%= approval&.signer_name ? "Thanks, #{approval.signer_name}. You're all set." : "This quote is approved." %></p>
       <p class="mt-1"><%= @business.quote_next_steps %></p>
