@@ -65,8 +65,11 @@ class JobSeries < ApplicationRecord
 
   def duration_hours = (duration_minutes.to_d / 60).round(2).to_s("F").sub(/\.0\z/, "")
 
+  # Today where the work happens (CAT-07: the quote's location, else the business).
+  def today = (quote&.location || business).today
+
   # What stops the quote going out, in words; nil when it can.
-  def problem(today: business.today)
+  def problem(today: self.today)
     if starts_on.nil? then "Choose the date of the first visit."
     elsif starts_on < today then "The first visit's date has passed. Choose a new one."
     elsif ends == "count" && occurrences_count.nil? then "Say how many visits there are."
@@ -99,12 +102,13 @@ class JobSeries < ApplicationRecord
     end
   end
 
-  # How many the quote was approved for: nil with no end.
+  # How many the quote was approved for: nil with no end. Worked out once while the rule is the same.
   def planned_count
-    case ends
+    counts[:planned] = case ends
     when "count" then occurrences_count
     when "date" then count_through(ends_on) if ends_on
-    end
+    end unless counts.key?(:planned)
+    counts[:planned]
   end
 
   # How many occurrences fall on or before `date`.
@@ -116,7 +120,21 @@ class JobSeries < ApplicationRecord
 
   # The last occurrence that will happen (the end, or the stop): nil while it goes on.
   def last_number
-    [ planned_count, (count_through(stopped_after) if stopped_at) ].compact.min
+    counts[:last] = [ planned_count, (count_through(stopped_after) if stopped_at) ].compact.min unless counts.key?(:last)
+    counts[:last]
+  end
+
+  # With an end (or a stop): the occurrences still to be paid for: up to the last, not skipped,
+  # missed or cancelled, and not billed on an invoice that went out. nil with no end. PAY-07 (#574)
+  # credits deposits against these.
+  def occurrences_left
+    last = last_number or return nil
+    made = jobs.to_a.index_by(&:occurrence)
+    billed = InvoiceJob.where(job_id: made.values.map(&:id), invoice_id: Invoice.where.not(status: "void").where.not(sent_at: nil).select(:id)).pluck(:job_id).to_set
+    (1..last).count do |number|
+      job = made[number]
+      !skipped.include?(number) && !missed.include?(number) && !(job && (job.status == "cancelled" || billed.include?(job.id)))
+    end
   end
 
   def planned?(number) = number.to_i.between?(1, last_number || MAX_COUNT)
@@ -139,6 +157,14 @@ class JobSeries < ApplicationRecord
   def ended? = made_all? && jobs.none?(&:open?)
 
   def taken_numbers = jobs.map(&:occurrence).to_set | skipped | missed
+
+  # "3 of 12 done" (the last after a stop), or "3 done" with no end.
+  def done_label = last_number ? "#{done_count} of #{last_number} done" : "#{done_count} done"
+
+  def reload(...)
+    @counts = nil
+    super
+  end
 
   # The client archived: no jobs are made meanwhile (staff are told which dates are left).
   def paused? = quote.approved? && !stopped? && quote.client.archived?
@@ -201,13 +227,15 @@ class JobSeries < ApplicationRecord
     elsif job.nil? then :planned
     elsif job.status == "completed" then :done
     elsif job.status == "cancelled" then :cancelled
-    else :upcoming
+    elsif job.visits.any?(&:open?) then :upcoming
+    elsif job.visits.any? { _1.status == "completed" } then :visited
+    else :planned
     end
     Occurrence.new(number:, on: (job && visit_date(job)) || date_of(number), state:, job:)
   end
 
   # The next date something happens: an open job's next visit, else the next one to be made.
-  def next_date(today: business.today)
+  def next_date(today: self.today)
     booked = Visit.open.where(job_id: jobs.select(&:open?).map(&:id)).where(scheduled_on: today..).minimum(:scheduled_on)
     return booked if booked || stopped?
 
@@ -238,7 +266,7 @@ class JobSeries < ApplicationRecord
       quote.reload
       next unless makes_jobs?
 
-      today ||= business.today
+      today ||= self.today
       made, newly_missed = make_occurrences(today, by:)
       update_columns(missed: (missed + newly_missed).sort) if newly_missed.any?
       QuoteEvent.record!(quote, :series_missed, by: nil, occurrences: newly_missed.map { [ _1, date_of(_1).iso8601 ] }) if newly_missed.any?
@@ -247,8 +275,9 @@ class JobSeries < ApplicationRecord
       if first
         update_columns(started_at: Time.current)
         QuoteEvent.record!(quote, :series_started, by:, summary: summary)
-        send_schedule(by:)
+        send_schedule(made, by:)
       end
+      clear_failure!
       keep_links_alive!(today)
       quote.refresh_progress!(by:)
     end
@@ -267,6 +296,7 @@ class JobSeries < ApplicationRecord
 
       job = jobs.find_by(occurrence: number)
       raise Refused, "#{job.number} is done, so it can't be skipped." if job&.status == "completed"
+      raise Refused, "#{job.number} is under way. Open the job to finish or cancel it." if job&.status == "in_progress"
 
       job.cancel!(by:, reason: "Visit skipped") if job&.open?
       update_columns(skipped: (skipped + [ number ]).sort, updated_at: Time.current)
@@ -286,6 +316,10 @@ class JobSeries < ApplicationRecord
       Quote.where(id: quote_id).lock.pluck(:id)
       lock!
       raise Refused, "This series is already stopped." if stopped?
+      raise Refused, "Choose today or a later date." if date < today
+      if (done = last_done_date) && date < done
+        raise Refused, "A visit on #{date_label(done)} is already done. Choose that day or later."
+      end
 
       update_columns(stopped_at: Time.current, stopped_after: date, stopped_by_id: by&.id, updated_at: Time.current)
       later = jobs.reload.select { _1.status.in?(%w[unscheduled scheduled]) && visit_date(_1) > date }
@@ -297,10 +331,26 @@ class JobSeries < ApplicationRecord
     self
   end
 
+  # The latest date a visit of this series was done: Stop can't end it before then.
+  def last_done_date
+    Visit.where(job_id: jobs.map(&:id), status: "completed").maximum(:scheduled_on)
+  end
+
+  # The earliest date Stop accepts.
+  def earliest_stop_date = [ today, last_done_date ].compact.max
+
+  # A job of this series that mustn't reopen: its occurrence was skipped, or comes after the end or
+  # the stop. Nil when it may.
+  def reopen_refusal(job)
+    if skipped.include?(job.occurrence) then "Visit #{job.occurrence} was skipped, so #{job.number} can't be reopened."
+    elsif !planned?(job.occurrence) then "These visits stopped before visit #{job.occurrence}, so #{job.number} can't be reopened."
+    end
+  end
+
   # INS-02: erasing the client stops the series (nothing more is made or sent).
   def self.stop_for_erasure!(quotes)
     where(quote_id: quotes.map(&:id), stopped_at: nil).find_each do |series|
-      series.update_columns(stopped_at: Time.current, stopped_after: series.business.today, stop_reason: "client_erased", updated_at: Time.current)
+      series.update_columns(stopped_at: Time.current, stopped_after: series.today, stop_reason: "client_erased", updated_at: Time.current)
     end
   end
 
@@ -311,19 +361,55 @@ class JobSeries < ApplicationRecord
       series.make_due!.size
     rescue StandardError => e
       Rails.error.report(e, context: { business_id: series.business_id, job_series_id: series.id })
+      series.record_failure!(e)
       0
     end
   end
 
+  # A run that failed: the office hears once per run of failures (not every night), the quote's
+  # history and its Visits card say so; the next run that works clears it.
+  FAILURE_REASONS = { ActiveRecord::RecordInvalid => ->(error) { error.record.errors.full_messages.to_sentence } }.freeze
+
+  def record_failure!(error)
+    reason = FAILURE_REASONS.find { |klass, _| error.is_a?(klass) }&.last&.call(error).presence || "Something went wrong while booking its visits."
+    reload
+    first = failed_at.nil?
+    update_columns(failed_at: failed_at || Time.current, failure: reason.first(250))
+    return unless first
+
+    QuoteEvent.record!(quote, :series_failed, by: nil, reason:)
+    NotificationType.deliver("series_failed", business:, subject: quote,
+                             title: "Visits for #{quote.number} couldn't be booked",
+                             body: "#{reason} Open the quote to fix it; we'll try again tonight.",
+                             path: Rails.application.routes.url_helpers.admin_quote_path(quote, anchor: "series"))
+  rescue StandardError => e
+    Rails.error.report(e, context: { job_series_id: id, recording_failure: true })
+  end
+
+  def failing? = failed_at.present?
+
   # The client's quote link stays alive while the series runs: a month past its last date, or for
   # one with no end, a month past what's been made.
-  def link_expires_at(today = business.today)
+  def link_expires_at(on = today)
     last = last_number && date_of(last_number)
-    day = [ last || (today + HORIZON_DAYS), today ].max + 30
+    day = [ last || (on + HORIZON_DAYS), on ].max + 30
     business.local_time(day, "23:59")
   end
 
   private
+
+  RULE = %w[frequency interval_months starts_on ends occurrences_count ends_on stopped_at stopped_after].freeze
+
+  # planned_count and last_number, kept while the rule (and the stop) are unchanged.
+  def counts
+    key = attributes.values_at(*RULE)
+    @counts = { key: } unless @counts && @counts[:key] == key
+    @counts
+  end
+
+  def clear_failure!
+    update_columns(failed_at: nil, failure: nil) if failed_at
+  end
 
   def make_occurrences(today, by:)
     horizon = today + HORIZON_DAYS
@@ -355,6 +441,7 @@ class JobSeries < ApplicationRecord
   def make_occurrence!(number, date, by:)
     job = Job.for_occurrence(self, number)
     job.save!
+    ClientEvent.record!(quote.client, :job_created, subject: job, by:, quote: quote.number, items: [], occurrence: number) # CLI-05
     quote.attachments.each { job.attachments.attach(_1.blob) }
     visit = job.visits.build(scheduled_on: date, timing:, start_time:, window_end_time:, duration_minutes:, created_by: by)
     visit.assignee_ids = crew.map(&:id)
@@ -378,8 +465,9 @@ class JobSeries < ApplicationRecord
     visits.first.notify_crew("visit_assigned", team, "You're on #{made.first.title.sub(/ \(\d+( of \d+)?\)\z/, "")}: #{dates}", by:)
   end
 
-  # "Your schedule": one email when the series starts, listing the coming dates.
-  def send_schedule(by:)
+  # "Your schedule": one email when the series starts, listing the coming dates. The visits in it
+  # count as emailed today, so one tomorrow doesn't also get a reminder today (VisitReminders).
+  def send_schedule(made, by:)
     email = quote.client.primary_email&.value
     sender_ok = by ? by.can_send_to_clients? : business.owner&.can_send_to_clients?
     reason = if email.nil? then "the client has no email address"
@@ -391,6 +479,8 @@ class JobSeries < ApplicationRecord
     else
       message = VisitMailer.send_later(:schedule, business:, to: email, kind: "visit_schedule", related: quote, series_id: id)
       QuoteEvent.record!(quote, :series_schedule_emailed, by:, to: email, email_message_id: message.id)
+      now = Time.current.iso8601
+      made.flat_map(&:visits).select { _1.status == "scheduled" }.each { _1.update_columns(client_told: _1.client_state.merge("emailed_at" => now)) }
     end
   end
 

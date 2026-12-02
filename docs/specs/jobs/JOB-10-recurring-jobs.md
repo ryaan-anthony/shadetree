@@ -92,9 +92,9 @@ completed. It's the first growth item in 06-jobs and the biggest driver of reten
   per run; someone off the team is left off new visits, named in the history.
 - Each occurrence's invoice reads only its job's billing (`BillingLedger.for`): the quote's
   discounts kept, tax rounded on its own. The quote's Create invoice (several at once) is refused.
-- QTE-09's figures: `SeriesProgress` (Approved, or "Each visit" with no end; Not going ahead;
-  Billed; Still expected, with no end only what's booked; a balancing "Added during the work").
-- The quote's client link stays alive while it runs; Duplicate copies the schedule; erasing the
-  client stops it; while archived nothing is made and passed dates are missed.
-- Not built: deposits across occurrences (PAY-07 isn't built); changing a running series' crew or
-  time (change each visit); earlier revisions keeping their own schedule.
+- QTE-09's figures: `SeriesProgress` (no end: "Each visit", Still expected only what's booked).
+  Its link stays alive; Duplicate copies it; erasure stops it; archiving the client pauses it.
+- At most 520 occurrences (any end). Approval refused once the first date has passed; skipped or
+  stop-cancelled jobs don't reopen; a failing nightly run tells the office once. Deposits: PAY-07
+  (#574) uses `occurrences_left`, `Quote#series_still_expected_cents`. Later: changing a running
+  series' crew or time (owner, 2026-12-02).

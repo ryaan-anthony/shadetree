@@ -48,7 +48,7 @@ module StatusHelper
                        "onboarding_incomplete" => [ :warning, "Setup not finished" ], "restricted" => [ :danger, "Restricted" ] },
     client_import_row: { "new" => [ :neutral, "New" ], "duplicate" => [ :warning, "Matches a client" ], "invalid" => [ :danger, "Won't import" ] },
     # JOB-10: one visit of a repeating quote's series.
-    occurrence: { "done" => [ :success, "Done" ], "upcoming" => [ :info, "Booked" ], "planned" => [ :neutral, "Not booked yet" ],
+    occurrence: { "done" => [ :success, "Done" ], "upcoming" => [ :info, "Booked" ], "visited" => [ :info, "Visit done" ], "planned" => [ :neutral, "Not booked yet" ],
                   "skipped" => [ :neutral, "Skipped" ], "missed" => [ :warning, "Missed" ], "cancelled" => [ :neutral, "Cancelled" ] }
   }.freeze
 

@@ -36,7 +36,7 @@ client-quote-schedule:
   digest: 10696b39a9c7ee97fdd8460a6315318db6dab79183276485e2cee07f3e5ccb56
   captured_on: '2026-12-02'
 email-settings:
-  digest: 49c0283de6fd24aa7cb9c4c22ba1489193ff4071d0ee913f11f7d3f26238997d
+  digest: 8b0169d4392a0cb5a2d2854b8d435ee0ade542b27beb46bcf1fb460a0388760e
   captured_on: '2026-12-02'
 emails-to-clients:
   digest: 8712cb248e796733f9b56c534e40682f2966b93a5eec87a39a70ec45b95e5fc3
@@ -108,7 +108,7 @@ progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-02'
 quote-builder:
-  digest: d43ace151d42a33ef041a232c7d38b357c3909ecfce260f2571d9c49de7a5e5a
+  digest: 0f9d4cff0eddc916f51619add86695a7b705d40c34fb89ee03be019bad241abe
   captured_on: '2026-12-02'
 quote-changes-requested:
   digest: 30ca39ccff1da9a69588c26c36088a3c15284b9d8d5db2cc9aef11bd1081554b
@@ -117,13 +117,13 @@ quote-progress-card:
   digest: 65911bb8516dfd123cd5139a60f2d2e3ac796802bc41e8b5d5f8978fca38f717
   captured_on: '2026-12-02'
 quote-ready-for-review:
-  digest: 892754d84722c1c1f538fdef18284efe1b4a6c6a4be571368f1949fe4cf9d82e
+  digest: a444c7d1e38e8c3f5614c997e955aa3bd585121a31ed225d5f9a156a708c5ea3
   captured_on: '2026-12-02'
 quote-repeat-card:
-  digest: 87b1f5653145a3d71c466ce455606381c1c090866a8a81a68a0eb67af90f9771
+  digest: 5e58397cb9904649791bd11b977e67b61103719954cbd3dbc0cf2ce0ddf1d2f6
   captured_on: '2026-12-02'
 quote-series-card:
-  digest: 8ea4347fde9a670d82659bcb7f27c7c60658902becd5bd243b2123f1061a7782
+  digest: 2d09cf8413411331ab1b73de197c60bdec5c45a9c66a192e901090fe6b66b85e
   captured_on: '2026-12-02'
 quotes-list:
   digest: b21e6a6e4f8ddd55e5c987ce3589a926216b506826575415528204b51529321e

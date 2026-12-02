@@ -44,6 +44,17 @@ class Quote < ApplicationRecord
 
   # JOB-10: what stops a recurring draft going out (no first date, say); nil when nothing does.
   def schedule_problem = (series.problem if draft? && recurring?)
+
+  # JOB-10: a repeating quote whose first visit's date has passed can't be approved as is: its first
+  # visits would be missed. The client asks for an updated quote (a revision with new dates).
+  def schedule_passed? = recurring? && series.starts_on.present? && series.starts_on < series.today
+  def schedule_passed_message = "The first visit date has passed. Ask #{business.name} for an updated quote."
+
+  # JOB-10: what the client is still expected to pay for a repeating quote's visits, with tax (the
+  # figure its page shows; PAY-07 caps deposits with it). nil for other quotes.
+  def series_still_expected_cents = (SeriesProgress.new(series).totals.still_expected if recurring?)
+
+  class SchedulePassed < StandardError; end
   has_many :line_items, -> { order(:position, :id) }, class_name: "QuoteLineItem", inverse_of: :quote,
            dependent: :delete_all, autosave: true
 
@@ -314,7 +325,7 @@ class Quote < ApplicationRecord
   # Staff can also record an approval after the client asked for changes or declined (they
   # agreed on the phone after all; #495, owner 2026-12-01), but not on an expired quote: its
   # dates come first.
-  def staff_can_approve? = status.in?(%w[sent changes_requested declined]) && !past_expiry?
+  def staff_can_approve? = status.in?(%w[sent changes_requested declined]) && !past_expiry? && !schedule_passed?
 
   # Why a response was refused; the message is for the client page.
   class NotOpen < StandardError; end
@@ -333,6 +344,7 @@ class Quote < ApplicationRecord
       staff_approval = by && kind == "approved" && staff_can_approve?
       raise NotOpen, "This quote isn't open for a response." unless (open_for_response? || staff_approval) && !client.erased?
       raise Changed, "This quote was updated after you opened it." if version && version.to_i != lock_version
+      raise SchedulePassed, schedule_passed_message if kind == "approved" && schedule_passed? # JOB-10
 
       response = responses.create!(business:, kind:, client_link: link, recorded_by: by, quote_version: lock_version, revision:, **attributes)
       # Only the status changes; the quote's content was frozen when it was sent, so its

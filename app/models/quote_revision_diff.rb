@@ -16,7 +16,7 @@ class QuoteRevisionDiff
   end
 
   def changes
-    field_changes + line_changes + expiry_change + total_change
+    field_changes + line_changes + schedule_change + expiry_change + total_change
   end
 
   private
@@ -53,6 +53,16 @@ class QuoteRevisionDiff
     return "#{label} #{number(from)} → #{number(to)}" if field.in?(%w[quantity discount_value])
 
     "#{label} changed"
+  end
+
+  # JOB-10: a repeating quote's schedule, in the client's words.
+  def schedule_change
+    from, to = before.dig("schedule", "summary"), after.dig("schedule", "summary")
+    return [] if before["schedule"] == after["schedule"]
+    return [ "Repeats: #{to}" ] if from.nil?
+    return [ "No longer repeats" ] if to.nil?
+
+    [ "Schedule #{from} → #{to}" ]
   end
 
   def expiry_change

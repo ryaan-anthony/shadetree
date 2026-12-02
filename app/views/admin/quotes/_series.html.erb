@@ -2,12 +2,16 @@
 <%# JOB-10: a repeating quote's series: each visit done, booked, not booked yet, skipped or missed,
     with Skip, Stop, and the figures the client sees. Office access manages it. %>
 <% occurrences = series.occurrences %>
-<% today = current_business.today %>
+<% today = series.today %>
 <% subtitle = if quote.closed? then "Ended"
    elsif series.stopped? then series.stop_reason == "client_erased" ? "Stopped: the client's details were erased" : "Stopped after #{local_date(series.stopped_after)}"
    else series.summary(quote.totals.total)
    end %>
 <%= card title: "Visits", subtitle:, id: "series", flush: true do %>
+  <% if series.failing? && !series.stopped? %>
+    <div class="banner banner-danger mx-5 mt-4" id="series-failing" role="alert"><%= icon "alert-triangle" %>
+      <p>Visits couldn't be booked since <%= local_date(series.failed_at.in_time_zone(current_business.time_zone).to_date) %>: <%= series.failure %> Fix it and they're booked tonight.</p></div>
+  <% end %>
   <% if series.paused? %>
     <% left = occurrences.select { _1.state == :planned }.map { local_date(_1.on) } %>
     <div class="banner banner-warning mx-5 mt-4" id="series-paused"><%= icon "alert-triangle" %>
@@ -42,7 +46,7 @@
         <%= form_with url: stop_admin_quote_series_path(quote), method: :post, class: "space-y-4" do %>
           <div class="field">
             <label class="label" for="series_stop_after">Last visit date</label>
-            <%= date_field_tag :after, today, class: "input", required: true, id: "series_stop_after" %>
+            <%= date_field_tag :after, series.earliest_stop_date, min: series.earliest_stop_date, class: "input", required: true, id: "series_stop_after" %>
             <p class="help">Visits on this date still happen.</p>
           </div>
           <div class="flex justify-end gap-2">

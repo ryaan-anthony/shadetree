@@ -9,7 +9,7 @@ Your visits are booked. Here's your schedule.
 Coming visits:
 <% @items.each do |item| %>- <%= item.when %>
 <% end %>
-We'll book more as the dates come closer, and remind you the day before each visit. If a visit moves, we'll tell you.
+<%= schedule_promises(@business) %>
 
 See your schedule and what's been billed: <%= client_link_url(@link.token) %>
 

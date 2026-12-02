@@ -17,6 +17,8 @@ class Admin::QuoteApprovalsController < Admin::BaseController
     @activity = QuoteActivity.for(@quote)
     @sends_by_revision = @quote.sends_by_revision
     render "admin/quotes/show", status: :unprocessable_content
+  rescue Quote::SchedulePassed => error # JOB-10
+    redirect_to admin_quote_path(@quote), alert: "Quote #{@quote.number} can't be marked approved: #{error.message.sub(/ Ask .*\z/, "")} Revise it with new dates."
   rescue Quote::NotOpen
     reason = @quote.reload.past_expiry? ? "it has expired" : "it's #{@quote.state_label.downcase}"
     redirect_to admin_quote_path(@quote), alert: "Quote #{@quote.number} can't be marked approved: #{reason}."

@@ -146,6 +146,34 @@ class Admin::QuoteSeriesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "once the first date has passed, the client and staff are told to update the quote instead of approving it" do
+    save_builder(series: series_params(frequency: "weekly", starts_on: "2027-01-07", occurrences_count: "4"))
+    as_business(@business) { @quote.reload.mark_sent!(by: @owner, channel: "link") }
+    link = as_business(@business) { @quote.reload.client_link! }
+    travel_to(Time.utc(2027, 1, 8, 15)) do
+      get admin_quote_path(@quote)
+      assert_select "#quote-schedule-passed", /has passed, so this quote can't be approved as is/
+      post admin_quote_approval_path(@quote), params: { quote_response: { signer_name: "Pat Lee", message: "Phone" } }
+      assert_match "can't be marked approved: The first visit date has passed.", flash[:alert]
+      sign_out @owner
+      get client_link_path(link.token)
+      assert_select "#quote-schedule-passed", "The first visit date has passed. Ask #{@business.name} for an updated quote."
+      post approve_client_quote_path(link.token), params: { version: as_business(@business) { @quote.reload.lock_version }, quote_response: { signer_name: "Pat Lee", terms_accepted: "1" } }
+      assert_redirected_to client_link_path(link.token)
+      assert_equal "The first visit date has passed. Ask #{@business.name} for an updated quote.", flash[:alert]
+      assert_equal "sent", as_business(@business) { @quote.reload.status }
+    end
+  end
+
+  test "the Stop dialog starts at the earliest date it accepts, and a failing series says why" do
+    save_builder(series: series_params(frequency: "weekly", starts_on: "2027-01-07", occurrences_count: "4"))
+    approve!
+    as_business(@business) { @quote.series.update_columns(failed_at: Time.current, failure: "Property is needed: choose where the work happens.") }
+    get admin_quote_path(@quote)
+    assert_select "#series_stop_after[min='2027-01-04'][value='2027-01-04']"
+    assert_select "#series-failing", /Property is needed/
+  end
+
   test "another business's series aren't found" do
     theirs = as_business(businesses(:two)) do
       client = Client.create!(display_name: "Zed", contact_methods_attributes: [ { kind: "phone", value: "5550100199" } ])

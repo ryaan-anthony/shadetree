@@ -95,13 +95,17 @@
     <%= link_to "Send it again", new_admin_quote_send_path(quote), class: "font-medium text-ink underline-offset-2 hover:underline" %></p>
 <% end %>
 <%= render "admin/quotes/from_request", quote: %>
+<% if quote.status.in?(%w[sent changes_requested declined]) && quote.schedule_passed? %><%# JOB-10 %>
+  <div class="banner banner-warning mb-4" id="quote-schedule-passed"><%= icon "calendar" %>
+    <p>The first visit date (<%= local_date(quote.series.starts_on) %>) has passed, so this quote can't be approved as is. Revise it with new dates.</p></div>
+<% end %>
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="min-w-0 space-y-6">
     <%# PLT-23: the summary as a figure strip (#434). %>
     <section class="card" aria-label="Summary">
       <dl class="figures figures-pairs" id="quote-summary">
         <div><dt>Status</dt><dd class="mt-1.5"><%= quote_status_badge(quote) %>
-          <% if quote.approved? && quote.recurring? && !quote.closed? %><span class="mt-1 block text-sm2 text-muted" id="quote-done-count"><%= quote.series.planned_count ? "#{quote.series.done_count} of #{quote.series.planned_count} done" : "#{quote.series.done_count} done" %></span><% end %>
+          <% if quote.approved? && quote.recurring? && !quote.closed? %><span class="mt-1 block text-sm2 text-muted" id="quote-done-count"><%= quote.series.done_label %></span><% end %>
           <% if quote.shows_progress? && !quote.closed? %><span class="mt-1 block text-sm2 text-muted" id="quote-done-count"><%= quote.progress(ledger:).done_label %></span><% end %></dd></div>
         <div><dt>Sent</dt><dd class="figure whitespace-nowrap"><%= quote.sent_at ? local_date(quote.sent_at.in_time_zone(current_business.time_zone).to_date) : "Not sent" %></dd></div>
         <div>

@@ -26,6 +26,11 @@ class VisitMailer < ClientMailer
     client_mail subject: subject || "Reminder: your visit tomorrow, #{visit.when_label}"
   end
 
+  helper_method def schedule_promises(business)
+    [ "We'll book more as the dates come closer#{", and remind you the day before each visit" if business.client_visit_email?("reminder")}.",
+      ("If a visit moves or is cancelled, we'll tell you." if business.client_visit_email?("changed") || business.client_visit_email?("cancelled")) ].compact.join(" ")
+  end
+
   # JOB-10: "Your schedule", once, when a recurring quote's series starts: how often, the price of
   # each visit and the coming dates (each visit's page linked), instead of a "visit booked" email
   # per visit. Fixed wording.

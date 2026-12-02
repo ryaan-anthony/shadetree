@@ -900,6 +900,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.date "stopped_after"
     t.bigint "stopped_by_id"
     t.string "stop_reason"
+    t.datetime "failed_at"
+    t.string "failure"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["business_id", "stopped_at"], name: "index_job_series_on_business_id_and_stopped_at"
@@ -1206,7 +1208,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.index ["business_id", "quote_id", "occurred_at"], name: "index_quote_events_on_business_id_and_quote_id_and_occurred_at"
     t.index ["quote_id"], name: "index_quote_events_on_quote_id"
     t.index ["user_id"], name: "index_quote_events_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['archived'::character varying, 'unarchived'::character varying, 'expiry_extended'::character varying, 'duplicated'::character varying, 'revised'::character varying, 'repriced'::character varying, 'ready_for_review'::character varying, 'sent_without_review'::character varying, 'series_started'::character varying, 'series_jobs_made'::character varying, 'series_missed'::character varying, 'series_schedule_emailed'::character varying, 'series_schedule_not_emailed'::character varying, 'occurrence_skipped'::character varying, 'series_stopped'::character varying]::text[])", name: "quote_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['archived'::character varying, 'unarchived'::character varying, 'expiry_extended'::character varying, 'duplicated'::character varying, 'revised'::character varying, 'repriced'::character varying, 'ready_for_review'::character varying, 'sent_without_review'::character varying, 'series_started'::character varying, 'series_jobs_made'::character varying, 'series_missed'::character varying, 'series_schedule_emailed'::character varying, 'series_schedule_not_emailed'::character varying, 'occurrence_skipped'::character varying, 'series_stopped'::character varying, 'series_failed'::character varying]::text[])", name: "quote_events_kind"
   end
 
   create_table "quote_line_items", force: :cascade do |t|

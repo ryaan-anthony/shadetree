@@ -21,7 +21,7 @@
           <% JobSeries::FREQUENCIES.except("months").each do |value, text| %>
             <label class="check items-center"><%= s.radio_button :frequency, value, id: "repeat-#{value}" %><span class="text-ink"><%= text %></span></label>
           <% end %>
-          <label class="check items-center"><%= s.radio_button :frequency, "months", id: "repeat-months" %><span class="text-ink">Every</span></label>
+          <label class="check items-center"><%= s.radio_button :frequency, "months", id: "repeat-months" %><span class="text-ink"><span aria-hidden="true">Every</span><span class="sr-only">Every few months (type how many)</span></span></label>
           <span class="-ml-3 inline-flex items-center gap-2">
             <label class="sr-only" for="quote_series_interval_months">Months between visits</label>
             <%= s.number_field :interval_months, min: 2, max: 12, class: "input w-16 tabular", id: "quote_series_interval_months" %>
@@ -37,13 +37,13 @@
         <legend class="label">Ends</legend>
         <div class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
-            <label class="check items-center"><%= s.radio_button :ends, "count", id: "repeat-ends-count" %><span class="text-ink">After</span></label>
+            <label class="check items-center"><%= s.radio_button :ends, "count", id: "repeat-ends-count" %><span class="text-ink"><span aria-hidden="true">After</span><span class="sr-only">After a number of visits</span></span></label>
             <label class="sr-only" for="quote_series_occurrences_count">Number of visits</label>
             <%= s.number_field :occurrences_count, min: 2, max: JobSeries::MAX_COUNT, class: "input w-20 tabular", id: "quote_series_occurrences_count" %>
             <span class="text-sm text-ink">visits</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <label class="check items-center"><%= s.radio_button :ends, "date", id: "repeat-ends-date" %><span class="text-ink">On</span></label>
+            <label class="check items-center"><%= s.radio_button :ends, "date", id: "repeat-ends-date" %><span class="text-ink"><span aria-hidden="true">On</span><span class="sr-only">On a date</span></span></label>
             <label class="sr-only" for="quote_series_ends_on">Last date</label>
             <%= s.date_field :ends_on, class: "input w-44", id: "quote_series_ends_on" %>
           </div>
@@ -64,7 +64,7 @@
         </div>
         <p class="help">Only your team sees who's going. You can change any visit later.</p>
       </fieldset>
-      <p class="rounded-control bg-sunken px-3 py-2 text-sm2 text-subtle" id="quote-repeat-summary"><%= render "admin/quotes/series_summary", quote: %></p>
+      <p class="rounded-control bg-sunken px-3 py-2 text-sm2 text-subtle" id="quote-repeat-summary" role="status"><%= render "admin/quotes/series_summary", quote: %></p>
     </div>
     <% end %>
   </div>

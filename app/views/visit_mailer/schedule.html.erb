@@ -16,6 +16,6 @@
     </td></tr>
   <% end %>
 </table>
-<p style="margin:0 0 16px;font-size:14px;color:#334155;">We'll book more as the dates come closer, and remind you the day before each visit. If a visit moves, we'll tell you.</p>
+<p style="margin:0 0 16px;font-size:14px;color:#334155;"><%= schedule_promises(@business) %></p>
 <p style="margin:0 0 16px;"><a href="<%= client_link_url(@link.token) %>" style="font-weight:600;font-size:14px;color:<%= @branding.link_color %>;">See your schedule and what's been billed</a></p>
 <p style="margin:16px 0 0;font-size:13px;color:#64748b;">Questions? Reply to this email<%= " or call #{phone_number(@contact.contact_phone)}" if @contact.contact_phone.present? %>.</p>

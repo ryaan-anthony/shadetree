@@ -71,6 +71,8 @@ class NotificationType
     # JOB-04 (#496): "All visits done"; the kind keeps its first name (stored email choices).
     Definition.new(kind: "job_ready_to_invoice", label: "All visits done", hint: "The last visit on a job is done, so it's ready to complete and bill.",
                    permission: :office, email_by_default: true, icon: "check-circle"),
+    Definition.new(kind: "series_failed", label: "Repeating visits not booked", hint: "A repeating quote's next visits couldn't be booked (told once until it works again).", # JOB-10
+                   permission: :office, email_by_default: true, icon: "alert-triangle", danger: true),
     Definition.new(kind: "visit_cancelled", label: "A visit you're on is cancelled", hint: "With the reason, if one was given.",
                    permission: :field_work, email_by_default: true, icon: "x-circle", audience: :named),
     Definition.new(kind: "automation", label: "Automation notices", hint: "An automation's “notify the team” step.", # NTF-04

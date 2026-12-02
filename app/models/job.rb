@@ -387,6 +387,7 @@ class Job < ApplicationRecord
   def reopen!
     under_quote_lock do
       raise NotOpen, "#{number} is already open." if open?
+      raise NotOpen, series.reopen_refusal(self) if series && series.reopen_refusal(self) # JOB-10
 
       QuoteWork.reclaim!(self, quote_lines) if status == "cancelled" && quote_id
       if status == "completed"

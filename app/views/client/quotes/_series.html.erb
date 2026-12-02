@@ -9,7 +9,7 @@
 <section class="client-card mb-4 p-5 sm:p-8" id="quote-series" aria-labelledby="series-h">
   <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
     <h2 id="series-h" class="text-base font-semibold text-ink">Your schedule</h2>
-    <p class="text-sm2 text-muted" id="series-done-count"><%= series.planned_count ? "#{series.done_count} of #{series.planned_count} done" : "#{series.done_count} done" %></p>
+    <p class="text-sm2 text-muted" id="series-done-count"><%= series.done_label %></p>
   </div>
   <p class="mt-1 text-sm text-subtle"><%= series.summary(quote.totals.total) %></p>
   <% if series.stopped? %>

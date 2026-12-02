@@ -32,7 +32,7 @@
 <% end %>
 
 <% if quote.recurring? %><%# JOB-10 %>
-  <p class="quote-doc-repeat" id="quote-repeat-summary-doc"><strong>Repeats:</strong> <%= quote.series.summary(totals.total) %>. The prices below are for each visit.</p>
+  <p class="mt-5 break-inside-avoid rounded-control border border-line px-3.5 py-2.5 text-sm text-ink" id="quote-repeat-summary-doc"><strong class="font-semibold">Repeats:</strong> <%= quote.series.summary(totals.total) %>. The prices below are for each visit.</p>
 <% end %>
 
 <%= render "client/documents/lines", document: quote, totals: %>

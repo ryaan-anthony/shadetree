@@ -32,19 +32,21 @@ class SeriesProgress
       approved = (each * planned if planned)
       dropped = each * not_going_ahead_count
       billed = sent_invoices.sum { _1.charged_document.totals.total.cents }
-      still = drafts.sum { _1.totals.total.cents } + live_jobs.sum { unbilled_cents(_1) } + (each * to_make_count)
+      on_invoices = InvoiceLineItem.where(job_line_item_id: live_jobs.flat_map { _1.line_items.map(&:id) }).where.not(invoice_status: "void").distinct.pluck(:job_line_item_id).to_set
+      still = drafts.sum { _1.totals.total.cents } + live_jobs.sum { unbilled_cents(_1, on_invoices) } + (each * to_make_count)
       changes = approved ? billed + still + dropped - approved : 0
       Totals.new(each:, approved:, not_going_ahead: dropped, billed:, still_expected: still, changes:)
     end
   end
 
-  # The occurrences that won't happen. With no end, those after a stop aren't counted (there's no
-  # number to count to).
+  # The occurrences that won't happen: skipped, missed or cancelled up to the last (the end, or the
+  # stop), each once, and (with an end) those after a stop. With no end and no stop, up to the cap.
   def not_going_ahead_count
+    planned = series.planned_count
+    last = series.last_number || planned || JobSeries::MAX_COUNT
     cancelled = @jobs.select { _1.status == "cancelled" }.map(&:occurrence)
-    numbers = (series.skipped + series.missed + cancelled).uniq
-    after_stop = series.stopped? && series.planned_count ? series.planned_count - series.last_number : 0
-    numbers.count { _1 <= (series.planned_count || JobSeries::MAX_COUNT) } + after_stop
+    within = (series.skipped + series.missed + cancelled).uniq.count { _1 <= last }
+    within + (planned ? planned - last : 0)
   end
 
   # With an end: the occurrences still to be made (not made, skipped or missed).
@@ -72,11 +74,11 @@ class SeriesProgress
 
   # A live job's lines on no invoice that isn't void, as its Create invoice would bill them: the
   # whole job when none is billed yet (its total), else those lines alone at its prices and tax.
-  def unbilled_cents(job)
-    on_invoices = InvoiceLineItem.where(job_line_item_id: job.line_items.map(&:id)).where.not(invoice_status: "void").distinct.pluck(:job_line_item_id).to_set
+  # on_invoices: the live jobs' line ids on an invoice that isn't void (one query for them all).
+  def unbilled_cents(job, on_invoices)
     left = job.line_items.reject { on_invoices.include?(_1.id) }
     return 0 if left.empty?
-    return job.totals.total.cents if on_invoices.empty?
+    return job.totals.total.cents if left.size == job.line_items.size
 
     invoice = Invoice.new(business: @quote.business, client: @quote.client, currency: job.currency)
     invoice.copy_pricing_from(job, lines: left)

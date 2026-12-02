@@ -120,7 +120,7 @@ module WorkBilling
   # No live job: the quote's lines, as done and billed with no job, so no job can take them.
   # What's still to do of each line.
   def bill_directly(quote, by:, discount: nil)
-    raise Refused, "#{quote.number} is recurring: each occurrence is billed from its own job." if quote.recurring?
+    raise Refused, "#{quote.number} repeats: bill each visit from its own job." if quote.recurring?
 
     rows = directly_billable_lines(quote).map { [ _1, _1.to_do_quantity, true ] }
     raise Refused, "Everything on #{quote.number} is billed." if rows.empty?
@@ -156,7 +156,7 @@ module WorkBilling
         lock!(jobs: [ job ])
       end
       source.reload
-      raise Refused, "#{quote.number} is recurring: each occurrence is billed from its own job." if quote&.recurring?
+      raise Refused, "#{quote.number} repeats: bill each visit from its own job." if quote&.recurring?
 
       ledger = BillingLedger.new(quote:, job: (job unless quote))
       raise Refused, BillingLedger::PROGRESS_BLOCKED if ledger.progress_blocked?

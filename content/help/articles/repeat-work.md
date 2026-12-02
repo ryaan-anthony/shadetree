@@ -31,7 +31,8 @@ each visit as its own job and you bill each one when it's done.
 2. In the **Repeat** card, tick **Repeat this work**.
 3. Choose **How often**: Weekly, Every 2 weeks, Monthly, or Every few months (type how many).
 4. Choose the **First visit** date.
-5. Choose when it **Ends**: after a number of visits, on a date, or when you stop it.
+5. Choose when it **Ends**: after a number of visits, on a date, or when you stop it. However it
+   ends, a schedule holds at most 520 visits (ten years of weekly ones).
 6. Choose the **Arrival at each visit** and **Who's going**. You can change any visit later.
 7. Check the line at the bottom of the card. It's what your client sees, like "Monthly from Jan 5,
    12 times; $85.00 each".
@@ -46,8 +47,9 @@ every visit in full.
   its own job, called something like "Weekly mowing (3 of 12)". More are booked each night as the
   dates come closer.
 - Your client gets one **Your schedule** email listing the coming dates, not an email per visit.
-  After that they get the usual emails when a visit moves or is cancelled, and the reminder the day
-  before each visit.
+  It goes only if **Visit booked** emails are on in **Settings**. After that they get your usual
+  visit emails: when a visit moves or is cancelled, and the reminder the day before, if those are
+  on.
 - Each visit's job works like any other: move or cancel its visit, and your crew logs their work
   on it.
 - When a visit is done, complete its job and create its invoice from the job. Each visit is billed
@@ -60,22 +62,31 @@ a quote is approved: the visits come from the schedule.
 
 ![The Visits card: each visit booked, not booked yet or skipped, and the money so far](quote-series-card)
 
-The quote's page lists every visit: done, booked, not booked yet, skipped or missed. Below that is
+The quote's page lists every visit: done, visit done (the job isn't completed yet), booked, not
+booked yet, skipped, cancelled or missed. Below that is
 what was approved, what's been billed and what's still expected, the same figures your client
 sees.
 
 To skip one visit, press **Skip** beside it. If it's already booked, its job is cancelled and your
 client hears about it as usual. A visit that's done can't be skipped.
 
-To end the schedule, press **Stop visits** and choose the last date that still happens. No more
-visits are booked after it, and booked visits after it that haven't started are cancelled. The
-quote closes once the last visit is done.
+To end the schedule, press **Stop visits** and choose the **Last visit date**: today or later, and
+not before a visit that's already done. Visits on that date still happen. No more are booked after
+it, and booked visits after it that haven't started are cancelled. The quote closes once the last
+visit is done. A skipped or cancelled visit's job can't be reopened.
 
 To change the price or how often, send a new quote, then stop this one on the day the new one
 starts.
 
 If you archive the client, no new visits are booked while they're archived. The quote's page says
-which dates are left. Dates that pass meanwhile are marked missed.
+which dates are left. Dates that pass meanwhile are marked missed. Archiving the quote itself only
+hides it from your lists: its visits carry on, so use **Stop visits** to end them.
+
+If visits can't be booked one night (say the client's property was removed), you're told once and
+the **Visits** card says why. They're booked as soon as it's fixed.
+
+Your client can't approve a repeating quote once its first visit's date has passed. Revise it with
+new dates and send it again.
 
 ## What your client sees
 

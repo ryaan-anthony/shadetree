@@ -347,6 +347,114 @@ class JobSeriesTest < ActiveSupport::TestCase
     assert as_business(@business) { @quote.reload.closed? }
   end
 
+  test "after a stop, Still expected and the invoices still agree: each visit that won't happen counted once" do
+    recurring_quote(count: 12)
+    each = as_business(@business) { @quote.totals.total.cents }
+    one = complete_and_bill(jobs.first) # Jan 7
+    as_business(@business) { series.skip!(3, by: @owner) }
+    error = assert_raises(JobSeries::Refused) { as_business(@business) { series.stop!(after: (@today - 1).iso8601, by: @owner) } }
+    assert_equal "Choose today or a later date.", error.message
+    as_business(@business) { series.stop!(after: (@today + 10).iso8601, by: @owner) } # keeps visits 1 and 2
+    totals = figures
+    assert_equal [ each * 12, each * 10, one.total_cents, each, 0 ], totals.to_h.values_at(:approved, :not_going_ahead, :billed, :still_expected, :changes),
+                 "skipped 3 and the cancelled 3-9 aren't counted twice; 10-12 once"
+    assert_equal totals.approved + totals.changes - totals.not_going_ahead - totals.billed, totals.still_expected
+    assert_equal 1, as_business(@business) { series.occurrences_left }, "visit 2 is left to pay for"
+    assert_equal each, as_business(@business) { @quote.reload.series_still_expected_cents }
+    complete_and_bill(jobs.second)
+    assert_equal [ 0, 0 ], [ figures.still_expected, as_business(@business) { series.occurrences_left } ]
+  end
+
+  test "Stop can't end the series before a visit that's done" do
+    recurring_quote(count: 12)
+    as_business(@business) { jobs.third.visits.first.complete!(by: @owner) } # Jan 21's visit, done early
+    error = assert_raises(JobSeries::Refused) { as_business(@business) { series.stop!(after: (@today + 3).iso8601, by: @owner) } }
+    assert_equal "A visit on Jan 21 is already done. Choose that day or later.", error.message
+    assert_equal Date.new(2027, 1, 21), as_business(@business) { series.earliest_stop_date }
+    as_business(@business) { series.stop!(after: "2027-01-21", by: @owner) }
+    assert as_business(@business) { series.stopped? }
+  end
+
+  test "occurrences_left counts what's still to pay for; nil with no end" do
+    recurring_quote(count: 4)
+    as_business(@business) { series.skip!(4, by: @owner) }
+    assert_equal 3, as_business(@business) { series.occurrences_left }
+    complete_and_bill(jobs.first)
+    assert_equal 2, as_business(@business) { series.occurrences_left }
+    recurring_quote(ends: "never")
+    assert_nil as_business(@business) { series.occurrences_left }
+  end
+
+  test "a skipped or stop-cancelled visit's job can't reopen, and one under way can't be skipped" do
+    recurring_quote(count: 12)
+    as_business(@business) { series.skip!(2, by: @owner) }
+    error = assert_raises(Job::NotOpen) { as_business(@business) { jobs.second.reload.reopen! } }
+    assert_match "was skipped", error.message
+    as_business(@business) { series.stop!(after: (@today + 10).iso8601, by: @owner) }
+    error = assert_raises(Job::NotOpen) { as_business(@business) { jobs.fourth.reload.reopen! } }
+    assert_match "stopped before visit 4", error.message
+
+    as_business(@business) { jobs.first.visits.first.start!(by: @owner) }
+    error = assert_raises(JobSeries::Refused) { as_business(@business) { series.skip!(1, by: @owner) } }
+    assert_match "is under way. Open the job", error.message
+  end
+
+  test "a repeating quote can't be approved once its first date has passed, by the client or staff" do
+    recurring_quote(starts_on: @today + 3, count: 12, approve: false)
+    as_business(@business) { @quote.mark_sent!(by: @owner, channel: "link") }
+    travel_to(Time.utc(2027, 1, 20, 15)) do
+      as_business(@business) do
+        error = assert_raises(Quote::SchedulePassed) { @quote.reload.record_response!(:approve, signer_name: "Pat Lee") }
+        assert_equal "The first visit date has passed. Ask #{@business.name} for an updated quote.", error.message
+        assert_not @quote.reload.staff_can_approve?
+        assert_raises(Quote::SchedulePassed) { @quote.record_response!(:approve, by: @owner, signer_name: "Pat Lee", message: "Phone") }
+        assert_equal "sent", @quote.reload.status
+        assert_equal 0, JobSeries.find(series.id).jobs.count
+      end
+    end
+  end
+
+  test "a series that can't make its jobs tells the office once, shows why, and clears when it works" do
+    recurring_quote(count: 12)
+    as_business(@business) do
+      @quote.client.properties.create!(address_line1: "9 Elm St")
+      @quote.update_columns(property_id: nil)
+    end
+    travel_to(Time.utc(2027, 1, 11, 15)) do
+      2.times { SeriesJobsJob.perform_now }
+      as_business(@business) do
+        assert series.failing?
+        assert_match "Property", series.failure
+        assert_equal 1, @quote.events.where(kind: "series_failed").count, "once per failure streak"
+        assert_equal 1, Notification.where(kind: "series_failed").count
+        @quote.update_columns(property_id: @quote.client.properties.first.id)
+      end
+      SeriesJobsJob.perform_now
+      assert_not as_business(@business) { series.failing? }
+      assert_equal 10, jobs.size
+    end
+  end
+
+  test "the day-before reminders go out for series visits, but not on the day of the schedule email" do
+    recurring_quote(starts_on: @today + 1, count: 3) # Tue, Jan 5: tomorrow
+    reminders = -> { as_business(@business) { EmailMessage.where(kind: "visit_reminder").count } }
+    travel_to(Time.utc(2027, 1, 4, 16)) { as_business(@business) { VisitReminders.send_due(@business) } } # 11 am
+    assert_equal 0, reminders.call, "the schedule email today already listed tomorrow's visit"
+    travel_to(Time.utc(2027, 1, 11, 16)) { as_business(@business) { VisitReminders.send_due(@business) } }
+    assert_equal 1, reminders.call, "Jan 12's reminder"
+  end
+
+  test "the approval record and revision diffs keep the schedule" do
+    recurring_quote(frequency: "monthly", starts_on: Date.new(2027, 1, 5), count: 12)
+    as_business(@business) do
+      snapshot = @quote.approval.snapshot
+      assert_equal "Monthly from Jan 5, 12 times; $107.01 each", snapshot.dig("schedule", "summary")
+      assert_equal [ "monthly", 12, "2027-01-05" ], snapshot["schedule"].values_at("frequency", "occurrences_count", "starts_on")
+      changed = snapshot.deep_dup.tap { _1["schedule"]["summary"] = "Weekly from Jan 5, 12 times; $107.01 each" }
+      assert_includes QuoteRevisionDiff.new(snapshot, changed).changes, "Schedule Monthly from Jan 5, 12 times; $107.01 each → Weekly from Jan 5, 12 times; $107.01 each"
+    end
+  end
+
   test "work added on site shows as a change, and is billed with its occurrence" do
     recurring_quote(count: 2)
     job = jobs.first

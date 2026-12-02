@@ -28,6 +28,8 @@ class CreateJobSeries < ActiveRecord::Migration[8.1]
       t.date :stopped_after # the last date that still happens
       t.references :stopped_by, foreign_key: { to_table: :users, on_delete: :nullify }, index: false
       t.string :stop_reason # nil: staff; "client_erased"
+      t.datetime :failed_at # the nightly run's first failure in a row (cleared by a run that works)
+      t.string :failure # what went wrong, for the office
       t.timestamps
       t.index %i[business_id stopped_at]
       t.check_constraint "frequency IN ('weekly', 'every_2_weeks', 'monthly', 'months')", name: "job_series_frequency"
@@ -49,7 +51,7 @@ class CreateJobSeries < ActiveRecord::Migration[8.1]
   end
 
   OLD_KINDS = %w[archived unarchived expiry_extended duplicated revised repriced ready_for_review sent_without_review].freeze
-  SERIES_KINDS = %w[series_started series_jobs_made series_missed series_schedule_emailed series_schedule_not_emailed occurrence_skipped series_stopped].freeze
+  SERIES_KINDS = %w[series_started series_jobs_made series_missed series_schedule_emailed series_schedule_not_emailed occurrence_skipped series_stopped series_failed].freeze
 
   def quote_event_kinds(kinds)
     remove_check_constraint :quote_events, name: "quote_events_kind"
