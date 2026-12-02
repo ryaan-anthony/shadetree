@@ -4,7 +4,8 @@
 <% end %>
 <%= render "form", rule: @rule, url: admin_automation_path(@rule), method: :patch %>
 <div class="form-split mt-4">
-  <%= button_to (@rule.enabled_was ? "Turn off" : "Turn on"), toggle_admin_automation_path(@rule), method: :patch, class: button_classes(:secondary, :sm) %>
+  <%= button_to (@rule.enabled_was ? "Turn off" : "Turn on"), toggle_admin_automation_path(@rule), method: :patch, class: button_classes(:secondary, :sm),
+                disabled: !@rule.enabled_was && !current_user.can_send_to_clients? %>
 </div>
 <div class="form-split mt-8 border-t border-line pt-5">
   <p class="text-sm text-muted">Deleting it stops anything still waiting. What it already did stays in the activity list.</p>

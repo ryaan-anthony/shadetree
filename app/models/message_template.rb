@@ -18,7 +18,7 @@ class MessageTemplate < ApplicationRecord
 
   # Every placeholder, with what it's filled with (shown beside the editor).
   PLACEHOLDERS = {
-    "client_first_name" => "The client's first name",
+    "client_first_name" => "The first word of the client's name (for a company, use {{client_name}})",
     "client_name" => "The client's full name",
     "business_name" => "Your business name",
     "your_name" => "Your first name (whoever sends it)",
@@ -98,6 +98,8 @@ class MessageTemplate < ApplicationRecord
   }.freeze
 
   PLACEHOLDER = /\{\{\s*([a-z_]+)\s*\}\}/
+  EMPTY = "\u0000" # where an empty placeholder was, while tidying a subject
+  SEPARATOR = /[\s:·–—|,-]/
   MARKUP = %r{<\s*(?:/?\s*[a-z][a-z0-9-]*[\s/>]|[!?])}i # tag-like: "<b>", "</p>", "<img ", "<!--"; not "call you <soon"
 
   belongs_to :updated_by, class_name: "User", optional: true
@@ -112,7 +114,7 @@ class MessageTemplate < ApplicationRecord
   validate :custom_limit, on: :create, if: :custom?
   validates :subject, presence: true, length: { maximum: 200 }
   validates :body, presence: true, length: { maximum: 5_000 }
-  validate :known_placeholders, :no_markup
+  validate :known_placeholders, :closed_placeholders, :no_markup
 
   scope :custom, -> { where(kind: nil).order(:name) }
 
@@ -126,9 +128,15 @@ class MessageTemplate < ApplicationRecord
   # starts with (the usual or a template), so the note the owner wrote is in the email.
   def self.with_note(note, text) = [ note.to_s.gsub("\r\n", "\n").strip.presence, text ].compact.join("\n\n")
 
-  # A subject is one line, and loses the separator an empty placeholder left at its end
-  # ("Quote Q-1 from Oakline: " when the quote has no title).
-  def self.render_subject(text, values) = render(text, values).squish.sub(/[\s:·–-]+\z/, "")
+  # A subject is one line, and an empty placeholder takes the separator before it and any
+  # brackets around it with it: "{{quote_number}}: {{quote_title}} ({{total}})" with no title is
+  # "Q-1 ($129.00)", not "Q-1: ($129.00)" (#501).
+  def self.render_subject(text, values)
+    text.to_s.gsub(PLACEHOLDER) { values[Regexp.last_match(1)].to_s.delete(EMPTY).presence || EMPTY }
+        .gsub(/#{SEPARATOR}*[(\[]\s*#{EMPTY}\s*[)\]]/o, "").gsub(/([(\[])\s*#{EMPTY}#{SEPARATOR}*/o, '\1')
+        .sub(/\A(?:#{SEPARATOR}|#{EMPTY})*#{EMPTY}#{SEPARATOR}*/o, "").gsub(/#{SEPARATOR}*#{EMPTY}/o, "") # "-5% off" stays
+        .squish.sub(/#{SEPARATOR}+\z/o, "")
+  end
 
   def custom? = kind.nil?
   def definition = self.class.definition(kind)
@@ -149,6 +157,13 @@ class MessageTemplate < ApplicationRecord
 
     unknown = (subject.to_s.scan(PLACEHOLDER) + body.to_s.scan(PLACEHOLDER)).flatten.uniq - placeholders
     errors.add(:base, "#{unknown.map { "{{#{_1}}}" }.to_sentence} #{unknown.one? ? "isn't a placeholder" : "aren't placeholders"} for this message.") if unknown.any?
+  end
+
+  # #501: "{{client_name" or "client_name}}" would go out as typed.
+  def closed_placeholders
+    return unless [ subject, body ].any? { _1.to_s.gsub(PLACEHOLDER, "").match?(/\{\{|\}\}/) }
+
+    errors.add(:base, "Check the curly brackets: each placeholder needs two on each side, like {{client_first_name}}.")
   end
 
   def custom_limit

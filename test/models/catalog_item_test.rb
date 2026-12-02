@@ -115,6 +115,38 @@ class CatalogItemTest < ActiveSupport::TestCase
     end
   end
 
+  test "search ignores accents both ways (#494)" do
+    as_business(@business) do
+      item(name: "Pâté de jardin", description: "Façade wash")
+      item(name: "Cafe hedge")
+      assert_equal [ "Pâté de jardin" ], CatalogItem.search("pate").map(&:name)
+      assert_equal [ "Pâté de jardin" ], CatalogItem.search("FACADE").map(&:name)
+      assert_equal [ "Cafe hedge" ], CatalogItem.search("café").map(&:name)
+    end
+  end
+
+  test "closest names first: names starting with the search, then containing it, then description only (#495)" do
+    as_business(@business) do
+      item(name: "Aaron's lawn", description: "Mowing by the Núñez crew")
+      item(name: "Hedge trim for Núñez")
+      item(name: "Núñez Mowing")
+      item(name: "Mulch")
+      assert_equal [ "Núñez Mowing", "Hedge trim for Núñez", "Aaron's lawn" ],
+                   CatalogItem.search("nunez").best_match_first("nunez").order(:name).map(&:name)
+      assert_equal %w[Mulch], CatalogItem.search("mulch").best_match_first("  ").map(&:name)
+      # The search is the whole phrase, % and _ included, and reaches the database as a bound value.
+      item(name: "500 off")
+      item(name: "50% off")
+      assert_equal({ "50% off" => 0, "500 off" => 2 },
+                   CatalogItem.where(name: [ "500 off", "50% off" ]).pluck(:name, SearchFolding.closeness(CatalogItem.arel_table[:name], "50%")).to_h)
+      assert_equal "50% off", CatalogItem.where(name: [ "500 off", "50% off" ]).best_match_first("50%").first.name
+      sql, binds = CatalogItem.connection.send(:to_sql_and_binds, CatalogItem.best_match_first("Núñez").arel)
+      assert_includes sql, "strpos("
+      assert_not_includes sql, "nunez"
+      assert_equal "nunez", binds.last.value_before_type_cast
+    end
+  end
+
   test "items and categories belong to one business" do
     mine = item
     as_business(businesses(:two)) do

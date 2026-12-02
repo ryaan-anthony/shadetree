@@ -19,6 +19,13 @@ class Admin::AccessibilityAuditTest < ActionDispatch::IntegrationTest
     assert_select "aside#app-sidebar", 0
   end
 
+  test "the menu's foot: Sign out in words, the full business name on hover, the email not cut off (SH-051, N2-29)" do
+    get admin_root_path
+    assert_select "#app-sidebar > footer.side-foot form[action=?] button", destroy_user_session_path, text: "Sign out"
+    assert_select "#app-sidebar .biz-switch span.truncate[title=?]", @business.name
+    assert_select "#app-sidebar > footer.side-foot p.truncate", text: @owner.email, count: 0
+  end
+
   test "Documents settings: each field has its own label and id" do
     get edit_admin_business_path(tab: "documents")
     { "business_quote_number_prefix" => "Quote number prefix", "business_invoice_number_prefix" => "Invoice number prefix",
@@ -86,9 +93,9 @@ class Admin::AccessibilityAuditTest < ActionDispatch::IntegrationTest
   test "the plan page keeps each feature with whether it's included, and says what a zero limit means" do
     @business.update!(plan_overrides: { "limits" => { "active_automations" => 0 } }) # as Free is in production
     get admin_plan_path
-    assert_select "#plan-features #feature-custom_roles dt", "Custom roles"
-    assert_select "#plan-features #feature-custom_roles dd", "Not included"
-    assert_select "#plan-features svg[aria-hidden=true]", Plan::FEATURES.size
+    assert_select "#compare-plans #feature-custom_roles th[scope=row]", "Custom roles"
+    assert_select "#compare-plans #feature-custom_roles td .sr-only", "Not included"
+    assert_select "#compare-plans tbody svg[aria-hidden=true]", Plan::FEATURES.size * css_select("#compare-plans thead th[scope=col]").size.pred
     assert_select "#limit-active_automations dd", "Not included on Free"
     assert_select "#compare-plans svg[role=img]", 0, "table icons are decoration; the cell's text says it"
     assert_select "#compare-plans td .sr-only", /Included|Not included/

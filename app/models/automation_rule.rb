@@ -53,7 +53,7 @@ class AutomationRule < ApplicationRecord
   normalizes :name, with: ->(name) { name.to_s.squish }
 
   validates :name, presence: true, length: { maximum: 80 }
-  validates :trigger, inclusion: { in: TRIGGERS.keys }
+  validate { errors.add(:base, "Choose when it should run") unless TRIGGERS.key?(trigger) } # #501: the form starts on none
   validates :delay_minutes, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_DELAY_MINUTES, message: "can be up to 90 days" }
   # Checked when they change or the rule is turned on, so a rule whose template was deleted can
   # still be turned off.
@@ -93,7 +93,7 @@ class AutomationRule < ApplicationRecord
       definition = ACTIONS[action["type"]] or next errors.add(:actions, "include an unknown one")
       errors.add(:actions, "“#{definition[:label]}” doesn't fit “#{trigger_definition.label.downcase}”") if TRIGGERS.key?(trigger) && !definition[:subjects].include?(subject_type)
       case action["type"]
-      when "send_template" then errors.add(:actions, "need a template to send") unless MessageTemplate.custom.exists?(uid: action["template"])
+      when "send_template" then errors.add(:base, "Choose a template, or add one first") unless MessageTemplate.custom.exists?(uid: action["template"])
       when "notify_team" then errors.add(:actions, "need a team to notify") unless TEAMS.key?(action["team"])
       when "tag_client" then errors.add(:actions, "need a tag to add") if action["tag"].to_s.squish.empty?
       when "invoice_job" then errors.add(:actions, "need a choice of what happens to the invoice") unless INVOICE_MODES.key?(action.fetch("mode", "send"))

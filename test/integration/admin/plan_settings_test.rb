@@ -19,6 +19,9 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_select "#compare-plans th", /Starter.*\$19\.00\/month/m
     assert_select "#compare-plans th", /Free \(yours\)/
     assert_select "#compare-plans td", /Unlimited/
+    assert_select "#current-plan [id^=feature-], #current-plan #plan-features", 0, "the features are in Compare plans, not repeated in the summary"
+    assert_select "#current-plan #limit-quotes_sent #usage-resets", /resets on/
+    assert_select "#compare-plans #feature-locations th", "More than one location"
 
     plans(:starter).update!(public: false)
     @business.update!(plan: plans(:starter))
@@ -26,6 +29,21 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_select "#compare-plans th", /Starter \(yours\)/, "a hidden plan the business is on still shows"
     sign_out :user
     assert_permission_matrix(owner: true, admin: true, technician: false) { get admin_plan_path }
+  end
+
+  test "your own column shows what Shadetree gave you on top of the plan; the other plans show their own" do
+    @business.update!(plan_overrides: { "features" => { "locations" => true }, "limits" => { "team_members" => 7 } })
+    get admin_plan_path
+    free = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Free (yours)") }
+    starter = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Starter") }
+    cells = ->(row) { css_select("#compare-plans tr#{row} > *").map { _1.text.squish } }
+    assert_equal "Included", cells.call("#feature-locations")[free], "the override shows in Free's own column"
+    assert_equal "Not included", cells.call("#feature-locations")[starter]
+    team_row = css_select("#compare-plans tbody tr").find { _1.at("th").text == "Team members" }
+    assert_equal "7", team_row.css("> *")[free].text.squish
+    assert_equal "3", team_row.css("> *")[starter].text.squish
+    assert_select "#current-plan .figures #limit-team_members dd.figure", "1 of 7"
+    assert_select "#current-plan .figures #limit-quotes_sent dd.figure-note#usage-resets", /resets on/
   end
 
   test "a comp's end date is shown as a date, not as markup" do
@@ -45,6 +63,35 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     @business.update!(plan_overrides: { "limits" => { "team_members" => 5 } })
     post admin_invitations_path, params: { invitation: { email: "second@example.com", role: "technician" } }
     assert_match "Invitation sent", flash[:notice]
+  end
+
+  test "the Team page shows the places used, warns at one left, and at the limit offers plans or revoking (#499)" do
+    @business.update!(plan_overrides: { "limits" => { "team_members" => 3 } })
+    get admin_team_path
+    assert_select "#team-places", "1 of 3 people on your plan."
+    assert_select ".card-subtitle", "1 person"
+    post admin_invitations_path, params: { invitation: { email: "first@example.com", role: "technician" } }
+    get admin_team_path
+    assert_select "#team-places", /2 of 3 people on your plan \(1 invited, not yet joined\)\. 1 place left\./
+    assert_select ".card-subtitle", "1 person, 1 invited"
+    assert_select "#team-limit", 0
+    post admin_invitations_path, params: { invitation: { email: "second@example.com", role: "technician" } }
+    get admin_team_path
+    assert_select "#team-places", "3 of 3 people on your plan (2 invited, not yet joined)."
+    assert_select "#team-places-left", 0
+    assert_select "#team-limit", /includes 3 people, counting you and pending invitations\. Revoking an invitation that hasn't been accepted frees a place\./
+    assert_select "a#team-limit-plans[href='#{admin_plan_path(anchor: "compare-plans")}']", "See bigger plans"
+
+    sign_out :user
+    admin = member_with_role(:admin)
+    sign_in admin
+    post switch_admin_business_path, params: { business: @business.uid }
+    get admin_team_path
+    assert_select "#team-limit", /Ask #{@owner.first_name} about a bigger plan\./
+    assert_select "#team-limit-plans", 0
+    @business.update!(plan_overrides: { "limits" => { "team_members" => nil } })
+    get admin_team_path
+    assert_select "#team-places", 0, "no count without a limit"
   end
 
   test "one person may own three businesses on the free plan" do

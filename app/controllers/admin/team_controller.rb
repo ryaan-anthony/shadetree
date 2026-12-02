@@ -14,5 +14,20 @@ class Admin::TeamController < Admin::BaseController
     # ACC-09: changes teammates made to each profile, newest first, in one query
     @profile_history = ProfileEvent.where(business_user_id: memberships.map(&:id)).includes(:user).order(occurred_at: :desc, id: :desc).group_by(&:business_user_id)
     @support_visits = AuditEntry.support_visits(current_business) if current_membership.owner? # OPS-03
+    @member_locations = member_locations if current_business.multiple_locations? # CAT-07
+  end
+
+  private
+
+  # CAT-07 (#515): { user_id => names of the active locations they work at }, in the locations'
+  # order, shown read-only beside each role; someone ticked nowhere shows their default location,
+  # if it's active. Locations are changed on Settings → Locations.
+  def member_locations
+    locations = Location.active.ordered.includes(:location_members).to_a
+    names = {}
+    locations.each { |location| location.location_members.each { (names[_1.user_id] ||= []) << location.name } }
+    by_id = locations.index_by(&:id)
+    @active.each { |member| names[member.user_id] ||= [ by_id[member.default_location_id]&.name ].compact }
+    names
   end
 end

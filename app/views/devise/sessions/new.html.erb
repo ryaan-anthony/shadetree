@@ -2,13 +2,13 @@
       title: "Sign in to Shadetree",
       footer: safe_join([ "New here? ", link_to("Create an account", new_registration_path(resource_name), class: "font-semibold text-canopy hover:underline") ]) } do %>
   <%= form_for(resource, as: resource_name, url: session_path(resource_name), data: { turbo: false }) do |f| %><%# a new session means a new CSP nonce: load the next page in full (PLT-13) %>
-    <%= f.field :email, as: :email, autofocus: true, autocomplete: "email", required: true %>
+    <%= f.field :email, as: :email, autofocus: resource.email.blank?, autocomplete: "email", required: true %><%# filled in after confirming: the password is next %>
     <div class="field">
       <div class="mb-1.5 flex items-baseline justify-between">
         <%= f.label :password, class: "label mb-0" %>
         <%= link_to "Forgot password?", new_password_path(resource_name), class: "text-sm2 font-semibold text-canopy hover:underline" %>
       </div>
-      <%= f.password_field :password, autocomplete: "current-password", required: true, class: "input" %>
+      <%= f.password_field :password, autocomplete: "current-password", required: true, class: "input", autofocus: resource.email.present? %>
     </div>
     <% if devise_mapping.rememberable? %>
       <div class="field"><%= f.check :remember_me, label: "Keep me signed in", hint: "On this device for 4 weeks." %></div>

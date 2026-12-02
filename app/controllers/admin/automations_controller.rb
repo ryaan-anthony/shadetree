@@ -23,7 +23,7 @@ class Admin::AutomationsController < Admin::BaseController
   end
 
   def new
-    @rule = AutomationRule.new(trigger: params[:trigger].presence_in(AutomationRule::TRIGGERS.keys) || "quote_sent", delay_minutes: 0, conditions: {}, actions: [])
+    @rule = AutomationRule.new(trigger: params[:trigger].presence_in(AutomationRule::TRIGGERS.keys), delay_minutes: 0, conditions: {}, actions: [])
   end
 
   def create

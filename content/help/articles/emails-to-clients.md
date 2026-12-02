@@ -40,6 +40,13 @@ Templates you add under **Your own templates** show up in the send form for quot
 a follow-up, a seasonal offer, a thank-you. If the quote or invoice has a **Message to client**,
 it goes above whichever wording you start from.
 
+Placeholders like {{client_name}} are filled in for each client. Write each one with two curly
+brackets on each side, or it can't be saved. {{client_first_name}} is the first word of the
+client's name, so a company called "Green Valley Dental" gets "Hi Green,". For clients like that,
+use {{client_name}} or write the greeting yourself. If a placeholder is empty, like a quote with no
+title, the subject leaves it out, with a colon or dash just before it and any brackets around
+it. Check the preview for anything else.
+
 ## Let automations follow up
 
 **Automations**, in the same group, sends things for you when something happens, like thanking a
@@ -53,6 +60,12 @@ client when a job is done.
 **Invoice when the job is done** emails the invoice as soon as you complete a job. To look it
 over first, edit the automation and under **Create an invoice for the completed job** choose
 **Keep it as a draft for me to check**. The draft waits under **Invoices** for you to send.
+
+Once you've added one, **On** or **Off** shows beside it. Press it to open that automation.
+
+To build your own, press **New automation** and choose when it should run. **A visit is booked**
+counts from the booking: for a reminder the day before a visit, use **Reminder the day before**
+under **Visit emails** instead.
 
 **Recent activity** shows what your automations did, and what they skipped and why. Automations
 come with some plans.

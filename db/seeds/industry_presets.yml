@@ -22,6 +22,41 @@ cleaning:
     - { name: Interior windows, unit: each, duration_minutes: 10, category: Add-ons }
     - { name: Laundry, unit: custom, custom_unit: load, duration_minutes: 60, category: Add-ons }
 
+office_cleaning:
+  default_visit_minutes: 120
+  items:
+    - { name: Office clean, unit: visit, duration_minutes: 120, category: Cleaning,
+        description: "Empty bins, dust desks, clean restrooms and kitchen, vacuum and mop." }
+    - { name: Restroom deep clean, unit: each, duration_minutes: 45, category: Cleaning }
+    - { name: Floor strip and wax, unit: sq_ft, category: Floors }
+    - { name: Carpet vacuum and spot clean, unit: sq_ft, category: Floors }
+    - { name: Interior glass and partitions, unit: visit, duration_minutes: 60, category: Add-ons }
+    - { name: Supplies restock, unit: each, category: Supplies }
+
+carpet_cleaning:
+  default_visit_minutes: 120
+  items:
+    - { name: Carpet cleaning, unit: custom, custom_unit: room, duration_minutes: 30, category: Carpet,
+        description: "Pre-treat, hot-water extraction and speed dry." }
+    - { name: Stairs, unit: custom, custom_unit: step, duration_minutes: 5, category: Carpet }
+    - { name: Stain treatment, unit: each, duration_minutes: 15, category: Add-ons }
+    - { name: Pet odor treatment, unit: custom, custom_unit: room, duration_minutes: 15, category: Add-ons }
+    - { name: Upholstery cleaning, unit: each, duration_minutes: 45, category: Upholstery,
+        description: "Sofa, loveseat or chair, cleaned to suit its fabric." }
+    - { name: Area rug cleaning, unit: sq_ft, category: Rugs }
+    - { name: Tile and grout cleaning, unit: sq_ft, category: Hard floors }
+
+window_washing:
+  default_visit_minutes: 120
+  items:
+    - { name: Exterior window cleaning, unit: custom, custom_unit: window, duration_minutes: 5, category: Windows,
+        description: "Glass, frames and sills washed from the outside." }
+    - { name: Interior window cleaning, unit: custom, custom_unit: window, duration_minutes: 5, category: Windows }
+    - { name: Screen cleaning, unit: each, duration_minutes: 3, category: Add-ons }
+    - { name: Track and sill detailing, unit: custom, custom_unit: window, duration_minutes: 3, category: Add-ons }
+    - { name: Hard water stain removal, unit: custom, custom_unit: window, duration_minutes: 10, category: Add-ons }
+    - { name: Storefront glass, unit: visit, duration_minutes: 45, category: Commercial }
+
 landscaping:
   default_visit_minutes: 60
   items:
@@ -138,6 +173,31 @@ pressure_washing:
     - { name: Fence cleaning, unit: linear_ft, category: Washing }
     - { name: Roof soft wash, unit: sq_ft, category: Washing }
     - { name: Gutter brightening, unit: linear_ft, category: Washing }
+
+junk_removal:
+  default_visit_minutes: 90
+  items:
+    - { name: Full truckload, unit: custom, custom_unit: load, duration_minutes: 90, category: Hauling,
+        description: "Load, haul away and dispose of a full truck of unwanted items." }
+    - { name: Half truckload, unit: custom, custom_unit: load, duration_minutes: 60, category: Hauling }
+    - { name: Single item pickup, unit: each, duration_minutes: 30, category: Hauling,
+        description: "One large item, like a couch, mattress or appliance." }
+    - { name: Garage or basement cleanout, unit: visit, duration_minutes: 240, category: Cleanouts }
+    - { name: Yard debris removal, unit: custom, custom_unit: load, duration_minutes: 60, category: Hauling }
+    - { name: Disposal fee, unit: each, category: Fees }
+
+appliance_repair:
+  default_visit_minutes: 60
+  items:
+    - { name: Diagnostic visit, unit: visit, duration_minutes: 45, category: Service,
+        description: "Find the fault and give you a price for the repair." }
+    - { name: Washer repair, unit: visit, duration_minutes: 60, category: Repairs }
+    - { name: Dryer repair, unit: visit, duration_minutes: 60, category: Repairs }
+    - { name: Refrigerator repair, unit: visit, duration_minutes: 90, category: Repairs }
+    - { name: Dishwasher repair, unit: visit, duration_minutes: 60, category: Repairs }
+    - { name: Oven or range repair, unit: visit, duration_minutes: 60, category: Repairs }
+    - { name: Dryer vent cleaning, unit: visit, duration_minutes: 60, category: Maintenance }
+    - { name: Parts, unit: each, category: Materials }
 
 other:
   default_visit_minutes: 60
