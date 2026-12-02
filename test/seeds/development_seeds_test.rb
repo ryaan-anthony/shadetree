@@ -25,6 +25,16 @@ class DevelopmentSeedsTest < ActiveSupport::TestCase
     end
   end
 
+  test "the hedges' sent invoice has an active client link, as sending makes one" do
+    silence_stream($stdout) { load SEEDS }
+    business = Business.find_by!(name: "Oakline Lawn & Landscape")
+
+    Tenancy.with_business(business) do
+      invoice = Invoice.joins(:quote).find_by!(quotes: { title: "Front hedges and fence" }, status: "sent")
+      assert invoice.active_client_link, "Copy client link needs an active link on #{invoice.number}"
+    end
+  end
+
   private
     def silence_stream(stream)
       original = stream.dup

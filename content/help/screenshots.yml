@@ -57,7 +57,7 @@ invoice-payments:
   digest: 21ffa179594b5913377974cd979fba0657299019d00a5594bb8290057bf545d2
   captured_on: '2026-12-02'
 invoice-sent:
-  digest: 9f4a126c63b86e64cd5efdd498deefda24b88e1420c619d2d100a1153b5c5f26
+  digest: b3677fd4028fdacc9af4f840c9bc5ebca7916588cadf466851414188d3e2a3bf
   captured_on: '2026-12-02'
 job-page:
   digest: 8b148bd6488426bf86d5174564a5f32927cbead43895f7122f3c52d56c7c0e89
