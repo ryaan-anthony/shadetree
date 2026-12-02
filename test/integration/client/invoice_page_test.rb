@@ -57,13 +57,68 @@ class Client::InvoicePageTest < ActionDispatch::IntegrationTest
 
     @business.update!(phone: nil, email: nil)
     get client_link_path(@link.token)
-    assert_select ".client-card #contact-business", "Questions? Contact #{@business.name}."
+    assert_select ".client-card #contact-business > p:first-child", "Questions? Contact #{@business.name}."
     assert_select "#contact-business a", false
 
     @business.update!(plan_overrides: { "features" => { "locations" => true } })
     as_business(@business) { @invoice.update_columns(location_id: Location.create!(name: "North yard").id) }
     get client_link_path(@link.token)
-    assert_select "#contact-business", "Questions? Contact #{@business.name} · North yard."
+    assert_select "#contact-business > p:first-child", "Questions? Contact #{@business.name} · North yard."
+  end
+
+  test "#514: the contact card shows the street address, the same lines as the PDF's letterhead, and no empty line without one" do
+    get client_link_path(@link.token)
+    assert_select "#contact-business #business-address", "Address: 123 Main St, New York, NY 10001"
+    with_fake_pdf_renderer do |calls|
+      get client_invoice_pdf_path(@link.token)
+      assert_match %r{123 Main St<br>New York, NY 10001<br>}, calls.last[:html]
+    end
+
+    @business.update!(plan_overrides: { "features" => { "locations" => true } })
+    as_business(@business) { @invoice.update_columns(location_id: Location.create!(name: "North yard", address_line1: "9 Mill Rd", city: "Albany", region: "NY").id) }
+    get client_link_path(@link.token)
+    assert_select "#business-address", "Address: 9 Mill Rd, Albany, NY"
+
+    as_business(@business) { @invoice.location.update!(address_line1: nil, city: nil, region: nil) }
+    get client_link_path(@link.token)
+    assert_select "#business-address", false
+  end
+
+  test "#492: how to pay, in the owner's words, by the amount due and on the PDF; without them, who to contact" do
+    get client_link_path(@link.token)
+    assert_select "#amount-due #how-to-pay", "To pay, contact #{@business.name} below."
+
+    @business.update!(payment_instructions: "Check to Test Business One.\nOr cash in person.")
+    get client_link_path(@link.token)
+    assert_select "#amount-due #how-to-pay p.font-semibold", "How to pay"
+    assert_select "#amount-due #how-to-pay p.whitespace-pre-line", "Check to Test Business One. Or cash in person."
+    assert_match "Check to Test Business One.\nOr cash in person.", response.body # its line breaks kept
+    assert_select ".quote-doc #how-to-pay", false, "said once on the page, by the amount due"
+    with_fake_pdf_renderer do |calls|
+      get client_invoice_pdf_path(@link.token)
+      assert_match %r{<h2>How to pay</h2>\s*<p>Check to Test Business One\.\nOr cash in person\.</p>}, calls.last[:html]
+      # A stored file is made again when the words change.
+      @business.update!(payment_instructions: "Bank transfer, details on request.")
+      get client_invoice_pdf_path(@link.token)
+      assert_equal 2, calls.size
+      assert_match "Bank transfer, details on request.", calls.last[:html]
+    end
+
+    # Paid or void: nothing to pay, so nothing about paying.
+    set_invoice(status: "paid", amount_paid_cents: @invoice.total_cents)
+    get client_link_path(@link.token)
+    assert_select "#how-to-pay", false
+    set_invoice(status: "void", amount_paid_cents: 0)
+    get client_link_path(@link.token)
+    assert_select "#how-to-pay", false
+  end
+
+  test "#491: someone signed in to the business sees a banner and isn't counted as a view" do
+    sign_in users(:one)
+    get client_link_path(@link.token)
+    assert_select "#staff-viewer-banner", /You're signed in to #{@business.name}\. This is what your client sees\. Your visit isn't counted as a view\./
+    assert_select "#staff-viewer-banner a[href=?]", admin_invoice_path(@invoice), "Back to the invoice"
+    assert_equal 0, as_business(@business) { @link.reload.views_count }
   end
 
   test "terms in the staff's words on the page and the PDF, for invoices already sent too (owner, 2026-11-22)" do

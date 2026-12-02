@@ -3,7 +3,7 @@ title: Take requests online with your request form
 summary: Turn on your own request page, share its link or QR code, and see what clients fill in.
 category: clients-requests
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: request-form-settings
     path: /admin/business/edit?tab=request_form
@@ -49,4 +49,6 @@ Your form, with your logo and color, titled **Request a quote**. They fill in:
 
 They press **Send request** and see **Request sent**. The request shows in **Requests** as
 **New**, from **Request form**. If their email or phone matches a client you already have, it's
-added to that client. See [Take a request and turn it into a quote](take-requests).
+added to that client. If they typed a different name from that client's, the request says
+**Typed as** and the name they gave, in **Requests** and on the client's page, so you can check
+who it's really from. See [Take a request and turn it into a quote](take-requests).

@@ -1,8 +1,11 @@
 <%# locals: (f:, document:, help: nil) -%>
 <%# CAT-07: which location a document belongs to; only with more than one location. An archived
-    location stays listed on a document that's already there. %>
+    location stays listed on a document that's already there, labelled so (#514). %>
 <% if current_business.multiple_locations? %>
   <% locations = current_business.active_locations %>
-  <% locations += [ document.location ] if document.location&.archived? %>
-  <%= f.field :location, as: :select, choices: options_for_select(locations.map { [ _1.name, _1.uid ] }, document.location&.uid), help: %>
+  <% archived = document.location if document.location&.archived? %>
+  <% choices = locations.map { [ _1.name, _1.uid ] } %>
+  <% choices << [ "#{archived.name} (archived)", archived.uid ] if archived %>
+  <% help = [ help, ("#{archived.name} is archived. This one can stay there, but nothing else can be moved onto it." if archived) ].compact.join(" ").presence %>
+  <%= f.field :location, as: :select, choices: options_for_select(choices, document.location&.uid), help: %>
 <% end %>

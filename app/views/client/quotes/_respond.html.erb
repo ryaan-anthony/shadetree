@@ -4,14 +4,20 @@
 <% response = @response if @response&.new_record? %>
 <% open = response && @response_action %>
 <% business = quote.business %>
-<% if client_link.nil? %>
-  <%# PLT-14: the staff preview shows the buttons in their own colours, inert rather than disabled %>
+<% if client_link.nil? || staff_viewer? %>
+  <%# PLT-14: the staff preview shows the buttons in their own colours, inert rather than disabled;
+      so does the client's own link opened by someone signed in to the business (#491). %>
   <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center" inert>
     <% [ [ "Ask for changes", :secondary ], [ "Decline quote", :secondary ], [ "Approve quote", :primary ] ].each do |label, variant| %>
       <button type="button" class="<%= button_classes(variant) %>" tabindex="-1"><%= label %></button>
     <% end %>
   </div>
-  <p class="mt-2 text-sm2 text-muted">Your client answers here. The buttons don't work in the preview.</p>
+  <% if client_link %>
+    <p class="mt-2 text-sm2 text-muted" id="staff-viewer-answer">Your client answers here. The buttons are off while you're signed in.
+      If they said yes, use <%= link_to "Mark approved", admin_quote_path(quote), class: "font-medium text-ink underline-offset-2 hover:underline" %> on the quote.</p>
+  <% else %>
+    <p class="mt-2 text-sm2 text-muted">Your client answers here. The buttons don't work in the preview.</p>
+  <% end %>
 <% elsif (Quote::CLIENT_ACTIONS - client_link.actions).any? %>
   <%# An older link that only shows the quote. %>
   <p class="mt-3 text-sm2 text-muted">To approve or answer this quote, ask <%= business.name %> to send it again.</p>
@@ -40,7 +46,8 @@
                             help: "We'll email you the approved quote." %>
               <% end %>
               <% terms_error = f.object.errors.full_messages_for(:terms_accepted).first %>
-              <%= f.check :terms_accepted, label: "I agree to the quote and its terms.", required: true,
+              <%# #490: only mention terms when the quote has some. %>
+              <%= f.check :terms_accepted, label: quote.terms ? "I agree to the quote and its terms." : "I agree to this quote.", required: true,
                           "aria-invalid": ("true" if terms_error), "aria-describedby": ("quote_terms_error" if terms_error) %>
               <% if terms_error %>
                 <p class="error-text" id="quote_terms_error"><%= icon "alert-circle" %><%= terms_error %></p>
@@ -48,11 +55,12 @@
               <%= f.submit_button "Approve quote", class: "w-full", data: { turbo_submits_with: "Approving…" } %>
               <p class="text-xs text-muted">We record your name, the time and this exact version of the quote.</p>
             <% elsif action == :request_changes %>
-              <%= f.field :message, as: :textarea, label: "Your changes", rows: 4, maxlength: QuoteResponse::MESSAGE_MAX, required: true,
+              <%# #490: each dialog's box has its own id, so its label never points at the other's. %>
+              <%= f.field :message, as: :textarea, label: "Your changes", id: "request_changes_quote_response_message", rows: 4, maxlength: QuoteResponse::MESSAGE_MAX, required: true,
                           placeholder: "e.g. Can you skip the side yard?" %>
               <%= f.submit_button "Send to #{business.name}", class: "w-full", data: { turbo_submits_with: "Sending…" } %>
             <% else %>
-              <%= f.field :message, as: :textarea, label: "Reason", optional: true, rows: 3, maxlength: QuoteResponse::MESSAGE_MAX %>
+              <%= f.field :message, as: :textarea, label: "Reason", id: "decline_quote_response_message", optional: true, rows: 3, maxlength: QuoteResponse::MESSAGE_MAX %>
               <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" class="<%= button_classes(:secondary) %>" data-action="modal#close">Keep quote</button>
                 <%= f.submit_button "Decline", variant: :destructive, data: { turbo_submits_with: "Declining…" } %>

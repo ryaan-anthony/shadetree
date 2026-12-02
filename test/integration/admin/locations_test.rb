@@ -145,6 +145,24 @@ class Admin::LocationsTest < ActionDispatch::IntegrationTest
     assert_select "select#condition-location option[selected]", "North yard (archived)", "an archived location stays on the rule"
   end
 
+  test "#514: an archived location stays on a document that has it, labelled as archived, and nothing new moves onto it" do
+    location = branch
+    quote = as_business(@business) do
+      Quote.start(client: Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])).tap { _1.update!(location:) }
+    end
+    patch archive_admin_location_path(location)
+    get edit_admin_quote_path(quote)
+    assert_select "select#quote_location option[selected]", "North yard (archived)"
+    assert_select "#quote_location_help", /North yard is archived\. This one can stay there, but nothing else can be moved onto it\./
+    get admin_quotes_path(filter: "draft")
+    assert_select ".badge", "North yard (archived)"
+
+    other = as_business(@business) { Quote.start(client: quote.client).tap(&:save!) }
+    get edit_admin_quote_path(other)
+    assert_select "select#quote_location option", { text: /North yard/, count: 0 }, "a document elsewhere isn't offered it"
+    assert_select "#quote_location_help", { text: /archived/, count: 0 }
+  end
+
   test "another business's locations aren't found" do
     theirs = branch(business: businesses(:two).tap { _1.update!(plan_overrides: { "features" => { "locations" => true } }) })
     assert_not_found_across_businesses { get edit_admin_location_path(theirs) }

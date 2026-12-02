@@ -3,7 +3,7 @@ title: Work from more than one location
 summary: Add a second base with its own address, hours and team, and charge different prices there.
 category: services-prices
 topics: [locations]
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: locations-list
     path: /admin/locations
@@ -62,3 +62,6 @@ that location's.
 
 Quotes, invoices, jobs and requests have a **Location** field when you have more than one. Lists
 can be filtered by location with the menu at the top (**All locations**).
+
+If you archive a location, work that was already there keeps it. Its **Location** field and its
+lists say **(archived)** beside the name, and nothing else can be moved onto it.

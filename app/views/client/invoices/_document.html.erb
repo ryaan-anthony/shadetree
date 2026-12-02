@@ -33,6 +33,15 @@
   </dl></div>
 <% end %>
 
+<%# #492: on the PDF, how to pay in the owner's words while something is due (the page shows it
+    beside the amount due instead). %>
+<% if pdf && invoice.outstanding? && invoice.balance.positive? && business.payment_instructions %>
+  <section class="quote-doc-terms" id="how-to-pay">
+    <h2>How to pay</h2>
+    <p><%= business.payment_instructions %></p>
+  </section>
+<% end %>
+
 <% if invoice.terms %>
   <section class="quote-doc-terms">
     <h2>Terms</h2>

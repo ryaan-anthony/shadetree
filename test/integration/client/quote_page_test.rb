@@ -158,13 +158,13 @@ class Client::QuotePageTest < ActionDispatch::IntegrationTest
     @business.update!(phone: nil, email: nil)
     get client_link_path(@link.token)
     assert_select ".banner-success", /Need to change something\? Contact #{@business.name}\./
-    assert_select "#contact-business", "Contact #{@business.name}.", "the banner already says why"
+    assert_select "#contact-business > p:first-child", "Contact #{@business.name}.", "the banner already says why"
     assert_select "#contact-business a", false
 
     set_quote(status: "declined")
     get client_link_path(@link.token)
     assert_select ".banner", /\AYou declined this quote\.\z/
-    assert_select "#contact-business", "Contact #{@business.name}.", "the heading already asks"
+    assert_select "#contact-business > p:first-child", "Contact #{@business.name}.", "the heading already asks"
   end
 
   test "photos and files are served through the link, and stop when it's revoked" do

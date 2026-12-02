@@ -58,6 +58,17 @@ class Admin::BusinessSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "OAK-0001", @business.next_document_number(:invoice)
   end
 
+  test "#492: How clients can pay is saved in the owner's words, and blank clears it" do
+    get edit_admin_business_path(tab: "documents")
+    assert_select "label[for=business_payment_instructions]", /How clients can pay/
+    patch admin_business_path(tab: "documents"), params: { business: { payment_instructions: "  Check or cash on the day.\n" } }
+    assert_equal "Check or cash on the day.", @business.reload.payment_instructions
+    patch admin_business_path(tab: "documents"), params: { business: { payment_instructions: " " } }
+    assert_nil @business.reload.payment_instructions
+    patch admin_business_path(tab: "documents"), params: { business: { payment_instructions: "x" * 1_001 } }
+    assert_response :unprocessable_content
+  end
+
   test "validation errors are shown next to the fields" do
     patch admin_business_path(tab: "documents"), params: { business: { quote_expiry_days: "0", quote_number_prefix: "no spaces!" } }
     assert_response :unprocessable_content

@@ -35,6 +35,16 @@ class Client::InvoicePaymentsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "#492: the owner's other ways to pay show below the Pay button, only when filled in" do
+    get client_link_path(@link.token)
+    assert_select "#pay-button"
+    assert_select "#how-to-pay", false
+
+    @business.update!(payment_instructions: "Or a check to Test Business One.")
+    get client_link_path(@link.token)
+    assert_select "#pay + #how-to-pay", /Other ways to pay\s*Or a check to Test Business One\./
+  end
+
   test "the client pays the balance on Stripe Checkout and comes back to a thank-you page" do
     get client_link_path(@link.token)
     assert_select "#pay-button", /Pay \$200\.00/

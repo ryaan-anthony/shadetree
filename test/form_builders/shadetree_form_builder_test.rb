@@ -16,6 +16,16 @@ class ShadetreeFormBuilderTest < ActionView::TestCase
     assert_select "p.help#sample_email_help", "We send quotes here."
   end
 
+  # #490: two forms on one page with the same field give each box its own id, and its label follows.
+  test "a caller's id is the field's id everywhere: label, help and input" do
+    render inline: <<~ERB, locals: { record: Record.new }
+      <%= form_with model: record, url: "/x" do |f| %><%= f.field :notes, as: :textarea, id: "decline_notes", help: "Why?" %><% end %>
+    ERB
+    assert_select "label[for='decline_notes']"
+    assert_select "textarea#decline_notes[aria-describedby='decline_notes_help']"
+    assert_select "p.help#decline_notes_help", "Why?"
+  end
+
   test "presence validators mark the input required; optional labels say so" do
     render inline: <<~ERB, locals: { record: Record.new }
       <%= form_with model: record, url: "/x" do |f| %><%= f.field :name %><%= f.field :notes, as: :textarea, optional: true %><% end %>

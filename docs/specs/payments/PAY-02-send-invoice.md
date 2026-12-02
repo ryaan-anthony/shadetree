@@ -48,9 +48,11 @@ connected — lets the client pay.
 ## Decisions
 
 - #520: a sent invoice's page has **Copy client link**, as a sent quote's does (owner, 2026-12-01; QTE-04).
-- Client link expiry for invoices: no expiry until paid, then a year after payment (PLT-12).
-  Links are issued without an end; recording the payment that settles an invoice (PAY-04/PAY-05)
-  gives its active links their end.
+- Client link expiry for invoices: no expiry until paid, then a year after payment (PLT-12);
+  recording the payment that settles an invoice gives its active links their end.
+- #492: an optional "How clients can pay" setting in the owner's words, by the amount due, on the
+  PDF and below any Pay button (owner, 2026-12-01). Blank without online payment, the page says to
+  contact the business, and the send page prompts for it. #491 (QTE-05): staff views don't count.
 - Sending needs a phone or an email on the business, as for quotes (owner, 2026-12-01; QTE-04,
   #519).
 - #488 (owner, 2026-12-01): as on quotes (QTE-04), the invoice's "Message to client" starts the

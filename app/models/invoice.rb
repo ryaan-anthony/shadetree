@@ -500,7 +500,9 @@ class Invoice < ApplicationRecord
   # 4: emoji and non-Latin scripts drawn instead of boxes (#489).
   PDF_VERSION = 4
   def pdf_fingerprint
-    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f ].join(":")
+    # #492: how to pay, as it is now (only when there is some, so other stored files stay as they are).
+    how_to_pay = business.payment_instructions&.then { Zlib.crc32(_1) }
+    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f, *how_to_pay ].join(":")
   end
 
   def pdf_footer

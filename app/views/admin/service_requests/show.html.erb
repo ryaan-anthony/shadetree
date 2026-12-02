@@ -22,7 +22,8 @@
     <%= card do %>
       <div class="mb-3 flex flex-wrap gap-2"><%= status_badge(:request, request_record.status) %><%= badge(ServiceRequest::TIMINGS.first, tone: :warning, dot: false) if request_record.asap? %></div>
       <dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
-        <% [ [ "Email", request_record.contact_email && mail_to(request_record.contact_email, class: "hover:underline") ],
+        <% [ [ "Name typed", request_record.typed_name ], # #511: only when it isn't the matched client's
+             [ "Email", request_record.contact_email && mail_to(request_record.contact_email, class: "hover:underline") ],
              [ "Phone", phone_link(request_record.contact_phone, class: "hover:underline") ],
              [ "Address", request_record.property ? safe_join(request_record.property.address_lines, ", ") : request_record.address_line ],
              [ "Services", request_record.service_names.join(", ").presence ],

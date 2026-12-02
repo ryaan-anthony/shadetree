@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -236,6 +236,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.boolean "online_partial_payments", default: false, null: false
     t.bigint "without_review_cap_cents"
     t.boolean "show_team_profiles", default: false, null: false
+    t.text "payment_instructions"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -823,7 +824,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["sent_by_id"], name: "index_invoices_on_sent_by_id"
     t.index ["uid"], name: "index_invoices_on_uid", unique: true
     t.index ["voided_by_id"], name: "index_invoices_on_voided_by_id"
-    t.check_constraint "(payment_terms::text = ANY (ARRAY['due_on_receipt'::character varying, 'custom'::character varying]::text[])) OR payment_terms::text ~ '^net_[1-9][0-9]{0,2}$'::text AND SUBSTRING(payment_terms FROM 5)::integer <= 365", name: "invoices_payment_terms"
+    t.check_constraint "(payment_terms::text = ANY (ARRAY['due_on_receipt'::character varying::text, 'custom'::character varying::text])) OR payment_terms::text ~ '^net_[1-9][0-9]{0,2}$'::text AND SUBSTRING(payment_terms FROM 5)::integer <= 365", name: "invoices_payment_terms"
     t.check_constraint "amount_paid_cents >= 0", name: "invoices_amount_paid_nonnegative"
     t.check_constraint "discount_amount_cents IS NULL OR discount_amount_cents >= 0", name: "invoices_discount_amount_nonnegative"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "invoices_discount_kind"
