@@ -11,7 +11,7 @@
       <li id="deposit-<%= deposit.invoice.uid %>">
         <%= link_to staff_invoice_path(deposit.invoice), class: "flex min-w-0 flex-1 items-center gap-3 text-sm hover:underline" do %>
           <span class="min-w-0 flex-1"><span class="font-semibold text-ink"><%= deposit.invoice.number %></span>
-            <span class="block text-sm2 text-muted"><%= deposit.invoice.sent_at ? "Paid #{cash.(deposit.paid)} · applied #{cash.(deposit.applied)}" : "Draft, not sent yet" %></span></span>
+            <span class="block text-sm2 text-muted"><%= deposit.invoice.sent_at ? "Paid #{cash.(deposit.paid)} · taken off #{cash.(deposit.gross)}#{" · #{cash.(deposit.taken_back)} billed back" if deposit.taken_back.positive?}" : "Draft, not sent yet" %></span></span>
           <%= invoice_status_badge(deposit.invoice) %>
           <span class="money font-semibold text-ink"><%= cash.(deposit.amount) %></span>
         <% end %>
@@ -22,7 +22,8 @@
     <div class="border-t border-line px-4.5 py-3">
       <dl class="space-y-1.5 text-sm" id="quote-deposit-totals">
         <div class="flex justify-between gap-4"><dt class="text-subtle">Deposits paid</dt><dd class="money text-ink"><%= cash.(summary.paid) %></dd></div>
-        <div class="flex justify-between gap-4"><dt class="text-subtle">Taken off invoices</dt><dd class="money text-ink"><%= cash.(summary.applied) %></dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-subtle">Taken off invoices</dt><dd class="money text-ink"><%= cash.(summary.taken_off) %></dd></div>
+        <% if summary.taken_back.positive? %><div class="flex justify-between gap-4"><dt class="text-subtle">Refunded, then billed back</dt><dd class="money text-ink">+<%= cash.(summary.taken_back) %></dd></div><% end %>
         <div class="flex justify-between gap-4 font-semibold"><dt class="text-ink">Deposit left</dt><dd class="money text-ink"><%= cash.(summary.left) %></dd></div>
       </dl>
     </div>
@@ -41,7 +42,7 @@
   <% if summary.unused.positive? %>
     <div class="border-t border-line px-4.5 py-3 text-sm2" id="quote-deposit-unused">
       <p class="font-semibold text-ink">Unused deposit <%= cash.(summary.unused) %></p>
-      <p class="mt-0.5 text-muted">The quote is closed with deposit money no invoice used. Refund it from your payment provider's dashboard, or by the way it was paid.</p>
+      <p class="mt-0.5 text-muted"><%= quote.closed? ? "The quote is closed" : "Nothing is left to bill on the quote" %> with deposit money no invoice used. Refund it from your payment provider's dashboard, or by the way it was paid.</p>
     </div>
   <% end %>
 <% end %>

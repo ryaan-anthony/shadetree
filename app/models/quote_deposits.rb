@@ -22,7 +22,8 @@
 # The cap: a new deposit is at most QTE-09's still expected (`QuoteProgress#still_expected_cents`,
 # before deposits) less deposits not yet applied (what each asks for, paid or not, less what's
 # been applied of it). JOB-10: for a recurring quote, still expected is its series'
-# (`SeriesProgress#totals`: occurrences still to be made, or with no end those made so far), and
+# (`SeriesProgress#totals`: the occurrences still to be paid for), or with no end the first visit's
+# price (owner, 2026-12-02); percent is of one visit; and
 # each visit's invoice takes deposits oldest first like any work invoice for the quote.
 #
 # Read under PAY-06's lock (the quote's) wherever it decides money: taking a deposit, a take-back,
@@ -37,11 +38,15 @@ class QuoteDeposits
     def owed = invoice.sent_at ? invoice.balance.cents : amount
     # What the cap still counts: what's still to be paid of it, and what's paid and not yet applied.
     def unapplied = owed + left
+    # Take-backs (credits and take-back invoices) for it: refunded after it came off, billed back.
+    def taken_back = gross - applied
   end
 
   # Cents. asked: what the sent deposits ask for; paid, applied, left, over_applied and owed, summed
-  # (deposit by deposit); unused: left once the quote is closed.
-  Summary = Data.define(:count, :asked, :paid, :applied, :left, :over_applied, :owed, :unused) do
+  # (deposit by deposit); taken_off (credits alone) and taken_back (take-backs), applied's two parts,
+  # shown apart so neither reads negative; unused: left once the quote is closed (or a series has
+  # nothing left to bill).
+  Summary = Data.define(:count, :asked, :paid, :applied, :taken_off, :taken_back, :left, :over_applied, :owed, :unused) do
     def any? = count.positive?
   end
 
@@ -80,17 +85,21 @@ class QuoteDeposits
     @summary ||= begin
       sent = deposits.select { _1.invoice.sent_at }
       left = sent.sum(&:left)
-      Summary.new(count: sent.size, asked: sent.sum(&:amount), paid: sent.sum(&:paid), applied: sent.sum(&:applied), left:,
-                  over_applied: sent.sum(&:over_applied), owed: sent.sum(&:owed), unused: quote.closed? ? left : 0)
+      done = quote.closed? || (quote.recurring? && left.positive? && !work_to_come?)
+      Summary.new(count: sent.size, asked: sent.sum(&:amount), paid: sent.sum(&:paid), applied: sent.sum(&:applied), taken_off: sent.sum(&:gross),
+                  taken_back: sent.sum(&:taken_back), left:, over_applied: sent.sum(&:over_applied), owed: sent.sum(&:owed), unused: done ? left : 0)
     end
   end
 
   # --- The cap ----------------------------------------------------------------------------
 
   # What the client is still expected to pay for the quote's work (QTE-09), before deposits; for a
-  # recurring quote, its series' (JOB-10).
+  # recurring quote, its series' (JOB-10), or with no end one visit's price (owner, 2026-12-02).
   def still_expected_cents
-    @still_expected_cents ||= quote.recurring? ? series_progress.totals.still_expected : progress.still_expected_cents
+    @still_expected_cents ||= if !quote.recurring? then progress.still_expected_cents
+    elsif quote.series.planned_count.nil? then quote.totals.total.cents
+    else series_progress.totals.still_expected
+    end
   end
 
   # Deposits not yet applied: what each asks for, paid or not, less what's been applied of it.
@@ -123,13 +132,13 @@ class QuoteDeposits
 
   # --- Taking a deposit and taking one back --------------------------------------------------
 
-  # "30" or "30%" of the quote's total, or dollars ("300", "1,250.00"), as cents.
+  # "30" or "30%" of the quote's total (one visit's, for a recurring quote), or dollars ("300", "1,250.00"), as cents.
   def self.amount_cents(quote, kind, value)
     text = value.to_s.strip
     if kind == "percent"
       text = text.delete_suffix("%").strip
       percent = text.match?(/\A\d{1,3}(\.\d{1,2})?\z/) ? text.to_d : nil
-      raise Refused, "Take from 1% to 100% of the quote's total, like 30." unless percent&.between?(1, 100) && percent.positive?
+      raise Refused, "Take from 1% to 100% of #{quote.recurring? ? "one visit" : "the quote's total"}, like 30." unless percent&.between?(1, 100) && percent.positive?
 
       (quote.totals.total.cents * percent / 100).round(0, BigDecimal::ROUND_HALF_UP).to_i
     else

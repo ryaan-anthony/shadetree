@@ -30,8 +30,9 @@ they never pay twice.
 
 A deposit isn't taxed: tax is charged on the invoices for the work. It can be at most what's still
 expected on the quote, less deposits not yet used. You can take more than one. On a quote that
-repeats, what's still expected is for the visits still to come (with no end date, those booked so
-far), and each visit's invoice takes the deposit until it's used up.
+repeats, a percent is of one visit, and the most is what's still expected for the visits still to
+come (with no end date, one visit's price). Each visit's invoice takes the deposit until it's used
+up.
 
 ## How a deposit comes off the bill
 

@@ -183,7 +183,7 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_select "h1", /Deposit invoice #{deposit.number}/
     assert_select "#invoice-deposit", /money up front for the quote/
     get admin_quote_path(@quote)
-    assert_select "#quote-deposits", /#{deposit.number}.*Paid \$300\.00 · applied \$0\.00/m
+    assert_select "#quote-deposits", /#{deposit.number}.*Paid \$300\.00 · taken off \$0\.00/m
     assert_select "#quote-deposit-totals", /Deposit left\s*\$300\.00/
     assert_select "#quote-progress-deposits", /Deposits paid\s*\$300\.00/
     assert_select "#invoices", /Deposit invoice #{deposit.number}/
@@ -237,6 +237,7 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_select "#invoice-take-back", /Takes back what was refunded of deposit #{deposit.number}/
     get admin_quote_path(@quote)
     assert_select "#quote-deposit-over-applied", 0
+    assert_select "#quote-deposit-totals", /Taken off invoices\s*\$300\.00\s*Refunded, then billed back\s*\+\$100\.00\s*Deposit left\s*\$0\.00/
     post admin_quote_take_back_path(@quote)
     assert_equal "Couldn't take it back: No deposit on #{@quote.number} is over-applied.", flash[:alert]
   end

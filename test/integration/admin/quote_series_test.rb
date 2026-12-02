@@ -193,7 +193,8 @@ class Admin::QuoteSeriesTest < ActionDispatch::IntegrationTest
     save_builder
     approve!
     get admin_quote_path(@quote)
-    assert_select "#quote-take-deposit-dialog .help", /At most \$1,020\.00/, "12 visits × $85"
+    assert_select "#quote-take-deposit-dialog .help", /Each visit is \$85\.00\. At most \$1,020\.00/, "12 visits × $85"
+    assert_select "#quote-take-deposit-dialog select#deposit-kind option[value=percent]", "% of one visit"
     post admin_quote_deposits_path(@quote), params: { amount: "100", deposit_kind: "amount" }
     deposit = as_business(@business) { Invoice.where(kind: "deposit").sole }
     as_business(@business) do

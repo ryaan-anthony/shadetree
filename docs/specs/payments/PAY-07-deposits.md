@@ -74,6 +74,8 @@ used up, so the client never pays twice and always sees how much of the deposit 
   (owner, 2026-11-22).
 - A deposit with payments can't be voided: with nothing left for it to come off, staff press
   **Stop asking for the rest**; it's never released on its own (owner, 2026-12-02).
+- With no end, a series' deposit is at most the first visit's price; a percent is of one
+  visit (owner, 2026-12-02).
 
 ## Implementation notes
 
@@ -86,8 +88,7 @@ used up, so the client never pays twice and always sees how much of the deposit 
 - A deposit owes total − paid − refunded after applying − released (`covered_cents`, `OWED_SQL`;
   `DepositInvoice#deposit_settlement`): a refund after applying stays settled as paying lowers the
   balance; past what's applied (a void) it's released. Its pages add rows for these.
-- A series (JOB-10): the cap is `SeriesProgress`'s still expected; each visit's invoice takes
-  deposits oldest first; its figures use `charged` and the series totals add deposit rows.
+- A series: cap from `SeriesProgress` (no end: one visit), oldest first per visit.
 - Progress billing isn't capped by deposits; once one is paid the progress dialog says "Bill at
   most $X (still expected less deposits paid) or the rest of the deposit will be refunded".
 - The cap counts each deposit's owed and left. A deposit credit is held to the total before
@@ -96,5 +97,4 @@ used up, so the client never pays twice and always sees how much of the deposit 
   shows only with no work left to bill and no unsent work invoice.
 - A deposit applied on a sent invoice is voided only after it. A work invoice billing the last of
   the work warns of unpaid deposits: Void, or Stop asking for the rest if it has payments.
-- Work under way: a job in progress or done, or a work or progress invoice sent (quote and job
-  pages alike); with no live job both buttons show.
+- Work under way: a job in progress or done, or a work or progress invoice sent.
