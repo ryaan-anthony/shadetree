@@ -21,18 +21,19 @@
             <% @active.each do |member| %>
               <tr id="member-<%= member.uid %>">
                 <% works_at = "Works at: #{@member_locations.fetch(member.user_id, []).to_sentence.presence || "no location yet"}" if @member_locations %><%# CAT-07 (#515) %>
-                <td class="primary min-w-0">
+                <td class="primary min-w-0 max-sm:col-span-2"><%# #462: on phones the person has the row %>
                   <div class="flex items-start gap-3">
                     <%= member_avatar member, size: :md %><%# ACC-09 %>
-                    <div class="min-w-0 max-sm:wrap-anywhere"><%= member.user.full_name %><span class="sub"><%= [ member.title, member.user.email ].compact.join(" · ") %></span>
+                    <%# #462: the email address wraps as a unit; one too long for the column breaks before the @. %>
+                    <div class="min-w-0 max-sm:wrap-anywhere"><%= member.user.full_name %><span class="sub"><% if member.title %><%= member.title %> · <% end %><% local, domain = member.user.email.split("@", 2) %><span class="email-whole"><span><%= local %></span><% if domain %><wbr><span>@<%= domain %></span><% end %></span></span>
                       <%= render "admin/team/profile_links", member:, history: @profile_history.fetch(member.id, []) %></div>
                   </div>
                 </td>
-                <td>
+                <td class="max-sm:col-span-2 max-sm:pl-12"><%# #462: on phones, under the name, so it doesn't squeeze it %>
                   <% options = role_options(member, @custom_roles) %>
                   <% if member != current_membership && options.size > 1 && current_membership.can_assign_role?(member, member.role_choice) %>
                     <%= form_with url: admin_member_path(member), method: :patch, scope: :member, class: "flex items-center gap-2" do |f| %>
-                      <%= f.select :role, options, { selected: member.role_choice }, id: dom_id(member, :role), class: "select h-8 w-36 text-sm2", "aria-label": "Role for #{member.user.full_name}" %>
+                      <%= f.select :role, options, { selected: member.role_choice }, id: dom_id(member, :role), class: "select h-8 w-36 text-sm2 sm:w-32", "aria-label": "Role for #{member.user.full_name}" %>
                       <%= f.submit "Save", class: button_classes(:secondary, :sm) %>
                     <% end %>
                   <% else %>

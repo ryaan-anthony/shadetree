@@ -17,16 +17,17 @@
               <%= check_box_tag "visit_ids[]", visit.uid, false, id: "tick-#{visit.uid}", form: "visits-done", data: { check_all_target: "box" } %><span class="sr-only">Select the visit on <%= visit.when_label %></span></label>
             <% else %><span class="size-4 shrink-0"></span><% end %>
           <% end %>
-          <div class="w-12 shrink-0 text-center">
-            <p class="text-sm2 font-semibold uppercase text-muted"><%= visit.scheduled_on.strftime("%b") %></p>
+          <%# PLT-23: the date as a small calendar leaf (#434). %>
+          <div class="w-11 shrink-0 rounded-button py-1 text-center ring-1 ring-inset ring-line">
+            <p class="text-sm2 font-semibold uppercase leading-tight text-danger"><%= visit.scheduled_on.strftime("%b") %></p>
             <p class="figure leading-tight text-ink"><%= visit.scheduled_on.day %></p>
           </div>
           <div class="min-w-0 flex-1">
             <p class="font-medium text-ink"><%= visit.scheduled_on.strftime("%a") %>, <%= visit.time_label.sub(/\AArrive/, "arrive").sub("Anytime", "anytime") %>
               <% unless visit.status == "scheduled" %><%= visit_status_badge(visit) %><% end %>
-              <% if (label = on_the_way_label(visit)) %><span class="ml-1 text-sm2 font-semibold text-ink"><%= label %></span><% end %></p><%# JOB-12 %>
+              <% if (label = on_the_way_label(visit)) %><span class="ml-1 text-sm2 font-semibold text-info-ink"><%= label %></span><% end %></p><%# JOB-12 %>
             <p class="text-sm2 text-muted">About <%= visit.duration_label %><%= " · Not assigned" if visit.assignees.empty? %></p>
-            <% if visit.assignees.any? %><div class="mt-1.5 text-sm2"><%= render "admin/team/crew", users: visit.assignees.to_a %></div><% end %><%# ACC-09 %>
+            <% if visit.assignees.any? %><div class="mt-1.5 text-sm2"><%= render "admin/team/crew", users: visit.assignees.to_a, inline: true %></div><% end %><%# ACC-09 %>
             <% if visit.instructions %><p class="mt-1 whitespace-pre-line text-sm2 text-subtle"><%= visit.instructions %></p><% end %>
             <% if visit.ended_by_job? %><p class="mt-1 text-sm2 text-subtle">Not needed: job completed.</p><%# #496: calm, not a cancellation %>
             <% elsif visit.cancel_reason %><p class="mt-1 text-sm2 text-subtle">Cancelled: “<%= visit.cancel_reason %>”</p><% end %>
@@ -55,7 +56,7 @@
           </div>
           <% if can_schedule %>
             <div class="contents" data-controller="modal">
-            <%= menu label: "Actions for the visit on #{visit.when_label}", size: :sm do %>
+            <%= menu label: "Actions for the visit on #{visit.when_label}", size: :sm, class: "menu-boxed" do %>
               <% if visit.open? %>
                 <%= link_to edit_admin_job_visit_path(job, visit), class: "menu-item", "aria-label": "Reschedule or reassign the visit on #{visit.when_label}" do %><%= icon "calendar" %> Reschedule or reassign<% end %>
                 <%= button_to complete_admin_job_visit_path(job, visit), method: :patch, class: "menu-item", "aria-label": "Mark completed: the visit on #{visit.when_label}",

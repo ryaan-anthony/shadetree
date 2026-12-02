@@ -43,9 +43,10 @@ module ComponentsHelper
     render "components/empty_state", title:, text:, icon:, level:, actions: (capture(&actions) if actions)
   end
 
-  def page_header(title, lede: nil, &actions)
+  # fill: on phones the actions share their row, each growing to fill it (the five lists, #433).
+  def page_header(title, lede: nil, fill: false, &actions)
     content_for(:title, title) unless content_for?(:title)
-    render "components/page_header", title:, lede:, actions: (capture(&actions) if actions)
+    render "components/page_header", title:, lede:, fill:, actions: (capture(&actions) if actions)
   end
 
   # A <dialog>. Open it with a button carrying data-action="modal#open" inside a

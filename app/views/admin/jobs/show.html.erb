@@ -63,11 +63,11 @@
 <% end %>
 
 <% if visits_done %><%# JOB-04 (#496): the job doesn't complete itself; this is the next step %>
-  <div class="banner banner-info mb-4" id="job-visits-done"><%= icon "check-circle" %>
+  <div class="banner banner-info mb-6" id="job-visits-done"><%= icon "check-circle" %>
     <p class="flex-1">All visits are done. Complete the job to confirm what was done and bill it.</p>
     <%= render "admin/jobs/complete", job:, rank: :primary, size: :sm %></div>
 <% elsif job.status == "completed" %>
-  <div class="banner banner-success mb-4"><%= icon "check-circle" %>
+  <div class="banner banner-success mb-6"><%= icon "check-circle" %>
     <%# PAY-06: ready while some of its lines aren't billed. %>
     <% uninvoiced = billable %>
     <%# #509: an automation's draft (made by nobody) waits to be checked; say so, so it isn't missed %>
@@ -81,7 +81,7 @@
       <%= button_to admin_job_invoices_path(job), class: button_classes(:primary, :sm), form: { class: "contents" } do %><%= icon "invoice" %> Create invoice<% end %>
     <% end %></div>
 <% elsif job.status == "cancelled" %>
-  <div class="banner banner-warning mb-4"><%= icon "x-circle" %>
+  <div class="banner banner-warning mb-6"><%= icon "x-circle" %>
     <p>Cancelled <%= local_time(job.cancelled_at) %><%= " by #{job.cancelled_by.full_name}" if job.cancelled_by %><%= job.cancel_reason ? ": “#{job.cancel_reason}”" : "." %></p></div>
 <% end %>
 
@@ -89,18 +89,19 @@
   <%= render "admin/jobs/above_quote", job:, above:, id: "job-above-quote", billed: job.status == "completed" && !billable %>
 <% end %>
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-  <div class="min-w-0 space-y-4">
-    <%= card do %>
-      <dl class="grid gap-4 text-sm sm:grid-cols-3">
-        <div><dt class="text-sm2 text-muted">Status</dt><dd class="mt-1"><%= job_status_badge(job) %></dd></div>
-        <div><dt class="text-sm2 text-muted">Created</dt><dd class="mt-1 text-ink"><%= local_date(job.created_at.in_time_zone(current_business.time_zone).to_date) %></dd></div>
-        <div><dt class="text-sm2 text-muted">Value</dt><dd class="money mt-1 font-semibold text-ink" id="job-value"><%= money(totals.total) %></dd>
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="min-w-0 space-y-6">
+    <%# PLT-23: the summary as a figure strip (#434). %>
+    <section class="card" aria-label="Summary">
+      <dl class="figures figures-pairs" id="job-summary">
+        <div><dt>Status</dt><dd class="mt-1.5"><%= job_status_badge(job) %></dd></div>
+        <div><dt>Created</dt><dd class="figure whitespace-nowrap"><%= local_date(job.created_at.in_time_zone(current_business.time_zone).to_date) %></dd></div>
+        <div><dt>Value</dt><dd class="money figure" id="job-value"><%= money(totals.total) %></dd>
           <% if value && (job.quote.discount_kind.present? || job.quote.line_items.any? { _1.discount_kind == "amount" }) %><%# #507: as its invoices will bill it %>
             <dd class="text-sm2 text-muted">After the quote's discount</dd>
           <% end %></div>
       </dl>
-    <% end %>
+    </section>
 
     <%= render "admin/jobs/visits", job: %>
 
@@ -164,7 +165,8 @@
             </tbody>
           </table>
         </div>
-        <div class="border-t border-line px-5 py-3"><%= render "admin/quotes/totals", quote: job, totals: %></div>
+        <%# PLT-23: the totals in a column at the card's right, as on the quote (#434). %>
+        <div class="border-t border-line px-5 py-3"><div class="sm:ml-auto sm:max-w-80"><%= render "admin/quotes/totals", quote: job, totals: %></div></div>
       <% end %>
     <% end %>
 
@@ -199,7 +201,7 @@
     <% end %>
   </div>
 
-  <aside class="rail space-y-4">
+  <aside class="rail space-y-6">
     <%= card title: "Client and property" do %>
       <% client = job.client %>
       <p class="font-semibold text-ink"><%= link_to client.display_name, admin_client_path(client), class: "hover:underline" %></p>

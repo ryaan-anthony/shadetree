@@ -3,7 +3,7 @@ title: Your account, sign-in and profile
 summary: Sign up and confirm your email, sign in and reset your password, change your name, email or password, sign out other browsers, and set the profile clients may see.
 category: settings-team
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: your-profile
     path: /admin/profile/edit

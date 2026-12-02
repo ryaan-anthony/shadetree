@@ -204,7 +204,7 @@
                 <% next concat(render("admin/schedule/follow_up", follow_up: visit, column:, schedule: s, as: :block, style: place, own:)) if visit.is_a?(RequestFollowUp) %><%# JOB-07 %>
                 <%= link_to admin_schedule_visit_path(visit, params_now), class: "cal-visit cal-#{s.visit_color(visit)} #{place}", id: schedule_visit_id(visit, column, s),
                             data: { turbo_frame: "schedule_visit", schedule_focus: visit.uid, **schedule_drag_data(visit, column) } do %>
-                  <span class="block font-semibold"><%= schedule_time_label(visit, s) %> <%= visit.job.client.display_name %><span class="sr-only">, <%= date.strftime("%A, %B %-d") %></span></span>
+                  <span class="cal-head font-semibold"><span class="cal-time"><%= schedule_time_label(visit, s) %></span> <span class="cal-who"><%= visit.job.client.display_name %></span><span class="sr-only">, <%= date.strftime("%A, %B %-d") %></span></span>
                   <span class="block truncate"><%= visit.job.title %><%= ", #{visit.job.property.city}" if visit.job.property&.city.present? %></span>
                   <span class="block truncate opacity-80"><%= crew_first_names(visit) %><%= " · #{visit.job.location.name}" if show_locations %><%= schedule_status_words(visit) %></span>
                   <% if visit.on_the_way? %><span class="block truncate font-semibold">On the way</span><% end %><%# JOB-12 %>

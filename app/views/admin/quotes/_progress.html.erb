@@ -50,7 +50,7 @@
     <% end %>
   </ul>
   <% if progress.added.any? %>
-    <div class="border-t border-line px-5 py-3">
+    <div class="border-t border-line px-4.5 py-3">
       <h3 class="text-sm2 font-semibold text-ink">Added during the work</h3>
       <ul class="mt-1 space-y-1 text-sm2" id="quote-progress-added">
         <% progress.added.each do |added| %>
@@ -61,5 +61,5 @@
       </ul>
     </div>
   <% end %>
-  <div class="border-t border-line px-5 py-3"><%= render "client/quotes/progress_totals", quote:, progress: %></div>
+  <div class="border-t border-line px-4.5 py-3"><%= render "client/quotes/progress_totals", quote:, progress: %></div>
 <% end %>

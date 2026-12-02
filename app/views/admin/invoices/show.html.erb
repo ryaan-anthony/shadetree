@@ -18,16 +18,16 @@
 <% end %>
 
 <% if invoice.credited_later? && !invoice.payments? %><%# PAY-08: Void waits for the invoice that credits it %>
-  <div class="banner banner-info mb-4" id="invoice-credited"><%= icon "info" %>
+  <div class="banner banner-info mb-6" id="invoice-credited"><%= icon "info" %>
     <p>Its progress is credited on <%= safe_join(invoice.crediting_invoices.map { link_to(_1.number, admin_invoice_path(_1), class: "font-medium underline") }, ", ") %>, so it can be voided only after that invoice is.</p></div>
 <% end %>
 <% if invoice.void? %>
-  <div class="banner banner-warning mb-4"><%= icon "x-circle" %>
+  <div class="banner banner-warning mb-6"><%= icon "x-circle" %>
     <p>Voided <%= local_time(invoice.voided_at) %><%= " by #{invoice.voided_by.full_name}" if invoice.voided_by %>: “<%= invoice.void_reason %>”</p></div>
 <% elsif invoice.payments? && !invoice.paid? %>
   <%# #508: the rule stays (PAY-01); say the way out: change the payment first, or bill the difference. %>
   <% editable = payments.count(&:recorded?) %>
-  <div class="banner banner-info mb-4" id="invoice-has-payments"><%= icon "info" %>
+  <div class="banner banner-info mb-6" id="invoice-has-payments"><%= icon "info" %>
     <p>It has payments, so its items can't change and it can't be voided. To change it, <%= editable.positive? ? "first edit or delete the #{"payment".pluralize(editable)} under Payments, or " : "" %>issue a new invoice for the difference.</p></div>
 <% end %>
 
@@ -36,18 +36,20 @@
   <%= render "admin/sends/delivery_warning", email: undelivered, document: invoice, resend_path: new_admin_invoice_send_path(invoice), id: "invoice-delivery-problem" %>
 <% end %>
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-  <div class="min-w-0 space-y-4">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="min-w-0 space-y-6">
     <% if invoice.sends.any? %><%= render "sent_panel", invoice: %><% end %>
-    <%= card do %>
-      <dl class="grid gap-4 text-sm sm:grid-cols-4" id="invoice-summary">
-        <div><dt class="text-sm2 text-muted">Status</dt><dd class="mt-1"><%= invoice_status_badge(invoice) %></dd></div>
-        <div><dt class="text-sm2 text-muted">Issued</dt><dd class="mt-1 text-ink"><%= local_date(invoice.issued_on) %></dd></div>
-        <div><dt class="text-sm2 text-muted">Due</dt><dd class="mt-1 text-ink"><%= local_date(invoice.due_on) %> <span class="text-muted">(<%= invoice.terms_label %>)</span></dd></div>
-        <div><dt class="text-sm2 text-muted">Balance</dt><dd class="money mt-1 font-semibold text-ink"><%= money(invoice.balance) %></dd></div>
+    <%# PLT-23: the summary as a figure strip, what it bills under it (#434). %>
+    <section class="card" aria-label="Summary">
+      <dl class="figures figures-pairs" id="invoice-summary">
+        <div><dt>Status</dt><dd class="mt-1.5"><%= invoice_status_badge(invoice) %></dd></div>
+        <div><dt>Issued</dt><dd class="figure whitespace-nowrap"><%= local_date(invoice.issued_on) %></dd></div>
+        <div><dt>Due</dt><dd class="figure whitespace-nowrap"><%= local_date(invoice.due_on) %></dd><dd class="figure-note"><%= invoice.terms_label %></dd></div>
+        <div><dt>Balance</dt><dd class="money figure"><%= money(invoice.balance) %></dd></div>
       </dl>
-      <div class="mt-3"><%= render "source", invoice: %></div>
-    <% end %>
+      <% source = render("source", invoice:) %>
+      <% if source.strip.present? %><div class="figures-foot space-y-1"><%= source %></div><% end %>
+    </section>
 
     <%= card title: invoice.title || "Items", flush: true do %>
       <ul class="list">
@@ -60,7 +62,8 @@
           </li>
         <% end %>
       </ul>
-      <div class="border-t border-line px-5 py-3"><%= render "admin/quotes/totals", quote: invoice, totals: %></div>
+      <%# PLT-23: the totals in a column at the card's right (#434). %>
+      <div class="border-t border-line px-5 py-3"><div class="sm:ml-auto sm:max-w-80"><%= render "admin/quotes/totals", quote: invoice, totals: %></div></div>
     <% end %>
 
     <% if (files = invoice.saved_attachments).any? %>
@@ -77,7 +80,7 @@
     <% end %>
   </div>
 
-  <aside class="rail space-y-4">
+  <aside class="rail space-y-6">
     <% unless invoice.void? && payments.none? %><%= render "payments", invoice:, payments: %><% end %>
     <% if invoice.revisions.any? %>
       <%= card title: "Revisions", flush: true do %>

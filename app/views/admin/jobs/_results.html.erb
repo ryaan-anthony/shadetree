@@ -61,19 +61,14 @@
                   <%= link_to "Schedule", new_admin_job_visit_path(job), class: "sub font-medium text-ink underline-offset-2 hover:underline", data: { turbo_frame: "_top" }, "aria-label": "Schedule #{job.number}" %>
                 <% end %></td>
               <td class="text-sm2 text-subtle"><%= job.quote ? link_to(job.quote.number, admin_quote_path(job.quote), class: "hover:underline", data: { turbo_frame: "_top" }) : "Added directly" %></td>
-              <td class="money num"><%= money(job.total) %></td>
+              <td class="money num font-semibold text-ink"><%= money(job.total) %></td>
             </tr>
           <% end %>
         </tbody>
       </table>
     </div>
 
-    <nav class="pagination mt-4" aria-label="Pagination">
-      <p>Showing <span class="tabular"><%= ((@page - 1) * Admin::JobsController::PER_PAGE) + 1 %>–<%= [ @page * Admin::JobsController::PER_PAGE, @total_count ].min %></span> of <span class="tabular"><%= @total_count %></span></p>
-      <div class="pagination-links">
-        <button type="submit" form="job-filters" name="page" value="<%= @page - 1 %>" class="<%= button_classes(:secondary, :sm) %>" <%= "disabled" if @page <= 1 %>><%= icon "chevron-left" %> Previous</button>
-        <button type="submit" form="job-filters" name="page" value="<%= @page + 1 %>" class="<%= button_classes(:secondary, :sm) %>" <%= "disabled" if @page >= @total_pages %>>Next <%= icon "chevron-right" %></button>
-      </div>
-    </nav>
+    <%= render "admin/shared/list_pagination", form: "job-filters", per_page: Admin::JobsController::PER_PAGE,
+      page: @page, total_count: @total_count, total_pages: @total_pages %>
   <% end %>
 <% end %>

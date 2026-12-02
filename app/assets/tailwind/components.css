@@ -804,6 +804,17 @@
   .staff .cal-more { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow: hidden;
     border-radius: 0.375rem; border: 1px solid var(--color-line); background: var(--color-sunken); padding: 0.1875rem 0;
     font-size: 0.75rem; line-height: 1.25; color: var(--color-ink); text-align: center; text-decoration: none; }
+  /* #438: a block's lines stay one line each, cut short with an ellipsis, and a line that doesn't
+     fit the block's height whole wraps into a hidden second column instead of showing half. A
+     narrow block (several side by side) puts the time and the client on lines of their own and
+     lets them wrap at spaces, so the start time and the name's first word stay readable. */
+  .staff .cal-visit { display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 1rem; container-type: inline-size; }
+  .staff .cal-visit > * { width: 100%; flex: none; }
+  .staff .cal-head { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 4rem) {
+    .staff .cal-head { white-space: normal; overflow: visible; } /* a word may run into the padding, as before */
+    .staff .cal-time, .staff .cal-who { display: block; }
+  }
   .staff .cal-more:hover, .staff .cal-more:focus-visible { filter: brightness(0.97); outline: 2px solid var(--color-ink); outline-offset: -2px; z-index: 2; }
   .cal-chip:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
   /* An empty hour: a link to a new visit there, under the visits drawn on top of it. */
@@ -930,6 +941,8 @@
      <dl class="figures">, each figure a <div> with its <dt> label, <dd class="figure"> and an
      optional <dd class="figure-note">. */
   .staff .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin: 0; overflow: hidden; }
+  /* A detail page's summary: four across in its column at 1280 (#434). */
+  .staff .figures.figures-pairs { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   .staff .figures > div { min-width: 0; padding: 1rem 1.25rem; box-shadow: -1px 0 0 var(--color-line), 0 -1px 0 var(--color-line); }
   .staff .figures dt { font-size: var(--type-small); color: var(--color-muted); }
   .staff .figures dd { margin: 0; }
@@ -940,7 +953,10 @@
   }
   @media (max-width: 639.98px) {
     .staff .figures { grid-template-columns: minmax(0, 1fr); } /* phones stack every grid */
+    .staff .figures.figures-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* a detail page's summary: two by two (#434) */
   }
+  /* A line under a detail page's strip ("For quote Q-0004"), over a hairline. */
+  .staff .figures-foot { padding: 0.75rem 1.25rem; border-top: 1px solid var(--color-line); font-size: var(--type-small); color: var(--color-muted); }
 
   /* A card header's link ("See all"): green 13px words, with a 44px tap target on phones that
      doesn't grow the header. */
@@ -961,13 +977,18 @@
   /* Team's Members table (.members-table): beside "Invite someone" at 1280px with the menu open
      it gets about 640px, less than its four columns need with the role picker and Save side by
      side (below 1280px the card moves under the lists). Save goes under the picker when the
-     column is short, and a long name or email wraps anywhere, as on phones; 9rem keeps an
-     everyday email on one line. Phones keep the stacked rows below. */
+     column is short, and a long name wraps anywhere, as on phones. The role picker is 8rem
+     (sm:w-32), so the person's line can keep 10.75rem: an everyday email address whole (#462). Phones keep the stacked rows below. */
   @media (width > 640px) {
     .staff .data-table.members-table td form { flex-wrap: wrap; }
     .staff .data-table.members-table td.primary { overflow-wrap: anywhere; }
-    .staff .data-table.members-table td.primary .sub { min-width: 9rem; }
+    .staff .data-table.members-table td.primary .sub { min-width: 10.75rem; }
   }
+  /* #462: an email address wraps onto its own line as a unit, never mid-address. Its two parts
+     (before and from the @, a <wbr> between) are each kept whole, and only a part wider than the
+     whole column breaks. */
+  .staff .email-whole { display: inline-block; max-width: 100%; overflow-wrap: normal; } /* moves to its own line as a unit */
+  .staff .email-whole > span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
   .staff .list > li { padding: 0.625rem 1.125rem; }
   @media (max-width: 640px) {
     .staff .data-table-stack tr { padding: 0.75rem 1.125rem; }
@@ -979,6 +1000,10 @@
   .staff .btn-secondary { border-color: var(--color-control); box-shadow: var(--shadow-control); }
   .staff .btn-secondary:hover { background: var(--color-wash); border-color: var(--color-line-strong); }
   .staff .btn-tertiary:hover { background: var(--color-hover-tint); }
+  /* #434: a detail page's "More actions" button (the quote's and client's header, a visit's row)
+     is boxed like the buttons beside it, as the detail mockups draw it; elsewhere it stays plain. */
+  .staff .menu-boxed > .btn-tertiary.btn-icon[data-menu-target="button"] { background: var(--color-surface); color: var(--color-ink); border-color: var(--color-control); box-shadow: var(--shadow-control); }
+  .staff .menu-boxed > .btn-tertiary.btn-icon[data-menu-target="button"]:hover { background: var(--color-wash); border-color: var(--color-line-strong); }
   .staff .btn:disabled,
   .staff .btn[aria-disabled="true"] { background: var(--color-sunken); border-color: var(--color-line); color: var(--color-muted); box-shadow: none; }
   .staff .btn-tertiary:disabled,
@@ -992,6 +1017,12 @@
   .staff .textarea { border-radius: var(--radius-button); }
   .staff .input-addon:first-child { border-radius: var(--radius-button) 0 0 var(--radius-button); }
   .staff .input-addon:last-child { border-radius: 0 var(--radius-button) var(--radius-button) 0; }
+
+  /* #438: every checkbox in the staff app is the kit's (16px, the canopy fill when ticked), not
+     the browser's default: the builders' Taxed and tax rates, visit emails, roles, hours. */
+  .staff input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; flex: none; accent-color: var(--color-canopy); cursor: pointer; }
+  .staff input[type="checkbox"]:disabled { cursor: default; }
+  .staff .check input[type="checkbox"] { margin-top: 0.125rem; } /* in line with the label's first line, as .check has it */
 
   /* Tabs: medium labels in subtle; the current one semibold in ink over the canopy line. */
   .staff .tab { color: var(--color-subtle); font-weight: 500; }
@@ -1016,6 +1047,19 @@
   .staff .menu-item:focus-visible,
   .staff .menu-item[aria-current="true"],
   .staff .menu-item[aria-selected="true"] { background: var(--color-neutral-tint); }
+
+  /* #437: a page's actions sit level, so a save status or a note lines up with the buttons. */
+  .staff .page-head-actions { align-items: center; }
+
+  /* #433: on the five lists' phones the page's own actions share the row (each grows to fill
+     it) and are 44px tall, as the phone mockups draw them; the location filter takes a row of
+     its own. Detail pages keep their actions as they are, wrapping. */
+  @media (max-width: 640px) {
+    .staff .page-head-fill { flex: 1 1 100%; }
+    .staff .page-head-fill > *,
+    .staff .page-head-fill > form > .btn { flex: 1 1 auto; } /* button_to: its form is display: contents */
+    .staff .page-head-fill :is(.btn:not(.btn-sm), .select) { height: 2.75rem; }
+  }
 
   /* Banners and toasts: the card radius. */
   .staff .banner,
