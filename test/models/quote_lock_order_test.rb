@@ -21,8 +21,9 @@ class QuoteLockOrderTest < ActiveSupport::TestCase
   setup do
     @business = businesses(:one)
     @owner = users(:one)
+    @auto_jobs = @business.auto_create_jobs
     @quote, @j1, @j2 = as_business(@business) do
-      @business.update!(auto_create_jobs: false)
+      @business.update_columns(auto_create_jobs: false)
       client = Client.create!(display_name: "Race #{SecureRandom.hex(3)}", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
       quote = Quote.start(client:)
       quote.set_discount("amount", "50")
@@ -35,19 +36,24 @@ class QuoteLockOrderTest < ActiveSupport::TestCase
     end
   end
 
+  # Nothing here is rolled back: everything it made goes, and the business is as it was.
   teardown do
     as_business(@business) do
-      ids = Job.where(client_id: @quote.client_id).ids
+      client_id = @quote.client_id
+      ids = Job.where(client_id:).ids
       WorkEntry.where(job_id: ids).delete_all
       JobClaim.where(job_id: ids).delete_all
       JobLineItem.where(job_id: ids).delete_all
-      ClientEvent.where(client_id: @quote.client_id).delete_all
+      ClientEvent.where(client_id:).delete_all
       Job.where(id: ids).delete_all
+      QuoteEvent.where(quote_id: @quote.id).delete_all
       QuoteLineItem.where(quote_id: @quote.id).delete_all
       Quote.where(id: @quote.id).delete_all
-      Client.where(id: @quote.client_id).delete_all
-      @item&.destroy
+      Client.find(client_id).destroy!
+      @item&.destroy!
     end
+    ActiveRecord::Base.connection.execute("DELETE FROM document_sequences WHERE business_id = #{@business.id.to_i}")
+    @business.update_columns(auto_create_jobs: @auto_jobs)
   end
 
   def race
