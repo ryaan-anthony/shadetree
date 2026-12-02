@@ -26,6 +26,19 @@ class VisitMailer < ClientMailer
     client_mail subject: subject || "Reminder: your visit tomorrow, #{visit.when_label}"
   end
 
+  # JOB-10: "Your schedule", once, when a recurring quote's series starts: how often, the price of
+  # each visit and the coming dates (each visit's page linked), instead of a "visit booked" email
+  # per visit. Fixed wording.
+  def schedule
+    @series = JobSeries.includes(quote: %i[client property]).find(params[:series_id])
+    @quote = @series.quote
+    jobs = @series.jobs.where.not(status: "cancelled").includes(:visits).to_a
+    @items = jobs.flat_map { |job| job.visits.select { _1.status == "scheduled" } }.sort_by { [ _1.scheduled_on, _1.starts_at || Time.at(0) ] }
+                 .map { Item.new(_1, "scheduled", nil, _1.when_label, _1.client_link!) }
+    @link = @quote.client_link!
+    client_mail subject: "Your schedule: #{@quote.title || @series.jobs.first&.title&.sub(/ \(\d+( of \d+)?\)\z/, "") || "visits"} from #{@business.name}"
+  end
+
   # JOB-12: someone's on the way. Fixed wording (the business can change the subject and opening
   # in NTF-03): the arrival time, the window, the address, who's coming (photo inside the email,
   # first name, title, ACC-09) and a phone for each, or the business's once.

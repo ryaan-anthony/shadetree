@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -878,6 +878,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "job_lines_discount_kind"
   end
 
+  create_table "job_series", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "uid", null: false
+    t.bigint "quote_id", null: false
+    t.string "frequency", default: "weekly", null: false
+    t.integer "interval_months", default: 3, null: false
+    t.date "starts_on"
+    t.string "ends", default: "count", null: false
+    t.integer "occurrences_count"
+    t.date "ends_on"
+    t.string "timing", default: "anytime", null: false
+    t.string "start_time"
+    t.string "window_end_time"
+    t.integer "duration_minutes", default: 60, null: false
+    t.bigint "crew_ids", default: [], null: false, array: true
+    t.integer "skipped", default: [], null: false, array: true
+    t.integer "missed", default: [], null: false, array: true
+    t.datetime "started_at"
+    t.datetime "stopped_at"
+    t.date "stopped_after"
+    t.bigint "stopped_by_id"
+    t.string "stop_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id", "stopped_at"], name: "index_job_series_on_business_id_and_stopped_at"
+    t.index ["quote_id"], name: "index_job_series_on_quote_id", unique: true
+    t.index ["uid"], name: "index_job_series_on_uid", unique: true
+    t.check_constraint "ends::text = ANY (ARRAY['count'::character varying, 'date'::character varying, 'never'::character varying]::text[])", name: "job_series_ends"
+    t.check_constraint "frequency::text = ANY (ARRAY['weekly'::character varying, 'every_2_weeks'::character varying, 'monthly'::character varying, 'months'::character varying]::text[])", name: "job_series_frequency"
+    t.check_constraint "interval_months >= 2 AND interval_months <= 12", name: "job_series_interval_months"
+    t.check_constraint "timing::text = ANY (ARRAY['exact'::character varying, 'window'::character varying, 'anytime'::character varying]::text[])", name: "job_series_timing"
+  end
+
   create_table "jobs", force: :cascade do |t|
     t.bigint "business_id", null: false
     t.string "uid", null: false
@@ -912,6 +945,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.datetime "client_notice_due_at"
     t.bigint "location_id", null: false
     t.string "picker_token"
+    t.bigint "series_id"
+    t.integer "occurrence"
     t.index ["business_id", "location_id"], name: "index_jobs_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_jobs_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "created_at"], name: "index_jobs_on_business_id_and_status_and_created_at"
@@ -921,7 +956,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.index ["property_id"], name: "index_jobs_on_property_id"
     t.index ["quote_id", "picker_token"], name: "index_jobs_on_quote_id_and_picker_token", unique: true, where: "(picker_token IS NOT NULL)"
     t.index ["quote_id"], name: "index_jobs_on_quote_id"
+    t.index ["series_id", "occurrence"], name: "index_jobs_on_series_id_and_occurrence", unique: true, where: "(series_id IS NOT NULL)"
     t.index ["uid"], name: "index_jobs_on_uid", unique: true
+    t.check_constraint "(series_id IS NULL) = (occurrence IS NULL)", name: "jobs_series_occurrence"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "jobs_discount_kind"
     t.check_constraint "status::text = ANY (ARRAY['unscheduled'::character varying::text, 'scheduled'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])", name: "jobs_status"
   end
@@ -1169,7 +1206,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.index ["business_id", "quote_id", "occurred_at"], name: "index_quote_events_on_business_id_and_quote_id_and_occurred_at"
     t.index ["quote_id"], name: "index_quote_events_on_quote_id"
     t.index ["user_id"], name: "index_quote_events_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['archived'::character varying::text, 'unarchived'::character varying::text, 'expiry_extended'::character varying::text, 'duplicated'::character varying::text, 'revised'::character varying::text, 'repriced'::character varying::text, 'ready_for_review'::character varying::text, 'sent_without_review'::character varying::text])", name: "quote_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['archived'::character varying, 'unarchived'::character varying, 'expiry_extended'::character varying, 'duplicated'::character varying, 'revised'::character varying, 'repriced'::character varying, 'ready_for_review'::character varying, 'sent_without_review'::character varying, 'series_started'::character varying, 'series_jobs_made'::character varying, 'series_missed'::character varying, 'series_schedule_emailed'::character varying, 'series_schedule_not_emailed'::character varying, 'occurrence_skipped'::character varying, 'series_stopped'::character varying]::text[])", name: "quote_events_kind"
   end
 
   create_table "quote_line_items", force: :cascade do |t|
@@ -1767,8 +1804,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   add_foreign_key "job_line_items", "businesses"
   add_foreign_key "job_line_items", "catalog_items", on_delete: :nullify
   add_foreign_key "job_line_items", "jobs", on_delete: :cascade
+  add_foreign_key "job_series", "businesses"
+  add_foreign_key "job_series", "quotes", on_delete: :cascade
+  add_foreign_key "job_series", "users", column: "stopped_by_id", on_delete: :nullify
   add_foreign_key "jobs", "businesses"
   add_foreign_key "jobs", "clients"
+  add_foreign_key "jobs", "job_series", column: "series_id"
   add_foreign_key "jobs", "locations"
   add_foreign_key "jobs", "properties", on_delete: :nullify
   add_foreign_key "jobs", "quotes", on_delete: :nullify

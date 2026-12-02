@@ -1,0 +1,21 @@
+<%# JOB-10: "Your schedule", once when a repeating quote's visits start. %>
+<p style="margin:0 0 12px;">Hi <%= @quote.client.display_name %>,</p>
+<p style="margin:0 0 16px;">Your visits are booked. Here's your schedule.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px;background:#f8fafc;border-radius:8px;">
+  <tr><td style="padding:14px 16px;">
+    <p style="margin:0;font-size:17px;font-weight:700;color:#0f172a;"><%= @quote.title || "Your visits" %></p>
+    <p style="margin:4px 0 0;font-size:14px;color:#334155;"><%= @series.summary %></p>
+    <% if @quote.property %><p style="margin:4px 0 0;font-size:14px;color:#334155;"><%= @quote.property.one_line %></p><% end %>
+  </td></tr>
+</table>
+<p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#0f172a;">Coming visits</p>
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px;border:1px solid #e2e8f0;border-radius:8px;">
+  <% @items.each do |item| %>
+    <tr><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:15px;color:#0f172a;">
+      <a href="<%= client_link_url(item.link.token) %>" style="color:#0f172a;text-decoration:none;"><%= item.when %></a>
+    </td></tr>
+  <% end %>
+</table>
+<p style="margin:0 0 16px;font-size:14px;color:#334155;">We'll book more as the dates come closer, and remind you the day before each visit. If a visit moves, we'll tell you.</p>
+<p style="margin:0 0 16px;"><a href="<%= client_link_url(@link.token) %>" style="font-weight:600;font-size:14px;color:<%= @branding.link_color %>;">See your schedule and what's been billed</a></p>
+<p style="margin:16px 0 0;font-size:13px;color:#64748b;">Questions? Reply to this email<%= " or call #{phone_number(@contact.contact_phone)}" if @contact.contact_phone.present? %>.</p>

@@ -13,6 +13,7 @@ module EmailCatalog
     [ "quote_approved", "Quote approved", "Client", "A client approves a quote", "QTE-05", true ],
     [ "quote_activity", "Quote viewed / approved / declined / changes requested", "Team", "A client acts on a quote", "QTE-05", false ],
     [ "visit_scheduled", "Visit booked", "Client", "Staff book one or more visits", "JOB-05", true ],
+    [ "visit_schedule", "Your schedule", "Client", "A repeating quote's visits start", "JOB-10", true ],
     [ "visit_changed", "Visit moved (or several changes)", "Client", "Staff move a visit, or make mixed changes", "JOB-05", true ],
     [ "visit_cancelled", "Visit cancelled", "Client", "Staff cancel a visit or its job", "JOB-05", true ],
     [ "visit_reminder", "Visit reminder", "Client", "The day before a visit", "JOB-05", true ],

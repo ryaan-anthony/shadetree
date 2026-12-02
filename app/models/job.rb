@@ -24,6 +24,8 @@ class Job < ApplicationRecord
   belongs_to_business_record :client
   belongs_to_business_record :property, optional: true
   belongs_to_business_record :quote, optional: true
+  # JOB-10: occurrence N of a recurring quote's series ("Mow the lawn (3 of 12)").
+  belongs_to :series, class_name: "JobSeries", optional: true, inverse_of: :jobs
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :completed_by, class_name: "User", optional: true
   belongs_to :cancelled_by, class_name: "User", optional: true
@@ -138,6 +140,7 @@ class Job < ApplicationRecord
       lines = QuoteWork.lock!(quote.id)
       quote.reload
       raise NotOpen, "Only an approved quote becomes a job." unless quote.status == "approved"
+      raise NotOpen, RECURRING_MAKES_JOBS if quote.recurring? # JOB-10: its series makes them
       if token.present? && (made = quote.jobs.find_by(picker_token: token))
         raise NotOpen, "#{made.number}, made from this picker, was cancelled. Choose the work again." if made.status == "cancelled"
 
@@ -197,6 +200,25 @@ class Job < ApplicationRecord
       job_line.name = "Item" if job_line.name.blank?
       job_line.set_discount(nil, nil) if job_line.discount_kind == "amount"
       taken[index] << job_line
+    end
+    job
+  end
+
+  RECURRING_MAKES_JOBS = "This quote repeats: its series makes a job for each visit.".freeze
+
+  # JOB-10: occurrence `number` of a series, unsaved: the quote's lines at full quantities with
+  # their discounts, and the quote's own discount (fixed ones included, in full: each occurrence is
+  # billed on its own). Nothing is claimed (JOB-09): every occurrence takes the same lines.
+  def self.for_occurrence(series, number)
+    quote = series.quote
+    clients = quote.client.properties
+    job = new(client: quote.client, property: quote.property || (clients.first if clients.one?), quote:, series:, occurrence: number,
+              currency: quote.currency, internal_notes: quote.internal_notes, tax_rates: quote.tax_rates, prices_include_tax: quote.prices_include_tax,
+              discount_kind: quote.discount_kind, discount_percent: quote.discount_percent, discount_amount_cents: quote.discount_amount_cents,
+              title: series.job_title(number, title_for(quote, quote.line_items.map { [ _1, _1.quantity.to_d ] })))
+    quote.line_items.each_with_index do |line, index|
+      job_line = job.line_items.build(line.attributes.slice(*JobLineItem::COPIED).merge("position" => index))
+      job_line.name = "Item" if job_line.name.blank?
     end
     job
   end
