@@ -17,11 +17,11 @@
     <%= link_to "Restore them", admin_client_path(client), class: "font-medium text-ink underline-offset-2 hover:underline" %> to quote this request.</p>
 <% end %>
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-  <div class="min-w-0 space-y-4">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="min-w-0 space-y-6">
     <%= card do %>
       <div class="mb-3 flex flex-wrap gap-2"><%= status_badge(:request, request_record.status) %><%= badge(ServiceRequest::TIMINGS.first, tone: :warning, dot: false) if request_record.asap? %></div>
-      <dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
+      <dl class="grid grid-cols-1 gap-x-4 gap-y-2.5 text-sm sm:grid-cols-[8.75rem_minmax(0,1fr)]">
         <% [ [ "Email", request_record.contact_email && mail_to(request_record.contact_email, class: "hover:underline") ],
              [ "Phone", phone_link(request_record.contact_phone, class: "hover:underline") ],
              [ "Address", request_record.property ? safe_join(request_record.property.address_lines, ", ") : request_record.address_line ],
@@ -59,7 +59,7 @@
           <% end %>
         </ul>
       <% end %>
-      <p class="mt-5 text-sm2 text-muted">Creating a quote fills in the client, the address and these services<%= " and attaches the photos" if request_record.photos.attached? %>. Nothing is sent until you send it.</p>
+      <p class="mt-5 border-t border-line pt-3 text-sm2 text-muted">Creating a quote fills in the client, the address and these services<%= " and attaches the photos" if request_record.photos.attached? %>. Nothing is sent until you send it.</p>
     <% end %>
 
     <%= card title: "Internal notes", id: "notes" do %>
@@ -78,7 +78,7 @@
     <% end %>
   </div>
 
-  <aside class="rail space-y-4">
+  <aside class="rail space-y-6">
     <%= render "admin/service_requests/follow_up", request_record: %>
     <%= card title: "Quotes" do %>
       <% if request_record.quotes.any? %>

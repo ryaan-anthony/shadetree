@@ -24,11 +24,12 @@
                 <td class="primary min-w-0">
                   <div class="flex items-start gap-3">
                     <%= member_avatar member, size: :md %><%# ACC-09 %>
-                    <div class="min-w-0 max-sm:wrap-anywhere"><%= member.user.full_name %><span class="sub"><%= [ member.title, member.user.email ].compact.join(" · ") %></span>
+                    <%# #462: the email address stays whole: it truncates (the whole address in its title) rather than breaking mid-address. %>
+                    <div class="min-w-0 max-sm:wrap-anywhere"><%= member.user.full_name %><span class="sub"><% if member.title %><%= member.title %> · <% end %><span class="email-whole" title="<%= member.user.email %>"><%= member.user.email %></span></span>
                       <%= render "admin/team/profile_links", member:, history: @profile_history.fetch(member.id, []) %></div>
                   </div>
                 </td>
-                <td>
+                <td class="max-sm:col-span-2 max-sm:pl-12"><%# #462: on phones, under the name, so it doesn't squeeze it %>
                   <% options = role_options(member, @custom_roles) %>
                   <% if member != current_membership && options.size > 1 && current_membership.can_assign_role?(member, member.role_choice) %>
                     <%= form_with url: admin_member_path(member), method: :patch, scope: :member, class: "flex items-center gap-2" do |f| %>

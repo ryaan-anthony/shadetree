@@ -3,7 +3,7 @@ title: Cancel or move a single visit
 summary: "Rain, a sick day or a client who can't make it: cancel one visit and tell the client, or move it, and bring it back if plans change again. Mark several visits done at once."
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: job-visits
     path: /admin/jobs/:job

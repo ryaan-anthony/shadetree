@@ -3,7 +3,7 @@ title: Switch between businesses
 summary: If you belong to more than one business, move between them, or start a new one.
 category: getting-started
 topics: []
-reviewed: 2026-11-24
+reviewed: 2026-12-02
 ---
 
 One sign-in can belong to several businesses, for example your own and one you help out at. Each

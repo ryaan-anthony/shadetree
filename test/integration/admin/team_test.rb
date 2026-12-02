@@ -38,6 +38,14 @@ class Admin::TeamTest < ActionDispatch::IntegrationTest
     assert_select ".card", /Deactivated.*#{gone.full_name}/m
   end
 
+  # #462: an email address is kept whole (wrapped as a unit, or cut short with the whole address
+  # in its title), never broken mid-address.
+  test "a member's email address is kept whole" do
+    as_member(@owner)
+    get admin_team_path
+    assert_select "#member-#{business_users(:one).uid} .email-whole[title=?]", @owner.email, text: @owner.email
+  end
+
   test "inviting sends an email naming the business and inviter" do
     as_member(@owner)
     assert_enqueued_emails(1) { invite("Crew@Example.com") }

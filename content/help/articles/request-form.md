@@ -3,7 +3,7 @@ title: Take requests online with your request form
 summary: Turn on your own request page, share its link or QR code, and see what clients fill in.
 category: clients-requests
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: request-form-settings
     path: /admin/business/edit?tab=request_form

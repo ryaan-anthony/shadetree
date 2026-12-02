@@ -59,14 +59,16 @@
   </div>
 <% else %>
   <p class="sr-only" data-results-summary><%= pluralize(@items.size, @showing_archived ? "archived service" : "service") %><%= " matching #{@query}" if @query.present? %></p>
-  <div class="space-y-4">
+  <div class="space-y-6">
     <% @groups.each do |category, items| %>
       <%= card title: category&.name || "Uncategorized", subtitle: pluralize(items.size, "item"), flush: true,
                actions: (link_to("Add here", new_admin_catalog_item_path(category: category&.uid), class: button_classes(:tertiary, :sm), "aria-label": "Add here: #{category&.name || "Uncategorized"}") unless @showing_archived) do %>
         <ul class="list">
           <% items.each_with_index do |item, index| %>
             <li id="item-<%= item.uid %>" class="flex-wrap">
-              <div class="min-w-0 flex-1">
+              <%# #438: on phones the name takes the row and the price and controls go under it,
+                  so a name never breaks one word per line. %>
+              <div class="min-w-0 basis-full sm:basis-0 sm:flex-1">
                 <p class="font-semibold text-ink">
                   <%= link_to item.name, edit_admin_catalog_item_path(item), class: "hover:underline" %>
                   <% unless item.taxable %><%= badge "Not taxed", dot: false %><% end %>
@@ -77,7 +79,7 @@
                   <p class="mt-1 flex flex-wrap gap-1"><% overrides.each do |price| %><%= badge "#{price.location.name}: #{money(price.unit_price)}", tone: :info, dot: false %><% end %></p>
                 <% end %>
               </div>
-              <p class="w-36 text-right">
+              <p class="min-w-0 flex-1 sm:w-36 sm:flex-none sm:text-right">
                 <% if item.unit_price %>
                   <span class="money font-semibold text-ink"><%= money(item.unit_price) %></span> <span class="text-ink">/ <%= item.unit_label %></span>
                 <% else %>

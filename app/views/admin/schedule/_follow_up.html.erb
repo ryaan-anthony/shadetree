@@ -15,8 +15,8 @@
 <% case as %>
 <% when :block %>
   <%= link_to path, class: "cal-visit #{classes} #{style}", id:, data: { turbo_frame: frame, schedule_focus: request_record.uid, **drag } do %>
-    <span class="block font-semibold"><%= schedule_time_label(follow_up, schedule) %> <%= client %><span class="sr-only">, <%= column.date.strftime("%A, %B %-d") %></span></span>
-    <span class="flex items-center gap-1 truncate"><%= icon(follow_up.visit? ? "map-pin" : "phone", class: "size-3 shrink-0") %><%= kind %> for a request<%= " · done" if follow_up.done? %></span>
+    <span class="block truncate font-semibold"><%= schedule_time_label(follow_up, schedule) %> <%= client %><span class="sr-only">, <%= column.date.strftime("%A, %B %-d") %></span></span>
+    <span class="flex items-center gap-1"><%= icon(follow_up.visit? ? "map-pin" : "phone", class: "size-3 shrink-0") %><span class="min-w-0 truncate"><%= kind %> for a request<%= " · done" if follow_up.done? %></span></span>
     <span class="block truncate opacity-80"><%= crew_first_names(follow_up) %> · <%= what %></span>
   <% end %>
 <% when :chip %>

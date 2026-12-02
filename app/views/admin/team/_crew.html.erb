@@ -1,5 +1,6 @@
-<%# locals: (users:, empty: "Not assigned", size: :sm) -%>
-<%# ACC-09: the people on a visit, each with their photo (or initials) and title. %>
+<%# locals: (users:, empty: "Not assigned", size: :sm, inline: false) -%>
+<%# ACC-09: the people on a visit, each with their photo (or initials) and title. inline: the
+    title beside the name, muted (the job page's visits, PLT-23 #434). %>
 <% if users.empty? %>
   <%= empty %>
 <% else %>
@@ -7,7 +8,11 @@
     <% users.each do |user| %>
       <li class="flex min-w-0 items-center gap-2">
         <%= user_avatar user, size: %>
-        <span class="min-w-0"><span class="block truncate text-ink"><%= user.full_name %></span><% if (title = user_title(user)) %><span class="block truncate text-sm2 text-muted"><%= title %></span><% end %></span>
+        <% if inline %>
+          <span class="min-w-0"><span class="font-medium text-ink"><%= user.full_name %></span><% if (title = user_title(user)) %> <span class="text-muted"><%= title %></span><% end %></span>
+        <% else %>
+          <span class="min-w-0"><span class="block truncate text-ink"><%= user.full_name %></span><% if (title = user_title(user)) %><span class="block truncate text-sm2 text-muted"><%= title %></span><% end %></span>
+        <% end %>
       </li>
     <% end %>
   </ul>

@@ -15,7 +15,7 @@
         <summary class="cursor-pointer text-sm2 text-muted">Description</summary>
         <label class="sr-only" for="line-description-<%= line.key %>">Description</label>
         <textarea id="line-description-<%= line.key %>" name="<%= base %>[description]" data-field="description" rows="2" maxlength="2000"
-                  class="input mt-1.5" placeholder="What's included (shown to the client)"><%= line.description %></textarea>
+                  class="textarea mt-1.5 min-h-16" placeholder="What's included (shown to the client)"><%= line.description %></textarea>
       </details>
     </div>
     <div class="flex shrink-0 items-center">
@@ -24,7 +24,7 @@
       <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="quote-builder#remove" aria-label="Remove this line"><%= icon "trash" %></button>
     </div>
   </div>
-  <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[5.5rem_6rem_8rem_minmax(0,1fr)_7rem] sm:items-end">
+  <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_6rem_7rem_minmax(0,1fr)_6rem] sm:items-end">
     <div>
       <label class="label" for="line-qty-<%= line.key %>">Qty</label>
       <input type="text" inputmode="decimal" id="line-qty-<%= line.key %>" name="<%= base %>[quantity]" data-field="quantity"
@@ -48,7 +48,7 @@
           <%= options_for_select([ [ "None", "" ], [ "%", "percent" ], [ "Amount", "amount" ] ], line.discount_kind.to_s) %>
         </select>
       </div>
-      <div class="min-w-0 flex-1">
+      <div class="min-w-10 flex-1"><%# #437: wide enough to show its value beside Taxed %>
         <label class="sr-only" for="line-discount-<%= line.key %>">Discount value</label>
         <input type="text" inputmode="decimal" id="line-discount-<%= line.key %>" name="<%= base %>[discount_value]" data-field="discount_value"
                value="<%= line.discount_value %>" class="input text-right tabular" placeholder="0">

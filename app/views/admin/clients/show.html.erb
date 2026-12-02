@@ -4,7 +4,7 @@
   <% unless @client.archived? || @client.erased? %>
     <%= button_to admin_quotes_path, params: { "quote[client]" => @client.uid }, class: button_classes(:primary), form: { class: "contents" } do %><%= icon "plus" %> New quote<% end %>
   <% end %>
-  <%= menu label: "More actions" do %>
+  <%= menu label: "More actions", class: "menu-boxed" do %>
     <% if @client.erased? %>
     <% elsif @client.archived? %>
       <%= button_to restore_admin_client_path(@client), method: :patch, class: "menu-item", form: { class: "contents" } do %><%= icon "archive" %> Restore<% end %>
@@ -26,16 +26,16 @@
 <% end %>
 
 <% if @client.erased? %>
-  <div class="banner banner-info mb-4" id="erased-banner"><%= icon "user-x" %>
+  <div class="banner banner-info mb-6" id="erased-banner"><%= icon "user-x" %>
     <p>Their details were erased on <%= local_date(@client.erased_at.to_date) %>, at their request. Documents and payments are kept.</p></div>
 <% elsif @client.archived? %>
-  <div class="banner banner-warning mb-4"><%= icon "archive" %>
+  <div class="banner banner-warning mb-6"><%= icon "archive" %>
     <p>Archived on <%= local_date(@client.archived_at.to_date) %>. Hidden from pickers; history is kept.</p>
   </div>
 <% end %>
 
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-  <div class="space-y-4">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="min-w-0 space-y-6">
     <%= card title: "Properties", subtitle: (pluralize(@client.properties.size, "property", plural: "properties") if @client.properties.any?), flush: true do %>
       <% if @client.properties.empty? %>
         <%= empty_state title: "No properties yet", text: "Add the address where the work happens.", level: 3, icon: "home" do %>
@@ -121,7 +121,7 @@
     <%= render "timeline", client: @client, events: @timeline, more: @timeline_more %>
   </div>
 
-  <div class="rail space-y-4">
+  <div class="rail space-y-6">
     <% if @client.contact_methods.any? %>
     <%= card title: "Contact" do %>
       <ul class="space-y-2.5">
