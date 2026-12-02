@@ -70,6 +70,15 @@ their own phone. This is the moment that counts toward plan usage.
 - #289, 2026-11-21: a first send of a quote or invoice whose total is $0.00 asks first ("Send it at
   $0.00"); lines without a price are named on the send page either way. An approved quote can be
   sent again as a copy: it stays approved, never counts toward usage, and has its own wording.
+- Sending a quote or invoice (email, the link, sending again, and automations) needs a phone or
+  an email on the business (the document's location's, which falls back to the business's), so
+  the client can always reach someone (owner, 2026-12-01; #519, #482). The send page says what's
+  missing with a link to Settings (which comes back once saved) and Send stays disabled, as for
+  an unconfirmed email; an automation keeps the invoice as a draft, logs why and tells the office.
+- #488 (owner, 2026-12-01): the quote's "Message to client" starts the email's message on the
+  send page, above the usual wording, the business's "quote sent" template or any template
+  picked under "Start from", and stays editable there. It's taken from the quote each time the
+  page opens, so sending again doesn't repeat it. Invoices do the same (PAY-02).
 
 ## Open questions
 

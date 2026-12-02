@@ -137,6 +137,25 @@ class Client::QuotePageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "#519: with no phone or email the page says who to contact, never an empty box; an approved quote says how to change it" do
+    set_quote(status: "approved")
+    get client_link_path(@link.token)
+    assert_select ".banner-success", /Need to change something\? Contact #{@business.name} below\./
+    assert_select "#contact-business a[href='tel:+15553800000']"
+    assert_select "#contact-business p", text: /Questions\?/, count: 0
+
+    @business.update!(phone: nil, email: nil)
+    get client_link_path(@link.token)
+    assert_select ".banner-success", /Need to change something\? Contact #{@business.name}\./
+    assert_select "#contact-business", "Contact #{@business.name}.", "the banner already says why"
+    assert_select "#contact-business a", false
+
+    set_quote(status: "declined")
+    get client_link_path(@link.token)
+    assert_select ".banner", /\AYou declined this quote\.\z/
+    assert_select "#contact-business", "Contact #{@business.name}.", "the heading already asks"
+  end
+
   test "photos and files are served through the link, and stop when it's revoked" do
     get client_link_path(@link.token)
     photo = as_business(@business) { @quote.attachments_attachments.first }

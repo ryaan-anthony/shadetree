@@ -133,9 +133,10 @@ class Business < ApplicationRecord
                      exclusion: { in: RESERVED_HANDLES, message: "is reserved. Try another" }
   validates :request_form_intro, length: { maximum: 500 }
 
-  # A free handle based on a business name ("Oakline Lawn & Care" -> "oakline-lawn-care").
+  # A free handle based on a business name ("Oakline Lawn & Care" -> "oakline-lawn-care"). #498:
+  # apostrophes go, rather than becoming dashes ("Big Sal's" -> "big-sals"); existing handles stay.
   def self.available_handle(name)
-    base = name.to_s.parameterize.tr("_", "-").squeeze("-").first(34).delete_prefix("-").sub(/-+\z/, "")
+    base = name.to_s.delete("'`´‘’ʼ").parameterize.tr("_", "-").squeeze("-").first(34).delete_prefix("-").sub(/-+\z/, "")
     base = "business-#{base}".first(34).sub(/-+\z/, "") if base.length < 3 || RESERVED_HANDLES.include?(base)
     candidates = [ base, *(2..50).map { "#{base}-#{_1}" } ]
     taken = where(handle: candidates).pluck(:handle)

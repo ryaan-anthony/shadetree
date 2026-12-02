@@ -1,4 +1,5 @@
-<%= page_header "Requests", lede: "New work from your request form and phone calls." do %>
+<%# #498: the form isn't mentioned while it's off %>
+<%= page_header "Requests", lede: current_business.request_form_enabled? ? "New work from your request form and phone calls." : "New work from phone calls, emails and visits you log." do %>
   <%= render "admin/shared/location_filter", path: admin_service_requests_path, keep: { status: @status, assignee: @assignee } %>
   <%# CLI-07: who's following them up. %>
   <%= form_with url: admin_service_requests_path, method: :get, class: "w-full sm:w-56", data: { turbo_action: "advance" } do %>
