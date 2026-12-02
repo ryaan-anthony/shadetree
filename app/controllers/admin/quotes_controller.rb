@@ -53,6 +53,8 @@ class Admin::QuotesController < Admin::BaseController
 
     @activity = QuoteActivity.for(@quote)
     @sends_by_revision = @quote.sends_by_revision # QA #274: the Revisions list and the responses
+    # QTE-10: the Changes card's change orders with what each reads, in a few queries.
+    ActiveRecord::Associations::Preloader.new(records: @quote.change_orders.to_a, associations: [ :line_items, :job, :applied_by, { response: :recorded_by } ]).call
   end
 
   def archive

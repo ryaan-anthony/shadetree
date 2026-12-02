@@ -12,6 +12,10 @@
     <% elsif billed %>
       <%= job.number %> is billed for <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They didn't approve the extra.
     <% else %>
-      <%= job.number %> comes to <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They haven't approved the extra: ask them with a change order before you bill it.
+      <%= job.number %> comes to <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They haven't approved the extra: ask them with a change order before you bill it
+      (for work added on site, Ask the client to approve; for a higher price, Change quote).
     <% end %>
-    <%= learn_more(:progress_billing, class: "text-action") %></p></div>
+    <%= learn_more(:change_orders, class: "text-action") %></p>
+  <% if !invoice && !billed && job.quote.changeable? && can?(:office) %><%# QTE-10: a price raised through Edit items is changed on the quote %>
+    <%= button_to admin_quote_change_orders_path(job.quote), class: button_classes(:secondary, :sm), form: { class: "contents" }, id: "#{id}-change-quote" do %><%= icon "edit-3" %> Change quote<% end %>
+  <% end %></div>

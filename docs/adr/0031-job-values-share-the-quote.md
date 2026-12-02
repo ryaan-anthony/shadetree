@@ -56,3 +56,30 @@ never reads a job's Value: PAY-08's arithmetic is unchanged.
   shortfall come to; it leaves work not going ahead out of the rest. Marking it, undoing it, and
   every change that closes or reopens a quote refresh the jobs' cached totals.
 - **Cost:** none.
+
+## Amendment (QTE-10, #576, 2026-12-02): prices kept through change orders
+
+A change order can change a line's price while some of it is done or billed. Work completed or
+billed keeps the price it had (owner, 2026-11-22); the rest takes the new one. So the quote's value
+on PAY-08's base is no longer the quote's own totals:
+
+- When a change applies, each live completed-job or direct-bill claim on a repriced line stores the
+  price and percent it had (`job_claims.kept_unit_price_cents`, `kept_discount_percent`, once);
+  an open job's line takes the new price and its claim keeps none. A reopened job's claim stays kept
+  while its line still carries that price.
+- `KeptPrices` values the quote from them: per line, the kept quantities at their prices and the
+  rest at the current price, as one priced row, so the quote's discount and tax spread as the
+  quote spreads them. With nothing kept it is exactly the quote's own totals.
+- It is the base of QTE-09's Approved, PAY-08's discount base and line parts
+  (`BillingLedger#kept_totals`), QuoteValue's discount shares and #505's comparison
+  (`approved_cents` with the kept price), and a change order's "was" and "new total" (a proposal is
+  valued the same way, with open jobs at the new price), so what the client approves is what applies.
+- It counts the price the quote had for the work, never an invoice's. `BillingLedger#kept_value_cents`
+  is unchanged and still counts invoice amounts, because progress's room (`left_cents`) subtracts
+  those same amounts; using it for Approved would take staff's own invoice discounts off twice.
+- Overrun work added to a job whose share keeps an older price is billed on its own invoice at the
+  current price, rather than at the job line's kept price.
+- **Consequence:** Approved + changes − not going ahead − shortfall − billed − extra = Still expected
+  = Left to bill holds after additions, reductions and overruns (QTE-10's tests). The quote's
+  document (PDF, items, list total) shows current prices; its Approved can be lower or higher.
+

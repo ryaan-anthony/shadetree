@@ -226,6 +226,7 @@ Rails.application.routes.draw do
         member do
           post :apply
           patch :withdraw
+          post :approve # QTE-10 (owner, 2026-12-02): staff record a phone approval, when the setting allows
         end
         resource :send, only: %i[new create], controller: "quote_change_order_sends"
       end

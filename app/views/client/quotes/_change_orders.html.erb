@@ -2,7 +2,7 @@
 <%# QTE-10: a change waiting for the client's answer (approve with a typed name and the terms, or
     decline), and the changes already made since they approved ("Dec 4: 2 trees added, +$240.00,
     approved by Pat Lee"). Someone signed in to the business sees the buttons inert (#491). %>
-<% orders = quote.change_orders.to_a %>
+<% orders = quote.change_orders.includes(:line_items, :response).to_a %>
 <% waiting = orders.reverse.find(&:open_for_response?) %>
 <% made = orders.select(&:in_effect?).reverse %>
 <% business = quote.business %>
@@ -14,8 +14,8 @@
     <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-ink" id="change-order-items">
       <% waiting.summary.each do |item| %><li><%= item %></li><% end %>
     </ul>
-    <p class="mt-3 text-sm text-ink">New total <span class="money font-semibold"><%= money(waiting.totals.total) %></span>
-      <span class="text-subtle">(was <span class="money"><%= money(Money.new(waiting.before_total_cents, waiting.currency)) %></span>)</span></p>
+    <p class="mt-3 text-sm text-ink">New total <span class="money font-semibold"><%= money(waiting.kept_total) %></span>
+      <span class="text-subtle">(was <span class="money"><%= money(waiting.before_total) %></span>)</span></p>
     <% if waiting.expires_on %><p class="mt-1 text-sm2 text-muted">Please answer by <%= local_date(waiting.expires_on) %>. Nothing changes until you approve.</p><% end %>
     <% if client_link.nil? || preview || staff_viewer? %>
       <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" inert>
@@ -30,7 +30,7 @@
       <div class="mt-4 flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">
         <div class="contents" data-controller="modal" data-modal-open-value="<%= open == :approve %>">
           <button type="button" class="<%= button_classes(:primary) %>" data-action="modal#open" aria-haspopup="dialog">Approve change</button>
-          <%= modal id: "change-order-approve", title: "Approve this change", description: "#{waiting.label} · new total #{money(waiting.totals.total)}" do %>
+          <%= modal id: "change-order-approve", title: "Approve this change", description: "#{waiting.label} · new total #{money(waiting.kept_total)}" do %>
             <%= form_with model: (open == :approve ? response : QuoteResponse.new), scope: :quote_response, url: approve_client_change_order_path(client_link.token), class: "space-y-4 text-left" do |f| %>
               <%= hidden_field_tag :version, waiting.lock_version, id: nil %>
               <%= hidden_field_tag :change_order, waiting.uid, id: nil %>

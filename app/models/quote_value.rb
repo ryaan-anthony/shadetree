@@ -81,7 +81,11 @@ class QuoteValue
     [ gross - off, 0 ].max
   end
 
-  def kept_of(line, job) = (@kept[line.id] if line.id && job.status == "completed")
+  # Kept while its job is completed, or reopened with the kept price still on its line (KeptPrices).
+  def kept_of(line, job)
+    kept = line.id && @kept[line.id] or return
+    kept if job.status == "completed" || (job.status != "cancelled" && line.unit_price_cents.to_i == kept[0].to_i)
+  end
 
   # A job line's part of its quote line's discount, for what the quote approved: its share, unless
   # its price or percent changed on the job (then the quote's percent on the quote's price).

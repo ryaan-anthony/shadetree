@@ -136,6 +136,7 @@ class Quote < ApplicationRecord
 
   def reload(...)
     @progress = nil
+    @shortfall_rows = nil
     super
   end
 
@@ -218,15 +219,9 @@ class Quote < ApplicationRecord
   # uses a new quote), not archived, and whose client wasn't erased.
   def changeable? = approved? && !closed? && !recurring? && !archived? && !client.erased?
 
-  # QTE-10: the change order waiting (a draft or sent and still valid), if any; one sent and past its
-  # date lapses here.
-  def waiting_change_order
-    order = change_orders.reverse.find(&:waiting?)
-    return order unless order&.expired?
-
-    order.lapse!
-    nil
-  end
+  # QTE-10: the change order waiting (a draft, or sent and still valid), if any. One sent and past its
+  # date isn't waiting; it's marked expired when the next change starts (never on a page view).
+  def waiting_change_order = change_orders.reverse.find { _1.waiting? && !_1.expired? }
 
   # QTE-10: "Change order sent" on the list while one waits for the client.
   def change_order_sent? = change_orders.any? { _1.status == "sent" && !_1.expired? }
@@ -234,6 +229,10 @@ class Quote < ApplicationRecord
   # QTE-10: "Quote the rest": a new draft for the client with what completed jobs did short, at the
   # lines' prices, linked to this quote. QTE-07's members open it as their own draft.
   def shortfall_rows
+    @shortfall_rows ||= shortfall_rows!
+  end
+
+  def shortfall_rows!
     lines = line_items.to_a
     claims = JobClaim.where(quote_line_item_id: lines.map(&:id)).where.not(job_id: nil).includes(:job, :job_line_item).to_a
     lines.filter_map do |line|
@@ -244,10 +243,14 @@ class Quote < ApplicationRecord
   end
 
   def quote_the_rest!(by:)
-    rows = shortfall_rows
+    rows = shortfall_rows!
     raise WorkRefused, "Nothing on #{number} was done short." if rows.empty?
 
     transaction do
+      lock!
+      # Pressed again (or by someone else): the draft already started for it, not another.
+      existing = Quote.where(rest_of_quote_id: id, status: "draft").order(:id).first
+      next existing if existing
       copy = Quote.start(client:, property:, created_by: by, location: (location unless location.archived?))
       copy.assign_attributes(title: "Rest of #{title.presence || number}".truncate(120), terms:, prices_include_tax:, rest_of_quote_id: id)
       copy.tax_rate_list = tax_rate_list

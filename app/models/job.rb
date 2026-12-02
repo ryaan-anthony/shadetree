@@ -482,6 +482,8 @@ class Job < ApplicationRecord
   # QTE-10: drafts (or brings up to date) the change order offering this job's overrun work to the
   # client. Never fails the work it follows: a change order already waiting is said, not raised.
   def offer_work_done!(by:, extras: {})
+    return if quote.nil? || quote.recurring? # JOB-10's occurrences don't claim the quote's lines
+
     @work_done_order = QuoteChangeOrder.draft_work_done!(self, by:, extras:)
   rescue QuoteChangeOrder::Refused => e
     @work_done_refusal = e.message
@@ -490,7 +492,7 @@ class Job < ApplicationRecord
 
   # After logging (a visit's work, or a line added on site), once committed, in its own locks.
   def offer_work_done_later!(by:)
-    return unless quote_id
+    return unless quote_id && !quote.recurring?
 
     ActiveRecord.after_all_transactions_commit do
       Tenancy.with_business(business) { Job.find(id).offer_work_done!(by:) }

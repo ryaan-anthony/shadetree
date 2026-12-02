@@ -32,8 +32,10 @@
 # Later specs hook in here: PAY-07 adds deposits (paid, applied, left) and caps a deposit at
 # `still_expected_cents` less deposits not yet applied; JOB-10 gives recurring quotes a series view
 # (approved = per occurrence × occurrences; still expected = occurrences left) instead of this one;
-# QTE-10's changed prices reach `approved` through BillingLedger#kept_value_cents and the line's
-# current price.
+# QTE-10: `approved` is the quote on PAY-08's base (KeptPrices, ADR 0031's amendment): completed and
+# billed work at the price it kept through a change order, the rest at the line's current price.
+# Not BillingLedger#kept_value_cents, which counts invoice amounts (staff's own invoice discounts
+# would then come off twice, against "Extra discount on invoices").
 class QuoteProgress
   # In the order a line lists them: furthest along first.
   STATES = %i[billed done booked to_do not_going_ahead].freeze

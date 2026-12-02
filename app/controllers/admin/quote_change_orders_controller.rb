@@ -74,6 +74,23 @@ class Admin::QuoteChangeOrdersController < Admin::BaseController
     redirect_to edit_admin_quote_change_order_path(@quote, @order), alert: error.message
   end
 
+  # A change the client agreed to by phone, recorded with who approved and a note, when the business
+  # allows it (Settings, "Staff can mark a change approved for the client"; owner, 2026-12-02).
+  def approve
+    unless current_business.staff_approve_change_orders
+      return redirect_to(admin_quote_change_order_path(@quote, @order), alert: "Turn on \"Staff can mark a change approved for the client\" in Settings first.")
+    end
+
+    attrs = params.expect(quote_response: %i[signer_name message]).to_h.symbolize_keys
+    @order.record_response!(:approve, by: current_user, version: params[:version].presence, **attrs)
+    redirect_to admin_quote_path(@quote), notice: "#{@order.label} marked approved. Quote #{@quote.number} is updated."
+  rescue ActiveRecord::RecordInvalid => error
+    @approval_form = error.record
+    render :show, status: :unprocessable_content
+  rescue QuoteChangeOrder::NotOpen, QuoteChangeOrder::Changed, QuoteChangeOrder::Refused => error
+    redirect_to admin_quote_change_order_path(@quote, @order), alert: error.message
+  end
+
   def withdraw
     @order.withdraw!(by: current_user)
     redirect_to admin_quote_path(@quote), notice: "#{@order.label} withdrawn. The client's page no longer asks them to approve it."

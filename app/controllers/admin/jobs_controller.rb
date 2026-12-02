@@ -69,7 +69,11 @@ class Admin::JobsController < Admin::BaseController
 
   def complete
     @job.complete!(by: current_user, done: done_param, prices: prices_param)
-    redirect_to admin_job_path(@job), notice: "Job #{@job.number} completed."
+    # QTE-10: work beyond the quote waits for the client in a change order, or says why not yet.
+    offer = if @job.work_done_refusal then " More was done than the quote has: ask the client once this is sorted. #{@job.work_done_refusal}"
+    elsif @job.work_done_order then " Work beyond the quote is drafted as #{@job.work_done_order.label.downcase}: check it and send it to the client."
+    end
+    redirect_to admin_job_path(@job), notice: "Job #{@job.number} completed.#{offer}"
   rescue Job::NotOpen, QuoteWork::Refused => error
     redirect_to admin_job_path(@job), alert: error.message
   end

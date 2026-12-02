@@ -65,8 +65,9 @@ row on a later invoice.
 
 You can change a job's items under **Edit items**, or your crew can add work on site. Those
 changes alone don't ask your client. When the job comes to more than the quote they approved, the
-job and its invoices show a notice with the difference. Press **Ask the client to approve** on the
-job to send them a change order: once they approve, the extra is on their quote and the notice
+job and its invoices show a notice with the difference. Ask your client with a change order: for
+work added on site, press **Ask the client to approve** on the job; for a higher price, press
+**Change quote** and raise it there. Once they approve, the extra is on their quote and the notice
 goes (see [Change a quote after it's approved](change-orders)). Once it's billed, the notice says
 so.
 

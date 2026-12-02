@@ -34,7 +34,7 @@ class ChangeOrdersSystemTest < ApplicationSystemTestCase
     click_on "Change quote"
     assert_text "Change quote #{@quote.number}"
     fill_in "line-qty-t", with: "12"
-    within("#change-order-what") { assert_text "10 → 12" }
+    within("#change-order-what") { assert_text "10 to 12" }
     assert_fits "the change builder"
     click_on "Send to client"
     assert_text "Send change order"

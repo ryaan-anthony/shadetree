@@ -13,6 +13,8 @@
 #   name, terms, evidence, snapshot). The one-approval index is re-keyed to (quote, change order).
 # - job_claims.kept_unit_price_cents / kept_discount_percent: the price completed and billed work
 #   keeps when a change order changes its line's price (PAY-08's base and QTE-09's Approved).
+# - job_claims.overrun_quantity: an overrun typed at completion, until the client answers.
+# - businesses.staff_approve_change_orders: "Staff can mark a change approved for the client".
 # - quotes.rest_of_quote_id: "Quote the rest" (a new draft for a shortfall), which a technician
 #   who quotes their assigned requests may also open (QTE-07).
 class CreateQuoteChangeOrders < ActiveRecord::Migration[8.1]
@@ -37,14 +39,15 @@ class CreateQuoteChangeOrders < ActiveRecord::Migration[8.1]
       t.bigint :total_cents, null: false, default: 0
       t.jsonb :before_snapshot, null: false, default: {}
       t.bigint :before_total_cents, null: false, default: 0
+      t.bigint :after_total_cents # the new total as it applied (KeptPrices), for the history
       t.text :message
       t.date :expires_on
       t.datetime :sent_at
-      t.references :sent_by, foreign_key: { to_table: :users }
-      t.references :created_by, foreign_key: { to_table: :users }
+      t.references :sent_by, foreign_key: { to_table: :users, on_delete: :nullify }
+      t.references :created_by, foreign_key: { to_table: :users, on_delete: :nullify }
       t.datetime :decided_at
       t.datetime :applied_at
-      t.references :applied_by, foreign_key: { to_table: :users }
+      t.references :applied_by, foreign_key: { to_table: :users, on_delete: :nullify }
       t.integer :lock_version, null: false, default: 0
       t.timestamps
       t.index :uid, unique: true
@@ -87,6 +90,11 @@ class CreateQuoteChangeOrders < ActiveRecord::Migration[8.1]
 
     add_column :job_claims, :kept_unit_price_cents, :bigint
     add_column :job_claims, :kept_discount_percent, :decimal, precision: 7, scale: 4
+    # More done than the quote had, typed at completion and not yet in an approved change order: kept
+    # so "Ask the client to approve" finds it even when another change order was waiting then.
+    add_column :job_claims, :overrun_quantity, :decimal, precision: 12, scale: 4, default: 0, null: false
+    # Owner, 2026-12-02: staff may record a change order's approval the client gave by phone.
+    add_column :businesses, :staff_approve_change_orders, :boolean, default: false, null: false
 
     add_reference :quotes, :rest_of_quote, foreign_key: { to_table: :quotes, on_delete: :nullify }
 

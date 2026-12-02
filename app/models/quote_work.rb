@@ -200,6 +200,7 @@ module QuoteWork
         if extra > line.to_do_quantity && quantity > job_line.quantity.to_d
           room = [ claim.quantity.to_d + line.to_do_quantity, job_line.quantity.to_d ].max
           overrun[line.id] = quantity - room
+          claim.update!(overrun_quantity: claim.overrun_quantity.to_d + overrun[line.id]) # kept until the client answers
           quantity = room
           extra = quantity - claim.quantity.to_d
         end
@@ -218,6 +219,7 @@ module QuoteWork
     job.line_items.each do |job_line|
       job_line.update_columns(quantity: job_line.booked_quantity, booked_quantity: nil, updated_at: Time.current) if job_line.booked_quantity
       claim = job_line.claim
+      claim.update!(overrun_quantity: 0) if claim && claim.overrun_quantity.to_d.positive? # completing again records it again (QTE-10)
       next unless claim&.extra_quantity.to_d.positive? && (line = lines[claim.quote_line_item_id])
 
       bump!(line, -claim.extra_quantity.to_d)

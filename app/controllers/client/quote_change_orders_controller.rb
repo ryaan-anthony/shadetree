@@ -52,7 +52,16 @@ class Client::QuoteChangeOrdersController < ApplicationController
     alert = @change_order.expired? || @change_order.status == "expired" ? "This change has expired. Ask #{@business.name} to send it again." : "This change has already been answered."
     redirect_to client_link_path(@client_link.token), alert:
   rescue QuoteChangeOrder::Refused => error
-    redirect_to client_link_path(@client_link.token), alert: "This change can't be approved right now: #{error.message} Contact #{@business.name}."
+    # Staff's words (billing limits) aren't for the client: they hear it can't apply yet, and the
+    # office is told why.
+    tell_office(error.message)
+    redirect_to client_link_path(@client_link.token), alert: "This change can't be approved right now. #{@business.name} has been told and will be in touch."
+  end
+
+  def tell_office(reason)
+    NotificationType.deliver("quote_approved", business: @business, subject: @document,
+                             title: "#{@document.client.display_name} tried to approve #{@change_order.label.downcase} on quote #{@document.number}, but it can't apply",
+                             body: reason, path: admin_quote_change_order_path(@document, @change_order))
   end
 
   # Answers from a staff viewer aren't recorded.

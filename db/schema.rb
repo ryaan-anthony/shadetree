@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -237,6 +237,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.bigint "without_review_cap_cents"
     t.boolean "show_team_profiles", default: false, null: false
     t.text "payment_instructions"
+    t.boolean "staff_approve_change_orders", default: false, null: false
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -848,6 +849,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.datetime "updated_at", null: false
     t.bigint "kept_unit_price_cents"
     t.decimal "kept_discount_percent", precision: 7, scale: 4
+    t.decimal "overrun_quantity", precision: 12, scale: 4, default: "0.0", null: false
     t.index ["business_id"], name: "index_job_claims_on_business_id"
     t.index ["invoice_line_item_id"], name: "index_job_claims_on_invoice_line_item_id", unique: true, where: "(invoice_line_item_id IS NOT NULL)"
     t.index ["job_id", "quote_line_item_id"], name: "index_job_claims_on_job_id_and_quote_line_item_id", unique: true, where: "(job_id IS NOT NULL)"
@@ -1210,6 +1212,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.bigint "total_cents", default: 0, null: false
     t.jsonb "before_snapshot", default: {}, null: false
     t.bigint "before_total_cents", default: 0, null: false
+    t.bigint "after_total_cents"
     t.text "message"
     t.date "expires_on"
     t.datetime "sent_at"
@@ -1893,9 +1896,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   add_foreign_key "quote_change_orders", "businesses"
   add_foreign_key "quote_change_orders", "jobs"
   add_foreign_key "quote_change_orders", "quotes"
-  add_foreign_key "quote_change_orders", "users", column: "applied_by_id"
-  add_foreign_key "quote_change_orders", "users", column: "created_by_id"
-  add_foreign_key "quote_change_orders", "users", column: "sent_by_id"
+  add_foreign_key "quote_change_orders", "users", column: "applied_by_id", on_delete: :nullify
+  add_foreign_key "quote_change_orders", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "quote_change_orders", "users", column: "sent_by_id", on_delete: :nullify
   add_foreign_key "quote_events", "businesses"
   add_foreign_key "quote_events", "quotes", on_delete: :cascade
   add_foreign_key "quote_events", "users", on_delete: :nullify

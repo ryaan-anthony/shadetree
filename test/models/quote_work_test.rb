@@ -175,7 +175,7 @@ class QuoteWorkTest < ActiveSupport::TestCase
       other.complete!(by: @owner, done: { more.id => 5 })
       assert_equal [ 4, 10 ], [ more.reload.quantity.to_i, line("t").claimed_quantity.to_i ]
       order = other.work_done_order
-      assert_equal [ "work_done", "Tree removal: 10 → 11" ], [ order.kind, order.summary.sole ]
+      assert_equal [ "work_done", "Tree removal: 10 to 11" ], [ order.kind, order.summary.sole ]
     end
   end
 

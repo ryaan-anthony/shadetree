@@ -357,7 +357,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     end
     get admin_job_path(job)
     assert_select "#job-above-quote", /#{job.number} comes to \$1,200\.00 more than the client approved on quote #{@quote.number}, before tax\.\s*They haven't approved the extra/
-    assert_select "#job-above-quote a[href=?]", admin_help_article_path("progress-invoices")
+    assert_select "#job-above-quote a[href=?]", admin_help_article_path("change-orders") # QTE-10: ask the client with a change order
 
     post admin_job_invoices_path(job, progress: 1)
     invoice = as_business(@business) { Invoice.last }

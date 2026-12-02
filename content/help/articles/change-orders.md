@@ -58,14 +58,27 @@ did for the quote. We keep their name, the time and exactly what they approved.
 ![The client's quote page: what changed, the new total, and Approve change or Decline change](change-order-client)
 
 Once they approve, the quote is updated at once. Their page lists every change since they
-approved, like "Dec 4: Tree removal: 10 → 12, +$240.00, approved by Pat Lee". If they decline, or
+approved, like "Dec 4: Tree removal: 10 to 12, +$240.00, approved by Pat Lee". If they decline, or
 don't answer in time, nothing changes.
+
+### When your client says yes on the phone
+
+Normally only your client approves a change, from their quote page. If you'd rather record a yes
+they gave you by phone, turn on **Staff can mark a change approved for the client** under
+**Settings**, **Quotes, jobs & invoices**. Then a sent change order has **Mark approved**: type who
+approved and how, and the change applies. It's recorded with your name and the note.
 
 ## Prices and work already done
 
 A new price applies to work still to do and to jobs that aren't finished yet. Work that's already
-completed or billed keeps the price it had. The quote's **Approved** total counts each part at its
-price, so it always matches what's been billed and what's still expected.
+completed or billed keeps the price it had. **What changes** says how much a new price reaches,
+like "the new price is for 6 of 10; 4 done or billed keep the price they had". You can't change the
+price of something that's all done or billed, or lower it below what's already billed for it.
+
+So the quote itself (its PDF and items) shows the new prices, while the totals your client is
+asked to approve, and the quote's **Approved** total on its progress card, count the done and
+billed work at the price it kept. That way **Approved**, what's billed and what's **Still
+expected** add up.
 
 ## Extra work your crew already did
 

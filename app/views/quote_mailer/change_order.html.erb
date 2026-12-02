@@ -7,7 +7,7 @@
     <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;color:#0f172a;">
       <% @order.summary.each do |item| %><li style="margin:0 0 4px;"><%= item %></li><% end %>
     </ul>
-    <p style="margin:10px 0 0;font-size:15px;color:#0f172a;">New total <strong><%= money(@order.totals.total) %></strong> (was <%= money(Money.new(@order.before_total_cents, @order.currency)) %>)</p>
+    <p style="margin:10px 0 0;font-size:15px;color:#0f172a;">New total <strong><%= money(@order.kept_total) %></strong> (was <%= money(@order.before_total) %>)</p>
     <% if @order.expires_on %>
       <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Please answer by <%= local_date(@order.expires_on) %></p>
     <% end %>

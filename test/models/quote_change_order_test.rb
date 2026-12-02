@@ -80,7 +80,7 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     order = change(added: [ { "name" => "Stump grinding", "quantity" => "2", "unit_price" => "120" } ])
     assert order.needs_approval?
     assert_equal [ "Stump grinding added (2)" ], order.summary
-    assert_equal 264_00, order.total_change_cents, "2 × $120 + 10% tax"
+    assert_equal 264_00, as_business(@business) { order.total_change_cents }, "2 × $120 + 10% tax"
     assert_equal 1_320_00, totals.approved, "until approved the current version applies"
 
     response = approve!(order)
@@ -138,10 +138,12 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     order = change({ "t" => { "quantity" => "12" } })
     as_business(@business) { order.mark_sent!(by: @owner, channel: "link") }
     travel 31.days do
-      assert order.reload.expired?
+      assert as_business(@business) { order.reload.expired? }
       assert_raises(QuoteChangeOrder::NotOpen) { as_business(@business) { order.record_response!(:approve, link:, version: order.lock_version, signer_name: "Pat", terms_accepted: "1") } }
       assert_nil as_business(@business) { @quote.reload.waiting_change_order }
-      assert_equal "expired", order.reload.status
+      assert_equal "sent", order.reload.status, "a page view writes nothing"
+      as_business(@business) { QuoteChangeOrder.start!(@quote.reload, by: @owner) }
+      assert_equal "expired", order.reload.status, "it lapses when the next change starts"
     end
     assert_equal 10, line("t").quantity.to_i
   end
@@ -241,7 +243,7 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     assert_equal 10, as_business(@business) { job.reload.line_items.sole.quantity.to_i }, "the job takes what the quote has"
     order = as_business(@business) { @quote.reload.waiting_change_order }
     assert_equal [ "work_done", job.id ], [ order.kind, order.job_id ]
-    assert_equal [ "Tree removal: 10 → 12" ], as_business(@business) { order.summary }
+    assert_equal [ "Tree removal: 10 to 12" ], as_business(@business) { order.summary }
     assert_equal 1_200_00, totals.approved
 
     approve!(order)
@@ -310,7 +312,7 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     job = make(t: 10)
     as_business(@business) { job.reload.log_work!(user: @owner, by: @owner, totals: { job.line_items.sole.id => "11" }) }
     order = as_business(@business) { @quote.reload.waiting_change_order }
-    assert_equal [ "work_done", "Tree removal: 10 → 11" ], [ order.kind, as_business(@business) { order.summary.sole } ]
+    assert_equal [ "work_done", "Tree removal: 10 to 11" ], [ order.kind, as_business(@business) { order.summary.sole } ]
     approve!(order)
     assert_equal 11, as_business(@business) { job.reload.line_items.sole.quantity.to_i }, "added to the open job"
     assert_one_figure

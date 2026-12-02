@@ -1,6 +1,6 @@
 <%# QTE-10: a change order goes out like a quote (QTE-04): emailed with a button to the quote's
     page, or as the link to send from your own phone. It never counts toward the plan's quotes. %>
-<% lede = safe_join([ "To #{@quote.client.display_name}: new total #{money(@order.totals.total)}, was #{money(Money.new(@order.before_total_cents, @order.currency))}. " \
+<% lede = safe_join([ "To #{@quote.client.display_name}: new total #{money(@order.kept_total)}, was #{money(@order.before_total)}. " \
                       "They approve or decline it on their quote page. It doesn't count toward your quotes. ", learn_more(:change_orders, new_tab: true) ]) %>
 <%= page_header "Send #{@order.label.downcase} for quote #{@quote.number}", lede: do %>
   <%= link_to "Back", (@order.draft? ? edit_admin_quote_change_order_path(@quote, @order) : admin_quote_change_order_path(@quote, @order)), class: button_classes(:tertiary) %>

@@ -120,7 +120,7 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     end
     sign_out @owner
     get client_link_path(link.token)
-    assert_select "#change-order", /asks you to approve a change.*two by the shed.*Tree removal: 10 → 12.*New total\s*\$1,400\.00/m
+    assert_select "#change-order", /asks you to approve a change.*two by the shed.*Tree removal: 10 to 12.*New total\s*\$1,400\.00/m
     post approve_client_change_order_path(link.token), params: { change_order: order.uid, version: order.lock_version, quote_response: { signer_name: "" } }
     assert_response :unprocessable_content
     assert_select "#change-order-approve .error-text, #change-order-approve [aria-invalid=true]"
@@ -131,7 +131,7 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     assert_equal [ "Pat Lee", "127.0.0.1", link.id ], [ response_row.signer_name, response_row.ip_address, response_row.client_link_id ]
     follow_redirect!
     assert_select "#change-order", false
-    assert_select "#quote-changes", /Tree removal: 10 → 12,\s*\+\$200\.00,\s*approved by Pat Lee/m
+    assert_select "#quote-changes", /Tree removal: 10 to 12,\s*\+\$200\.00,\s*approved by Pat Lee/m
     assert_select "#quote-progress-totals", /Approved\s*\$1,400\.00/m
 
     post approve_client_change_order_path(link.token), params: { change_order: order.uid, version: order.reload.lock_version, quote_response: { signer_name: "Pat Lee", terms_accepted: "1" } }
@@ -282,5 +282,90 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     assert_select "#quote-change", false
     post admin_quote_change_orders_path(@quote)
     assert_match "is closed", flash[:alert]
+  end
+
+  def sent_order(quantity: "12")
+    as_business(@business) do
+      o = QuoteChangeOrder.start!(@quote.reload, by: @owner)
+      o.assign_rows([ { "key" => "t", "quantity" => quantity }, { "key" => "g" } ])
+      o.save!
+      o.mark_sent!(by: @owner, channel: "link")
+      o.reload
+    end
+  end
+
+  test "Mark approved for a phone approval appears only when the business allows it" do
+    o = sent_order
+    get admin_quote_change_order_path(@quote, o)
+    assert_select "#change-order-mark-approved", false
+    post approve_admin_quote_change_order_path(@quote, o), params: { quote_response: { signer_name: "Pat Lee", message: "Phone" } }
+    assert_match "Turn on", flash[:alert]
+    assert_equal "sent", order.status
+
+    patch admin_business_path(tab: "documents"), params: { business: { staff_approve_change_orders: "1" } }
+    assert @business.reload.staff_approve_change_orders
+    get admin_quote_change_order_path(@quote, o)
+    assert_select "#change-order-mark-approved", /Mark approved/
+    post approve_admin_quote_change_order_path(@quote, o), params: { version: o.lock_version, quote_response: { signer_name: "Pat Lee", message: "" } }
+    assert_response :unprocessable_content
+    post approve_admin_quote_change_order_path(@quote, o), params: { version: o.lock_version, quote_response: { signer_name: "Pat Lee", message: "Agreed on the phone" } }
+    assert_redirected_to admin_quote_path(@quote)
+    assert_equal [ "approved", 12 ], [ order.status, line("t").quantity.to_i ]
+    response_row = as_business(@business) { order.response }
+    assert_equal [ @owner.id, "Agreed on the phone" ], [ response_row.recorded_by_id, response_row.message ]
+    get admin_quote_change_order_path(@quote, o)
+    assert_select "#change-order-history", /Marked approved by .* for Pat Lee/
+  end
+
+  test "Mark approved: office roles only" do
+    @business.update!(staff_approve_change_orders: true)
+    o = sent_order
+    assert_permission_matrix(technician: false) { post approve_admin_quote_change_order_path(@quote, o), params: { quote_response: { signer_name: "Pat", message: "Phone" } } }
+    assert_permission_matrix(admin: true) { post approve_admin_quote_change_order_path(@quote, o), params: { version: o.lock_version, quote_response: { signer_name: "Pat", message: "Phone" } } }
+    assert_equal "approved", order.status
+  end
+
+  test "a change that can't apply when the client approves tells them plainly and tells the office why" do
+    o = sent_order(quantity: "12")
+    sign_out @owner
+    # Something changed meanwhile so it can't apply (stood in for here).
+    QuoteChangeOrder.class_eval { alias_method :__apply, :apply!; define_method(:apply!) { |**| raise QuoteChangeOrder::Refused, "Gutters is billed for more than it would then be worth." } }
+    post approve_client_change_order_path(link.token), params: { change_order: o.uid, version: order.lock_version, quote_response: { signer_name: "Pat Lee", terms_accepted: "1" } }
+    assert_redirected_to client_link_path(link.token)
+    assert_equal "This change can't be approved right now. #{@business.name} has been told and will be in touch.", flash[:alert]
+    assert_no_match "Gutters", flash[:alert]
+    assert_match "can't apply", as_business(@business) { Notification.where(kind: "quote_approved").order(:id).last.title }
+    assert_equal "sent", order.status
+  ensure
+    QuoteChangeOrder.class_eval { alias_method :apply!, :__apply; remove_method :__apply } if QuoteChangeOrder.private_method_defined?(:__apply) || QuoteChangeOrder.method_defined?(:__apply)
+  end
+
+  test "completing with more than the quote has says what happened to the extra" do
+    job = as_business(@business) { Job.from_quote!(@quote.reload, by: @owner, picks: { line("t").id => "10" }) }
+    patch complete_admin_job_path(job), params: { done: { as_business(@business) { job.line_items.sole.id }.to_s => "12" } }
+    assert_match "drafted as change order 1", flash[:notice]
+
+    other = as_business(@business) { Job.from_quote!(@quote.reload, by: @owner, picks: { line("g").id => "1" }) }
+    patch complete_admin_job_path(other), params: { done: { as_business(@business) { other.line_items.sole.id }.to_s => "2" } }
+    assert_match "one change order waits at a time", flash[:notice]
+  end
+
+  test "the link outlives a change order's answer-by date, and a page view writes nothing" do
+    o = sent_order
+    assert_operator link.reload.expires_at, :>=, o.expires_on.in_time_zone(@business.time_zone).end_of_day
+    travel 31.days do
+      sign_out @owner
+      get client_link_path(link.token)
+      assert_select "#change-order", false
+      assert_equal "sent", order.status, "lapses only when the next change starts"
+    end
+  end
+
+  test "Quote the rest twice opens the same draft" do
+    job = as_business(@business) { Job.from_quote!(@quote.reload, by: @owner, picks: { line("t").id => "6" }) }
+    as_business(@business) { job.reload.complete!(by: @owner, done: { job.line_items.sole.id => "4" }) }
+    post quote_the_rest_admin_quote_path(@quote)
+    post quote_the_rest_admin_quote_path(@quote)
+    assert_equal 1, as_business(@business) { Quote.where(rest_of_quote_id: @quote.id).count }
   end
 end
