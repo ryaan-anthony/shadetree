@@ -98,14 +98,18 @@ class VisitWarningsTest < ActiveSupport::TestCase
 
   test "after a time zone change, changing only who went on a past visit still doesn't warn" do
     @business.update!(timezone: "Pacific/Honolulu")
-    late = build(scheduled_on: Date.new(2026, 11, 20), start_time: "22:00").tap { |v| as_business(@business) { v.schedule!(by: @owner) } } # Nov 21, 3 am in New York
-    @business.update!(timezone: "America/New_York")
+    late = build(scheduled_on: Date.new(2026, 11, 20), start_time: "22:00").tap { |v| as_business(@business) { v.schedule!(by: @owner) } }
+    @business.update!(timezone: "America/New_York") # keeps its clock time: 10 pm in New York, Nov 20 (#560)
     as_business(@business) do
       late = Visit.find(late.id)
+      assert_equal Time.utc(2026, 11, 21, 3), late.starts_at
       late.assign_attributes(start_time: late.start_time, assignee_ids: [ @owner.id ]) # as the form sends it back
       late.validate
     end
-    assert_equal [ "That's outside your hours (8 am–5 pm)." ], warnings(late), "only the hours: 3 am in New York"
+    assert_equal [ "That's outside your hours (8 am–5 pm)." ], warnings(late), "only the hours: 10 pm in New York"
+
+    as_business(@business) { late.assign_attributes(start_time: "21:00"); late.validate }
+    assert_equal [ "That time has passed.", "That's outside your hours (8 am–5 pm)." ], warnings(late), "a new clock time is a change"
   end
 
   test "another business's visits never count as overlaps" do

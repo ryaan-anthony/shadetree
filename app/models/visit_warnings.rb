@@ -42,9 +42,10 @@ class VisitWarnings
   # #502: visits only, when booked or when their time changes: crews log work after the fact, so
   # changing who went on a past visit doesn't warn again. A start time has passed 15 minutes
   # after it; a window, once its latest arrival has; "anytime", once the day has (on the visit's
-  # own clock, CAT-07).
+  # own clock, CAT-07). "Its time changes" is ArrivalTiming#times_unchanged?, the same test a save
+  # uses to keep the stored times.
   def when_problems(visit)
-    return [] unless visit.is_a?(Visit) && (visit.new_record? || time_changed?(visit))
+    return [] unless visit.is_a?(Visit) && (visit.new_record? || !visit.times_unchanged?)
 
     today = visit.time_zone.today
     if visit.scheduled_on > today + FAR then [ "That's more than 2 years away. Check the year." ]
@@ -53,15 +54,6 @@ class VisitWarnings
       [ visit.anytime? ? "That day has passed." : "That time has passed." ]
     else []
     end
-  end
-
-  # The day, arrival and clock times asked for against those saved, on the visit's own clock: a
-  # changed zone (the business's, or the job's location's) re-reads the same clock times into
-  # other moments, which isn't a change of time.
-  def time_changed?(visit)
-    clock = ->(time) { time&.in_time_zone(visit.time_zone)&.strftime("%H:%M") }
-    asked = [ visit.scheduled_on, visit.timing, (visit.start_time.to_s.first(5).presence unless visit.anytime?), (visit.window_end_time.to_s.first(5).presence if visit.window?) ]
-    asked != [ visit.scheduled_on_was, visit.timing_was, clock.(visit.starts_at_was), clock.(visit.window_ends_at_was) ]
   end
 
   # CAT-07: each visit is checked against its job's location's hours, closures and zone (a
