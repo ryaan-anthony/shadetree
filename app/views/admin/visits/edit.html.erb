@@ -1,5 +1,12 @@
 <% content_for :title, "Change visit" %>
-<%= page_header "Change visit", lede: "#{@job.number} #{@job.title}: #{@visit_label}" %>
+<%= page_header "Change visit", lede: "#{@job.number} #{@job.title}: #{@visit_label}" do %>
+  <% if @visit.open? %><%# #518: cancelling is a change too, so it's here as well as in the job page's menu %>
+    <div class="contents" data-controller="modal">
+      <button type="button" class="<%= button_classes(:destructive) %>" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog">Cancel this visit</button>
+      <%= render "admin/visits/cancel", job: @job, visit: @visit, label: @visit_label %><%# as saved, even after a failed change %>
+    </div>
+  <% end %>
+<% end %>
 <div class="form-split">
   <%= render "admin/visits/job_summary", job: @job, visit: @visit %>
   <%= render "form" %>

@@ -105,7 +105,21 @@ class Admin::ClientTimelineTest < ActionDispatch::IntegrationTest
                     quote_declined quote_sent], kinds
 
     get admin_client_path(@maria)
+    assert_select "#client-timeline", text: /not needed/, count: 0, message: "cancelled by hand reads as cancelled"
     assert_select "#client-timeline", /Invoice INV-\d+ no longer paid in full.*Payment deleted: \$100\.00, cash.*Payment: \$100\.00, cash, .*\(since deleted\).*Invoice INV-\d+ sent \(paid on the spot\).*Visit on .* cancelled.*since cancelled.*now .*Maria Lopez declined quote Q-\d+/m
+  end
+
+  # #496: visits closed by completing the job read as not needed, not cancelled.
+  test "a visit closed by completing its job reads as not needed" do
+    job = as_business(@business) do
+      job = Job.create!(client: @maria, title: "Gutters")
+      Visit.schedule_all!([ job.visits.new(scheduled_on: @business.today + 3, timing: "anytime") ], by: @owner, notify_client: false)
+      job.reload.complete!(by: @owner)
+      job
+    end
+    get admin_client_path(@maria)
+    assert_select "#client-timeline li", /Visit on .* not needed: job completed \(#{job.number}\)/
+    assert_select "#client-timeline li", text: /cancelled/, count: 0
   end
 
   test "a reissued link isn't a second first view; a plain GET of the next page goes back to the client" do

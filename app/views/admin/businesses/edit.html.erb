@@ -90,7 +90,7 @@
       <%= card title: "Time zone and currency", subtitle: "Used for scheduling, due dates and every price." do %>
         <div class="grid gap-4 sm:grid-cols-2">
           <%= f.field :timezone, as: :select, label: "Time zone", include_blank: "Choose a time zone",
-                      choices: grouped_options_for_select(time_zone_options(@business.timezone), time_zone_identifier(@business.timezone)) %>
+                      choices: grouped_options_for_select(time_zone_options(@business.timezone), time_zone_identifier(@business.timezone)), help: "Booked visits keep their clock times." %>
           <%= f.field :currency, as: :select, choices: currency_options,
                       help: "Set once you start invoicing; changing it later doesn't convert old documents." %>
         </div>

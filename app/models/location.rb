@@ -33,6 +33,8 @@ class Location < ApplicationRecord
     self.weekly_hours ||= business&.weekly_hours # a new branch starts with the business's hours
   end
 
+  after_update :keep_booked_clock_times, if: -> { saved_change_to_timezone? && !primary? } # owner, 2026-12-01
+
   scope :active, -> { where(archived_at: nil) }
   scope :ordered, -> { order(primary: :desc).order(Arel.sql("lower(locations.name)"), :id) }
 
@@ -80,6 +82,16 @@ class Location < ApplicationRecord
 
     if !business.entitlements.feature?(:locations) then errors.add(:base, self.class.plan_message)
     elsif Location.count >= MAX then errors.add(:base, "A business can have up to #{MAX} locations.")
+    end
+  end
+
+  # Owner, 2026-12-01: a branch's new time zone (or back to "same as the business") keeps the
+  # clock times of its open visits and request follow-ups on their own date (ClockTimes).
+  def keep_booked_clock_times
+    from = ActiveSupport::TimeZone[timezone_before_last_save.to_s] || business.time_zone
+    Tenancy.with_business(business) do
+      ClockTimes.keep(Visit.open.where(job_id: Job.where(location_id: id).select(:id)), from:, to: time_zone)
+      ClockTimes.keep(RequestFollowUp.where(done_at: nil, service_request_id: ServiceRequest.where(location_id: id).select(:id)), from:, to: time_zone)
     end
   end
 end

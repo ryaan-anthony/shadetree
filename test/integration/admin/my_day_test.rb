@@ -87,13 +87,23 @@ class Admin::MyDayTest < ActionDispatch::IntegrationTest
     as_business(@business) { @not_mine.cancel!(by: office) }
     ready = as_business(@business) { Notification.where(kind: "job_ready_to_invoice").to_a }
     assert_equal [ @owner ], ready.map(&:user), "cancelling the last open visit, with work done, means it's ready (not told: whoever cancelled)"
-    assert_equal "Spring cleanup (#{@job.number}) is ready to invoice", ready.sole.title
+    assert_equal "All visits on #{@job.number} are done. Complete the job to bill it.", ready.sole.title # #496
+    assert_equal "Spring cleanup: #{office.full_name} cancelled the last open visit.", ready.sole.body
+    assert_equal admin_job_path(@job), ready.sole.path
     patch reopen_admin_my_visit_path(@tomorrow)
     patch complete_admin_my_visit_path(@tomorrow)
     assert_equal 2, as_business(@business) { Notification.where(kind: "job_ready_to_invoice", user: @owner).count }, "reopened, then done again: told again"
     patch complete_admin_my_visit_path(@tomorrow)
     assert_equal 2, as_business(@business) { Notification.where(kind: "job_ready_to_invoice", user: @owner).count }, "never twice for the same finish"
     assert_equal "in_progress", @job.reload.status, "staff complete the job"
+  end
+
+  # #496: the crew sees visits closed by completing the job as not needed, like the office.
+  test "a visit closed by completing the job reads as not needed" do
+    as_business(@business) { @job.reload.complete!(by: @owner) }
+    get admin_my_visit_path(@tomorrow)
+    assert_select ".banner-info", /Not needed: job completed/
+    assert_select ".banner-warning", count: 0
   end
 
   test "reopening goes by the business's day, and not once the job is completed" do

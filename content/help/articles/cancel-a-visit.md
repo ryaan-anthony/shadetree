@@ -1,6 +1,6 @@
 ---
 title: Cancel or move a single visit
-summary: "Rain, a sick day or a client who can't make it: cancel one visit and tell the client, or move it, and bring it back if plans change again."
+summary: "Rain, a sick day or a client who can't make it: cancel one visit and tell the client, or move it, and bring it back if plans change again. Mark several visits done at once."
 category: schedule-jobs
 topics: []
 reviewed: 2026-12-01
@@ -14,7 +14,7 @@ screenshots:
 Cancelling one visit leaves the job and its other visits as they are. The visit stays in the job's
 history.
 
-![A job's visits: open a visit's ··· menu to reschedule, complete or cancel it](job-visits)
+![A job's visits: open a visit's ··· menu to reschedule, complete or cancel it, or tick several and press Mark done](job-visits)
 
 ## Cancel a visit
 
@@ -24,11 +24,22 @@ history.
    they're told it's cancelled. Untick it to cancel without telling them.
 4. Press **Cancel visit**. (**Keep visit** leaves it as it was.)
 
+You can also press **Cancel this visit** at the top of **Change visit**: it opens the same box.
+
 The visit comes off the schedule and off the crew's **My day**.
 
 ## Bring it back
 
 While the job is open, choose **Restore** in the cancelled visit's **···** menu.
+
+## Mark several visits done
+
+When a job has two or more open visits, each has a tick box.
+
+1. Tick the visits that are finished.
+2. Press **Mark done** under the list, and confirm with **Mark done**.
+
+For one visit, choose **Mark completed** in its **···** menu.
 
 ## Move it instead
 

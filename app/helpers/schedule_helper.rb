@@ -78,6 +78,40 @@ module ScheduleHelper
   # A slot's focus key: "slot-2026-11-24-09-all" (its day, hour and column's person).
   def schedule_slot_key(column, hour) = "slot-#{column.date.iso8601}-#{format("%02d", hour)}-#{column.member_key.presence || "all"}"
 
+  # Where a block sits on the grid. #518: a squeezed group (more at once than fits) leaves a
+  # narrow lane on the right for its "+N more".
+  MORE_LANE = "2.25rem"
+  def schedule_block_style(placed)
+    left, width = if !placed.squeezed
+      share = 100.0 / placed.columns
+      [ "#{(share * placed.column).round(3)}%", "#{share.round(3)}%" ]
+    elsif placed.visit.is_a?(ScheduleView::More)
+      [ "100% - #{MORE_LANE}", MORE_LANE ]
+    else
+      [ "(100% - #{MORE_LANE}) * #{placed.column} / #{placed.columns}", "(100% - #{MORE_LANE}) / #{placed.columns}" ]
+    end
+    inline_style("top: #{placed.top}px; height: #{placed.height}px; left: calc(#{left} + 2px); width: calc(#{width} - 4px)")
+  end
+
+  # #518: "+2 more" opens that column's day: the day (from a week), or that person's day (from a
+  # day split by person), where there's room to show them all.
+  def schedule_more_link(placed, column, schedule)
+    more = placed.visit
+    target = column.member ? { member: column.member == :none ? "unassigned" : column.member.id } : { view: "day", date: column.date.iso8601 }
+    time = more.starts_at.in_time_zone(schedule.place.time_zone)
+    opens = case column.member
+    when nil then "the day"
+    when :none then "Not assigned for the day"
+    else "#{column.member.full_name}'s day"
+    end
+    spoken = "#{more.count} more from #{time.strftime(time.min.zero? ? "%-l %P" : "%-l:%M %P")}, #{schedule_column_label(column)}. Open #{opens}"
+    # Focus coming back to a visit it hides (a booking from a slot under it) lands here.
+    link_to admin_schedule_path(schedule_link_params(schedule, **target)), class: "cal-more #{schedule_block_style(placed)}",
+                                                                          data: { schedule_focus: more.items.grep(Visit).map(&:uid).join(" ") } do
+      tag.span("+#{more.count}", class: "block font-semibold", aria: { hidden: true }) + tag.span("more", class: "block", aria: { hidden: true }) + tag.span(spoken, class: "sr-only")
+    end
+  end
+
   # PLT-17: a visit that's started or done says so in words, so its status colour isn't the
   # only sign of it (" · In progress").
   def schedule_status_words(visit) = visit.status == "scheduled" ? "" : " · #{StatusHelper::MAP[:visit].fetch(visit.status).last}"

@@ -32,7 +32,7 @@
     <% end %>
     <%= card title: "Time zone", subtitle: "Its visits, hours and reminders use this zone." do %>
       <%= f.field :timezone, as: :select, label: "Time zone", include_blank: "Same as the business",
-                  choices: grouped_options_for_select(time_zone_options(@location.timezone), time_zone_identifier(@location.timezone)) %>
+                  choices: grouped_options_for_select(time_zone_options(@location.timezone), time_zone_identifier(@location.timezone)), help: "Booked visits keep their clock times." %>
     <% end %>
   <% end %>
   <% rates = TaxRate.active.ordered.to_a %>

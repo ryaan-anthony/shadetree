@@ -68,7 +68,11 @@ or one person — spot gaps, and move work around quickly, on a desktop or a pho
 - A window visit fills the grid from the window's start to its latest finish (window end plus
   duration), the same span the JOB-02 overlap warnings use.
 - Visits that overlap share their day's width side by side; a short visit is drawn at least
-  22 px tall so its text can be read.
+  22 px tall so its text can be read. Where columns sit side by side (a week, a day split by
+  person), at most three share it; the rest are a narrow "+2 more" block (one for each run of
+  hidden visits that overlap) that opens that day (from a week) or that person's day (from a day
+  by person), where there's room (#518). Someone who has left the team can't be filtered to, so
+  their column isn't squeezed. Focus coming back to a hidden visit lands on its "+2 more".
 - The grid's hours come from the weekly hours, so a closure at the start or end of a day is
   shaded on it. Short visits are drawn at least 22 px tall, and blocks that would touch sit side by side.
 - Someone no longer on the team isn't a filter, and their visits are drawn in the neutral color.
@@ -78,6 +82,13 @@ or one person — spot gaps, and move work around quickly, on a desktop or a pho
 - #289: "Needs scheduling" says "No jobs are waiting for a visit". A week (or day) with nothing
   booked (no visits, no request follow-ups) links to the next thing booked after it, from today on,
   for the same people filter: "Next visit: Mon, Nov 23" or "Next follow-up: Wed, Nov 25" (JOB-07).
+
+## Decisions
+
+- #518: more than three visits at once in a column show as three and "+N more" (owner, 2026-12-01).
+- #518: the cap stays at 3 visits side by side in every view (`ScheduleView::MAX_LANES = 3`), not 2
+  in the week view (owner, 2026-12-01).
+
 ## Out of scope
 
 - Month view, map view, route optimization, calendar feed export (backlog).

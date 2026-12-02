@@ -24,6 +24,10 @@
   <%= card do %>
     <div class="space-y-4">
       <div class="w-48"><%= f.field :scheduled_on, as: :date, label: visit.new_record? ? "Date (or first day)" : "Date" %></div>
+      <% unless (@hours || OpeningHours.new(@job.location || current_business)).set? %><%# #502: without hours, closed days and opening times aren't checked %>
+        <p class="help" id="hours-not-set">Your hours aren't set, so closed days can't be checked.
+          <% if can?(:business_settings) %><%= link_to "Set hours", admin_hours_path(location: (@job.location if @job.location&.primary? == false)), class: "font-medium text-ink underline underline-offset-2" %><% else %>Ask an owner or admin to set them.<% end %></p>
+      <% end %>
       <% if visit.new_record? %>
         <%# Work over several days: one visit per day, each its own to move or cancel later. %>
         <details class="rounded-control border border-line p-3" <%= "open" if params[:through].present? || Array(params[:extra_dates]).any?(&:present?) %>>
@@ -61,7 +65,9 @@
         <% if (error = visit.errors.full_messages_for(:duration_minutes).first) %><p class="error-text"><%= icon "alert-circle" %><%= error.sub("Duration minutes", "Duration") %></p><% end %>
       </div>
 
-      <fieldset>
+      <% waiting = invited_crew_count %><%# #518: people invited aren't offered until they accept %>
+      <% sole = visit.new_record? && @sole_crew && visit.assignee_ids == [ @sole_crew.user_id ] %><%# #289 %>
+      <fieldset <%= "aria-describedby=crew-hints" if waiting.positive? || sole %>>
         <legend class="label">Who's going <span class="label-optional">(optional)</span></legend>
         <%= hidden_field_tag "visit[assignee_ids][]", "", id: nil %>
         <div class="grid gap-2 sm:grid-cols-2">
@@ -72,20 +78,24 @@
             </label>
           <% end %>
         </div>
-        <% if visit.new_record? && @sole_crew && visit.assignee_ids == [ @sole_crew.user_id ] %><%# #289 %>
-          <p class="help" id="sole-crew-hint"><%= @sole_crew.user_id == current_user.id ? "You're" : "#{@sole_crew.user.full_name} is" %> the only one on the team who works visits.</p>
+        <% if waiting.positive? || sole %>
+          <p class="help" id="crew-hints">
+            <% if sole %><span id="sole-crew-hint"><%= @sole_crew.user_id == current_user.id ? "You're" : "#{@sole_crew.user.full_name} is" %> the only one on the team who works visits.</span><% end %>
+            <% if waiting.positive? %><span id="invited-crew-hint"><%= waiting == 1 ? "1 person you invited hasn't" : "#{waiting} people you invited haven't" %> joined yet. You can book them once they accept.</span><% end %>
+          </p>
         <% end %>
       </fieldset>
 
       <%= f.field :instructions, as: :textarea, optional: true, rows: 3, maxlength: 2_000, label: "Instructions for this visit",
-                  help: "Added to the job's instructions for the people going. The client doesn't see these." %>
+                  help: "Shown on this visit for the people going, with the job's instructions. The client doesn't see these." %>
       <%= f.field :client_note, as: :textarea, optional: true, rows: 2, maxlength: 1_000, label: "Note for the client",
                   help: "Shown in their visit emails and on their visit page, such as \"Please leave the side gate unlocked.\"" %>
     </div>
   <% end %>
   <%= render "admin/visits/notify_client", job: @job, kind: visit.new_record? ? "scheduled" : "changed", id: "notify-client" %>
   <div class="flex items-center justify-end gap-2">
-    <%= link_to "Cancel", (from_schedule? ? back_to_schedule(date: visit.scheduled_on) : admin_job_path(@job)), class: button_classes(:tertiary) %>
+    <%# #518: on Change visit, not to be taken for Cancel this visit %>
+    <%= link_to (visit.persisted? && !from_schedule? ? "Back to the job" : "Cancel"), (from_schedule? ? back_to_schedule(date: visit.scheduled_on) : admin_job_path(@job)), class: button_classes(:tertiary) %>
     <%= f.submit_button "#{visit.new_record? ? "Schedule" : "Save"} #{@warnings.present? ? "anyway" : "visit"}" %>
   </div>
 <% end %>
