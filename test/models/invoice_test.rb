@@ -35,11 +35,20 @@ class InvoiceTest < ActiveSupport::TestCase
     assert_equal @maria.primary_property, invoice.property
     assert_equal [ "created" ], invoice.events.map(&:kind)
 
+    # #509: the business's usual days are their own terms, never "A date you choose" (owner, 2026-12-01)
     @business.update!(invoice_due_days: 14)
-    odd = Invoice.start(client: @maria)
-    assert_equal [ "custom", @business.today + 14 ], [ odd.payment_terms, odd.due_on ], "14 days isn't one of the terms: a custom date"
-    assert_equal "14 days after it's issued", odd.terms_label, "#289: says how long, not 'Custom date'"
+    usual = Invoice.start(client: @maria)
+    assert_equal [ "net_14", @business.today + 14, "Within 14 days" ], [ usual.payment_terms, usual.due_on, usual.terms_label ]
+    assert_equal [ "Due on receipt", "Within 7 days", "Within 14 days", "Within 15 days", "Within 30 days", "A date you choose" ],
+                 Invoice.term_choices("net_14", "net_14").map(&:first)
     assert_equal "Within 15 days", Invoice.new(payment_terms: "net_15").terms_label
+    assert_equal "Within 1 day", Invoice.term_label("net_1")
+    usual.update!(payment_terms: "custom", due_on: usual.issued_on + 14)
+    assert_equal "14 days after it's issued", usual.terms_label, "#289: a chosen date says how long, not 'Custom date'"
+    %w[net_0 net_014 net_366 net_x weekly].each do |terms|
+      usual.payment_terms = terms
+      assert_not usual.valid?, terms
+    end
   end
 
   test "terms set the due date from the issue date; a custom date keeps its distance from it, but not before it" do

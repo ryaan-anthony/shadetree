@@ -3,7 +3,7 @@ title: Progress invoices and the quote discount
 summary: Bill part of a job before it's finished, share a quote's discount across invoices, and what to do when you've billed too much.
 category: invoices-payments
 topics: []
-reviewed: 2026-12-01
+reviewed: 2026-12-02
 screenshots:
   - name: progress-summary
     path: /admin/quotes/:quote
@@ -27,6 +27,10 @@ of the work early. When you invoice the finished work, what the client already p
 4. Send it as you would any invoice.
 
 You can't bill more of a line than is left. A progress invoice that comes to $0.00 can't be sent.
+
+A progress invoice only bills the work on the job or quote, so you can't add other items to it.
+Once a line has been billed, even as progress, you can't remove it from the job, or lower it
+below what you've billed. Void the invoice first, or delete it if it's still a draft.
 
 ## Share the quote's discount
 

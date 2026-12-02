@@ -48,6 +48,7 @@
     <%= link_to new_admin_quote_send_path(quote), class: button_classes(:secondary) do %><%= icon "send" %> Send again<% end %>
   <% end %>
   <%= link_to preview_admin_quote_path(quote), class: button_classes(:secondary), target: "_blank", rel: "noopener" do %><%= icon "eye" %> View as client<% end %>
+  <%= render "admin/sends/copy_client_link", document: quote %>
   <div class="contents" data-controller="modal">
   <%= menu label: "More actions", button: { data: { modal_target: "return" } } do %>
     <%# PAY-08: before the work is done, part of it can be billed as progress (credited on the final invoice). %>

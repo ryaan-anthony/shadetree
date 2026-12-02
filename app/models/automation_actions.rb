@@ -84,7 +84,7 @@ module AutomationActions
     [ "skipped", e.message ]
   end
 
-  def invoice_job(_action, job, run)
+  def invoice_job(action, job, run)
     return [ "skipped", "The job isn't completed." ] unless job.status == "completed"
     # PAY-06: what's left to bill (WorkBilling re-reads it under the lock, so a click at the same
     # moment can't bill it twice).
@@ -92,6 +92,7 @@ module AutomationActions
     return [ "skipped", "A line added on site needs a price first." ] if job.line_items.any?(&:price_pending) # JOB-09
 
     invoice = Invoice.from_job!(job)
+    return [ "done", "Created #{invoice.number} as a draft for you to check." ] if action["mode"] == "draft" # #509
     email = job.client.primary_email&.value
     return [ "done", "Created #{invoice.number} as a draft: the client has no email address." ] unless email && invoice.sendable?
     return [ "done", "Created #{invoice.number} as a draft. #{SENDER_BLOCKED}" ] if sender_blocked?(run)

@@ -26,7 +26,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
     @template_choices = template_choices
     # The link itself is client-facing: only for accounts that may send (ACC-01), and only once
     # there's something for the client to see.
-    @link = ClientLink.active.where(linkable: @invoice).order(created_at: :desc).first if @invoice.client_visible? && current_user.can_send_to_clients?
+    @link = @invoice.active_client_link if @invoice.client_visible? && current_user.can_send_to_clients?
   end
 
   def create

@@ -38,10 +38,13 @@ class AutomationRule < ApplicationRecord
     "send_template" => { label: "Email the client a template", subjects: %w[ServiceRequest Quote Job Visit Invoice Payment] },
     "notify_team" => { label: "Notify the team", subjects: %w[ServiceRequest Quote Job Visit Invoice Payment] },
     "create_job" => { label: "Create a job from the approved quote", subjects: %w[Quote] },
-    "invoice_job" => { label: "Create and send an invoice for the completed job", subjects: %w[Job] },
+    "invoice_job" => { label: "Create an invoice for the completed job", subjects: %w[Job] },
     "tag_client" => { label: "Add a tag to the client", subjects: %w[ServiceRequest Quote Job Visit Invoice Payment] }
   }.freeze
   TEAMS = { "office" => "Everyone who runs the office", "schedule" => "Everyone who schedules" }.freeze
+  # #509: the invoice is emailed at once (as before, and when no choice is saved), or kept as a
+  # draft for someone to check and send (owner, 2026-12-01).
+  INVOICE_MODES = { "send" => "Email it to the client straight away", "draft" => "Keep it as a draft for me to check" }.freeze
   MAX_DELAY_MINUTES = 90 * 24 * 60
 
   belongs_to :created_by, class_name: "User", optional: true
@@ -93,6 +96,7 @@ class AutomationRule < ApplicationRecord
       when "send_template" then errors.add(:base, "Choose a template, or add one first") unless MessageTemplate.custom.exists?(uid: action["template"])
       when "notify_team" then errors.add(:actions, "need a team to notify") unless TEAMS.key?(action["team"])
       when "tag_client" then errors.add(:actions, "need a tag to add") if action["tag"].to_s.squish.empty?
+      when "invoice_job" then errors.add(:actions, "need a choice of what happens to the invoice") unless INVOICE_MODES.key?(action.fetch("mode", "send"))
       end
     end
   end

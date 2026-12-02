@@ -27,6 +27,7 @@ module BillingCredits
     validate { errors.add(:base, "Quote discount: “#{@bad_discount.first(20)}” isn't an amount. Type dollars and cents, like 1,250.00.") if @bad_discount }
     validate :takes_the_rest_of_the_quote_discount, if: -> { kind == "work" && quote_id && status_in_database == "draft" && sent_at_in_database.nil? && status == "sent" && billing_credits? }
     validate :progress_within_what_is_left, if: -> { progress? && status_in_database.in?([ nil, "draft" ]) && billing_credits? }
+    validate :progress_bills_only_the_work, if: -> { progress? && status_in_database.in?([ nil, "draft" ]) && billing_credits? }
     validate :keeps_credited_progress, if: -> { progress? && billing_credits? && sent_version }
     validate :progress_matches_on_tax_inclusion, if: -> { status_in_database.in?([ nil, "draft" ]) && billing_credits? }
     validate :keeps_its_credits, if: -> { kind == "work" && sent_at_in_database && draft? && credits.any? && errors.empty? }
@@ -178,6 +179,9 @@ module BillingCredits
   # { line key => net charged } for this invoice: what each line charged, net of its discounts and
   # before tax. While a sent invoice is being revised, what the version the client has charged.
   def charged_by_key = (version = sent_version) ? charges_from(version.snapshot) : current_charges
+
+  # The lines the client has (the sent version's while revised): the base its tax is shared over.
+  def charged_line_items = (version = sent_version) ? copy_from(version.snapshot).current_line_items : current_line_items
 
   # B1: a discard puts back the version the client has; refused if that charges a credited line
   # less than was credited (credits follow the sent version, so this only guards).
@@ -530,6 +534,18 @@ module BillingCredits
     return unless status == "sent" && errors.empty? && totals.total.zero?
 
     errors.add(:base, "Nothing on #{(job || quote)&.number} is left to bill as progress.")
+  end
+
+  # A progress invoice bills only the work's own lines, so it never charges more than what's left
+  # on it. A line of its own (or one whose job line has gone) is refused until change orders let the
+  # client approve extra work (QTE-10; owner, 2026-12-01).
+  def progress_bills_only_the_work
+    work = job ? "job" : "quote"
+    current_line_items.reject { _1.job_line_item_id || _1.quote_line_item_id }.each do |item|
+      # Saved unlinked, it's from before #504: its job line was removed (or it was typed in then).
+      where = item.persisted? ? "is no longer on the #{work}" : "isn't part of the #{work}"
+      errors.add(:base, "#{item.name.presence || "An item"} #{where}. A progress invoice only bills the work, so take it off.")
+    end
   end
 
   # Progress credited on a later invoice stays as it was charged: a revision can't change what a
