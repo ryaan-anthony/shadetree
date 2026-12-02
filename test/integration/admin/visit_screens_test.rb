@@ -116,4 +116,29 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
       assert_select "#invited-crew-hint", "1 person you invited hasn't joined yet. You can book them once they accept."
     end
   end
+
+  # #560's zone change (clock times kept, a window a spring-forward would close keeps its length)
+  # meets #518's Mark done and JOB-04's Complete: each visit saves again without its times moving.
+  test "after a time zone change, spring-forward window visits can be marked done together and the job completed" do
+    @business.update!(timezone: "Asia/Tokyo")
+    night = Date.new(2027, 3, 14) # 2 am doesn't happen in New York that night
+    job, windows = as_business(@business) do
+      job = Job.create!(client: @job.client, title: "Night pump-out")
+      [ job, Array.new(4) { job.visits.new(scheduled_on: night, timing: "window", start_time: "02:00", window_end_time: "03:00").tap { _1.schedule!(by: @owner) } } ]
+    end
+    patch admin_business_path, params: { business: { timezone: "America/New_York" } }
+    assert_equal [ [ Time.utc(2027, 3, 14, 7), Time.utc(2027, 3, 14, 8) ] ] * 4, windows.map { [ _1.reload.starts_at, _1.window_ends_at ] }, "3–4 am EDT"
+
+    travel_to Time.utc(2027, 3, 14, 9) do
+      as_business(@business) { windows.last.start!(by: @owner) }
+      patch complete_ticked_admin_job_visits_path(job), params: { visit_ids: windows.first(2).map(&:uid) }
+      assert_equal "2 visits marked done.", flash[:notice]
+
+      patch complete_admin_job_path(job)
+      assert_equal "Job #{job.number} completed.", flash[:notice]
+    end
+    assert_equal "completed", job.reload.status
+    assert_equal %w[completed completed cancelled completed], windows.map { _1.reload.status }, "the one not started isn't needed; the one under way is done"
+    assert windows.all? { _1.starts_at == Time.utc(2027, 3, 14, 7) && _1.window_ends_at == Time.utc(2027, 3, 14, 8) }, "no time moved"
+  end
 end
