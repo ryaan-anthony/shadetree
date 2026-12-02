@@ -195,6 +195,18 @@ class DepositsTest < ActiveSupport::TestCase
     assert_equal [ 1_000_00, 0, 800_00, 0 ], [ t.billed, t.still_expected, t.deposits.applied, t.deposits.left ]
   end
 
+  test "a draft works its deposit credit out again when it's sent" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" } ])
+    deposit = pay!(send!(deposit!("300")))
+    final = bill_quote!
+    assert_equal [ [ "deposit", deposit.number, 300_00 ] ], credits(final)
+    # Stale, as if worked out before something changed: sending works it out again under the lock.
+    as_business(@business) { InvoiceCredit.where(invoice_id: final.id, kind: "deposit").update_all(amount_cents: 1) }
+    send!(final)
+    assert_equal [ [ "deposit", deposit.number, 300_00 ] ], credits(final)
+    assert_equal 100_00, due(final)
+  end
+
   test "the $0 rule looks at the total before credits" do
     approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "400" } ])
     pay!(send!(deposit!("400")))
