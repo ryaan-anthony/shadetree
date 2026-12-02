@@ -7,5 +7,7 @@
 <% if quote.approved? && !quote.closed? && quote.lines_finished_count.positive? && (lines = @line_counts.to_h[quote.id]) %>
   <span class="text-sm2 text-muted" id="quote-<%= quote.uid %>-done"><%= quote.lines_finished_count %> of <%= lines %> done</span>
 <% end %>
+<%# QTE-10: a change order is waiting for the client's answer. %>
+<% if quote.approved? && quote.change_order_sent? %><%= status_badge(:change_order, "sent", "Change order sent", id: "quote-#{quote.uid}-change-order") %><% end %>
 <%# JOB-10: it repeats (each visit its own job). %>
 <% if quote.recurring? %><span class="inline-flex items-center gap-1 text-sm2 text-muted" id="quote-<%= quote.uid %>-repeats"><%= icon "repeat", class: "size-3.5" %><%= quote.series.frequency_label %></span><% end %>

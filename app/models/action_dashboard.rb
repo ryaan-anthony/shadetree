@@ -60,7 +60,7 @@ class ActionDashboard
   # Of the quotes answered this month, the share approved, by each quote's latest answer (one
   # declined, revised and approved counts once, as approved). Nil when none were answered.
   def approval_rate
-    latest = QuoteResponse.where(kind: %w[approved declined], created_at: month_range)
+    latest = QuoteResponse.where(kind: %w[approved declined], created_at: month_range, change_order_id: nil) # QTE-10: a change order's answer isn't a quote's
                           .select("DISTINCT ON (quote_responses.quote_id) quote_responses.kind")
                           .reorder(Arel.sql("quote_responses.quote_id, quote_responses.created_at DESC, quote_responses.id DESC"))
     kinds = latest.map(&:kind)

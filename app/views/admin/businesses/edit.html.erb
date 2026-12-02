@@ -32,6 +32,9 @@
         <%= f.field :quote_approved_message, as: :textarea, label: "After a client approves", optional: true, rows: 2, maxlength: 500,
                     placeholder: @business.quote_next_steps,
                     help: "What happens next, shown on the confirmation and in the approval email. Leave blank for the text shown here." %>
+        <%# QTE-10 (owner, 2026-12-02): off unless the business wants it. %>
+        <div class="mt-4"><%= f.check :staff_approve_change_orders, label: "Staff can mark a change approved for the client",
+                    hint: "When a client agrees to a change order by phone, someone with office access can record it, with a note. Otherwise only the client approves a change, from their quote page." %></div>
       <% end %>
 
       <%= card title: "Jobs" do %>

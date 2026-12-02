@@ -20,6 +20,12 @@ branding:
 business-details:
   digest: 946d3fba92774cc1eb1605dd14b32a199a9fefe08102032458375eeb7631c8c2
   captured_on: '2026-12-02'
+change-order-builder:
+  digest: 2d4f0b35e28f85a32b1c586b7907df6d82ab8e6384744ca8500cbdd9ec682e63
+  captured_on: '2026-12-02'
+change-order-client:
+  digest: 86e9b07ae78d9ad3b52cc26222ab1dbf56ad78cc29987114f76b3b8b9a3adf70
+  captured_on: '2026-12-02'
 client-invoice-page:
   digest: 452bb7ddffed2dfef82abe85ead03948ba36a4657ef56f1a9a39076b7ac18579
   captured_on: '2026-12-02'
@@ -39,7 +45,7 @@ client-quote-schedule:
   digest: 10696b39a9c7ee97fdd8460a6315318db6dab79183276485e2cee07f3e5ccb56
   captured_on: '2026-12-02'
 email-settings:
-  digest: 8b0169d4392a0cb5a2d2854b8d435ee0ade542b27beb46bcf1fb460a0388760e
+  digest: 8c2a8eb3cee8ff65eb7e459d505d13a88be6a3f8d69ac986a7b03040cec74e12
   captured_on: '2026-12-02'
 emails-to-clients:
   digest: 8712cb248e796733f9b56c534e40682f2966b93a5eec87a39a70ec45b95e5fc3
@@ -113,6 +119,9 @@ progress-summary:
 quote-builder:
   digest: 0f9d4cff0eddc916f51619add86695a7b705d40c34fb89ee03be019bad241abe
   captured_on: '2026-12-02'
+quote-changes-card:
+  digest: 6eca780f3ae1a8c19f00b32086bff340dee3b01bd12246c91fb2190830ae527d
+  captured_on: '2026-12-02'
 quote-changes-requested:
   digest: 30ca39ccff1da9a69588c26c36088a3c15284b9d8d5db2cc9aef11bd1081554b
   captured_on: '2026-12-02'
@@ -132,7 +141,7 @@ quote-series-card:
   digest: 2d09cf8413411331ab1b73de197c60bdec5c45a9c66a192e901090fe6b66b85e
   captured_on: '2026-12-02'
 quotes-list:
-  digest: 44f19fe9c2c13767cadd0728823a6530e9b4a0d3f1187ba0b266395d55f5f857
+  digest: b4c193ebff6d926785a16771059a35e385ae9854b8916e0c7519fbad2b6d8930
   captured_on: '2026-12-02'
 record-a-payment:
   digest: 6cd173e2009f1b62f6023519579895bc96b04435f757fd56ce6cfab8088e4c9d
@@ -171,7 +180,7 @@ team-page:
   digest: d5e19f50e453a7044f532621c068532429f590a4ebc7b606ea85c5e112af5e50
   captured_on: '2026-12-02'
 your-data:
-  digest: 409930b3ba6bb92bd765b6186dab2af7cecea5afda54de27fc20c4652411795d
+  digest: 51d520c1e6cd1d47533b6c2b304d15d76f432f426bbf33b75fe0fe56104752ad
   captured_on: '2026-12-02'
 your-profile:
   digest: a053626b6af15e4ae0f203ff54f7e6d073cea137408511710320390b686971d8

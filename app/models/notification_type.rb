@@ -41,6 +41,9 @@ class NotificationType
                    permission: :office, email_by_default: true, icon: "check-square"),
     Definition.new(kind: "quote_changes_requested", label: "Changes requested", hint: "A client asks for changes to a quote.",
                    permission: :office, email_by_default: true, icon: "edit-3"),
+    # QTE-10: a client approved a change order that can't apply as things stand now (billing moved on).
+    Definition.new(kind: "change_order_blocked", label: "A change couldn't apply", hint: "A client approves a change order that can't apply as things stand, so you can sort it out.",
+                   permission: :office, email_by_default: true, icon: "alert-triangle", danger: true),
     # QA #274: a client email the mail server refused or that couldn't be sent, so it's resent.
     Definition.new(kind: "email_not_delivered", label: "Client email not delivered", hint: "A quote, invoice or other email to a client is refused or can't be sent.",
                    permission: :office, email_by_default: true, icon: "alert-triangle", danger: true),

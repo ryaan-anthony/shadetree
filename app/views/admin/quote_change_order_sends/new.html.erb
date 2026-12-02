@@ -1,0 +1,42 @@
+<%# QTE-10: a change order goes out like a quote (QTE-04): emailed with a button to the quote's
+    page, or as the link to send from your own phone. It never counts toward the plan's quotes. %>
+<% lede = safe_join([ "To #{@quote.client.display_name}: new total #{money(@order.kept_total)}, was #{money(@order.before_total)}. " \
+                      "They approve or decline it on their quote page. It doesn't count toward your quotes. ", learn_more(:change_orders, new_tab: true) ]) %>
+<%= page_header "Send #{@order.label.downcase} for quote #{@quote.number}", lede: do %>
+  <%= link_to "Back", (@order.draft? ? edit_admin_quote_change_order_path(@quote, @order) : admin_quote_change_order_path(@quote, @order)), class: button_classes(:tertiary) %>
+<% end %>
+<% unless current_user.can_send_to_clients? %>
+  <div class="banner banner-warning mb-4"><%= icon "alert-triangle" %><p class="flex-1">Confirm your email address before sending anything to clients. Check your inbox for the link.</p></div>
+<% end %>
+<%= render "admin/sends/needs_contact", document: @quote %>
+<% can_send = current_user.can_send_to_clients? && @quote.contact_reachable? %>
+<div class="form-split">
+  <%= card title: "Email it", subtitle: "Your message, what changes, and a button to approve or decline it. Replies come to you." do %>
+    <%= form_with model: @form, scope: :quote_send, url: admin_quote_change_order_send_path(@quote, @order), method: :post do |f| %>
+      <% @form.errors[:base].each do |error| %><p class="mb-3 text-sm2 font-medium text-danger" role="alert"><%= error %></p><% end %>
+      <%= f.field :to, as: :email, label: "To", required: true, autocomplete: "off",
+                  help: ("#{@quote.client.display_name} has no email address yet." if @quote.client.primary_email.nil?) %>
+      <%= f.field :cc, label: "CC", optional: true, help: "Up to #{QuoteSendForm::MAX_CC} addresses, separated by commas." %>
+      <div class="mt-4 space-y-4">
+        <%= f.field :subject, required: true %>
+        <%= f.field :message, as: :textarea, optional: true, rows: 8 %>
+      </div>
+      <%= f.submit_button(@order.draft? ? "Send change order" : "Send again", class: "mt-4 w-full sm:w-auto", disabled: !can_send) %>
+    <% end %>
+  <% end %>
+  <div class="form-split-aside space-y-4">
+    <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone.#{" Getting the link marks the change order as sent." if @order.draft?}" do %>
+      <% if @link %>
+        <div data-controller="clipboard" class="space-y-2">
+          <input type="text" readonly value="<%= client_link_url(@link.token) %>" class="input text-sm2" aria-label="Link to the quote" data-clipboard-target="source">
+          <button type="button" class="<%= button_classes(:secondary, extra: "w-full") %>" data-action="clipboard#copy" data-clipboard-target="button"><%= icon "link" %> Copy link</button>
+        </div>
+      <% else %>
+        <%= button_to admin_quote_change_order_send_path(@quote, @order), params: { channel: "link" }, class: button_classes(:secondary, extra: "w-full"), disabled: !can_send do %><%= icon "link" %> Get the link<% end %>
+      <% end %>
+    <% end %>
+    <%= card title: "What changes" do %>
+      <ul class="list-disc space-y-1 pl-5 text-sm2 text-ink"><% @order.summary.each do |item| %><li><%= item %></li><% end %></ul>
+    <% end %>
+  </div>
+</div>

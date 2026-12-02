@@ -14,6 +14,8 @@ class QuoteResponse < ApplicationRecord
   belongs_to_business_record :quote
   belongs_to :client_link, optional: true
   belongs_to :recorded_by, class_name: "User", optional: true
+  # QTE-10: the answer to a change order, recorded the same way (its snapshot is the proposed version).
+  belongs_to_business_record :change_order, class_name: "QuoteChangeOrder", optional: true, inverse_of: :response
 
   normalizes :signer_name, with: ->(value) { value.to_s.squish.presence }
   normalizes :email, with: ->(value) { value.to_s.strip.downcase.presence }
@@ -103,6 +105,8 @@ class QuoteResponse < ApplicationRecord
   # staff recorded the approval for them).
   def notify
     who = on_behalf? ? recorded_by&.full_name || "A teammate" : quote.client.display_name
+    return notify_change_order(who) if change_order
+
     NotificationType.deliver("quote_#{kind}", business:, subject: quote, actor: recorded_by,
                              title: QuoteActivityMailer.subject_for(self, who), body: message.presence&.then { "“#{_1.squish.truncate(280)}”" },
                              path: Rails.application.routes.url_helpers.admin_quote_path(quote),
@@ -111,6 +115,14 @@ class QuoteResponse < ApplicationRecord
     return if EmailMessage.hourly_limit_reached? # the approval stands; only the copy is skipped
 
     QuoteMailer.send_later(:approved, business:, to:, kind: "quote_approved", related: quote, quote_id: quote.id)
+  end
+
+  # QTE-10: the team hears a change order was answered; no confirmation email (the page confirms it).
+  def notify_change_order(who)
+    NotificationType.deliver("quote_#{kind}", business:, subject: quote, actor: nil,
+                             title: "#{who} #{approved? ? "approved" : "declined"} #{change_order.label.downcase} on quote #{quote.number}",
+                             body: message.presence&.then { "“#{_1.squish.truncate(280)}”" },
+                             path: Rails.application.routes.url_helpers.admin_quote_change_order_path(quote, change_order))
   end
 
   def sign
@@ -127,12 +139,13 @@ class QuoteResponse < ApplicationRecord
     }
     # The revision is signed from revision 2 on, so answers recorded before revisions existed verify.
     evidence["revision"] = revision if revision.to_i > 1
+    evidence["change_order"] = change_order.uid if change_order # QTE-10
     key = Rails.application.key_generator.generate_key("quote_response_signature", 32)
     OpenSSL::HMAC.hexdigest("SHA256", key, JSON.generate(self.class.canonical(evidence)))
   end
 
   def capture_snapshot
-    self.snapshot = self.class.snapshot_of(quote)
+    self.snapshot = change_order ? change_order.snapshot : self.class.snapshot_of(quote)
     self.snapshot_digest = self.class.digest(snapshot)
   end
 end

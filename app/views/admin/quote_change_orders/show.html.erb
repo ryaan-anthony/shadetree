@@ -1,0 +1,84 @@
+<%# QTE-10: a change order's page: what it changes, where it stands, the client's answer. %>
+<% order = @order %>
+<% quote = @quote %>
+<% content_for :title, "#{order.label} · #{quote.number}" %>
+<%= page_header "#{order.label} on quote #{quote.number}", lede: safe_join([ (order.work_done? ? "Work #{order.job.number} did beyond the quote. " : ""), "For #{quote.client.display_name}. ", learn_more(:change_orders) ]) do %>
+  <%= link_to "Back to the quote", admin_quote_path(quote), class: button_classes(:tertiary) %>
+  <% if order.draft? %>
+    <%= link_to edit_admin_quote_change_order_path(quote, order), class: button_classes(:primary) do %><%= icon "edit-3" %> Edit<% end %>
+  <% elsif order.open_for_response? %>
+    <% if current_business.staff_approve_change_orders %><%# owner, 2026-12-02: a phone approval, when the setting allows %>
+      <% form = @approval_form || QuoteResponse.new(signer_name: quote.client.display_name) %>
+      <div class="contents" data-controller="modal" data-modal-open-value="<%= @approval_form.present? %>">
+        <button type="button" class="<%= button_classes(:primary) %>" data-action="modal#open" aria-haspopup="dialog" id="change-order-mark-approved"><%= icon "check" %> Mark approved</button>
+        <%= modal id: "change-order-mark-approved-dialog", title: "Mark #{order.label.downcase} approved",
+                  description: "For a change your client agreed to another way. It's applied now, and recorded with your name and this note." do %>
+          <%= form_with model: form, scope: :quote_response, url: approve_admin_quote_change_order_path(quote, order), class: "space-y-4" do |f| %>
+            <%= hidden_field_tag :version, order.lock_version, id: nil %>
+            <%= f.field :signer_name, label: "Who approved", maxlength: 120, required: true %>
+            <%= f.field :message, as: :textarea, label: "How they approved", rows: 3, maxlength: QuoteResponse::MESSAGE_MAX, required: true,
+                        placeholder: "e.g. Agreed on the phone on Tuesday" %>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Cancel</button>
+              <%= f.submit_button "Mark approved" %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+    <%= link_to new_admin_quote_change_order_send_path(quote, order), class: button_classes(:secondary) do %><%= icon "send" %> Send again<% end %>
+    <%= button_to withdraw_admin_quote_change_order_path(quote, order), method: :patch, class: button_classes(:secondary),
+                  form: { class: "contents", data: { turbo_confirm: "Withdraw #{order.label.downcase}? #{quote.client.display_name}'s page stops asking them to approve it.", turbo_confirm_button: "Withdraw" } } do %>
+      <%= icon "x" %> Withdraw<% end %>
+  <% end %>
+<% end %>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="min-w-0 space-y-6">
+    <section class="card" aria-label="Summary">
+      <dl class="figures figures-pairs" id="change-order-figures">
+        <div><dt>Status</dt><dd class="mt-1.5"><%= status_badge(:change_order, order.display_status) %></dd></div>
+        <div><dt>Was</dt><dd class="money figure"><%= money(order.before_total) %></dd></div>
+        <div><dt>New total</dt><dd class="money figure" id="change-order-new-total"><%= money(order.kept_total) %></dd></div>
+        <div><dt><%= order.sent_at ? "Answer by" : "Sent" %></dt><dd class="figure whitespace-nowrap"><%= order.expires_on ? local_date(order.expires_on) : (order.sent_at ? "No end date" : "Not sent") %></dd></div>
+      </dl>
+    </section>
+    <%= card title: "What changes", id: "change-order-changes" do %>
+      <ul class="list-disc space-y-1 pl-5 text-sm2 text-ink"><% order.summary.each do |item| %><li><%= item %></li><% end %></ul>
+      <% order.price_reach.each do |reach| %><p class="mt-2 text-sm2 text-muted"><%= reach %>.</p><% end %>
+      <% if order.message %><p class="mt-3 whitespace-pre-line text-sm2 text-subtle">Note for the client: <%= order.message %></p><% end %>
+    <% end %>
+    <%= card title: "Items as they'd be", flush: true do %>
+      <% totals = order.totals %>
+      <div class="table-wrap"><table class="data-table" id="change-order-lines">
+        <thead><tr><th scope="col">Item</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Price</th><th scope="col" class="num">Amount</th></tr></thead>
+        <tbody>
+          <% order.current_line_items.each_with_index do |line, index| %>
+            <tr><td><span class="font-medium text-ink"><%= line.name %></span><%= tag.span(" New", class: "text-sm2 text-muted") if line.added? %></td>
+              <td class="num"><%= line.quantity_label %></td><td class="num money"><%= money(line.unit_price) %></td>
+              <td class="num money"><%= money(totals.lines[index].subtotal) %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+      <div class="border-t border-line px-5 py-4"><%= render "admin/quotes/totals", quote: order, totals: %></div>
+    <% end %>
+  </div>
+  <aside class="rail space-y-6">
+    <%= card title: "History" do %>
+      <ul class="space-y-2 text-sm2" id="change-order-history">
+        <li>Started<%= " by #{order.created_by.full_name}" if order.created_by %>, <%= local_time(order.created_at) %></li>
+        <% if order.sent_at %><li>Sent<%= " by #{order.sent_by.full_name}" if order.sent_by %>, <%= local_time(order.sent_at) %></li><% end %>
+        <% if (response = order.response) %>
+          <li><%= if response.on_behalf? then "Marked approved by #{response.recorded_by&.full_name || "a former member"} for #{response.signer_name}"
+                  elsif response.approved? then "Approved by #{response.signer_name}"
+                  else "Declined by the client"
+                  end %>, <%= local_time(response.created_at) %>
+            <% if response.approved? %><span class="block text-muted">Reference <%= response.reference %></span><% end %>
+            <% if response.message %><span class="block text-subtle">“<%= response.message %>”</span><% end %></li>
+        <% end %>
+        <% if order.applied? %><li>Applied<%= " by #{order.applied_by.full_name}" if order.applied_by %>, <%= local_time(order.applied_at) %>; the client was told</li><% end %>
+        <% if order.status == "withdrawn" %><li>Withdrawn, <%= local_time(order.decided_at) %></li><% end %>
+      </ul>
+    <% end %>
+  </aside>
+</div>

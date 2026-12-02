@@ -36,8 +36,10 @@
 # is capped at `still_expected_cents` less deposits not yet applied.
 # Later specs hook in here: JOB-10 gives recurring quotes a series view
 # (approved = per occurrence × occurrences; still expected = occurrences left) instead of this one;
-# QTE-10's changed prices reach `approved` through BillingLedger#kept_value_cents and the line's
-# current price.
+# QTE-10: `approved` is the quote on PAY-08's base (KeptPrices, ADR 0031's amendment): completed and
+# billed work at the price it kept through a change order, the rest at the line's current price.
+# Not BillingLedger#kept_value_cents, which counts invoice amounts (staff's own invoice discounts
+# would then come off twice, against "Extra discount on invoices").
 class QuoteProgress
   # In the order a line lists them: furthest along first.
   STATES = %i[billed done booked to_do not_going_ahead].freeze
@@ -140,7 +142,7 @@ class QuoteProgress
 
   def totals
     @totals ||= begin
-      approved = quote_totals.total.cents
+      approved = quote_totals.total.cents # QTE-10: on PAY-08's base (KeptPrices)
       value = QuoteValue.new(quote).total_cents
       dropped = [ QuoteValue.new(quote, dropped: true).total_cents - value, 0 ].max
       short = [ QuoteValue.new(quote, booked: true).total_cents - value, 0 ].max
@@ -229,7 +231,14 @@ class QuoteProgress
 
   private
 
-  def quote_totals = @quote_totals ||= quote.totals
+  # QTE-10: the approved quote on PAY-08's base: completed or billed work at the price it was kept
+  # at, the rest at the current price (KeptPrices); the quote's own totals until a price changes.
+  def quote_totals
+    @quote_totals ||= begin
+      @claims.each { _1.association(:job).target = @jobs[_1.job_id] if _1.job_id && @jobs[_1.job_id] }
+      KeptPrices.new(quote, claims: @claims.select(&:kept_unit_price_cents)).totals
+    end
+  end
 
   def job(claim) = @jobs[claim.job_id] || claim.job
   def job_by_id(id) = @jobs[id]
@@ -356,7 +365,7 @@ class QuoteProgress
     (@pricing ||= {})[invoice.id] ||= begin
       document = invoice.charged_document
       links = invoice.charged_links
-      rows = document.current_line_items.map { |line| [ line, *origin(links.fetch(line.key, {})) ] }
+      rows = document.current_line_items.map { |line| [ line, *origin(links.fetch(line.key, {}), invoice, line) ] }
       priced = lambda do |list, own: nil|
         Pricing::DocumentTotals.new(currency: invoice.currency, discount: own, prices_include_tax: document.prices_include_tax, share: document.share_parts, prior: document.prior_tax,
                                     lines: list.map { |line, discount, price| priced_line(document, line, discount, price) }).total.cents
@@ -383,10 +392,15 @@ class QuoteProgress
   # line's links: a job line's own (lines added on site too: they're in the job's Value); a quote
   # line billed directly, its price and percent (a fixed one comes as a share); a line typed on the
   # invoice, not tied.
-  def origin(links)
+  # QTE-10: a direct bill made before a change order changed its line's price keeps the price it had.
+  def origin(links, invoice = nil, line = nil)
     job_line = ledger.job_line(links["job_line_item_id"]) if links["job_line_item_id"]
     if job_line then [ true, job_line.pricing_discount, job_line.unit_price_cents.to_i ]
-    elsif (quote_line = ledger.quote_line(links["quote_line_item_id"])) then [ true, (quote_line.pricing_discount if quote_line.discount_kind == "percent"), quote_line.unit_price_cents.to_i ]
+    elsif (quote_line = ledger.quote_line(links["quote_line_item_id"]))
+      claim = invoice && @claims.find { _1.kept_unit_price_cents && _1.invoice_line_item&.invoice_id == invoice.id && _1.invoice_line_item.key == line&.key }
+      return [ true, (Pricing::Discount.percent(claim.kept_discount_percent) if claim.kept_discount_percent.to_d.positive?), claim.kept_unit_price_cents.to_i ] if claim
+
+      [ true, (quote_line.pricing_discount if quote_line.discount_kind == "percent"), quote_line.unit_price_cents.to_i ]
     else [ false, nil, nil ]
     end
   end

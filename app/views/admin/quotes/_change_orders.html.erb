@@ -1,0 +1,29 @@
+<%# locals: (quote:) -%>
+<%# QTE-10: the quote's changes during the work, newest first: what each changed, where it stands,
+    and the client's answer. "Quote the rest" starts a new quote for what jobs did short. %>
+<%= card title: "Changes", subtitle: "Each change keeps the version it replaced (see Revisions).", id: "change-orders", flush: true do %>
+  <ul class="list" id="quote-change-orders">
+    <% quote.change_orders.reverse.each do |order| %>
+      <li class="items-start" id="change-order-<%= order.number %>">
+        <div class="min-w-0 flex-1">
+          <p class="font-medium text-ink"><%= link_to order.label, (order.draft? ? edit_admin_quote_change_order_path(quote, order) : admin_quote_change_order_path(quote, order)), class: "hover:underline" %>
+            <%= status_badge(:change_order, order.display_status) %>
+            <% if order.work_done? %><span class="text-sm2 font-normal text-muted">Extra work on <%= link_to order.job.number, admin_job_path(order.job), class: "hover:underline" %></span><% end %></p>
+          <p class="mt-0.5 text-sm2 text-subtle"><%= order.summary.join("; ").presence || "No changes yet" %></p>
+          <p class="text-sm2 text-muted">
+            <% if (response = order.response) %><%= response.approved? ? "Approved by #{response.signer_name}" : "Declined" %> <%= local_time(response.created_at) %>
+            <% elsif order.applied? %>Applied <%= local_time(order.applied_at) %><%= " by #{order.applied_by.full_name}" if order.applied_by %>
+            <% elsif order.open_for_response? %>Sent <%= local_time(order.sent_at) %><%= ", answer by #{l(order.expires_on)}" if order.expires_on %>
+            <% end %></p>
+        </div>
+        <span class="money shrink-0 text-sm2 <%= order.total_change_cents.negative? ? "text-subtle" : "text-ink" %>"><%= order.total_change_cents.negative? ? "−" : "+" %><%= money(Money.new(order.total_change_cents.abs, order.currency)) %></span>
+      </li>
+    <% end %>
+  </ul>
+  <% if quote.approved? && quote.shortfall_rows.any? %>
+    <div class="border-t border-line px-5 py-3 text-sm2 text-muted" id="quote-the-rest">
+      Some work was done short. To quote what's left for <%= quote.client.display_name %>,
+      <%= button_to "Quote the rest", quote_the_rest_admin_quote_path(quote), class: "text-action", form: { class: "inline" } %>.
+    </div>
+  <% end %>
+<% end %>

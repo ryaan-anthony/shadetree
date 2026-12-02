@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -237,6 +237,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.bigint "without_review_cap_cents"
     t.boolean "show_team_profiles", default: false, null: false
     t.text "payment_instructions"
+    t.boolean "staff_approve_change_orders", default: false, null: false
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -850,6 +851,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.decimal "extra_quantity", precision: 12, scale: 4, default: "0.0", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "kept_unit_price_cents"
+    t.decimal "kept_discount_percent", precision: 7, scale: 4
+    t.decimal "overrun_quantity", precision: 12, scale: 4, default: "0.0", null: false
     t.index ["business_id"], name: "index_job_claims_on_business_id"
     t.index ["invoice_line_item_id"], name: "index_job_claims_on_invoice_line_item_id", unique: true, where: "(invoice_line_item_id IS NOT NULL)"
     t.index ["job_id", "quote_line_item_id"], name: "index_job_claims_on_job_id_and_quote_line_item_id", unique: true, where: "(job_id IS NOT NULL)"
@@ -1202,6 +1206,82 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.index ["uid"], name: "index_properties_on_uid", unique: true
   end
 
+  create_table "quote_change_order_lines", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.bigint "change_order_id", null: false
+    t.bigint "quote_line_item_id"
+    t.bigint "job_line_item_id"
+    t.bigint "catalog_item_id"
+    t.string "key", null: false
+    t.integer "position", default: 0, null: false
+    t.string "name", default: "", null: false
+    t.text "description"
+    t.decimal "quantity", precision: 12, scale: 4, default: "1.0", null: false
+    t.string "unit"
+    t.bigint "unit_price_cents", default: 0, null: false
+    t.boolean "taxable", default: true, null: false
+    t.string "discount_kind"
+    t.decimal "discount_percent", precision: 7, scale: 4
+    t.bigint "discount_amount_cents"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_quote_change_order_lines_on_business_id"
+    t.index ["catalog_item_id"], name: "index_quote_change_order_lines_on_catalog_item_id"
+    t.index ["change_order_id", "key"], name: "index_quote_change_order_lines_on_change_order_id_and_key", unique: true
+    t.index ["change_order_id"], name: "index_quote_change_order_lines_on_change_order_id"
+    t.index ["job_line_item_id"], name: "index_quote_change_order_lines_on_job_line_item_id"
+    t.index ["quote_line_item_id"], name: "index_quote_change_order_lines_on_quote_line_item_id"
+    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying, 'amount'::character varying]::text[]))", name: "quote_change_order_lines_discount_kind"
+    t.check_constraint "quantity >= 0::numeric", name: "quote_change_order_lines_quantity_nonnegative"
+  end
+
+  create_table "quote_change_orders", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "uid", null: false
+    t.bigint "quote_id", null: false
+    t.integer "number", null: false
+    t.string "kind", default: "change", null: false
+    t.string "status", default: "draft", null: false
+    t.bigint "job_id"
+    t.string "currency", null: false
+    t.jsonb "tax_rates", default: [], null: false
+    t.boolean "prices_include_tax", default: false, null: false
+    t.string "discount_kind"
+    t.decimal "discount_percent", precision: 7, scale: 4
+    t.bigint "discount_amount_cents"
+    t.bigint "subtotal_cents", default: 0, null: false
+    t.bigint "discount_total_cents", default: 0, null: false
+    t.bigint "tax_cents", default: 0, null: false
+    t.bigint "total_cents", default: 0, null: false
+    t.jsonb "before_snapshot", default: {}, null: false
+    t.bigint "before_total_cents", default: 0, null: false
+    t.bigint "after_total_cents"
+    t.text "message"
+    t.date "expires_on"
+    t.datetime "sent_at"
+    t.bigint "sent_by_id"
+    t.bigint "created_by_id"
+    t.datetime "decided_at"
+    t.datetime "applied_at"
+    t.bigint "applied_by_id"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["applied_by_id"], name: "index_quote_change_orders_on_applied_by_id"
+    t.index ["business_id"], name: "index_quote_change_orders_on_business_id"
+    t.index ["created_by_id"], name: "index_quote_change_orders_on_created_by_id"
+    t.index ["job_id"], name: "index_quote_change_orders_on_job_id"
+    t.index ["quote_id", "number"], name: "index_quote_change_orders_on_quote_id_and_number", unique: true
+    t.index ["quote_id"], name: "index_quote_change_orders_on_quote_id"
+    t.index ["quote_id"], name: "index_quote_change_orders_one_waiting", unique: true, where: "((status)::text = ANY ((ARRAY['draft'::character varying, 'sent'::character varying])::text[]))"
+    t.index ["sent_by_id"], name: "index_quote_change_orders_on_sent_by_id"
+    t.index ["uid"], name: "index_quote_change_orders_on_uid", unique: true
+    t.check_constraint "char_length(message) <= 5000", name: "quote_change_orders_message_length"
+    t.check_constraint "kind::text = 'change'::text OR job_id IS NOT NULL", name: "quote_change_orders_work_done_job"
+    t.check_constraint "kind::text = ANY (ARRAY['change'::character varying, 'work_done'::character varying]::text[])", name: "quote_change_orders_kind"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'approved'::character varying, 'declined'::character varying, 'expired'::character varying, 'withdrawn'::character varying, 'applied'::character varying]::text[])", name: "quote_change_orders_status"
+  end
+
   create_table "quote_events", force: :cascade do |t|
     t.bigint "business_id", null: false
     t.bigint "quote_id", null: false
@@ -1212,7 +1292,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.index ["business_id", "quote_id", "occurred_at"], name: "index_quote_events_on_business_id_and_quote_id_and_occurred_at"
     t.index ["quote_id"], name: "index_quote_events_on_quote_id"
     t.index ["user_id"], name: "index_quote_events_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['archived'::character varying, 'unarchived'::character varying, 'expiry_extended'::character varying, 'duplicated'::character varying, 'revised'::character varying, 'repriced'::character varying, 'ready_for_review'::character varying, 'sent_without_review'::character varying, 'series_started'::character varying, 'series_jobs_made'::character varying, 'series_missed'::character varying, 'series_schedule_emailed'::character varying, 'series_schedule_not_emailed'::character varying, 'occurrence_skipped'::character varying, 'series_stopped'::character varying, 'series_failed'::character varying]::text[])", name: "quote_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['archived'::character varying, 'unarchived'::character varying, 'expiry_extended'::character varying, 'duplicated'::character varying, 'revised'::character varying, 'repriced'::character varying, 'ready_for_review'::character varying, 'sent_without_review'::character varying, 'series_started'::character varying, 'series_jobs_made'::character varying, 'series_missed'::character varying, 'series_schedule_emailed'::character varying, 'series_schedule_not_emailed'::character varying, 'occurrence_skipped'::character varying, 'series_stopped'::character varying, 'series_failed'::character varying, 'change_order_sent'::character varying, 'change_order_applied'::character varying, 'change_order_withdrawn'::character varying]::text[])", name: "quote_events_kind"
   end
 
   create_table "quote_line_items", force: :cascade do |t|
@@ -1266,10 +1346,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.string "signature", null: false
     t.datetime "created_at", null: false
     t.integer "revision", default: 1, null: false
+    t.bigint "change_order_id"
     t.index ["business_id", "created_at"], name: "index_quote_responses_on_business_id_and_created_at"
+    t.index ["change_order_id"], name: "index_quote_responses_on_change_order_id"
+    t.index ["change_order_id"], name: "index_quote_responses_one_per_change_order", unique: true, where: "(change_order_id IS NOT NULL)"
     t.index ["client_link_id"], name: "index_quote_responses_on_client_link_id"
+    t.index ["quote_id", "change_order_id"], name: "index_quote_responses_one_approval", unique: true, where: "((kind)::text = 'approved'::text)", nulls_not_distinct: true
     t.index ["quote_id"], name: "index_quote_responses_on_quote_id"
-    t.index ["quote_id"], name: "index_quote_responses_one_approval", unique: true, where: "((kind)::text = 'approved'::text)"
     t.index ["recorded_by_id"], name: "index_quote_responses_on_recorded_by_id"
     t.index ["uid"], name: "index_quote_responses_on_uid", unique: true
     t.check_constraint "kind::text <> 'approved'::text OR snapshot IS NOT NULL AND snapshot_digest IS NOT NULL AND signer_name IS NOT NULL", name: "quote_responses_approval_evidence"
@@ -1350,6 +1433,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.bigint "ready_for_review_by_id"
     t.datetime "closed_at"
     t.integer "lines_finished_count", default: 0, null: false
+    t.bigint "rest_of_quote_id"
     t.index ["business_id", "archived_at", "created_at"], name: "index_quotes_on_business_id_and_archived_at_and_created_at"
     t.index ["business_id", "location_id"], name: "index_quotes_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_quotes_on_business_id_and_number", unique: true
@@ -1358,6 +1442,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
     t.index ["client_id"], name: "index_quotes_on_client_id"
     t.index ["created_by_id"], name: "index_quotes_on_created_by_id"
     t.index ["property_id"], name: "index_quotes_on_property_id"
+    t.index ["rest_of_quote_id"], name: "index_quotes_on_rest_of_quote_id"
     t.index ["sent_by_id"], name: "index_quotes_on_sent_by_id"
     t.index ["service_request_id"], name: "index_quotes_on_service_request_id"
     t.index ["uid"], name: "index_quotes_on_uid", unique: true
@@ -1851,6 +1936,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   add_foreign_key "profile_events", "users", on_delete: :nullify
   add_foreign_key "properties", "businesses", on_delete: :cascade
   add_foreign_key "properties", "clients", on_delete: :cascade
+  add_foreign_key "quote_change_order_lines", "businesses"
+  add_foreign_key "quote_change_order_lines", "catalog_items"
+  add_foreign_key "quote_change_order_lines", "job_line_items", on_delete: :nullify
+  add_foreign_key "quote_change_order_lines", "quote_change_orders", column: "change_order_id", on_delete: :cascade
+  add_foreign_key "quote_change_order_lines", "quote_line_items"
+  add_foreign_key "quote_change_orders", "businesses"
+  add_foreign_key "quote_change_orders", "jobs"
+  add_foreign_key "quote_change_orders", "quotes"
+  add_foreign_key "quote_change_orders", "users", column: "applied_by_id", on_delete: :nullify
+  add_foreign_key "quote_change_orders", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "quote_change_orders", "users", column: "sent_by_id", on_delete: :nullify
   add_foreign_key "quote_events", "businesses"
   add_foreign_key "quote_events", "quotes", on_delete: :cascade
   add_foreign_key "quote_events", "users", on_delete: :nullify
@@ -1859,6 +1955,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   add_foreign_key "quote_line_items", "quotes", on_delete: :cascade
   add_foreign_key "quote_responses", "businesses"
   add_foreign_key "quote_responses", "client_links", on_delete: :nullify
+  add_foreign_key "quote_responses", "quote_change_orders", column: "change_order_id"
   add_foreign_key "quote_responses", "quotes", on_delete: :cascade
   add_foreign_key "quote_responses", "users", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "quote_revisions", "active_storage_blobs", column: "pdf_blob_id", on_delete: :nullify
@@ -1875,6 +1972,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090000) do
   add_foreign_key "quotes", "locations"
   add_foreign_key "quotes", "locations", column: "priced_for_location_id", on_delete: :nullify
   add_foreign_key "quotes", "properties", on_delete: :nullify
+  add_foreign_key "quotes", "quotes", column: "rest_of_quote_id", on_delete: :nullify
   add_foreign_key "quotes", "service_requests", on_delete: :nullify
   add_foreign_key "quotes", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "quotes", "users", column: "ready_for_review_by_id", on_delete: :nullify

@@ -69,10 +69,13 @@ row on a later invoice.
 
 ## When the job costs more than the quote
 
-You can change a job's items under **Edit items**, or your crew can add work on site. Your client
-isn't asked to approve those changes. When the job comes to more than the quote they approved,
-the job and its invoices show a notice with the difference, so you can talk to your client
-before you bill it. Once it's billed, the notice says so.
+You can change a job's items under **Edit items**, or your crew can add work on site. Those
+changes alone don't ask your client. When the job comes to more than the quote they approved, the
+job and its invoices show a notice with the difference. Ask your client with a change order: for
+work added on site, press **Ask the client to approve** on the job; for a higher price, press
+**Change quote** and raise it there. Once they approve, the extra is on their quote and the notice
+goes (see [Change a quote after it's approved](change-orders)). Once it's billed, the notice says
+so.
 
 - An item you add is billed like any other work, on a progress invoice or the final one.
 - If you raise the price of an item from the quote, a progress invoice still bills it at the

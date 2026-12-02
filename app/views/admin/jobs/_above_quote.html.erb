@@ -1,7 +1,9 @@
 <%# locals: (job:, above:, id:, billed: false, invoice: nil) -%>
 <%# #505 (owner, 2026-12-01): a job whose items come to more than its approved quote says so, on the
-    job and on its invoices, so nobody is surprised. Nothing is blocked: change orders (QTE-10,
-    #368) will ask the client. Once it's billed (the job, or this invoice sent), it says so. %>
+    job and on its invoices, so nobody is surprised. Nothing is blocked. QTE-10: once the client
+    approves the extra in a change order it's on the quote, and this goes; on the job, the office
+    can ask them (lines added on site; a price raised is changed on the quote with Change quote).
+    Once it's billed (the job, or this invoice sent), it says so. %>
 <% amount = tag.span(money(above), class: "money font-semibold") %>
 <div class="banner banner-warning mb-4" id="<%= id %>"><%= icon "alert-triangle" %>
   <p class="flex-1">
@@ -10,6 +12,10 @@
     <% elsif billed %>
       <%= job.number %> is billed for <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They didn't approve the extra.
     <% else %>
-      <%= job.number %> comes to <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They haven't approved the extra, so let them know before you bill it.
+      <%= job.number %> comes to <%= amount %> more than the client approved on quote <%= job.quote.number %>, before tax. They haven't approved the extra: ask them with a change order before you bill it
+      (for work added on site, Ask the client to approve; for a higher price, Change quote).
     <% end %>
-    <%= learn_more(:progress_billing, class: "text-action") %></p></div>
+    <%= learn_more(:change_orders, class: "text-action") %></p>
+  <% if !invoice && !billed && job.quote.changeable? && can?(:office) %><%# QTE-10: a price raised through Edit items is changed on the quote %>
+    <%= button_to admin_quote_change_orders_path(job.quote), class: button_classes(:secondary, :sm), form: { class: "contents" }, id: "#{id}-change-quote" do %><%= icon "edit-3" %> Change quote<% end %>
+  <% end %></div>

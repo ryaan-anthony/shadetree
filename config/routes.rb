@@ -46,6 +46,8 @@ Rails.application.routes.draw do
   post "c/:token/quote/approve", to: "client/quotes#approve", as: :approve_client_quote # QTE-05
   post "c/:token/quote/decline", to: "client/quotes#decline", as: :decline_client_quote
   post "c/:token/quote/changes", to: "client/quotes#request_changes", as: :request_changes_client_quote
+  post "c/:token/quote/change-order/approve", to: "client/quote_change_orders#approve", as: :approve_client_change_order # QTE-10
+  post "c/:token/quote/change-order/decline", to: "client/quote_change_orders#decline", as: :decline_client_change_order
 
   # Admin routes
   # OPS-01: the operator console (ADR 0019). Non-operators get "not found".
@@ -221,6 +223,16 @@ Rails.application.routes.draw do
       # QTE-09: a line's work marked "Not going ahead", and undone.
       post "work/:key/not-going-ahead", to: "quote_not_going_ahead#create", as: :not_going_ahead, constraints: { key: %r{[^/]+} }
       delete "work/:key/not-going-ahead", to: "quote_not_going_ahead#destroy", constraints: { key: %r{[^/]+} }
+      # QTE-10: change orders, built in the builder, sent like a quote, applied when they only lower it.
+      resources :change_orders, path: "changes", only: %i[create show edit update destroy], controller: "quote_change_orders" do
+        member do
+          post :apply
+          patch :withdraw
+          post :approve # QTE-10 (owner, 2026-12-02): staff record a phone approval, when the setting allows
+        end
+        resource :send, only: %i[new create], controller: "quote_change_order_sends"
+      end
+      post :quote_the_rest, on: :member, to: "quote_change_orders#quote_the_rest" # QTE-10
       # JOB-10: a repeating quote's series: skip one visit, or stop it.
       resource :series, only: [], controller: "quote_series" do
         post :skip
@@ -264,6 +276,7 @@ Rails.application.routes.draw do
         patch :reopen
         patch :work # JOB-09: what I did on each line
         post :work_line # JOB-09: something done on site the job didn't have
+        post :quote_the_rest # QTE-10: a new draft for what the job did short (QTE-07's members)
       end
       resources :notes, only: :create, controller: "my_visit_notes"
       resources :photos, only: %i[create destroy], controller: "my_visit_photos"
@@ -285,6 +298,7 @@ Rails.application.routes.draw do
       post :search, on: :collection # POST keeps client names out of URLs
       resources :invoices, only: :create, controller: "job_invoices" # PAY-01: the job's work, billed
       resource :work, only: %i[new create], controller: "job_work" # JOB-09: more to-do work from its quote
+      resource :change_order, only: :create, controller: "job_change_orders" # QTE-10: ask the client about work done beyond the quote
       patch :work_log, on: :member, to: "job_work#correct" # JOB-09: the office corrects anyone's logged work
       member do
         patch :complete

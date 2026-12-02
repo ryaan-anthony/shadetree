@@ -143,7 +143,14 @@ class ClientErasure
       invoice.payments.update_all(method_detail: nil)
       invoice.events.where("data ? 'detail'").find_each { InvoiceEvent.where(id: _1.id).update_all(data: _1.data.except("detail")) }
     end
-    @quotes.each { |quote| quote.responses.each { erase_response(_1) } }
+    # QTE-10: a change order's answers too, and its text as the documents' is scrubbed.
+    @quotes.each { |quote| QuoteResponse.where(quote_id: quote.id).find_each { erase_response(_1) } }
+    @quotes.each do |quote|
+      quote.change_orders.each do |order|
+        QuoteChangeOrder.where(id: order.id).update_all(message: nil, before_snapshot: scrub_data(order.before_snapshot))
+        order.line_items.each { scrub_columns(_1, :name, :description) }
+      end
+    end
   end
 
   # The approval keeps what was agreed (lines and totals in its snapshot) but not who signed or

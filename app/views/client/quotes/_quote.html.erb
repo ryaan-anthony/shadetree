@@ -73,6 +73,7 @@
 <% if state == :awaiting && quote.schedule_passed? %><%# JOB-10 %>
   <div class="banner banner-warning mb-4" role="status" id="quote-schedule-passed"><%= icon "calendar" %><p><%= quote.schedule_passed_message %></p></div>
 <% end %>
+<% if state == :approved && quote.persisted? %><%= render "client/quotes/change_orders", quote:, client_link:, preview: %><% end %><%# QTE-10 %>
 <% if quote.shows_progress? && quote.persisted? %><%= render "client/quotes/progress", quote:, client_link: %><% end %>
 <% if quote.approved? && quote.recurring? && quote.persisted? %><%= render "client/quotes/series", quote: %><% end %><%# JOB-10 %>
 

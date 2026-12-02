@@ -185,9 +185,12 @@ module QuoteWork
 
   # Completing: each line's quantity becomes what was done, and what it booked is kept for a
   # reopen. A claim never shrinks (a shortfall isn't freed); more done than booked claims free
-  # quantity (kept apart as the claim's extra), and more than the quote has is refused: interim
-  # until QTE-10's change orders. A legacy line already past the quote keeps what it booked.
+  # quantity (kept apart as the claim's extra). QTE-10: more than the quote has is done work the
+  # client hasn't approved: the line takes what the quote has, and the rest is returned
+  # ({ quote line id => quantity }) for the overrun change order. A legacy line already past the
+  # quote keeps what it booked.
   def confirm!(job, done, lines)
+    overrun = {}
     job.line_items.each do |job_line|
       quantity = done.fetch(job_line.id, job_line.quantity).to_d
       raise Refused, "#{job_line.name}: what was done can't be less than zero." if quantity.negative?
@@ -195,8 +198,11 @@ module QuoteWork
       if (claim = job_line.claim) && (line = lines[claim.quote_line_item_id]) && quantity > claim.quantity.to_d
         extra = quantity - claim.quantity.to_d
         if extra > line.to_do_quantity && quantity > job_line.quantity.to_d
-          raise Refused, "#{job_line.name}: #{number(quantity)} is more than the quote has to do (#{number(claim.quantity.to_d + line.to_do_quantity)}). " \
-                         "Lower it, or change the quote first."
+          room = [ claim.quantity.to_d + line.to_do_quantity, job_line.quantity.to_d ].max
+          overrun[line.id] = quantity - room
+          claim.update!(overrun_quantity: claim.overrun_quantity.to_d + overrun[line.id]) # kept until the client answers
+          quantity = room
+          extra = quantity - claim.quantity.to_d
         end
         taken = [ extra, line.to_do_quantity ].min
         claim.update!(quantity: claim.quantity.to_d + taken, extra_quantity: claim.extra_quantity.to_d + taken)
@@ -204,6 +210,7 @@ module QuoteWork
       end
       job_line.update_columns(quantity:, booked_quantity: job_line.quantity, updated_at: Time.current)
     end
+    overrun
   end
 
   # Reopening a completed job: its lines go back to what they booked, and what completion took for
@@ -212,6 +219,7 @@ module QuoteWork
     job.line_items.each do |job_line|
       job_line.update_columns(quantity: job_line.booked_quantity, booked_quantity: nil, updated_at: Time.current) if job_line.booked_quantity
       claim = job_line.claim
+      claim.update!(overrun_quantity: 0) if claim && claim.overrun_quantity.to_d.positive? # completing again records it again (QTE-10)
       next unless claim&.extra_quantity.to_d.positive? && (line = lines[claim.quote_line_item_id])
 
       bump!(line, -claim.extra_quantity.to_d)

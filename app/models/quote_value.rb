@@ -40,9 +40,11 @@ class QuoteValue
     @quote_lines = quote.line_items.to_a
     lines = @jobs.flat_map(&:current_line_items)
     ids = lines.filter_map(&:id)
-    claims = ids.any? ? JobClaim.where(job_line_item_id: ids).pluck(:job_line_item_id, :quote_line_item_id, :quantity) : []
+    claims = ids.any? ? JobClaim.where(job_line_item_id: ids).pluck(:job_line_item_id, :quote_line_item_id, :quantity, :kept_unit_price_cents, :kept_discount_percent) : []
     @claimed = claims.to_h { [ _1, _2 ] }
     @claim_quantity = claims.to_h { [ _1, _3 ] }
+    # QTE-10: a completed job's work keeps the price it had when a change order changed its line's.
+    @kept = claims.select { _4 }.to_h { [ _1, [ _4, _5 ] ] }
     @by_id = @quote_lines.index_by(&:id)
   end
 
@@ -55,7 +57,7 @@ class QuoteValue
   # #505: how much more a job's items come to than its quote approved for the same work, before tax
   # and the quote's discount (lines added on site, prices raised).
   def above_quote_cents(job)
-    approved = job.current_line_items.sum { |line| (quote_line = quote_line_of(line)) ? approved_cents(quote_line, quantity_of(line), approved_share(line, quote_line)) : 0 }
+    approved = job.current_line_items.sum { |line| (quote_line = quote_line_of(line)) ? approved_cents(quote_line, quantity_of(line), approved_share(line, quote_line), kept_of(line, job)) : 0 }
     [ totals_for(job).subtotal.cents - approved, 0 ].max
   end
 
@@ -66,10 +68,23 @@ class QuoteValue
 
   # What the quote approved for this much of a line: its price, less its discount (`share`, its
   # part of the line's discount, when it's known; else a percent worked out on it).
-  def approved_cents(quote_line, quantity, share)
+  # QTE-10: `kept` ([price, percent]) is the price a completed job's work kept through a change order.
+  def approved_cents(quote_line, quantity, share, kept = nil)
+    if kept
+      gross = round(quantity * kept[0].to_i)
+      off = kept[1].to_d.positive? ? round(gross * kept[1].to_d / 100) : (quote_line.discount_kind == "amount" ? share.to_i : 0)
+      return [ gross - off, 0 ].max
+    end
+
     gross = round(quantity * quote_line.unit_price_cents.to_i)
     off = share || (quote_line.discount_kind == "percent" ? round(gross * quote_line.discount_percent.to_d / 100) : 0)
     [ gross - off, 0 ].max
+  end
+
+  # Kept while its job is completed, or reopened with the kept price still on its line (KeptPrices).
+  def kept_of(line, job)
+    kept = line.id && @kept[line.id] or return
+    kept if job.status == "completed" || (job.status != "cancelled" && line.unit_price_cents.to_i == kept[0].to_i)
   end
 
   # A job line's part of its quote line's discount, for what the quote approved: its share, unless
@@ -130,12 +145,12 @@ class QuoteValue
   # The quote's discount by part, by the quoted value each holds.
   def discount_shares
     @discount_shares ||= begin
-      whole = quote.discount_kind.in?(%w[amount percent]) ? quote.totals : nil
+      whole = quote.discount_kind.in?(%w[amount percent]) ? KeptPrices.new(quote).totals : nil # QTE-10: PAY-08's base
       if whole.nil? || !whole.discount.positive?
         {}
       else
         weights = @jobs.to_h do |job|
-          [ job_key(job), job.current_line_items.sum { |line| (quote_line = quote_line_of(line)) ? approved_cents(quote_line, quantity_of(line), approved_share(line, quote_line)) : 0 } ]
+          [ job_key(job), job.current_line_items.sum { |line| (quote_line = quote_line_of(line)) ? approved_cents(quote_line, quantity_of(line), approved_share(line, quote_line), kept_of(line, job)) : 0 } ]
         end
         weights[:rest] = @quote_lines.sum { approved_cents(_1, rest_quantity(_1), rest_share(_1)) }
         weights[:unused] = [ whole.subtotal.cents - weights.values.sum, 0 ].max

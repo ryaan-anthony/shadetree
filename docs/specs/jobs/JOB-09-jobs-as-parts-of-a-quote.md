@@ -39,7 +39,7 @@ work back. Billing: PAY-06, PAY-08; the client's view: QTE-09; changes: QTE-10; 
       and a shortfall isn't freed. More done than booked claims free quantity; more than the
       quote's starts QTE-10's overrun change order. Once completed, its lines and entries can't
       change, except tracked time before invoicing (JOB-11) and an approved overrun (QTE-10).
-      *Until QTE-10 ships, confirming more than the quote has is refused (Decisions).*
+      *QTE-10: the job takes what the quote has; the rest is drafted as its overrun change order.*
 - [x] Raising a quote line on an open job claims free quantity; past the quote's it needs a change
       order. Lowering or removing it frees the difference. Lines added on site are the job's own.
 - [x] Cancelling an open job frees its quantities. Reopening a cancelled job is refused while what

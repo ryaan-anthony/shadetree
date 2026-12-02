@@ -30,6 +30,30 @@ class QuoteMailer < ClientMailer
     client_mail subject: custom_subject("quote_approved", values) || "You approved quote #{@quote.number} from #{@business.name}"
   end
 
+  # QTE-10: a change order for the client to approve or decline on the quote's page.
+  def change_order
+    @quote = Quote.find(params[:quote_id])
+    @order = @quote.change_orders.find(params[:change_order_id])
+    subject = params[:subject].presence || self.class.change_order_subject(@quote, @order)
+    return skip_changed_document(subject:, error: "The change order was answered or withdrawn before the email went out.") unless @order.open_for_response?
+
+    @link = ClientLink.find(params[:link_id])
+    @link = @quote.client_link! unless @link.usable?
+    @note = params[:message].to_s
+    client_mail subject:, cc: params[:cc].presence
+  end
+
+  # QTE-10: a reduction applied straight away: "Your quote was updated", with the old and new total.
+  def updated
+    @quote = Quote.find(params[:quote_id])
+    @order = @quote.change_orders.find(params[:change_order_id])
+    @link = ClientLink.find(params[:link_id])
+    @link = @quote.client_link! unless @link.usable?
+    client_mail subject: "Your quote #{@quote.number} from #{@business.name} was updated"
+  end
+
+  def self.change_order_subject(quote, order) = "Please approve a change to quote #{quote.number} from #{quote.business.name} (#{order.label.downcase})"
+
   def self.default_subject(quote)
     "#{quote.approved? ? "Your approved quote" : "Quote"} #{quote.number} from #{quote.business.name}#{": #{quote.title}" if quote.title}"
   end

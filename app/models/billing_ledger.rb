@@ -39,6 +39,8 @@ class BillingLedger
     # In the order they went out, drafts last (a fixed key: never the clock, which would follow the
     # order rows happen to come back in).
     @progress.sort_by! { [ _1.invoice.sent_at ? 0 : 1, _1.invoice.sent_at || Time.at(0), _1.invoice_id, _1.position, _1.id ] }
+    # QTE-10: claims whose work keeps a price a change order replaced (KeptPrices), read up front.
+    @kept_claims = quote ? JobClaim.where(quote_line_item_id: @quote_lines.keys).where.not(kept_unit_price_cents: nil).includes(:job, :job_line_item, :invoice_line_item).to_a : []
     @used = InvoiceCredit.counted.where(source_line_item_id: @progress.map(&:id)).where.not(invoice_id: @except_id)
                          .group(:source_line_item_id).sum(:amount_cents)
   end
@@ -281,7 +283,7 @@ class BillingLedger
   # remainder; the rest is `unused_discount_cents`.
   def quote_discount_cents
     @quote_discount_cents ||= if all_done? && full_quote_discount_cents.positive?
-      values = quote.line_items.to_a.zip(quote.totals.lines).map { |item, result| [ result.subtotal.cents, done_fraction(item) ] }
+      values = quote.current_line_items.zip(kept_totals.lines).map { |item, result| [ result.subtotal.cents, done_fraction(item) ] }
       whole = values.sum(&:first)
       whole.positive? ? round(full_quote_discount_cents * values.sum { _1 * _2 } / whole.to_d) : 0
     else
@@ -292,8 +294,13 @@ class BillingLedger
   def full_quote_discount_cents
     return 0 unless shares? && quote.discount_kind.in?(%w[amount percent])
 
-    @full_quote_discount_cents ||= quote.totals.discount.cents
+    @full_quote_discount_cents ||= kept_totals.discount.cents
   end
+
+  # QTE-10: the quote on PAY-08's base: completed or billed work at the price it was kept at, the
+  # rest at the current price (KeptPrices). The quote's own totals until a change order changes a
+  # price.
+  def kept_totals = @kept_totals ||= KeptPrices.new(quote, claims: @kept_claims).totals
 
   # The quote's discount a shortfall leaves unused: shown as "not used", never outstanding.
   def unused_discount_cents = full_quote_discount_cents - quote_discount_cents
@@ -457,6 +464,27 @@ class BillingLedger
     end
     (gross - off.clamp(0, gross)).clamp(0..)
   end
+
+  # QTE-10: what's left of a quote line to bill if it were `probe` (the line with a change order's
+  # quantity, price and discount): its value then, less work not going ahead, final bills and progress
+  # held on it (the quote line's own and its jobs' lines'). Below zero, the change would leave it
+  # billed for more than it's worth.
+  def room_if(probe)
+    line = @quote_lines.fetch(probe.id)
+    billed = @finals.select { _1.quote_line_item_id == line.id }.sum { subtotal(_1) }
+    held = held(@progress.select { _1.quote_line_item_id == line.id || @job_lines[_1.job_line_item_id]&.claim&.quote_line_item_id == line.id })
+    kept_value_cents(probe) - quantity_value(probe, line.not_going_ahead_quantity) - billed - held
+  end
+
+  # QTE-10: what the quote's invoices have billed so far, net before tax: final bills less the
+  # quote's discount they applied, and progress not yet credited. A change can't leave the quote
+  # worth less than this.
+  def billed_net_cents
+    @finals.sum { subtotal(_1) } - (quote_discount_cents - net_outstanding_cents) + held(@progress)
+  end
+
+  # Progress billed on a job line, net, not yet credited (QTE-10's limit on a job line's new price).
+  def held_on_job_line(job_line) = held(@progress.select { _1.job_line_item_id == job_line.id })
 
   # A quote line's fixed discount d over quantity q, for this invoice's bills of it:
   # min(d, round(d × quantity billed ÷ q)) less what earlier bills of it took.
@@ -644,5 +672,5 @@ class BillingLedger
   def earlier_parts = @earlier_parts ||= work_invoices.order(:id).pluck(:quote_discount_parts).flatten
 
   # Each quote line's part of the quote's discount, as the quote spreads it.
-  def line_parts = @line_parts ||= quote.line_items.to_a.zip(quote.totals.lines).to_h { |item, result| [ item.id, (result.subtotal - result.taxable).cents ] }
+  def line_parts = @line_parts ||= quote.current_line_items.zip(kept_totals.lines).to_h { |item, result| [ item.id, (result.subtotal - result.taxable).cents ] }
 end

@@ -29,7 +29,8 @@ module HelpCentre::Screenshots
     "job" => ->(value) { Job.where(title: value).order(:id).first! },
     "invoice" => ->(value) { Invoice.find_by!(number: value) },
     "request" => ->(value) { ServiceRequest.find_by!(description: value) },
-    "visit" => ->(value) { Visit.joins(:job).where(jobs: { title: value }).order(:scheduled_on, :id).first! }
+    "visit" => ->(value) { Visit.joins(:job).where(jobs: { title: value }).order(:scheduled_on, :id).first! },
+    "change_order" => ->(value) { QuoteChangeOrder.joins(:quote).where(quotes: { title: value }).order(:id).last! } # QTE-10: by its quote's title
   }.freeze
 
   ID_ATTRIBUTES = %w[id for aria-controls aria-labelledby aria-describedby aria-owns aria-activedescendant form list headers].freeze

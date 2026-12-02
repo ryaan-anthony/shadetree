@@ -1,0 +1,8 @@
+Hi <%= @quote.client.display_name.split.first %>, we've lowered your quote <%= @quote.number %><%= " (#{@quote.title})" if @quote.title %>. There's nothing you need to do.
+
+<% @order.summary.each do |item| %>- <%= item %>
+<% end %>
+Was: <%= money(@order.before_total) %>
+Now: <%= money(@order.kept_total) %>
+
+View your quote: <%= client_link_url(@link.token) %>

@@ -6,7 +6,8 @@ class QuoteEvent < ApplicationRecord
   include SupportAttribution # OPS-03
 
   KINDS = %w[archived unarchived expiry_extended duplicated revised repriced ready_for_review sent_without_review
-             series_started series_jobs_made series_missed series_schedule_emailed series_schedule_not_emailed occurrence_skipped series_stopped series_failed].freeze # ready_for_review: QTE-07
+             series_started series_jobs_made series_missed series_schedule_emailed series_schedule_not_emailed occurrence_skipped series_stopped series_failed
+             change_order_sent change_order_applied change_order_withdrawn].freeze # ready_for_review: QTE-07; change_order_*: QTE-10 ({ "number" })
   # sent_without_review (QTE-08): { "services", "total", "cap" }, why it needed no review.
   # JOB-10, a recurring quote's series (its history): series_started ({ "summary" }); series_jobs_made
   # ({ "jobs" => [[number, date]], "held_back" => true: their "visit booked" emails and automations,

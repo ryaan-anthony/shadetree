@@ -771,6 +771,27 @@ Tenancy.with_business(business) do
   end
 end
 
+# QTE-10: change orders. Garden makeover has a bird bath added, sent and waiting for the client's
+# answer; Backyard trees and gutters has a draft change (two more trees) in the builder.
+Tenancy.with_business(business) do
+  owner = User.find_by!(email: "owner@example.com")
+  garden = Quote.find_by(title: "Garden makeover")
+  if garden && garden.change_orders.none?
+    order = QuoteChangeOrder.start!(garden, by: owner)
+    rows = order.current_line_items.map { { "key" => _1.key } }
+    order.assign_rows(rows + [ { "key" => "seed-bird-bath", "name" => "Bird bath", "description" => "Stone, set on a gravel base", "quantity" => "1", "unit_price" => "150", "taxable" => "1" } ])
+    order.message = "You asked us to add the bird bath by the new beds."
+    order.save!
+    order.mark_sent!(by: owner, channel: "link")
+  end
+  backyard = Quote.find_by(title: "Backyard trees and gutters")
+  if backyard && backyard.change_orders.none?
+    order = QuoteChangeOrder.start!(backyard, by: owner)
+    order.assign_rows(order.current_line_items.map { { "key" => _1.key, "quantity" => (_1.key == "seed-0" ? "12" : _1.quantity_for_form) } })
+    order.save!
+  end
+end
+
 # JOB-10: a repeating quote: monthly lawn treatment, approved, its first visits booked by its series.
 Tenancy.with_business(business) do
   owner = User.find_by!(email: "owner@example.com")
