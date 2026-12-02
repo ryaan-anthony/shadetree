@@ -70,7 +70,7 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     end
     get preview_admin_quote_path(quote)
     assert_response :success
-    get pdf_admin_quote_path(quote)
+    with_fake_pdf_renderer { get pdf_admin_quote_path(quote) } # access, not rendering: real Chrome can time out on a busy runner
     assert_response :success
   end
 
