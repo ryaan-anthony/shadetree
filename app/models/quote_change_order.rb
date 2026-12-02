@@ -529,7 +529,25 @@ class QuoteChangeOrder < ApplicationRecord
       found.concat(job_progress_problems(line, proposed, ledger)) if repriced
     end
     found.concat(quote_billed_problems(ledger || BillingLedger.new(quote:))) if found.empty? && changed?
+    found.concat(deposit_problems) if found.empty? && changed?
     found
+  end
+
+  # PAY-07: a change that lowers the quote can't leave deposit money the client has paid, and that
+  # isn't taken off an invoice yet, worth more than what's still expected; refund some of it first.
+  def deposit_problems
+    return [] if quote.recurring?
+
+    deposits = QuoteDeposits.new(quote)
+    held = deposits.deposits.sum(&:left)
+    lowered_by = KeptPrices.new(quote).totals.total.cents - kept_totals.total.cents
+    return [] unless held.positive? && lowered_by.positive?
+
+    still = deposits.still_expected_cents - lowered_by
+    return [] unless still < held
+
+    [ "The client has paid #{Money.new(held, currency).format} in deposits not yet taken off an invoice, more than the quote " \
+      "would still expect (#{Money.new([ still, 0 ].max, currency).format}). Refund part of the deposit first, or make the cut smaller." ]
   end
 
   # The whole quote (a larger quote discount, or cuts together): what it would then be worth, net

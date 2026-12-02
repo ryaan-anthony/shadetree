@@ -396,4 +396,19 @@ class QuoteChangeOrderFiguresTest < ActiveSupport::TestCase
     assert_equal [ 12, 12 ], [ line("t").quantity.to_i, as_business(@business) { j.reload.line_items.sole.quantity.to_i } ]
     assert_empty as_business(@business) { QuoteChangeOrder.work_done_for(j.reload, asked_again: true).raises }
   end
+
+  test "PAY-07: a cut can't leave paid deposit money worth more than what's still expected" do
+    approved_quote(tax: nil)
+    deposit = as_business(@business) { QuoteDeposits.take!(@quote.reload, kind: "amount", value: "1000", by: @owner) }
+    send!(deposit)
+    as_business(@business) { deposit.reload.record_payment!(by: @owner, amount: "1000.00", received_on: @business.today, payment_method: "cash") }
+
+    cut = change({ "t" => { "unit_price" => "50" } })
+    assert_match(/paid \$1,000\.00 in deposits not yet taken off an invoice, more than the quote would still expect \(\$700\.00\)/,
+                 as_business(@business) { cut.problems }.join)
+    as_business(@business) { cut.destroy! }
+
+    smaller = change({ "t" => { "unit_price" => "90" } })
+    assert_empty as_business(@business) { smaller.problems }, "$1,100 still covers the $1,000 deposit"
+  end
 end
