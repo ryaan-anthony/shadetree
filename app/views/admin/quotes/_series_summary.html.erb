@@ -1,0 +1,8 @@
+<%# locals: (quote:) -%>
+<%# JOB-10: what the client page and PDF will say about the repeat, and what's still missing. %>
+<% if quote.recurring? %>
+  <span class="font-medium text-ink">Your client sees: “<%= quote.series.summary(quote.totals.total) %>”.</span>
+  <% if (problem = quote.series.problem) %><span class="mt-1 block text-warning-ink" id="quote-repeat-problem"><%= problem %></span><% end %>
+<% else %>
+  Tick “Repeat this work” to set how often.
+<% end %>

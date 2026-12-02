@@ -9,7 +9,9 @@
       JOB-09: Create job opens the picker while work is to do; the jobs are linked, several
       through the Jobs card. PAY-06's order below. %>
   <% job = jobs.first %>
-  <% if jobs.many? %>
+  <% if quote.recurring? && jobs.any? %><%# JOB-10: the series card lists them %>
+    <%= link_to "#series", class: button_classes(:secondary), id: "quote-jobs-link" do %><%= icon "job" %> Visits (<%= jobs.size %>)<% end %>
+  <% elsif jobs.many? %>
     <%= link_to "#jobs", class: button_classes(:secondary), id: "quote-jobs-link" do %><%= icon "job" %> Jobs (<%= jobs.size %>)<% end %>
   <% elsif job %>
     <%= link_to admin_job_path(job), class: button_classes(:secondary) do %><%= icon "job" %> Job <%= job.number %><% end %>
@@ -20,8 +22,9 @@
       work is to do (Secondary when both), else neither. With no live job the quote is billed
       directly: a Secondary Create invoice beside Create job (owner, 2026-11-23). %>
   <% live = jobs.reject { _1.status == "cancelled" } %>
-  <% to_do = quote.approved? && quote.line_items.any? { _1.to_do_quantity.positive? } %>
-  <% unbilled = quote.approved? && WorkBilling.billable_job_ids(live).any? %><%# two queries for all the jobs %>
+  <%# JOB-10: a repeating quote's series makes its jobs, and each is billed from its own page. %>
+  <% to_do = quote.approved? && !quote.recurring? && quote.line_items.any? { _1.to_do_quantity.positive? } %>
+  <% unbilled = quote.approved? && !quote.recurring? && WorkBilling.billable_job_ids(live).any? %><%# two queries for all the jobs %>
   <%# Hidden once every to-do line already has a direct bill that isn't void (it can't be billed again). %>
   <% direct = to_do && live.empty? && !quote.recurring? && WorkBilling.directly_billable_lines(quote).any? %>
   <% if to_do %>
@@ -98,6 +101,7 @@
     <section class="card" aria-label="Summary">
       <dl class="figures figures-pairs" id="quote-summary">
         <div><dt>Status</dt><dd class="mt-1.5"><%= quote_status_badge(quote) %>
+          <% if quote.approved? && quote.recurring? && !quote.closed? %><span class="mt-1 block text-sm2 text-muted" id="quote-done-count"><%= quote.series.planned_count ? "#{quote.series.done_count} of #{quote.series.planned_count} done" : "#{quote.series.done_count} done" %></span><% end %>
           <% if quote.shows_progress? && !quote.closed? %><span class="mt-1 block text-sm2 text-muted" id="quote-done-count"><%= quote.progress(ledger:).done_label %></span><% end %></dd></div>
         <div><dt>Sent</dt><dd class="figure whitespace-nowrap"><%= quote.sent_at ? local_date(quote.sent_at.in_time_zone(current_business.time_zone).to_date) : "Not sent" %></dd></div>
         <div>
@@ -122,7 +126,7 @@
             </dd>
           <% end %>
         </div>
-        <div><dt>Total</dt><dd class="money figure"><%= money(totals.total) %></dd></div>
+        <div><dt><%= quote.recurring? ? "Each visit" : "Total" %></dt><dd class="money figure"><%= money(totals.total) %></dd></div>
       </dl>
     </section>
 
@@ -130,7 +134,8 @@
       <div class="banner banner-warning" id="quote-job-needs-property"><%= icon "alert-triangle" %>
         <p><%= Quote::JOB_NEEDS_PROPERTY %> <%= link_to "Create job", new_admin_quote_job_path(quote), class: "font-semibold underline" %></p></div>
     <% end %>
-    <% if quote.approved? && jobs.any? %><%= render "admin/quotes/jobs", quote:, jobs: %><% end %>
+    <% if quote.approved? && quote.recurring? %><%= render "admin/quotes/series", quote:, series: quote.series %>
+    <% elsif quote.approved? && jobs.any? %><%= render "admin/quotes/jobs", quote:, jobs: %><% end %>
     <% if quote.shows_progress? %><%= render "admin/quotes/progress", quote:, progress: quote.progress(ledger:) %><% end %>
     <%= render "admin/quotes/responses", quote:, sends_by_revision: @sends_by_revision %>
 

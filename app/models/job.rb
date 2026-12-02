@@ -236,6 +236,7 @@ class Job < ApplicationRecord
   # are added. Refused as from_quote! is.
   def add_from_quote!(picks)
     raise NotOpen, "#{number} isn't from a quote." unless quote
+    raise NotOpen, RECURRING_MAKES_JOBS if quote.recurring? # JOB-10: occurrences don't claim
 
     transaction do
       lines = QuoteWork.lock!(quote_id, jobs: [ self ])

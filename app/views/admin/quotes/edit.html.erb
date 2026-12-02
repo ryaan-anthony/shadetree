@@ -111,6 +111,8 @@
       </template>
     <% end %>
 
+    <%= render "admin/quotes/series_fields", quote: @quote %><%# JOB-10 %>
+
     <%= card title: "Message and terms" do %>
       <div class="space-y-4">
         <%= f.field :message, as: :textarea, optional: true, rows: 3, label: "Message to client",

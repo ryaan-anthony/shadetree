@@ -46,13 +46,16 @@ module StatusHelper
                "prevented" => [ :success, "Dispute prevented" ] },
     payment_account: { "active" => [ :success, "Active" ], "pending_verification" => [ :info, "Pending verification" ],
                        "onboarding_incomplete" => [ :warning, "Setup not finished" ], "restricted" => [ :danger, "Restricted" ] },
-    client_import_row: { "new" => [ :neutral, "New" ], "duplicate" => [ :warning, "Matches a client" ], "invalid" => [ :danger, "Won't import" ] }
+    client_import_row: { "new" => [ :neutral, "New" ], "duplicate" => [ :warning, "Matches a client" ], "invalid" => [ :danger, "Won't import" ] },
+    # JOB-10: one visit of a repeating quote's series.
+    occurrence: { "done" => [ :success, "Done" ], "upcoming" => [ :info, "Booked" ], "planned" => [ :neutral, "Not booked yet" ],
+                  "skipped" => [ :neutral, "Skipped" ], "missed" => [ :warning, "Missed" ], "cancelled" => [ :neutral, "Cancelled" ] }
   }.freeze
 
   # The record types, as the style guide names them.
   TYPE_NAMES = { quote: "Quotes", work: "Quote work (QTE-09)", job: "Jobs", visit: "Visits", invoice: "Invoices", request: "Requests", follow_up: "Request follow-ups",
                  automation: "Automations", automation_run: "Automation runs", support_ticket: "Support tickets", quota: "Quota meter (BIL-06)",
-                 email: "Client emails", payment: "Payments", payment_account: "Payments account", client_import_row: "Client import rows" }.freeze
+                 email: "Client emails", payment: "Payments", payment_account: "Payments account", client_import_row: "Client import rows", occurrence: "Repeating visits (JOB-10)" }.freeze
 
   def status_tone(type, status) = MAP.fetch(type).fetch(status.to_s).first
 

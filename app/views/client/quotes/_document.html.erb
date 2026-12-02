@@ -31,6 +31,10 @@
   <p class="quote-doc-message"><%= quote.message %></p>
 <% end %>
 
+<% if quote.recurring? %><%# JOB-10 %>
+  <p class="quote-doc-repeat" id="quote-repeat-summary-doc"><strong>Repeats:</strong> <%= quote.series.summary(totals.total) %>. The prices below are for each visit.</p>
+<% end %>
+
 <%= render "client/documents/lines", document: quote, totals: %>
 
 <% if quote.terms %>

@@ -23,7 +23,10 @@
   <div class="banner banner-success mb-4" role="status"><%= icon "check-circle" %>
     <div class="flex-1">
       <% if quote.closed? %><%# QTE-09 %>
-        <% if quote.progress.all_dropped? %>
+        <% if quote.recurring? %><%# JOB-10 %>
+          <p class="font-semibold">These visits have ended.</p>
+          <p class="mt-1">Below is what was done and billed.</p>
+        <% elsif quote.progress.all_dropped? %>
           <p class="font-semibold">This quote is closed.</p>
           <p class="mt-1">None of its work is going ahead. Below is where it stands.</p>
         <% else %>
@@ -68,6 +71,7 @@
 <% end %>
 
 <% if quote.shows_progress? && quote.persisted? %><%= render "client/quotes/progress", quote:, client_link: %><% end %>
+<% if quote.approved? && quote.recurring? && quote.persisted? %><%= render "client/quotes/series", quote: %><% end %><%# JOB-10 %>
 
 <article class="client-card quote-doc p-5 sm:p-8">
   <%= render "client/quotes/document", quote:, totals: %>

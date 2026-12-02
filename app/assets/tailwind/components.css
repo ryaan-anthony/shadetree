@@ -715,6 +715,9 @@
   .quote-doc-meta dt { font-size: 0.75rem; color: var(--color-muted); }
   .quote-doc-meta dd { color: var(--color-ink); overflow-wrap: break-word; }
   .quote-doc-message { margin-top: 1.25rem; white-space: pre-line; font-size: 0.9375rem; color: var(--color-subtle); }
+  /* JOB-10: a repeating quote says how often, from when, until when and each visit's price. */
+  .quote-doc-repeat { margin-top: 1.25rem; padding: 0.625rem 0.875rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); font-size: 0.9375rem; color: var(--color-ink); break-inside: avoid; }
+  .quote-doc-repeat strong { font-weight: 600; }
   .quote-doc-lines { width: 100%; margin-top: 1.5rem; border-collapse: collapse; font-size: 0.875rem; }
   .quote-doc-lines th { padding: 0 0 0.5rem; border-bottom: 1px solid var(--color-line); text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--color-muted); }
   .quote-doc-lines td { padding: 0.75rem 0; border-bottom: 1px solid var(--color-line); vertical-align: top; color: var(--color-ink); }

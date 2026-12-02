@@ -1,0 +1,71 @@
+<%# locals: (quote:) -%>
+<%# JOB-10: make the quote repeat. The fields show while "Repeat this work" is ticked (no script:
+    the card's :has). Autosaved with the rest of the builder; the server ignores them when unticked. %>
+<% series = quote.series || JobSeries.new(business: quote.business, starts_on: nil, occurrences_count: 12) %>
+<% members = current_business.business_users.includes(:user).select { (_1.active? && _1.can?(:field_work)) || series.crew_ids.include?(_1.user_id) }.sort_by { _1.user.full_name.downcase } %>
+<% zone = (quote.location || current_business).time_zone %>
+<% zone_name = ActiveSupport::TimeZone::MAPPING.key(zone.tzinfo.identifier) || zone.tzinfo.identifier.split("/").last.tr("_", " ") %>
+<%= card title: "Repeat", id: "quote-repeat-card" do %>
+  <div class="group/repeat space-y-4">
+    <input type="hidden" name="quote[recurring]" value="0">
+    <label class="check items-start">
+      <%= check_box_tag "quote[recurring]", "1", quote.recurring?, id: "quote-repeat", "aria-describedby": "quote-repeat-hint" %>
+      <span><span class="font-medium text-ink">Repeat this work</span>
+        <span class="check-hint" id="quote-repeat-hint">For work like weekly mowing or monthly pest control. Your client approves once; each visit becomes its own job, billed when it's done. <%= learn_more(:repeat_work, class: "text-action") %></span></span>
+    </label>
+    <%= fields_for "quote[series]", series do |s| %>
+    <div class="hidden space-y-4 border-t border-line pt-4 group-has-[#quote-repeat:checked]/repeat:block" id="quote-repeat-fields">
+      <fieldset class="group/often">
+        <legend class="label">How often</legend>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <% JobSeries::FREQUENCIES.except("months").each do |value, text| %>
+            <label class="check items-center"><%= s.radio_button :frequency, value, id: "repeat-#{value}" %><span class="text-ink"><%= text %></span></label>
+          <% end %>
+          <label class="check items-center"><%= s.radio_button :frequency, "months", id: "repeat-months" %><span class="text-ink">Every</span></label>
+          <span class="-ml-3 inline-flex items-center gap-2">
+            <label class="sr-only" for="quote_series_interval_months">Months between visits</label>
+            <%= s.number_field :interval_months, min: 2, max: 12, class: "input w-16 tabular", id: "quote_series_interval_months" %>
+            <span class="text-sm text-ink">months</span>
+          </span>
+        </div>
+      </fieldset>
+      <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+        <%= s.field :starts_on, as: :date, label: "First visit", required: false %>
+        <%= s.field :duration_hours, as: :number, label: "Estimated hours each", step: "any", min: 0.1, max: 24, required: false %>
+      </div>
+      <fieldset class="group/ends">
+        <legend class="label">Ends</legend>
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="check items-center"><%= s.radio_button :ends, "count", id: "repeat-ends-count" %><span class="text-ink">After</span></label>
+            <label class="sr-only" for="quote_series_occurrences_count">Number of visits</label>
+            <%= s.number_field :occurrences_count, min: 2, max: JobSeries::MAX_COUNT, class: "input w-20 tabular", id: "quote_series_occurrences_count" %>
+            <span class="text-sm text-ink">visits</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="check items-center"><%= s.radio_button :ends, "date", id: "repeat-ends-date" %><span class="text-ink">On</span></label>
+            <label class="sr-only" for="quote_series_ends_on">Last date</label>
+            <%= s.date_field :ends_on, class: "input w-44", id: "quote_series_ends_on" %>
+          </div>
+          <label class="check items-center"><%= s.radio_button :ends, "never", id: "repeat-ends-never" %><span class="text-ink">When you stop it</span></label>
+        </div>
+      </fieldset>
+      <%= render "admin/shared/arrival_fields", f: s, zone_name:, label: "Arrival at each visit" %>
+      <fieldset>
+        <legend class="label">Who's going <span class="label-optional">(optional)</span></legend>
+        <%= hidden_field_tag "quote[series][crew_ids][]", "", id: nil %>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <% members.each do |member| %>
+            <label class="check items-center">
+              <%= check_box_tag "quote[series][crew_ids][]", member.user_id, series.crew_ids.include?(member.user_id), id: "repeat_crew_#{member.user_id}" %>
+              <span class="text-ink"><%= member.user.full_name %></span>
+            </label>
+          <% end %>
+        </div>
+        <p class="help">Only your team sees who's going. You can change any visit later.</p>
+      </fieldset>
+      <p class="rounded-control bg-sunken px-3 py-2 text-sm2 text-subtle" id="quote-repeat-summary"><%= render "admin/quotes/series_summary", quote: %></p>
+    </div>
+    <% end %>
+  </div>
+<% end %>
