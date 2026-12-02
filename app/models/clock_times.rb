@@ -14,35 +14,37 @@ module ClockTimes
 
   # Returns the number of records changed. `scope` is the open records on that clock.
   def keep(scope, from:, to:)
-    conn = scope.connection
-    from, to = [ from, to ].map { conn.quote(_1.tzinfo.identifier) }
+    from, to = [ from, to ].map { _1.tzinfo.identifier }
     return 0 if from == to
 
-    sets = times("scheduled_on", "starts_at", "window_ends_at", from, to)
-      .then { |start, finish| [ "starts_at = #{start}", "window_ends_at = #{finish}", "lock_version = lock_version + 1" ] }
-    sets << "client_told = #{told(from, to)}" if scope.klass.column_names.include?("client_told")
-    scope.where.not(starts_at: nil).update_all(sets.join(", "))
+    sets = scope.klass.column_names.include?("client_told") ? VISIT_SETS : SETS
+    scope.where.not(starts_at: nil).update_all([ sets, { from:, to: } ])
   end
 
   # The start and the window's end (NULL for none), re-read.
-  def times(on, start, finish, from, to)
-    new_start = reread(on, start, from, to)
-    new_end = reread(on, finish, from, to)
+  def times(on, start, finish)
+    new_start = reread(on, start)
+    new_end = reread(on, finish)
     [ new_start, "(CASE WHEN #{finish} IS NULL THEN NULL WHEN #{new_end} <= #{new_start} THEN #{new_start} + (#{finish} - #{start}) ELSE #{new_end} END)" ]
   end
 
   # A stored UTC time's clock (to the minute) in `from`, put on `on` in `to`, as a UTC time.
-  def reread(on, time, from, to)
-    local = "(#{on} + date_trunc('minute', (#{time}) AT TIME ZONE 'UTC' AT TIME ZONE #{from})::time)"
-    later = "(#{local} AT TIME ZONE #{to} AT TIME ZONE 'UTC')" # Postgres takes the second of a repeated hour
-    "(CASE WHEN ((#{later} - interval '1 hour') AT TIME ZONE 'UTC' AT TIME ZONE #{to}) = #{local} THEN #{later} - interval '1 hour' ELSE #{later} END)"
+  def reread(on, time)
+    local = "(#{on} + date_trunc('minute', (#{time}) AT TIME ZONE 'UTC' AT TIME ZONE :from)::time)"
+    later = "(#{local} AT TIME ZONE :to AT TIME ZONE 'UTC')" # Postgres takes the second of a repeated hour
+    "(CASE WHEN ((#{later} - interval '1 hour') AT TIME ZONE 'UTC' AT TIME ZONE :to) = #{local} THEN #{later} - interval '1 hour' ELSE #{later} END)"
   end
 
   # What a client was told about a booked visit, re-read on its own "on" date.
-  def told(from, to)
+  def told
     start, finish = "((client_told->>'starts_at')::timestamptz AT TIME ZONE 'UTC')", "((client_told->>'window_ends_at')::timestamptz AT TIME ZONE 'UTC')"
-    new_start, new_end = times("(client_told->>'on')::date", start, finish, from, to).map { "to_char(#{_1}, 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')" }
+    new_start, new_end = times("(client_told->>'on')::date", start, finish).map { "to_char(#{_1}, 'YYYY-MM-DD\"T\"HH24\\:MI\\:SS\"Z\"')" }
     "(CASE WHEN client_told->>'state' = 'booked' AND client_told->>'on' IS NOT NULL AND client_told->>'starts_at' IS NOT NULL " \
       "THEN client_told || jsonb_build_object('starts_at', #{new_start}, 'window_ends_at', #{new_end}) ELSE client_told END)"
   end
+
+  # The SET clauses, with :from and :to bound by #keep (to_char's colons escaped from binding).
+  SETS = [ *times("scheduled_on", "starts_at", "window_ends_at").zip(%w[starts_at window_ends_at]).map { |sql, column| "#{column} = #{sql}" },
+           "lock_version = lock_version + 1" ].join(", ").freeze
+  VISIT_SETS = "#{SETS}, client_told = #{told}".freeze
 end
