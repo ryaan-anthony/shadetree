@@ -276,7 +276,7 @@ class BillingLedger
   # remainder; the rest is `unused_discount_cents`.
   def quote_discount_cents
     @quote_discount_cents ||= if all_done? && full_quote_discount_cents.positive?
-      values = quote.line_items.to_a.zip(quote.totals.lines).map { |item, result| [ result.subtotal.cents, done_fraction(item) ] }
+      values = quote.current_line_items.zip(kept_totals.lines).map { |item, result| [ result.subtotal.cents, done_fraction(item) ] }
       whole = values.sum(&:first)
       whole.positive? ? round(full_quote_discount_cents * values.sum { _1 * _2 } / whole.to_d) : 0
     else
@@ -287,8 +287,13 @@ class BillingLedger
   def full_quote_discount_cents
     return 0 unless shares? && quote.discount_kind.in?(%w[amount percent])
 
-    @full_quote_discount_cents ||= quote.totals.discount.cents
+    @full_quote_discount_cents ||= kept_totals.discount.cents
   end
+
+  # QTE-10: the quote on PAY-08's base: completed or billed work at the price it was kept at, the
+  # rest at the current price (KeptPrices). The quote's own totals until a change order changes a
+  # price.
+  def kept_totals = @kept_totals ||= KeptPrices.new(quote).totals
 
   # The quote's discount a shortfall leaves unused: shown as "not used", never outstanding.
   def unused_discount_cents = full_quote_discount_cents - quote_discount_cents
@@ -639,5 +644,5 @@ class BillingLedger
   def earlier_parts = @earlier_parts ||= work_invoices.order(:id).pluck(:quote_discount_parts).flatten
 
   # Each quote line's part of the quote's discount, as the quote spreads it.
-  def line_parts = @line_parts ||= quote.line_items.to_a.zip(quote.totals.lines).to_h { |item, result| [ item.id, (result.subtotal - result.taxable).cents ] }
+  def line_parts = @line_parts ||= quote.current_line_items.zip(kept_totals.lines).to_h { |item, result| [ item.id, (result.subtotal - result.taxable).cents ] }
 end

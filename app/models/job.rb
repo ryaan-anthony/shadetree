@@ -259,10 +259,11 @@ class Job < ApplicationRecord
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?
 
       price_site_lines!(prices.to_h.transform_keys(&:to_i))
-      QuoteWork.confirm!(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)), quote_lines)
+      overrun = QuoteWork.confirm!(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)), quote_lines)
       line_items.reset
       update!(status: "completed", completed_at: Time.current, completed_by: by)
       QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: the quote may close
+      offer_work_done!(by:, extras: overrun) if quote_id # QTE-10: overrun work and lines added on site
       ActiveRecord.after_all_transactions_commit { Automation.trigger("job_completed", self) } unless Current.automation_run # NTF-04
       ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false, by_job: true) }
       tell_crew_job_ended(ended, "completed", by:)
@@ -420,7 +421,7 @@ class Job < ApplicationRecord
         change = total - had.fetch(line_id, 0).to_d
         WorkEntry.create!(job: self, job_line_item: line, visit:, user:, recorded_by: by, quantity: change) unless change.zero?
       end
-    end
+    end.tap { offer_work_done_later!(by:) } # QTE-10: more done than the quote has
   end
 
   # JOB-09: something done on site that the job didn't have: a catalog service at its price at the
@@ -444,6 +445,7 @@ class Job < ApplicationRecord
       WorkEntry.create!(job: self, job_line_item: line, visit:, user:, recorded_by: by, quantity:)
       line_items.reset
       save!
+      offer_work_done_later!(by:) unless line.price_pending # QTE-10: priced work the quote doesn't have
       line
     end
   end
@@ -471,6 +473,30 @@ class Job < ApplicationRecord
   def done_so_far
     logged = WorkEntry.where(job_id: id).group(:job_line_item_id).sum(:quantity)
     line_items.to_h { [ _1.id, logged.fetch(_1.id, _1.quantity) ] }
+  end
+
+  # QTE-10: what completion or logging did with work beyond the quote: the overrun change order it
+  # drafted, or why it couldn't (another change order waits). Read by the page after the action.
+  attr_reader :work_done_order, :work_done_refusal
+
+  # QTE-10: drafts (or brings up to date) the change order offering this job's overrun work to the
+  # client. Never fails the work it follows: a change order already waiting is said, not raised.
+  def offer_work_done!(by:, extras: {})
+    @work_done_order = QuoteChangeOrder.draft_work_done!(self, by:, extras:)
+  rescue QuoteChangeOrder::Refused => e
+    @work_done_refusal = e.message
+    nil
+  end
+
+  # After logging (a visit's work, or a line added on site), once committed, in its own locks.
+  def offer_work_done_later!(by:)
+    return unless quote_id
+
+    ActiveRecord.after_all_transactions_commit do
+      Tenancy.with_business(business) { Job.find(id).offer_work_done!(by:) }
+    rescue StandardError => e
+      Rails.error.report(e, context: { job_id: id })
+    end
   end
 
   # #507 (owner, 2026-12-01): a quote's job is valued as its invoices will bill it, its share of

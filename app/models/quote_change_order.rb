@@ -1,0 +1,559 @@
+# QTE-10: a change to an approved quote during the work: quantities, prices, discounts, added
+# lines. Built in the quote builder (its lines start as the quote's, keyed by line key), then:
+#
+# - any added line, raised quantity or price, or smaller discount makes it a change order: sent
+#   like a quote (QTE-04) and approved or declined by the client on the quote's page (QTE-05's
+#   typed name, terms, evidence and snapshot). Until approved the quote stays as it is; declined,
+#   expired (the quote's usual validity from when it's sent) or withdrawn, it lapses;
+# - a pure reduction (lower quantities or prices, a new or larger discount, nothing raised) applies
+#   at once, and the client is emailed "Your quote was updated" with the old and new total.
+#
+# Overrun work already done (kind "work_done", for `job`): more done than the quote has (JOB-09),
+# lines added on site (#505), or extra found once the job is complete. It's drafted when the work
+# is logged; approved, the extra is added to the job as done work while that job is unbilled,
+# otherwise billed on its own invoice linked to the job (PAY-06). Declined, nothing is billed.
+#
+# One change order waits at a time (draft or sent). Applying takes the quote's lock, then this
+# row, then its open jobs' by id (and the overrun's job), then the lines (JOB-09's order). Lines
+# keep their identity, so claims, jobs and bills stay with them; new prices reach to-do work and
+# open jobs, while completed and billed work keeps its price (KeptPrices). Each application keeps
+# the version it replaced as a QTE-06 revision.
+class QuoteChangeOrder < ApplicationRecord
+  include BusinessOwned
+  include PricedDocument
+  include BuiltDocument
+
+  KINDS = %w[change work_done].freeze
+  STATUSES = %w[draft sent approved declined expired withdrawn applied].freeze
+  WAITING = %w[draft sent].freeze
+  LABELS = { "draft" => "Draft", "sent" => "Waiting for the client", "approved" => "Approved", "declined" => "Declined", "expired" => "Expired",
+             "withdrawn" => "Withdrawn", "applied" => "Applied" }.freeze
+
+  class Refused < StandardError; end
+  class NotOpen < StandardError; end
+  class Changed < StandardError; end
+
+  belongs_to_business_record :quote
+  belongs_to_business_record :job, optional: true
+  belongs_to :created_by, class_name: "User", optional: true
+  belongs_to :sent_by, class_name: "User", optional: true
+  belongs_to :applied_by, class_name: "User", optional: true
+  has_many :line_items, -> { order(:position, :id) }, class_name: "QuoteChangeOrderLine", foreign_key: :change_order_id, inverse_of: :change_order,
+                        dependent: :delete_all, autosave: true
+  has_one :response, class_name: "QuoteResponse", foreign_key: :change_order_id, inverse_of: :change_order, dependent: :restrict_with_exception
+
+  normalizes :message, with: ->(value) { value.to_s.strip.presence }
+  validates :kind, inclusion: { in: KINDS }
+  validates :status, inclusion: { in: STATUSES }
+  validates :message, length: { maximum: 5_000 }
+
+  scope :waiting, -> { where(status: WAITING) }
+
+  def label = "Change order #{number}"
+  def status_label = LABELS.fetch(display_status)
+  def draft? = status == "draft"
+  def sent? = status == "sent"
+  def approved? = status == "approved"
+  def declined? = status == "declined"
+  def applied? = status == "applied"
+  def work_done? = kind == "work_done"
+  def waiting? = WAITING.include?(status)
+  def expired? = sent? && expires_on.present? && expires_on < business.today
+  def display_status = expired? ? "expired" : status
+  def open_for_response? = sent? && !expired?
+  # Applied to the quote: approved by the client, or a reduction applied straight away.
+  def in_effect? = applied_at.present?
+
+  def lapse!
+    update_columns(status: "expired", updated_at: Time.current) if expired?
+  end
+
+  # --- Starting ---------------------------------------------------------------------------------
+
+  # The waiting draft of the same kind (and job), or a new one from the quote as it stands.
+  def self.start!(quote, by:, kind: "change", job: nil)
+    transaction do
+      Quote.where(id: quote.id).lock.pluck(:id)
+      quote.reload
+      if (waiting = quote.waiting_change_order)
+        return waiting if waiting.draft? && waiting.kind == kind && waiting.job_id == job&.id
+
+        raise Refused, "#{waiting.label} is #{waiting.draft? ? "still a draft" : "waiting for #{quote.client.display_name}'s answer"}. " \
+                       "#{waiting.draft? ? "Send it or delete it" : "Wait for the answer, or withdraw it"} first: one change order waits at a time."
+      end
+      refuse_start!(quote, kind)
+
+      order = new(quote:, business: quote.business, number: where(quote_id: quote.id).maximum(:number).to_i + 1, kind:, job:, created_by: by, currency: quote.currency,
+                  tax_rates: quote.tax_rates, prices_include_tax: quote.prices_include_tax, discount_kind: quote.discount_kind,
+                  discount_percent: quote.discount_percent, discount_amount_cents: quote.discount_amount_cents,
+                  before_snapshot: snapshot_of(quote), before_total_cents: quote.totals.total.cents)
+      quote.current_line_items.each { |line| order.line_items.build(line.attributes.slice(*QuoteChangeOrderLine::COPIED).merge("quote_line_item_id" => line.id)) }
+      order.save!
+      quote.association(:change_orders).reset
+      order
+    end
+  end
+
+  def self.refuse_start!(quote, kind)
+    raise Refused, "Only an approved quote can be changed." unless quote.approved?
+    raise Refused, "A recurring quote is changed with a new quote." if quote.recurring?
+    raise Refused, "This client's details were erased, so nothing more can be sent to them." if quote.client.erased?
+    return if kind == "work_done" # extra work already done is offered even once the quote is closed
+
+    raise Refused, "Restore quote #{quote.number} from the archive first." if quote.archived?
+    raise Refused, "Quote #{quote.number} is closed: all its work is done or not going ahead. For more work, start a new quote." if quote.closed?
+  end
+
+  # The quote as it stands, with each line's key (QuoteResponse's snapshot, as QTE-06 keeps it).
+  def self.snapshot_of(quote)
+    snapshot = QuoteResponse.snapshot_of(quote)
+    snapshot["lines"].zip(quote.current_line_items) { |row, line| row["key"] = line.key }
+    snapshot
+  end
+
+  # --- Overrun work already done ------------------------------------------------------------------
+
+  # What `job` did beyond its quote, still to be offered: { quote line => extra quantity } for more
+  # done than the quote has (logged work, less what's billed apart for it), and the lines added on
+  # site that the quote doesn't have (priced, not yet in a change order that's waiting or answered;
+  # `asked_again` also offers those the client declined).
+  WorkDone = Data.define(:raises, :site_lines) do
+    def empty? = raises.empty? && site_lines.empty?
+  end
+
+  def self.work_done_for(job, asked_again: false)
+    return WorkDone.new(raises: {}, site_lines: []) unless job.quote && job.status != "cancelled"
+
+    logged = WorkEntry.where(job_id: job.id).group(:job_line_item_id).sum(:quantity)
+    lines = job.line_items.includes(claim: :quote_line_item).to_a
+    apart = InvoiceLineItem.final_bills.joins(:invoice).where(invoices: { job_id: job.id }, job_line_item_id: nil).where.not(quote_line_item_id: nil)
+                           .group(:quote_line_item_id).sum(:quantity)
+    raises = lines.each_with_object({}) do |line, extras|
+      next unless (claim = line.claim) && (quote_line = claim.quote_line_item) && logged.key?(line.id)
+
+      room = job.status == "completed" ? line.quantity.to_d : claim.quantity.to_d + quote_line.to_do_quantity
+      extra = logged[line.id].to_d - room - apart.fetch(quote_line.id, 0).to_d
+      extras[quote_line] = extra if extra.positive?
+    end
+    statuses = asked_again ? %w[draft sent approved applied] : %w[draft sent approved applied declined]
+    covered = QuoteChangeOrderLine.joins(:change_order).where(quote_change_orders: { status: statuses }).where.not(job_line_item_id: nil).pluck(:job_line_item_id)
+    site_lines = lines.select { _1.claim.nil? && !_1.price_pending && _1.quantity.to_d.positive? && !covered.include?(_1.id) }
+    WorkDone.new(raises:, site_lines:)
+  end
+
+  # Drafts (or brings up to date) the job's overrun change order. `extras` ({ quote line id =>
+  # quantity }): more confirmed at completion than the quote had. Nil when there's nothing to offer;
+  # Refused when another change order waits.
+  def self.draft_work_done!(job, by: nil, extras: {}, asked_again: false)
+    found = work_done_for(job, asked_again:)
+    raises = found.raises.to_h { [ _1.id, _2 ] }
+    extras.each { |id, quantity| raises[id] = [ raises.fetch(id, 0).to_d, quantity.to_d ].max }
+    return if raises.empty? && found.site_lines.empty?
+
+    order = start!(job.quote, by:, kind: "work_done", job:)
+    order.fill_work_done!(raises, found.site_lines)
+    order
+  end
+
+  def fill_work_done!(raises, site_lines)
+    return unless draft?
+
+    raises.each do |quote_line_id, extra|
+      line = line_items.find { _1.quote_line_item_id == quote_line_id } or next
+      quote_line = QuoteLineItem.find(quote_line_id)
+      line.quantity = [ line.quantity.to_d, quote_line.quantity.to_d + extra.to_d ].max
+    end
+    position = line_items.map(&:position).max.to_i
+    site_lines.each do |job_line|
+      next if line_items.any? { _1.job_line_item_id == job_line.id }
+
+      line_items.build(job_line.attributes.slice(*%w[name description quantity unit unit_price_cents taxable catalog_item_id])
+                               .merge("key" => SecureRandom.uuid, "position" => position += 1, "job_line_item_id" => job_line.id,
+                                      "discount_kind" => (job_line.discount_kind if job_line.discount_kind == "percent"), "discount_percent" => (job_line.discount_percent if job_line.discount_kind == "percent")))
+    end
+    save!
+  end
+
+  # --- The builder ----------------------------------------------------------------------------------
+
+  # The builder's rows. The quote's lines can't be removed here (one missing is kept as it was), and
+  # keep their name, description, unit and tax as approved: a change is to quantities, prices and
+  # discounts.
+  def assign_rows(rows)
+    rows = Array(rows).map { _1.to_h.stringify_keys }
+    given = rows.map { _1["key"].to_s }
+    kept = line_items.select { _1.quote_line_item_id && !given.include?(_1.key) }
+    rows += kept.map { { "key" => _1.key } }
+    sync_line_items(rows)
+    by_id = quote.line_items.index_by(&:id)
+    line_items.each do |line|
+      next unless line.quote_line_item_id && (source = by_id[line.quote_line_item_id])
+
+      line.assign_attributes(source.attributes.slice(*QuoteChangeOrderLine::KEPT))
+    end
+  end
+
+  def existing_lines = current_line_items.select(&:quote_line_item_id)
+  def added_lines = current_line_items.reject(&:quote_line_item_id)
+
+  # --- What changed -----------------------------------------------------------------------------
+
+  # One line's change from the version it would replace: [from, to] pairs, nil when unchanged.
+  # raised: an added line, a raised quantity or price, or a smaller discount.
+  Diff = Data.define(:key, :name, :added, :quantity, :price, :discount, :raised) do
+    def lowered? = !raised
+  end
+
+  def before_lines = @before_lines ||= Array(before_snapshot["lines"]).index_by { _1["key"] }
+
+  def diffs
+    current_line_items.filter_map do |line|
+      old = before_lines[line.key]
+      if old.nil?
+        next unless line.quantity.to_d.positive?
+
+        next Diff.new(key: line.key, name: line.name.presence || "Item", added: true, quantity: [ 0, line.quantity.to_d ], price: nil, discount: nil, raised: true)
+      end
+      quantity = [ old["quantity"].to_d, line.quantity.to_d ]
+      price = [ old["unit_price_cents"].to_i, line.unit_price_cents.to_i ]
+      discount = [ [ old["discount_kind"], old["discount_value"].presence ], [ line.discount_kind, line.discount_value.presence&.to_s ] ]
+      discount = nil if discount_same?(*discount)
+      quantity = nil if quantity.uniq.one?
+      price = nil if price.uniq.one?
+      next unless quantity || price || discount
+
+      gross = (line.unit_price_cents.to_i * line.quantity.to_d).round
+      raised = (quantity && quantity[1] > quantity[0]) || (price && price[1] > price[0]) ||
+               (discount && off_cents(*discount[1], gross) < off_cents(*discount[0], gross))
+      Diff.new(key: line.key, name: line.name.presence || "Item", added: false, quantity:, price:, discount:, raised: raised || false)
+    end
+  end
+
+  # The quote's own discount: [from, to] ([kind, value] each), nil when unchanged.
+  def quote_discount_change
+    from = [ before_snapshot.dig("discount", "kind"), before_snapshot.dig("discount", "value").presence ]
+    to = [ discount_kind, discount_value.presence&.to_s ]
+    [ from, to ] unless discount_same?(from, to)
+  end
+
+  def quote_discount_lowered?
+    (change = quote_discount_change) or return false
+    subtotal = totals.subtotal.cents
+    off_cents(*change[1], subtotal) < off_cents(*change[0], subtotal)
+  end
+
+  def changed? = diffs.any? || quote_discount_change.present?
+
+  # Anything added or raised: the client approves it first.
+  def needs_approval? = diffs.any?(&:raised) || quote_discount_lowered?
+
+  # Only lower: it applies at once.
+  def reduction? = changed? && !needs_approval?
+
+  # What the change does, in short ("2 trees added"; the client page and timeline).
+  def summary
+    items = diffs.map do |diff|
+      if diff.added then "#{diff.name} added#{" (#{QuoteWork.number(diff.quantity[1])})" unless diff.quantity[1] == 1}"
+      else
+        parts = []
+        parts << "#{QuoteWork.number(diff.quantity[0])} → #{QuoteWork.number(diff.quantity[1])}" if diff.quantity
+        parts << "price #{money(diff.price[0])} → #{money(diff.price[1])}" if diff.price
+        parts << "discount #{discount_words(*diff.discount[0])} → #{discount_words(*diff.discount[1])}" if diff.discount
+        "#{diff.name}: #{parts.join(", ")}"
+      end
+    end
+    items << "quote discount #{discount_words(*quote_discount_change[0])} → #{discount_words(*quote_discount_change[1])}" if quote_discount_change
+    items
+  end
+
+  # The total it would make (the quote's document total, as the quote shows it).
+  def total_change_cents = totals.total.cents - before_total_cents
+
+  # Why it can't go out or apply now, against the quote's lines as they stand (locked when applying).
+  def problems(lines = quote.line_items.reload.to_a)
+    found = []
+    by_id = lines.index_by(&:id)
+    existing = existing_lines.index_by(&:quote_line_item_id)
+    lines.each do |line|
+      found << "#{line.name.presence || "Item"} can't be removed here. Lower it, or mark its work Not going ahead on the quote." unless existing.key?(line.id)
+    end
+    existing.each do |id, proposed|
+      line = by_id[id] or next
+      floor = line.claimed_quantity.to_d + line.not_going_ahead_quantity.to_d
+      if proposed.quantity.to_d < floor
+        found << "#{line.name.presence || "Item"} can't go below #{QuoteWork.number(floor)}: that much is booked, done, billed or not going ahead. " \
+                 "To drop work, use Not going ahead on the quote."
+      end
+      next unless work_done?
+
+      old = before_lines[proposed.key]
+      if old && (proposed.quantity.to_d < old["quantity"].to_d || proposed.unit_price_cents.to_i != old["unit_price_cents"].to_i ||
+                 !discount_same?([ old["discount_kind"], old["discount_value"].presence ], [ proposed.discount_kind, proposed.discount_value.presence&.to_s ]))
+        found << "#{line.name.presence || "Item"}: extra work done only adds. To change prices or lower anything, use Change quote."
+      end
+    end
+    found << "Extra work done only adds. To change the quote's discount, use Change quote." if work_done? && quote_discount_change
+    found << unnamed_lines_problem if unnamed_lines_problem
+    found << "Nothing has changed yet." if found.empty? && !changed?
+    found
+  end
+
+  # --- Sending and answering -------------------------------------------------------------------------
+
+  # QTE-04: sent (or sent again) to the client, by email or as a link. Valid for the quote's usual
+  # period from the first send; it never counts toward the plan's quotes (owner, 2026-11-22).
+  def mark_sent!(by:, channel:)
+    transaction do
+      Quote.where(id: quote_id).lock.pluck(:id)
+      lock!
+      raise Refused, "#{label} can't be sent now." unless (draft? || sent?) && !expired?
+      raise Refused, "This client's details were erased, so nothing more can be sent to them." if quote.client.erased?
+      raise Refused, "#{label} is for quote #{quote.number}, which isn't approved." unless quote.approved?
+
+      found = problems
+      raise Refused, found.first if found.any?
+      raise Refused, "#{label} only lowers the quote, so it applies straight away: use Apply." unless needs_approval?
+
+      first = draft?
+      if first
+        days = business.quote_expiry_days.to_i
+        update!(status: "sent", sent_at: Time.current, sent_by: by, expires_on: (business.today + days.days if days.positive?))
+        ClientEvent.record!(quote.client, :change_order_sent, subject: quote, by:, channel:, number:, total: money(total_change_cents, sign: true)) # CLI-05
+      end
+      QuoteEvent.record!(quote, :change_order_sent, by:, number:, channel:, **(first ? {} : { again: true }))
+      quote.client_link!
+    end
+  end
+
+  # QTE-05 for a change order: the client approves (typed name, terms) or declines (optional reason)
+  # through the quote's link, against the version the page showed. Approved, it applies at once,
+  # under the same locks. Once only: the row is locked and must still be open.
+  def record_response!(action, link:, version: nil, **attributes)
+    kind = { approve: "approved", decline: "declined" }.fetch(action.to_sym)
+    transaction do
+      Quote.where(id: quote_id).lock.pluck(:id)
+      lock!
+      quote.reload
+      raise NotOpen, "This change isn't open for an answer." unless open_for_response? && quote.approved? && !quote.client.erased?
+      raise Changed, "This change was updated after you opened it." if version && version.to_i != lock_version
+
+      response = QuoteResponse.create!(business:, quote:, change_order: self, kind:, client_link: link, quote_version: quote.lock_version,
+                                       revision: quote.revision, **attributes)
+      update!(status: kind, decided_at: Time.current)
+      ClientEvent.record!(quote.client, "change_order_#{kind}", subject: quote, by: nil, number:, via: "client") # CLI-05
+      apply!(by: nil) if kind == "approved"
+      response
+    end
+  end
+
+  # Staff: a reduction, applied now; the client is emailed by the caller (`updated_email!`).
+  def apply_reduction!(by:)
+    transaction do
+      Quote.where(id: quote_id).lock.pluck(:id)
+      lock!
+      raise Refused, "#{label} was already #{status_label.downcase}." unless draft?
+      raise Refused, "#{label} adds or raises something, so it goes to the client to approve: send it." if needs_approval?
+
+      apply!(by:)
+    end
+  end
+
+  def withdraw!(by:)
+    transaction do
+      Quote.where(id: quote_id).lock.pluck(:id)
+      lock!
+      raise Refused, "Only a change order waiting for the client can be withdrawn." unless sent?
+
+      update!(status: "withdrawn", decided_at: Time.current)
+      QuoteEvent.record!(quote, :change_order_withdrawn, by:, number:)
+    end
+  end
+
+  # What a client approves: the proposed version, its changes and totals (QuoteResponse keeps it,
+  # with its digest).
+  def snapshot
+    result = totals
+    {
+      "quote" => quote.number, "change_order" => number, "kind" => kind, "currency" => currency, "client" => quote.client.display_name,
+      "sent_at" => sent_at&.iso8601, "expires_on" => expires_on&.iso8601, "message" => message, "prices_include_tax" => prices_include_tax,
+      "tax_rates" => tax_rates, "discount" => { "kind" => discount_kind, "value" => discount_value&.to_s },
+      "lines" => current_line_items.each_with_index.map do |line, index|
+        { "key" => line.key, "name" => line.name, "description" => line.description, "quantity" => line.quantity.to_d.to_s("F"), "unit" => line.unit,
+          "unit_price_cents" => line.unit_price_cents, "taxable" => line.taxable, "discount_kind" => line.discount_kind,
+          "discount_value" => line.discount_value&.to_s, "amount_cents" => result.lines[index].subtotal.cents }
+      end,
+      "changes" => summary, "total_before_cents" => before_total_cents,
+      "totals" => { "subtotal_cents" => result.subtotal.cents, "tax_cents" => result.tax_total.cents, "total_cents" => result.total.cents },
+      "terms" => quote.terms
+    }
+  end
+
+  private
+
+  # Writes the change to the quote. The caller holds the quote's lock and this row's.
+  def apply!(by:)
+    open_jobs = quote.jobs.where(status: Job::OPEN_STATUSES).ids
+    lines = QuoteWork.lock!(quote_id, jobs: (open_jobs + [ job_id ]).compact.uniq)
+    quote.reload
+    found = problems(lines.values)
+    raise Refused, found.first if found.any?
+
+    before = self.class.snapshot_of(quote)
+    repriced = []
+    existing_lines.each do |proposed|
+      line = lines.fetch(proposed.quote_line_item_id)
+      if price_changed?(line, proposed)
+        keep_prices!(line)
+        repriced << line
+      end
+      line.assign_attributes(quantity: proposed.quantity, unit_price_cents: proposed.unit_price_cents, discount_kind: proposed.discount_kind,
+                             discount_percent: proposed.discount_percent, discount_amount_cents: proposed.discount_amount_cents)
+      save_line!(line)
+    end
+    position = lines.values.map(&:position).max.to_i
+    added = added_lines.select { _1.quantity.to_d.positive? }.map do |proposed|
+      line = quote.line_items.build(proposed.attributes.slice(*QuoteChangeOrderLine::COPIED).merge("position" => position += 1))
+      save_line!(line)
+      [ proposed, line ]
+    end
+    quote.assign_attributes(discount_kind:, discount_percent:, discount_amount_cents:)
+    quote.revisions.create!(business:, number: quote.revision, snapshot: before, status: "approved", sent_at: quote.sent_at, revised_by: by)
+    quote.revision += 1
+    quote.line_items.reset
+    quote.save!(validate: false)
+    reprice_open_jobs!(repriced, open_jobs)
+    give_work_to_job!(added, by:) if work_done?
+    update!(applied_at: Time.current, applied_by: by, status: (approved? ? "approved" : "applied"))
+    QuoteEvent.record!(quote, :change_order_applied, by:, number:)
+    ClientEvent.record!(quote.client, :quote_changed, subject: quote, by:, number:, changes: summary,
+                                                      total: money(total_change_cents, sign: true)) # CLI-05
+    quote.refresh_progress!(by:) # the jobs' Values, "2 of 3 done" and Closed (QTE-09)
+  end
+
+  def save_line!(line)
+    QuoteLineItem.transaction(requires_new: true) { line.save! }
+  rescue ActiveRecord::CheckViolation
+    raise Refused, "#{line.name.presence || "Item"} can't go below what's booked, done, billed or not going ahead."
+  end
+
+  def price_changed?(line, proposed)
+    line.unit_price_cents.to_i != proposed.unit_price_cents.to_i ||
+      !discount_same?([ line.discount_kind, line.discount_value.presence&.to_s ], [ proposed.discount_kind, proposed.discount_value.presence&.to_s ])
+  end
+
+  # Completed and billed work keeps the price it had (owner, 2026-11-22): its claims remember it,
+  # once (a later change keeps the first price the work had).
+  def keep_prices!(line)
+    percent = line.discount_kind == "percent" ? line.discount_percent.to_d : 0
+    JobClaim.where(quote_line_item_id: line.id, kept_unit_price_cents: nil).includes(:job, :invoice_line_item).each do |claim|
+      kept = claim.job_id ? claim.job.status == "completed" : claim.invoice_line_item && claim.invoice_line_item.invoice_status != "void"
+      claim.update_columns(kept_unit_price_cents: line.unit_price_cents.to_i, kept_discount_percent: percent) if kept
+    end
+  end
+
+  # New prices reach open jobs' lines (not ones billed: those stay until the invoice is voided); a
+  # job carries a percent discount, never a fixed one (PAY-08 shares it).
+  def reprice_open_jobs!(repriced, open_jobs)
+    return if repriced.empty? || open_jobs.empty?
+
+    by_id = repriced.index_by(&:id)
+    claims = JobClaim.where(job_id: open_jobs, quote_line_item_id: by_id.keys).where.not(job_line_item_id: nil).includes(:job_line_item).to_a
+    billed = WorkBilling.billed_job_line_ids(claims.map(&:job_line_item_id))
+    claims.reject { billed.include?(_1.job_line_item_id) }.each do |claim|
+      line = by_id.fetch(claim.quote_line_item_id)
+      job_line = claim.job_line_item
+      job_line.unit_price_cents = line.unit_price_cents
+      job_line.set_discount(nil, nil)
+      job_line.assign_attributes(discount_kind: "percent", discount_percent: line.discount_percent) if line.discount_kind == "percent"
+      held = InvoiceLineItem.where(job_line_item_id: job_line.id, final: false).where.not(invoice_status: "void").includes(invoice: %i[line_items revisions])
+                            .sum { _1.invoice.charged_by_key.fetch(_1.key, 0) }
+      if held.positive? && BillingLedger.subtotal_cents(job_line, line.quote.currency) < held
+        raise Refused, "#{job_line.name} has #{Money.new(held, currency).format} of progress billed, more than it would now be worth. Void that invoice first."
+      end
+      job_line.save!
+    end
+  end
+
+  # Overrun work: added to the job that did it while that job is unbilled; otherwise billed on its
+  # own invoice, linked to the job (owner, 2026-11-22). A line added on site that's now on the quote
+  # is the job's share of it, as it is.
+  def give_work_to_job!(added, by:)
+    deltas = existing_lines.filter_map do |proposed|
+      extra = proposed.quantity.to_d - before_lines.dig(proposed.key, "quantity").to_d
+      [ QuoteLineItem.find(proposed.quote_line_item_id), extra ] if extra.positive?
+    end
+    added.each do |proposed, line|
+      site = proposed.job_line_item_id && job.line_items.find_by(id: proposed.job_line_item_id)
+      if site && site.claim.nil?
+        quantity = [ line.quantity.to_d, site.quantity.to_d ].min
+        JobClaim.create!(business:, job:, quote_line_item: line, job_line_item: site, quantity:)
+        QuoteWork.bump!(line, quantity)
+      else
+        deltas << [ line, line.quantity.to_d ]
+      end
+    end
+    return if deltas.empty?
+
+    if job.invoices.where.not(status: "void").none?
+      deltas.each { |line, extra| add_done_work!(line.reload, extra) }
+    else
+      bill_apart!(deltas, by:)
+    end
+  end
+
+  def add_done_work!(line, extra)
+    claim = job.claims.find_by(quote_line_item_id: line.id)
+    if (job_line = claim&.job_line_item)
+      claim.update!(quantity: claim.quantity.to_d + extra)
+      QuoteWork.bump!(line, extra)
+      job_line.update_columns(quantity: job_line.quantity.to_d + extra, booked_quantity: (job_line.booked_quantity.to_d + extra if job_line.booked_quantity),
+                              updated_at: Time.current)
+    else
+      job_line = job.line_items.create!(line.attributes.slice(*JobLineItem::COPIED).merge("quantity" => extra, "name" => line.name.presence || "Item",
+                                                                                         "position" => job.line_items.maximum(:position).to_i + 1,
+                                                                                         "booked_quantity" => (extra if job.status == "completed")))
+      job_line.update!(discount_kind: nil, discount_amount_cents: nil) if job_line.discount_kind == "amount"
+      QuoteWork.claim!(job, line, extra, job_line:)
+    end
+  end
+
+  def bill_apart!(deltas, by:)
+    invoice = Invoice.new(client: quote.client, property: job.property || quote.property, quote:, job:, created_by: by,
+                          title: "Extra work on #{job.number}", currency: quote.currency)
+    invoice.copy_pricing_from(job, lines: [])
+    WorkBilling.quote_discount_off!(invoice)
+    items = invoice.sync_line_items(BuiltDocument.rows_from(deltas.map(&:first)))
+    items.zip(deltas) do |item, (line, extra)|
+      item.assign_attributes(quantity: extra, quote_line_item_id: line.id, final: true)
+      item.set_discount(nil, nil) if item.discount_kind == "amount"
+    end
+    invoice.save!
+    invoice.record!(:created, by:, from: "quote", number: quote.number)
+  end
+
+  def discount_same?(from, to)
+    normal = ->((kind, value)) { value.blank? || value.to_d.zero? ? [ nil, nil ] : [ kind, value.to_d ] }
+    normal.(from) == normal.(to)
+  end
+
+  def off_cents(kind, value, base)
+    return 0 if value.blank?
+
+    case kind
+    when "percent" then (base * value.to_d / 100).round
+    when "amount" then [ (value.to_d * 100).round, base ].min
+    else 0
+    end
+  end
+
+  def discount_words(kind, value)
+    return "none" if value.blank? || value.to_d.zero?
+
+    kind == "percent" ? "#{QuoteWork.number(value)}%" : Money.new((value.to_d * 100).round, currency).format
+  end
+
+  def money(cents, sign: false)
+    text = Money.new(cents.abs, currency).format
+    sign ? "#{cents.negative? ? "−" : "+"}#{text}" : text
+  end
+end

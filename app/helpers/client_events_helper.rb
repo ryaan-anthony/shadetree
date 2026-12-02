@@ -71,6 +71,14 @@ module ClientEventsHelper
       [ "rotate-ccw", "Back to do on quote #{subject&.number}: #{work_items_text(data)}", subject && staff_quote_path(subject) ]
     when "quote_closed"
       [ "check-circle", "Quote #{subject&.number} closed: all its work is done or not going ahead", subject && staff_quote_path(subject) ]
+    # QTE-10: change orders.
+    when "change_order_sent"
+      [ "send", "Change order #{data["number"]} on quote #{subject&.number} sent #{CHANNELS[data["channel"]]} (#{data["total"]})".squish, subject && staff_quote_path(subject) ]
+    when "change_order_approved", "change_order_declined"
+      verb = event.kind == "change_order_approved" ? "approved" : "declined"
+      [ verb == "approved" ? "check-circle" : "x-circle", "#{event.client.display_name} #{verb} change order #{data["number"]} on quote #{subject&.number}", subject && staff_quote_path(subject) ]
+    when "quote_changed"
+      [ "edit-3", "Quote #{subject&.number} changed (#{data["total"]}): #{Array(data["changes"]).join("; ")}", subject && staff_quote_path(subject) ]
     end
   end
 

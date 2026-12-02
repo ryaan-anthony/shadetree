@@ -24,12 +24,16 @@ class Quote < ApplicationRecord
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :ready_for_review_by, class_name: "User", optional: true # QTE-07
   belongs_to_business_record :service_request, optional: true # CLI-04: the request it came from
+  belongs_to :rest_of_quote, class_name: "Quote", optional: true # QTE-10: "Quote the rest" (set by quote_the_rest!)
   after_destroy { service_request&.quote_removed! }
   belongs_to :sent_by, class_name: "User", optional: true
   has_many :sends, -> { recent }, class_name: "QuoteSend", inverse_of: :quote, dependent: :delete_all
   has_many :email_messages, as: :related, dependent: :nullify
-  has_many :responses, -> { order(:created_at, :id) }, class_name: "QuoteResponse", inverse_of: :quote, dependent: :delete_all
-  has_one :approval, -> { where(kind: "approved") }, class_name: "QuoteResponse", inverse_of: :quote
+  # The quote's own answers; a change order's are its own (QTE-10, QuoteChangeOrder#response).
+  has_many :responses, -> { where(change_order_id: nil).order(:created_at, :id) }, class_name: "QuoteResponse", inverse_of: :quote, dependent: :delete_all
+  has_one :approval, -> { where(kind: "approved", change_order_id: nil) }, class_name: "QuoteResponse", inverse_of: :quote
+  # QTE-10: changes to the approved quote during the work, oldest first.
+  has_many :change_orders, -> { order(:number) }, class_name: "QuoteChangeOrder", inverse_of: :quote, dependent: :destroy
   has_many :events, -> { order(:occurred_at, :id) }, class_name: "QuoteEvent", inverse_of: :quote, dependent: :delete_all
   has_many :revisions, -> { order(:number) }, class_name: "QuoteRevision", inverse_of: :quote, dependent: :delete_all
   # JOB-09: the work it became, in one or more jobs, each taking whole lines or part of a line's
@@ -206,8 +210,54 @@ class Quote < ApplicationRecord
     { "name" => line.name.presence || "Item", "quantity" => QuoteWork.number(quantity), **(whole ? {} : { "of" => QuoteWork.number(line.quantity) }) }
   end
   delegate :work_item, to: :class
-  # Only drafts change. A sent quote is revised (QTE-06); an approved one is locked for good.
+  # Only drafts change. A sent quote is revised (QTE-06); an approved one changes only through a
+  # change order (QTE-10).
   def editable? = draft?
+
+  # QTE-10: Change quote: an approved quote whose work isn't finished (closed), not recurring (JOB-10
+  # uses a new quote), not archived, and whose client wasn't erased.
+  def changeable? = approved? && !closed? && !recurring? && !archived? && !client.erased?
+
+  # QTE-10: the change order waiting (a draft or sent and still valid), if any; one sent and past its
+  # date lapses here.
+  def waiting_change_order
+    order = change_orders.reverse.find(&:waiting?)
+    return order unless order&.expired?
+
+    order.lapse!
+    nil
+  end
+
+  # QTE-10: "Change order sent" on the list while one waits for the client.
+  def change_order_sent? = change_orders.any? { _1.status == "sent" && !_1.expired? }
+
+  # QTE-10: "Quote the rest": a new draft for the client with what completed jobs did short, at the
+  # lines' prices, linked to this quote. QTE-07's members open it as their own draft.
+  def shortfall_rows
+    lines = line_items.to_a
+    claims = JobClaim.where(quote_line_item_id: lines.map(&:id)).where.not(job_id: nil).includes(:job, :job_line_item).to_a
+    lines.filter_map do |line|
+      short = claims.select { _1.quote_line_item_id == line.id && _1.job.status == "completed" && _1.job_line_item }
+                    .sum { [ _1.quantity.to_d - _1.job_line_item.quantity.to_d, 0 ].max }
+      [ line, short ] if short.positive?
+    end
+  end
+
+  def quote_the_rest!(by:)
+    rows = shortfall_rows
+    raise WorkRefused, "Nothing on #{number} was done short." if rows.empty?
+
+    transaction do
+      copy = Quote.start(client:, property:, created_by: by, location: (location unless location.archived?))
+      copy.assign_attributes(title: "Rest of #{title.presence || number}".truncate(120), terms:, prices_include_tax:, rest_of_quote_id: id)
+      copy.tax_rate_list = tax_rate_list
+      copy.priced_for_location = pricing_location
+      copy.sync_line_items(BuiltDocument.rows_from(rows.map(&:first)).zip(rows).map { |row, (line, short)| row.merge("quantity" => QuoteWork.number(short), "discount_kind" => (line.discount_kind if line.discount_kind == "percent")) })
+      copy.save!
+      QuoteEvent.record!(copy, :duplicated, by:, from: number)
+      copy
+    end
+  end
 
   # QTE-06: a sent quote reopened as a draft of its next revision. The client sees that it's
   # being updated (not the unfinished edits) until it's sent again.
@@ -511,7 +561,8 @@ class Quote < ApplicationRecord
   # and the tax rates new documents get (none for a tax-exempt client).
   # QTE-07: the drafts someone who quotes their assigned requests may open: ones they made from a
   # request, never sent (a sent quote revised by the office is a draft again, but not theirs).
-  def self.own_drafts_for(user) = where(created_by_id: user.id, status: "draft", revision: 1).where.not(service_request_id: nil)
+  # QTE-10: and drafts they made with "Quote the rest" for a job they're on.
+  def self.own_drafts_for(user) = where(created_by_id: user.id, status: "draft", revision: 1).where.not(service_request_id: nil).or(where(created_by_id: user.id, status: "draft", revision: 1).where.not(rest_of_quote_id: nil))
 
   def self.start(client:, property: nil, created_by: nil, location: nil)
     # #495 (owner, 2026-12-01): with several properties, none is guessed; the owner picks one.
