@@ -107,7 +107,7 @@ class CatalogItemTest < ActiveSupport::TestCase
     end
   end
 
-  test "closest names first: names starting with the words, then containing them, then description only (#495)" do
+  test "closest names first: names starting with the search, then containing it, then description only (#495)" do
     as_business(@business) do
       item(name: "Aaron's lawn", description: "Mowing by the Núñez crew")
       item(name: "Hedge trim for Núñez")
@@ -116,12 +116,16 @@ class CatalogItemTest < ActiveSupport::TestCase
       assert_equal [ "Núñez Mowing", "Hedge trim for Núñez", "Aaron's lawn" ],
                    CatalogItem.search("nunez").best_match_first("nunez").order(:name).map(&:name)
       assert_equal %w[Mulch], CatalogItem.search("mulch").best_match_first("  ").map(&:name)
-      # A % or _ typed is literal, and the words reach the database as bound values.
-      assert_empty CatalogItem.best_match_first("%_'").where(name: "nothing")
+      # The search is the whole phrase, % and _ included, and reaches the database as a bound value.
+      item(name: "500 off")
+      item(name: "50% off")
+      assert_equal({ "50% off" => 0, "500 off" => 2 },
+                   CatalogItem.where(name: [ "500 off", "50% off" ]).pluck(:name, SearchFolding.closeness(CatalogItem.arel_table[:name], "50%")).to_h)
+      assert_equal "50% off", CatalogItem.where(name: [ "500 off", "50% off" ]).best_match_first("50%").first.name
       sql, binds = CatalogItem.connection.send(:to_sql_and_binds, CatalogItem.best_match_first("Núñez").arel)
-      assert_includes sql, "translate("
+      assert_includes sql, "strpos("
       assert_not_includes sql, "nunez"
-      assert_equal [ "nunez%", "%nunez%" ], binds.map(&:value_before_type_cast).last(2) # after the business id
+      assert_equal "nunez", binds.last.value_before_type_cast
     end
   end
 

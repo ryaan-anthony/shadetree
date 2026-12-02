@@ -55,4 +55,4 @@ per-location pricing, bundles or pricing rules.
 - #495: the item picker lists the closest names first: names starting with the search, then names
   containing it, then items matched only by their description. Built on #494's accent folding
   (`SearchFolding.closeness`, the same folded expression as `CatalogItem.search`), so "nunez" puts
-  "Núñez Mowing" first; the typed words go to the database as bound values.
+  "Núñez Mowing" first; the search goes to the database as a bound value.

@@ -28,16 +28,15 @@ module SearchFolding
     arel(column).matches("%#{ActiveRecord::Base.sanitize_sql_like(fold(query))}%", nil, true)
   end
 
-  # A CASE node ranking rows by how closely `column` matches the query: 0 when it starts with the
-  # folded query, 1 when it contains it, else 2 (#495, CAT-03). The patterns go to the database as
-  # bound values, never written into the SQL.
+  # A CASE node ranking rows by how closely `column` matches the search: 0 when it starts with the
+  # folded search, 1 when it contains it, else 2 (#495, CAT-03). One fold and one strpos, so no LIKE
+  # escaping; the folded search goes to the database as a bound value, never written into the SQL.
   def self.closeness(column, query)
-    folded = ActiveRecord::Base.sanitize_sql_like(fold(query))
-    bind = ->(pattern) { Arel::Nodes::BindParam.new(ActiveRecord::Relation::QueryAttribute.new("q", pattern, ActiveRecord::Type::String.new)) }
-    Arel::Nodes::Case.new
-      .when(arel(column).matches(bind.("#{folded}%"), nil, true)).then(0)
-      .when(arel(column).matches(bind.("%#{folded}%"), nil, true)).then(1)
-      .else(2)
+    bound = Arel::Nodes::BindParam.new(ActiveRecord::Relation::QueryAttribute.new("q", fold(query), ActiveRecord::Type::String.new))
+    Arel::Nodes::Case.new(Arel::Nodes::NamedFunction.new("strpos", [ arel(column), bound ]))
+      .when(1).then(0)
+      .when(0).then(2)
+      .else(1)
   end
 
   # `fold` as an Arel node over `node` (a column), for queries built from typed words. Text that's

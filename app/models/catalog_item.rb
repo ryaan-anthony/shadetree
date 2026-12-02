@@ -56,7 +56,7 @@ class CatalogItem < ApplicationRecord
     where(SearchFolding.matches(arel_table[:name], query).or(SearchFolding.matches(arel_table[:description], query)))
   }
 
-  # #495: closest names first: names starting with the words, then names containing them, then
+  # #495: closest names first: names starting with the search, then names containing it, then
   # items matched only by their description. Folded the same way as `search`.
   scope :best_match_first, ->(query) {
     query = query.to_s.strip
