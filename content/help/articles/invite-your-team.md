@@ -3,7 +3,7 @@ title: Invite your team and choose what they can do
 summary: Invite your crew and office, choose each person's role, and take someone's access away when they leave.
 category: settings-team
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: team-page
     path: /admin/team
