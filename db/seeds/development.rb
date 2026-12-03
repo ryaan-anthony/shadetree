@@ -869,14 +869,15 @@ Tenancy.with_business(business) do
     job = Job.from_quote!(quote.reload, by: owner)
     visit = job.visits.new(scheduled_on: business.today, timing: "exact", start_time: "07:00", duration_minutes: 300,
                            assignee_ids: [ tech.id, owner.id ], created_by: owner).tap { _1.schedule!(by: owner, notify_client: false) }
-    # Times count back from now (typed time can't end in the future), whatever hour the seeds run.
-    ago = ->(minutes) { (Time.current - minutes.minutes).change(sec: 0) }
-    visit.update_columns(status: "in_progress", started_at: ago.(130))
+    visit.update_columns(status: "in_progress", started_at: business.local_time(business.today, "07:00"))
     job.refresh_status!
-    TimeTracking.add!(visit, user: tech, by: tech, started_at: ago.(125), stopped_at: ago.(50))
-    typed = TimeTracking.add!(visit, user: owner, by: owner, started_at: ago.(130), stopped_at: ago.(40))
-    TimeTracking.edit!(typed, by: priya || owner, started_at: ago.(130), stopped_at: ago.(29), line: typed.job_line_item)
-    running = TimeEntry.create!(job:, visit:, user: tech, job_line_item: typed.job_line_item, started_at: ago.(50), source: "timer", created_by: tech)
+    # Typed time can't end in the future: early in the day, the morning moves back to end now.
+    late = [ visit.time_zone.parse("#{business.today} 08:41") - Time.current.change(sec: 0), 0 ].max
+    at = ->(clock) { visit.time_zone.parse("#{business.today} #{clock}") - late }
+    TimeTracking.add!(visit, user: tech, by: tech, started_at: at.("07:05"), stopped_at: at.("08:20"))
+    typed = TimeTracking.add!(visit, user: owner, by: owner, started_at: at.("07:00"), stopped_at: at.("08:30"))
+    TimeTracking.edit!(typed, by: priya || owner, started_at: at.("07:00"), stopped_at: at.("08:41"), line: typed.job_line_item)
+    running = TimeEntry.create!(job:, visit:, user: tech, job_line_item: typed.job_line_item, started_at: at.("08:30"), source: "timer", created_by: tech)
     running.changes_made.create!(user: tech, action: "started")
   end
 end
