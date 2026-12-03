@@ -177,6 +177,7 @@ class Job < ApplicationRecord
       holders = quote.jobs.where.not(status: "cancelled").pluck(:number)
       raise NotOpen, picks.nil? && holders.any? ? "Everything on quote #{quote.number} is already in #{holders.to_sentence}." : "Choose at least one line to do."
     end
+    taken.each { |line, quantity| QuoteWork.check_quantity!(line.name, quantity) } # #587
     taken.each { |line, quantity| raise QuoteWork::Refused, QuoteWork.refusal(line, quantity) if quantity > line.to_do_quantity }
     taken
   end
@@ -278,14 +279,14 @@ class Job < ApplicationRecord
   # JOB-09: completing confirms what was done (`done`: { job line id =>
   # quantity }, else each line's logged total, else what it booked); it's final. Lines added on
   # site without a price get one first (`prices`: { job line id => amount }; $0 typed on purpose).
-  def complete!(by:, notify_client: false, done: nil, prices: nil)
+  def complete!(by:, notify_client: false, done: nil, prices: nil, confirm_large: false)
     under_quote_lock do
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?
 
       price_site_lines!(prices.to_h.transform_keys(&:to_i))
       TimeTracking.stop_visits!(self, visits.open.to_a, by:) # JOB-11: the time counts (the visits' locks come later)
       confirmed, extra_hours = TimeTracking.for_completion(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)))
-      overrun = QuoteWork.confirm!(self, confirmed, quote_lines)
+      overrun = QuoteWork.confirm!(self, confirmed, quote_lines, confirm_large:)
       line_items.reset
       TimeTracking.completed!(self, extra_hours, overrun) # JOB-11: "Bill actual hours" past the estimate
       update!(status: "completed", completed_at: Time.current, completed_by: by)
@@ -444,7 +445,7 @@ class Job < ApplicationRecord
       totals.to_h.transform_keys(&:to_i).filter_map do |line_id, total|
         next unless (line = lines[line_id])
 
-        total = total.to_d
+        total = QuoteWork.check_quantity!(line.name, total) # #587: never a 500 at the column's limit
         raise QuoteWork::Refused, "#{line.name}: what was done can't be less than zero." if total.negative?
 
         change = total - had.fetch(line_id, 0).to_d
@@ -474,13 +475,26 @@ class Job < ApplicationRecord
       attributes = { position: line_items.maximum(:position).to_i + 1, quantity: }
       attributes.merge!(catalog_item ? catalog_item.line_attributes.except("catalog_item_uid").merge("catalog_item_id" => catalog_item.id, "unit_price_cents" => catalog_item.price_at(location)&.cents || 0)
                                      : { name: name.to_s.squish.first(200), unit_price_cents: 0, price_pending: true })
-      line = line_items.create!(attributes)
+      line = line_items.create!(attributes.merge(added_on_site_by: by))
       WorkEntry.create!(job: self, job_line_item: line, visit:, user:, recorded_by: by, quantity:)
       line_items.reset
       save!
       offer_work_done_later!(by:) unless line.price_pending # QTE-10: priced work the quote doesn't have
+      notify_priced_site_line(line, by:) if line.unit_price_cents.positive?
       line
     end
+  end
+
+  # #582 (owner, 2026-12-02): a technician may add a catalog service at its price from a visit,
+  # but the office hears about it, since it changes what's billed: a notice on the job
+  # (site_priced_lines) and a team notification.
+  def site_priced_lines = line_items.select { _1.added_on_site_by_id && _1.catalog_item_id && _1.unit_price_cents.positive? }
+
+  def notify_priced_site_line(line, by:)
+    NotificationType.deliver("site_line_priced", business:, subject: self, actor: by,
+                             title: "#{by&.full_name || "A teammate"} added #{line.name} to #{number} on site",
+                             body: "#{line.quantity.to_d.to_s("F").delete_suffix(".0")} × #{Money.new(line.unit_price_cents, currency).format} at the catalog price",
+                             path: Rails.application.routes.url_helpers.admin_job_path(self))
   end
 
   # Each unpriced line added on site needs a price typed for it (owner, 2026-11-23).
@@ -489,7 +503,11 @@ class Job < ApplicationRecord
     missing = unpriced.reject { prices[_1.id].to_s.strip.match?(/\A\d+(\.\d{1,2})?\z/) }
     raise QuoteWork::Refused, "Price #{missing.map(&:name).to_sentence} before completing (type 0 for no charge)." if missing.any?
 
-    unpriced.each { _1.update!(unit_price: prices[_1.id].to_s.strip, price_pending: false) }
+    unpriced.each do |line|
+      line.update!(unit_price: prices[line.id].to_s.strip, price_pending: false)
+    rescue ActiveRecord::RecordInvalid # #587: past what a line holds, said plainly
+      raise QuoteWork::Refused, "#{line.name}: #{line.errors.map(&:full_message).to_sentence.sub(/\A./, &:downcase)}."
+    end
     line_items.reset
   end
 

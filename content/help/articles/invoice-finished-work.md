@@ -3,7 +3,7 @@ title: Invoice finished work and record a payment
 summary: Bill finished work, send the invoice, record cash and check payments, and fix or take tax off an invoice.
 category: invoices-payments
 topics: [invoices]
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: invoice-draft
     path: /admin/invoices/:invoice/edit
@@ -22,7 +22,9 @@ what you're paid.
 ## Make the invoice
 
 1. Open the finished job and press **Create invoice**. It bills what was done: the amounts you
-   confirmed when you completed the job, and anything added on site. (Or press **New invoice**
+   confirmed when you completed the job, and anything added on site. If a teammate added a service
+   on site at its usual price, the job lists it under **Added on site at the catalog price**, so
+   check it first. (Or press **New invoice**
    on **Invoices**, or on the client's page, to start one from scratch.)
    On an approved quote, **Create invoice** bills the unbilled work of every finished job in one
    invoice. A quote with no job can be billed straight away, beside **Create job**.
@@ -80,5 +82,6 @@ The invoice's **Balance** goes down. When it reaches zero, the invoice is **Paid
   client's link says the invoice is being updated. Press **Send revision** when it's right.
 - **Void** cancels an invoice that shouldn't exist, with a reason. An invoice with payments can't
   be voided or have its items changed. To change one, first press **Edit payment** under the
-  payment to change or delete it, or issue a new invoice for the difference.
+  payment to change or delete it, or issue a new invoice for the difference. Your client's page
+  shows a deleted payment as removed, and if they'd been emailed a receipt for it, they're told.
 - To text a sent invoice's link again, press **Copy client link** on the invoice.

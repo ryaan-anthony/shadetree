@@ -1,0 +1,6 @@
+<% content_for :title, "Report link not found" %>
+<%= render layout: "devise/shared/card", locals: { title: "This report link doesn't work" } do %>
+  <div class="text-center">
+    <p class="mx-auto max-w-sm text-sm text-subtle">It may have been copied incompletely. To tell us about an email or page, use the <%= link_to "contact form", contact_path, class: "underline" %>.</p>
+  </div>
+<% end %>

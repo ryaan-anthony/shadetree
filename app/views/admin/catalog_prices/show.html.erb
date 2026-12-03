@@ -36,6 +36,11 @@
               <% if errors.any? %>
                 <p class="error-text w-full" id="<%= id %>_error"><%= icon "alert-circle" %><%= errors.to_sentence %></p>
               <% end %>
+              <% if item.large_price_unconfirmed? %><%# #587: a price over $1,000,000 asks first %>
+                <label class="flex w-full items-center gap-2 text-sm2 font-semibold text-ink">
+                  <%= check_box_tag "confirm_large[#{item.uid}]", item.unit_price_cents.to_s, false, class: "checkbox", id: "#{id}_confirm" %> Yes, that's right
+                </label>
+              <% end %>
             </li>
           <% end %>
         </ul>

@@ -2,7 +2,7 @@
 <%# #520: a sent quote's or invoice's own client link, copied without opening it (so no client
     view is recorded), for accounts that may send to clients, as on the Send page. Not for a void
     invoice, whose Send page is closed too. %>
-<% link = document.client_visible? && !document.try(:void?) && document.active_client_link %>
+<% link = !links_held? && document.client_visible? && !document.try(:void?) && document.active_client_link %><%# #580 %>
 <% if link && current_user.can_send_to_clients? %>
   <span class="contents" data-controller="clipboard">
     <input type="hidden" value="<%= client_link_url(link.token) %>" data-clipboard-target="source">

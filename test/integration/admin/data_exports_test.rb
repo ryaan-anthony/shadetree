@@ -90,6 +90,15 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
     assert_equal %w[2026-11-16 2026-11-23], download("visits").map { _1["Date"] }
   end
 
+  test "#591: requests carry their number" do
+    request = as_business(@business) do
+      client = Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
+      ServiceRequest.create!(client:, description: "Leaves")
+    end
+    row = download("requests").find { _1["Request ID"] == request.uid }
+    assert_equal request.number, row["Number"]
+  end
+
   test "every table holds only this business's data" do
     as_business(businesses(:two)) do
       client = Client.create!(display_name: "Zed Other", contact_methods_attributes: [ { kind: "phone", value: "5550100199" } ])

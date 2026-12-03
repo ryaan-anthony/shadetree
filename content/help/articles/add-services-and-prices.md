@@ -3,7 +3,7 @@ title: Add your services and prices
 summary: Keep the services you sell with their usual prices, so quotes and invoices take a minute, and set up your tax rates.
 category: services-prices
 topics: [services]
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: services-list
     path: /admin/catalog
@@ -72,3 +72,18 @@ Tick **Apply to new quotes and invoices** to make it a default: it's added to ta
 every new quote and invoice. Quotes you'd already started don't get it, so tick the rate under
 **Tax** on those. You can change the rates on any single quote or invoice. When only some lines
 are taxed, your client sees **Taxed** under those lines.
+
+### Changing a rate
+
+Open the rate, change its **Rate** and press **Save rate**. It stays the same rate, so it's
+still a default and still used by your locations. The rate's page lists every change under
+**Rate history**: from what, to what, when and by whom.
+
+Quotes and invoices you've already sent keep the rate they had. A draft that has the old rate
+keeps it until you choose: under **Tax** it shows a note like "County is now 1.5%" with a
+**Use the new rate (1.5%, was 1%)** button. Press it to update the draft. A draft never has
+the same rate twice, so it can't be taxed twice.
+
+If the rate's name has a percent in it, like "County 1%", and you change the rate, Shadetree
+warns you that the name no longer matches. Clients see the name, so rename it, or leave the
+percent out of names.

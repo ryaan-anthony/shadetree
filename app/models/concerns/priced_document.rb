@@ -10,12 +10,29 @@ module PricedDocument
     include HasDiscount
 
     validate :tax_rates_are_valid
+    # #586: a draft saved before one rate per name (County at 13% and 14%) is saved with one.
+    before_validation(if: -> { open_draft? && doubled_tax_rates.any? }) { self.tax_rate_list = tax_rate_list }
     before_save :cache_totals
   end
 
   def discount_currency = currency
 
-  def tax_rate_list = tax_rates.map { Pricing::TaxRate.new(name: _1["name"], percent: _1["percent"]) }
+  # #586: a draft never charges two rates of one name (TaxRate.one_per_name keeps the current
+  # one); a sent document charges what it was sent with.
+  def tax_rate_list
+    list = stored_tax_rate_list
+    open_draft? && doubled_tax_rates(list).any? ? TaxRate.one_per_name(list) : list
+  end
+
+  def stored_tax_rate_list = tax_rates.map { Pricing::TaxRate.new(name: _1["name"], percent: _1["percent"]) }
+
+  # #586: the stored rates sharing a name with another, by name ({ "County" => [13%, 14%] }).
+  def doubled_tax_rates(list = stored_tax_rate_list)
+    list.group_by { _1.name.downcase }.values.select(&:many?).to_h { [ _1.first.name, _1 ] }
+  end
+
+  # Quotes and invoices being built; a job keeps what it was given.
+  def open_draft? = respond_to?(:editable?) && !is_a?(Job) && editable?
 
   # Replaces the document's tax rates with these (name/percent pairs or Pricing::TaxRate).
   def tax_rate_list=(rates)

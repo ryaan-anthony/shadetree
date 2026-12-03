@@ -63,6 +63,11 @@ response is recorded with strong evidence and the business is told immediately.
 
 ## Decisions
 
+- #591 (chosen by Claude with the owner's go-ahead, 2026-12-02): the client's approval email and the PDF say "Approved by <name> on
+  <date>" in plain words; the signature's code follows in small print as "Approval code
+  ABCD-EFGH-IJKL". The staff quote page's disclosure and the operator pages are unchanged.
+- #582 (owner, 2026-12-02): an approval staff recorded reads "Approved by <name>, recorded by
+  <business> on <date>" on the client page, the PDF and a sent copy, instead of thanking the client.
 - Staff can Mark approved a declined quote (the client changed their mind on the phone),
   recorded with who did it; the decline stays in the record (owner, 2026-12-01; #495). An
   archived one comes back to the lists, under Approved, and a delayed "A quote is declined"

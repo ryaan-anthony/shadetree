@@ -45,22 +45,23 @@ with a live preview. Automations (NTF-04) send these same templates.
 
 ## Decisions
 
-- **Team notifications aren't editable** (recommendation accepted, M5 planning): only the client
-  emails in the catalog.
+- **Team notifications and the test email aren't editable** (M5 planning): only the client
+  emails in the catalog; the test email shows the branding as Shadetree sends it.
 - **Only the subject and opening text are editable.** The summary, the button to the client's
   page, attachments and footer are fixed, so the link can't be removed and the details always
   match the document. For quote and invoice emails, the template is the note the send form
   starts with (still editable per send), since those already carry a personal message. The
   quote's or invoice's own "Message to client", if it has one, goes above it (#488).
-- **The "test email" isn't editable**: it exists to show the branding as Shadetree sends it.
 - **`{{link}}` is offered only where the email is about one link known when it's built** (quote
   approved, payment receipt). Elsewhere the button is the link: send-form notes are written
   before the link exists, and a visit email can cover several visits.
 - **A business's wording is about one visit.** An email about several visits, or a mix of
   booked, moved and cancelled, keeps the standard wording, which counts them and says what
   happened to each. A revised invoice's send form keeps the standard "updated version" note.
-- **{{client_first_name}} stays the first word of the name**; the editor and help say so
-  (owner, 2026-12-01, #501).
+- **{{client_first_name}} stays the first word of a person's name** (owner, #501). A company
+  (named as its company name, or ending LLC, Inc, Co.…) gets its whole name, in saved templates
+  too; no name reads "Hello," (#588, option A, chosen by default after no reply, 2026-12-02).
+  Wording changes reach the defaults only: saved templates keep their words (#588).
 
 ## Implementation notes
 
@@ -92,8 +93,7 @@ Part 2 (a business's own templates, real-record previews):
   document, so visit or payment automations need wording of their own there.
 - "Preview" can use one of the business's ten most recent records of the right kind (quotes,
   invoices, visits or requests) instead of the samples; anything else falls back to the samples.
-- #289: on a plan without editing, the page says so first: "View only on Free. You can read every
-  email below; changing them is part of a paid plan."
+- #289: on a plan without editing, the page first says it's view only on Free.
 
 ## Open questions
 

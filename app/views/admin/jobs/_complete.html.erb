@@ -2,8 +2,9 @@
 <%# JOB-09: completing confirms what was done on each line, starting at what the crew logged (else
     what was booked). It's final: a shortfall isn't freed, and the lines can't change after. %>
 <% done = job.done_so_far %>
+<% asked = flash[:job_complete].presence %><%# #587: a large quantity comes back to the dialog to confirm %>
 <% quote_lines = job.quote ? job.quote.line_items.index_by(&:id) : {} %><%# JOB-11: each hourly line's estimate, read without locks %>
-<div class="contents" data-controller="modal">
+<div class="contents" data-controller="modal"<%= tag.attributes(data: { modal_open_value: ("true" if asked) }) %>>
   <button type="button" class="<%= button_classes(rank, *size) %>" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog"><%= icon "check" %> Complete</button>
   <%= modal id: "job-complete", title: "Complete #{job.number}?",
             description: "Confirm what was done. Completing is final: anything not done stays off this job, and visits not started yet are marked not needed." do %>
@@ -28,12 +29,18 @@
               <% else %>
                 <label class="min-w-0 flex-1 text-sm text-ink" for="done_<%= line.id %>"><%= line.name %>
                   <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %></span></label>
-                <%= number_field_tag "done[#{line.id}]", QuoteWork.number(done.fetch(line.id, line.quantity)), min: 0, step: "any", inputmode: "decimal",
+                <%= number_field_tag "done[#{line.id}]", asked&.dig("done", line.id.to_s) || QuoteWork.number(done.fetch(line.id, line.quantity)), min: 0, max: QuoteWork::MAX_QUANTITY - 1, step: "any", inputmode: "decimal",
                                      class: "input w-24 text-right", id: "done_#{line.id}" %>
               <% end %>
             </li>
           <% end %>
         </ul>
+      <% end %>
+      <% if asked %>
+        <div class="banner banner-warning" id="job-complete-confirm"><%= icon "alert-triangle" %>
+          <div><p><%= asked["message"] %></p>
+            <label class="mt-2 flex items-center gap-2 font-semibold"><%= check_box_tag :confirm_large, "1", false, class: "checkbox" %> Yes, these are right</label></div>
+        </div>
       <% end %>
       <% unpriced = job.line_items.select(&:price_pending) %>
       <% if unpriced.any? %><%# JOB-09 (owner, 2026-11-23): each is priced before completing; $0 is typed on purpose %>
@@ -43,7 +50,7 @@
             <div class="flex items-center gap-3">
               <label class="min-w-0 flex-1 text-sm text-ink" for="price_<%= line.id %>"><%= line.name %>
                 <span class="block text-sm2 text-muted">Price each, in <%= job.currency %>. Type 0 for no charge.</span></label>
-              <%= text_field_tag "prices[#{line.id}]", nil, inputmode: "decimal", required: true, pattern: "\\d+(\\.\\d{1,2})?", placeholder: "0.00",
+              <%= text_field_tag "prices[#{line.id}]", asked&.dig("prices", line.id.to_s), inputmode: "decimal", required: true, pattern: "\\d+(\\.\\d{1,2})?", placeholder: "0.00",
                                  class: "input w-28 text-right", id: "price_#{line.id}" %>
             </div>
           <% end %>

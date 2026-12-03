@@ -52,3 +52,12 @@ revoked or re-issued without changing the document, and it has nowhere to record
   controller logs filter `:token`. No proxy in front of the app logs paths on the VMs (ADR 0023);
   Cloudflare sees them at its edge, so its URL-logging features stay off (PLT-09/PLT-10).
 - **Cost:** none.
+
+## Later additions
+
+- #581 (2026-12-02): a sent quote's or invoice's page shows the business and client as the
+  document was sent (`sent_details`, taken when it leaves draft, read through `DocumentDetails`),
+  as its emails and stored PDF do. Who a link or later email goes to is not frozen.
+- #580 (2026-12-02): every client page ends with "Report this page", a signed token (not a client
+  link) naming the business and document, for a public report form. A suspended business's links
+  stay unavailable (`ClientLink#status`).

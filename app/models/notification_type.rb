@@ -47,6 +47,9 @@ class NotificationType
     # QA #274: a client email the mail server refused or that couldn't be sent, so it's resent.
     Definition.new(kind: "email_not_delivered", label: "Client email not delivered", hint: "A quote, invoice or other email to a client is refused or can't be sent.",
                    permission: :office, email_by_default: true, icon: "alert-triangle", danger: true),
+    # #582: a teammate adds a catalog service at its price from a visit; it changes what's billed.
+    Definition.new(kind: "site_line_priced", label: "Priced work added on site", hint: "A teammate adds a service at its catalog price from a visit.",
+                   permission: :office, email_by_default: false, icon: "plus-circle"),
     Definition.new(kind: "invoice_viewed", label: "Invoice opened", hint: "The first time a client opens an invoice.",
                    permission: :office, email_by_default: false, icon: "eye"),
     # PAY-04: a client paid online, a payment disputed with the card issuer, and invoices to look at.
@@ -132,6 +135,7 @@ class NotificationType
 
   def self.deliver_to(membership, type, business, email:, **attributes)
     Tenancy.with_business(business) do
+      next if Notification.repeat?(membership.user, type.kind, attributes) # #588 (E-MAIL-32): not twice in a few minutes
       notification = Notification.create!(user: membership.user, kind: type.kind, **attributes)
       next unless membership.email_notification?(type.kind) && membership.user.confirmed?
 

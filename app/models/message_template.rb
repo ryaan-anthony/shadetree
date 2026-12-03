@@ -18,7 +18,7 @@ class MessageTemplate < ApplicationRecord
 
   # Every placeholder, with what it's filled with (shown beside the editor).
   PLACEHOLDERS = {
-    "client_first_name" => "The first word of the client's name (for a company, use {{client_name}})",
+    "client_first_name" => "The client's first name, like Maria. A company gets its whole name, like Stonecraft LLC, and with no name “Hi {{client_first_name}},” reads “Hello,”",
     "client_name" => "The client's full name",
     "business_name" => "Your business name",
     "your_name" => "Your first name (whoever sends it)",
@@ -121,8 +121,15 @@ class MessageTemplate < ApplicationRecord
   def self.definition(kind) = DEFINITIONS.fetch(kind.to_s)
   def self.for_kind(kind) = find_by(kind: kind.to_s)
 
-  # Placeholders filled in; an unknown or empty one becomes nothing.
-  def self.render(text, values) = text.to_s.gsub(PLACEHOLDER) { values[Regexp.last_match(1)].to_s }
+  # Placeholders filled in; an unknown or empty one becomes nothing. A greeting whose name came
+  # out empty ("Hi {{client_first_name}}," with no name) reads "Hello," (#588); the business's own
+  # words around it are never rewritten ("Hey, thanks" stays).
+  def self.render(text, values)
+    text.to_s.gsub(EMPTY_GREETING) { values[Regexp.last_match(1)].to_s.strip.empty? ? "Hello," : Regexp.last_match(0) }
+        .gsub(PLACEHOLDER) { values[Regexp.last_match(1)].to_s }
+  end
+
+  EMPTY_GREETING = /^(?:Hi|Hello|Hey|Dear)[ \t]*\{\{\s*(client_(?:first_)?name)\s*\}\}[ \t]*,/
 
   # #488: the quote's or invoice's own "Message to client", above the wording the send form
   # starts with (the usual or a template), so the note the owner wrote is in the email.
@@ -148,6 +155,27 @@ class MessageTemplate < ApplicationRecord
   def preview(business, values: nil)
     values ||= SAMPLE.merge("business_name" => business.name, "next_steps" => business.quote_next_steps)
     [ self.class.render_subject(subject, values), self.class.render(body, values) ]
+  end
+
+  # #580: web links typed into the template that don't point at Shadetree (the business's own
+  # client links and pages are added by placeholders and the email's button). Not refused: shown
+  # to operators, as a fake "Pay now" link would be.
+  URL = %r{(?:https?://|www\.)[^\s<>"']+}i
+  before_save { self.offsite_links = self.class.offsite_links("#{subject} #{body}") }
+  scope :with_offsite_links, -> { where("jsonb_array_length(offsite_links) > 0") }
+
+  # Flagged until an operator marks these exact links reviewed.
+  def links_digest = Digest::SHA256.hexdigest(offsite_links.to_a.join("\n"))
+  def links_flagged? = offsite_links.present? && links_reviewed_digest != links_digest
+
+  def self.offsite_links(text)
+    own = PdfDocument.url_options[:host].to_s.downcase
+    text.to_s.scan(URL).uniq.reject do |url|
+      host = URI.parse(url.start_with?("www.") ? "https://#{url}" : url).host.to_s.downcase
+      host == own || host.end_with?(".#{own}")
+    rescue URI::InvalidURIError
+      false
+    end
   end
 
   private

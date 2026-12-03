@@ -8,9 +8,9 @@
 
 <%= labels.fetch(item.kind) %>: <%= item.when %>
 <% if item.before %>Was <%= item.before %>
-<% end %><%= @job.title %><%= " - #{@job.property.one_line}" if @job.property %>
+<% end %><%= job_and_place(@job, separator: " - ") %>
 <% if item.visit.client_note.present? && item.kind != "cancelled" %><%= item.visit.client_note %>
 <% end %>View visit: <%= client_link_url(item.link.token) %>
 <% end %>
 
-Questions? Reply to this email<%= " or call #{phone_number(@contact.contact_phone)}" if @contact.contact_phone.present? %>.
+<%= reach_line("Questions?", @contact) %>

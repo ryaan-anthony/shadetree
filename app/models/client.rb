@@ -121,6 +121,29 @@ class Client < ApplicationRecord
     where(id: methods.select(:client_id))
   end
 
+  # #588: how an email greets a client ({{client_first_name}}). A person by the first word of
+  # their name ("Maria"); a company by its whole name ("Stonecraft LLC", not "Stonecraft"). It's
+  # a company when its name is the company name (no person's name was given), or the name ends
+  # like a company's ("Prime Remodel Co.", "Gutter Pros LLC"). No name at all gives "", which a
+  # template's "Hi {{client_first_name}}," turns into "Hello," (MessageTemplate.render).
+  COMPANY_ENDING = /[\s,](?:llc|l\.l\.c|inc|incorporated|co|company|corp|corporation|ltd|limited|llp|lp|pllc|plc|gmbh|pty|group|partners|associates|holdings|enterprises|services|hoa|association|trust)\.?\z/i
+
+  def self.greeting_name(name, company: nil)
+    name = name.to_s.squish
+    return "" if name.empty?
+
+    company = company.to_s.squish
+    company?(name, company:) ? name : name.split.first
+  end
+
+  def self.company?(name, company: nil)
+    name = name.to_s.squish
+    same = company.present? && name.unicode_normalize(:nfkc).casecmp?(company.to_s.squish.unicode_normalize(:nfkc))
+    same || name.match?(COMPANY_ENDING)
+  end
+
+  def greeting_name = self.class.greeting_name(display_name, company: company_name)
+
   def archived? = archived_at.present?
   def archive! = update!(archived_at: Time.current)
 

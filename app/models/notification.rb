@@ -23,6 +23,23 @@ class Notification < ApplicationRecord
   scope :unread, -> { where(read_at: nil) }
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
+  # #588 (E-MAIL-32): a scheduling notice (a visit or a request's site visit or call) that's the
+  # same as the person's most recent notice about the same record, within REPEAT_WINDOW, is a
+  # repeat: a form saved twice, or a change that leaves what they're told the same. It isn't shown
+  # or emailed again. Only the latest counts: assigned, taken off, then assigned again is three
+  # notices, so the newest always says where they stand.
+  REPEAT_WINDOW = 10.minutes
+  REPEAT_KINDS = %w[visit_assigned visit_changed request_assigned request_changed].freeze
+
+  def self.repeat?(user, kind, attributes)
+    return false unless REPEAT_KINDS.include?(kind) && (subject = attributes[:subject])
+
+    probe = new(title: attributes[:title], body: attributes[:body]) # normalized as they'd be saved
+    last = where(user:, subject_type: subject.class.polymorphic_name, subject_id: subject.id)
+             .where(created_at: REPEAT_WINDOW.ago..).order(created_at: :desc, id: :desc).first
+    last.present? && last.kind == kind && last.title == probe.title && last.body == probe.body
+  end
+
   def read? = read_at.present?
   def type = NotificationType.fetch(kind)
 

@@ -17,7 +17,7 @@ class Admin::TaxRatesController < Admin::BaseController
   def create
     @rate = TaxRate.new(rate_params)
     if @rate.save
-      redirect_to admin_tax_rates_path, notice: "#{@rate.label} added."
+      redirect_to admin_tax_rates_path, notice: "#{@rate.label} added.#{name_warning}"
     else
       render :new, status: :unprocessable_content
     end
@@ -25,9 +25,12 @@ class Admin::TaxRatesController < Admin::BaseController
 
   def edit; end
 
+  # #586: a new percent keeps the rate and records the change; drafts holding the old one offer it.
   def update
+    @rate.changed_by = current_user
     if @rate.update(rate_params)
-      redirect_to admin_tax_rates_path, notice: "#{@rate.label} saved. Existing quotes and invoices keep the rate they had."
+      changed = @rate.percent_previously_changed? ? " Drafts with the old rate offer the new one; sent quotes and invoices keep the rate they had." : " Existing quotes and invoices keep the rate they had."
+      redirect_to admin_tax_rates_path, notice: "#{@rate.label} saved.#{changed}#{name_warning}"
     else
       render :edit, status: :unprocessable_content
     end
@@ -50,6 +53,12 @@ class Admin::TaxRatesController < Admin::BaseController
   private
 
   def set_rate = @rate = TaxRate.find_by_param!(params[:id])
+
+  # #586 (owner, 2026-12-02): a warning, not a refusal.
+  def name_warning
+    said = @rate.name_percent_mismatch or return
+    " Its name says #{said}% but it charges #{@rate.percent_label}: you may want to rename it."
+  end
 
   def rate_params = params.require(:tax_rate).permit(:name, :percent, :applies_by_default)
 end

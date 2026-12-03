@@ -152,4 +152,32 @@ class VisitWarningsTest < ActiveSupport::TestCase
                  "an admin opens the job; the one who cancelled isn't told"
     assert_empty titles.(@owner), "the person making changes isn't notified"
   end
+
+  test "#588: the assignment notice says whose it is, where, and what to know" do
+    job = as_business(@business) do
+      client = Client.create!(display_name: "Stonecraft LLC", contact_methods_attributes: [ { kind: "phone", value: "5550100102" } ],
+                              properties_attributes: [ { address_line1: "9 Ridge Rd", city: "Asheville", billing: true } ])
+      Job.create!(client:, property: client.properties.first, title: "Patio", instructions: "Side gate,\nback door")
+    end
+    as_business(@business) { build(job).schedule!(by: @owner) }
+    notice = as_business(@business) { Notification.find_by!(user: @tech, kind: "visit_assigned") }
+    assert_equal "You're on Patio (#{job.number}): Tue, Nov 24 · 9 am", notice.title
+    assert_equal "Client: Stonecraft LLC · Address: 9 Ridge Rd, Asheville · Notes: Side gate, back door", notice.body
+  end
+
+  test "#588: assigned, taken off and put back, or moved and moved back, each tells the tech again" do
+    visit = as_business(@business) { build.tap { _1.schedule!(by: @owner) } }
+    titles = -> { as_business(@business) { Notification.where(user: @tech).order(:id).pluck(:title) } }
+    as_business(@business) do
+      visit.reload.reschedule!({ assignee_ids: [ @owner.id ] }, by: @owner, notify_client: false)
+      visit.reload.reschedule!({ assignee_ids: [ @tech.id ] }, by: @owner, notify_client: false)
+    end
+    assert_equal 3, titles.().size, "on, off, on again"
+    assert_match "You're on", titles.().last
+    as_business(@business) do
+      visit.reload.reschedule!({ start_time: "10:00" }, by: @owner, notify_client: false)
+      visit.reload.reschedule!({ start_time: "09:00" }, by: @owner, notify_client: false)
+    end
+    assert_equal [ "Moved: Spring cleanup (#{@job.number}) is now Tue, Nov 24 · 10 am", "Moved: Spring cleanup (#{@job.number}) is now Tue, Nov 24 · 9 am" ], titles.().last(2)
+  end
 end

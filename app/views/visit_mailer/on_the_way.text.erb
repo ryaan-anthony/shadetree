@@ -3,7 +3,7 @@
 <%= @headline %>.
 
 Your visit: <%= @visit.when_label %>
-<%= @job.title %><%= " - #{@job.property.one_line}" if @job.property %>
+<%= job_and_place(@job, separator: " - ") %>
 <% @team.each do |member| %>
 <%= [ member.client_first_name, member.title, member.work_phone.presence ].compact.join(" - ") %>
 <% end %>

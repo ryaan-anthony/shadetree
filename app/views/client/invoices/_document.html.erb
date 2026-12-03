@@ -1,4 +1,4 @@
-<%# locals: (invoice:, totals: invoice.totals, pdf: false) -%>
+<%# locals: (invoice:, details: invoice.details, totals: invoice.totals, pdf: false) -%>
 <%# The invoice as a document (PAY-02): header, lines, totals, what's been paid and the balance,
     terms. Shared by the client page and the PDF, so the two never drift. Never shows internal
     notes. %>
@@ -6,11 +6,11 @@
 <header class="quote-doc-head">
   <div class="min-w-0">
     <p class="quote-doc-kicker"><%= invoice.kind_label %> <%= invoice.number %></p>
-    <h1 class="quote-doc-title"><%= invoice.title || "Invoice for #{invoice.client.display_name}" %></h1>
+    <h1 class="quote-doc-title"><%= invoice.title || "Invoice for #{details.client_name}" %></h1>
   </div>
   <dl class="quote-doc-meta">
-    <div><dt>Billed to</dt><dd><%= invoice.client.display_name %><% if invoice.client.company_name %><br><%= invoice.client.company_name %><% end %></dd></div>
-    <% if invoice.property %><div><dt>Property</dt><dd><%= safe_join(invoice.property.address_lines, tag.br) %></dd></div><% end %>
+    <div><dt>Billed to</dt><dd><%= details.client_name %><% if (company = details.client_company_line) %><br><%= company %><% end %></dd></div>
+    <% if (property_lines = details.property_lines).any? %><div><dt>Property</dt><dd><%= safe_join(property_lines, tag.br) %></dd></div><% end %>
     <div><dt>Issued</dt><dd><%= local_date(invoice.issued_on) %></dd></div>
     <div><dt>Due</dt><dd><%= local_date(invoice.due_on) %><br><span class="quote-doc-unit"><%= invoice.terms_label %></span></dd></div>
     <div><dt>Status</dt><dd><%= invoice.client_state_label %></dd></div>

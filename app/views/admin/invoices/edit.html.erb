@@ -89,7 +89,11 @@
         <p class="border-t border-line px-5 py-4 text-sm text-muted" id="invoice-deposit-items"><%= @invoice.deposit? ? "A deposit has one line, its amount, and isn't taxed: change the price to change it." : "A take-back has one line, the deposit refunded: change the price to take back less." %></p>
       <% elsif @invoice.progress? %>
         <%# PAY-08 (owner, 2026-12-01): only the work's own lines, so it never charges more than is left. %>
-        <p class="border-t border-line px-5 py-4 text-sm text-muted">A progress invoice only bills the work, so items can't be added here.</p>
+        <div class="space-y-1 border-t border-line px-5 py-4 text-sm text-muted">
+          <p>A progress invoice only bills the work, so items can't be added here.</p>
+          <%# #587 (R3-25): the box counts units; #506's percent box is where a share is asked for. %>
+          <p id="progress-qty-help">Qty counts units of each line, not a percent: 0.5 on a line of 1 visit bills half a visit. To bill a share of everything that's left, create the progress invoice with “Bill this much of what's left (%)”.</p>
+        </div>
       <% else %>
         <div class="flex flex-wrap items-end gap-2 border-t border-line px-5 py-4">
           <div class="min-w-0 flex-1 basis-64"><%= render "admin/catalog_items/picker", label: "Add a service", location: @invoice.location %></div>
@@ -145,5 +149,6 @@
   <%= form_with url: admin_invoice_attachment_path(@invoice, file), method: :delete, id: "remove-attachment-#{file.id}", class: "hidden" do %><% end %>
 <% end %>
 <%# CAT-08: the re-price offer's form, outside the builder (its buttons use form=). %>
+<%= form_with url: update_tax_rates_admin_invoice_path(@invoice), method: :patch, id: "tax-rates-update-form", class: "hidden", data: { turbo: false } do %><%= hidden_field_tag :lock_version, @invoice.lock_version, id: nil %><% end %><%# #586 %>
 <%= form_with url: reprice_admin_invoice_path(@invoice), method: :patch, id: "location-reprice-form", class: "hidden", data: { turbo: false } do %><%= hidden_field_tag :lock_version, @invoice.lock_version, id: nil %><% end %>
 <%= render "admin/clients/quick_create", button: false %>

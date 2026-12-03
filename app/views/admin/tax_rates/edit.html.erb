@@ -1,2 +1,11 @@
 <%= render "admin/businesses/settings_header", current: "taxes" %>
 <%= render "form" %>
+<% if (changes = @rate.percent_changes.includes(:changed_by).limit(20).to_a).any? %><%# #586: the rate's history %>
+  <%= card title: "Rate history", subtitle: "Each change to the rate, newest first. Quotes and invoices already sent keep the rate they had.", class: "mt-4" do %>
+    <ul class="space-y-1.5 text-sm" id="tax-rate-history">
+      <% changes.each do |change| %>
+        <li>Changed from <%= QuoteWork.number(change.from_percent) %>% to <%= QuoteWork.number(change.to_percent) %>% on <%= local_date_ago(change.created_at, time_of_day: true) %><%= " by #{change.changed_by.full_name}" if change.changed_by %></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

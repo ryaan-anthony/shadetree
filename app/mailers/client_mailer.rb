@@ -9,10 +9,13 @@
 #   email as reply-to, so replies reach the owner;
 # - uses the branded layout (logo, color, contact footer) with a plain-text part; the logo
 #   travels inside the email (see #attach_logo);
-# - isn't sent to an address the business has suppressed (the mail server refused it).
+# - isn't sent to an address the business has suppressed (the mail server refused it);
+# - is held, not sent, while Shadetree checks a business renamed after it had sent documents
+#   (#580, Business#send_review_pending?); an operator releases or suspends.
 class ClientMailer < ApplicationMailer
   layout "mailer_client"
   helper FormattingHelper
+  helper ClientEmailHelper
   self.delivery_job = ClientMailDeliveryJob
 
   around_action :within_business
@@ -20,6 +23,11 @@ class ClientMailer < ApplicationMailer
 
   def self.send_later(action, business:, to:, kind:, related: nil, **params)
     EmailCatalog.find(kind)
+    if business.send_review_pending? && kind.to_s != "test_message" # #580: held for Shadetree's quick check after a rename
+      held = { "mailer" => name, "action" => action.to_s, "params" => ActiveJob::Arguments.serialize([ params ]) }
+      return Tenancy.with_business(business) { EmailMessage.create!(kind:, to:, related:, status: "held", held_delivery: held) }
+    end
+
     message = Tenancy.with_business(business) { EmailMessage.create!(kind:, to:, related:) }
     with(**params, business_id: business.id, email_message_id: message.id).public_send(action).deliver_later
     message
@@ -43,10 +51,16 @@ class ClientMailer < ApplicationMailer
 
   def within_business(&)
     @business = Business.find(params[:business_id])
-    @branding = @business.branding
     Tenancy.with_business(@business) do
       @email_message = EmailMessage.find_by(id: params[:email_message_id])
-      @contact = @email_message&.related.try(:contact) || @business # CAT-07: the document's location
+      related = @email_message&.related
+      # #581: an email about a sent quote or invoice (or a payment on one) shows the business as
+      # the document was sent; anything else, as it is now.
+      document = related.respond_to?(:sent_details) ? related : related.try(:invoice)
+      @details = document&.details(live: false)
+      @sender = @details&.business || @business
+      @branding = @sender.branding
+      @contact = @details&.contact || related.try(:contact) || @business # CAT-07: the document's location
       yield
     end
   end
@@ -69,8 +83,9 @@ class ClientMailer < ApplicationMailer
     end
 
     headers["X-Shadetree-Email"] = @email_message&.uid
+    @report_url = report_url(AbuseReport.token(business: @business, source: "email", document: @details&.document, email_message: @email_message)) # #580
     attach_logo
-    mail(to:, subject:, from: email_address_with_name(self.class.sending_address, "#{@business.name} via Shadetree"),
+    mail(to:, subject:, from: email_address_with_name(self.class.sending_address, "#{@sender.name} via Shadetree"),
          reply_to: @contact.contact_email.presence, **options)
   end
 

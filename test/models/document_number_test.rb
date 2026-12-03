@@ -42,6 +42,26 @@ class DocumentNumberTest < ActiveSupport::TestCase
   test "unknown kinds raise" do
     assert_raises(DocumentNumber::UnknownKind) { businesses(:one).next_document_number(:receipt) }
   end
+
+  test "#591: requests are R-0001 and support tickets Ticket T-0001, counted per business" do
+    one, two = businesses(:one), businesses(:two)
+    request = ->(business) do
+      as_business(business) do
+        client = Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
+        ServiceRequest.create!(client:, description: "Leaves")
+      end
+    end
+    assert_equal %w[R-0001 R-0002], [ request.(one).number, request.(one).number ]
+    second = request.(two)
+    assert_equal [ "R-0001", "R-0001" ], [ second.number, second.reference ], "each business counts its own"
+    assert_equal [ second ], as_business(two) { ServiceRequest.search("r-0001").to_a }, "found by its number, in its own business only"
+    %w[1 r1 R-1 r-001 R0001].each { |typed| assert_equal [ second ], as_business(two) { ServiceRequest.search(typed).to_a }, typed }
+    assert_equal "R-12345", ServiceRequest.number_from("12345")
+
+    tickets = as_business(one) { 2.times.map { SupportTicket.open!(opened_by: users(:one), subject: "Help", category: "question", body: "?") } }
+    assert_equal [ "Ticket T-0001", "Ticket T-0002" ], tickets.map(&:reference)
+    assert_equal "Re: Help [Ticket T-0001]", SupportMail.subject_for(tickets.first)
+  end
 end
 
 # Real concurrency needs real commits, so this test runs outside a transaction.

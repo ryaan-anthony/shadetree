@@ -128,6 +128,13 @@ class PaymentMailerPreview < ActionMailer::Preview
     return PaymentMailer.with(business_id: Business.first.id, to: "maria@example.com").test_message unless payment
     PaymentMailer.with(business_id: payment.business_id, to: "maria@example.com", payment_id: payment.id).receipt
   end
+
+  # #582: that payment, as if it had been deleted after its receipt went out.
+  def removed
+    payment = Tenancy.across_businesses(reason: "mailer preview") { Payment.order(:id).last }
+    return PaymentMailer.with(business_id: Business.first.id, to: "maria@example.com").test_message unless payment
+    PaymentMailer.with(business_id: payment.business_id, to: "maria@example.com", invoice_id: payment.invoice_id, payment: payment.summary).removed
+  end
 end
 
 # NTF-04: an automated message: the business's first template of its own, about its newest quote.

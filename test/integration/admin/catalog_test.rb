@@ -54,7 +54,7 @@ class Admin::CatalogTest < ActionDispatch::IntegrationTest
     as_member(@owner)
     post admin_catalog_items_path, params: { catalog_item: { name: "Weekly mow", unit_price: "12,50" } }
     assert_response :unprocessable_content
-    assert_select ".error-text", /Use a point for cents, e\.g\. 12\.50/
+    assert_select ".error-text", /Use a dot for cents, like 12\.50/
     assert_select "input[value='12,50']"
     post admin_catalog_items_path, params: { catalog_item: { name: "Weekly mow", unit_price: "100000000" } }
     assert_response :unprocessable_content
