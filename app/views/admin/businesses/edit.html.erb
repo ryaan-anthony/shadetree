@@ -42,6 +42,26 @@
                     hint: "The job takes all the work on the quote, with its client, property, notes and files. When this is off, make the job from the quote's page." %>
         <div class="mt-4"><%= f.check :technicians_see_prices, label: "Technicians see prices",
                     hint: "On the visits they're sent to; otherwise they see what to do and how much, without prices. Technicians drafting a quote see the catalog prices." %></div>
+        <%# JOB-11 (owner, 2026-11-22): for time saved from now on. %>
+        <div class="mt-6 border-t border-line pt-4" id="time-tracking-settings">
+          <h3 class="section-title">Time tracking</h3>
+          <p class="help mt-1">Technicians time their work on a visit. On an item priced by the hour, the hours they track are what's billed. Changes apply to time saved from now on.</p>
+          <div class="mt-3 sm:max-w-80">
+            <%= f.field :time_rounding_minutes, as: :select, label: "Round each person's time on a visit to",
+                        choices: options_for_select(TimeTracking::ROUNDING.map { [ _1 == 1 ? "The nearest minute" : "The nearest #{_1} minutes", _1 ] }, @business.time_rounding_minutes),
+                        help: "Per person, per visit, per hourly item: added up first, then rounded once. 3h 41m at 15 minutes is 3.75 hours." %>
+          </div>
+          <fieldset class="mt-4">
+            <legend class="label">When the time goes past the estimate</legend>
+            <p class="help mt-0">The estimate is the hours booked on the job, plus any the quote has left.</p>
+            <div class="mt-2 space-y-2">
+              <label class="check"><%= f.radio_button :time_over_estimate, "cap" %>
+                <span><span class="font-medium text-ink">Cap at the estimate</span><span class="check-hint">Bill up to the estimate. The extra hours go to a change order for the client to approve. On an item that isn't from a quote (a job made without one, or a repeating visit), there's no change order, so they aren't billed.</span></span></label>
+              <label class="check"><%= f.radio_button :time_over_estimate, "bill_actual" %>
+                <span><span class="font-medium text-ink">Bill the actual hours</span><span class="check-hint">The extra hours are added to the job at the same rate, on a line of their own.</span></span></label>
+            </div>
+          </fieldset>
+        </div>
       <% end %>
 
       <%= card title: "Invoices" do %>

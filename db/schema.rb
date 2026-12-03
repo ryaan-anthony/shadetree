@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -238,6 +238,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.boolean "show_team_profiles", default: false, null: false
     t.text "payment_instructions"
     t.boolean "staff_approve_change_orders", default: false, null: false
+    t.integer "time_rounding_minutes", default: 15, null: false
+    t.string "time_over_estimate", default: "cap", null: false
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -248,6 +250,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.index ["plan_id"], name: "index_businesses_on_plan_id"
     t.index ["stripe_customer_id"], name: "index_businesses_on_stripe_customer_id", unique: true, where: "(stripe_customer_id IS NOT NULL)"
     t.index ["uid"], name: "index_businesses_on_uid", unique: true
+    t.check_constraint "time_over_estimate::text = ANY (ARRAY['cap'::character varying, 'bill_actual'::character varying]::text[])", name: "businesses_time_over_estimate"
+    t.check_constraint "time_rounding_minutes = ANY (ARRAY[1, 5, 6, 10, 15, 30])", name: "businesses_time_rounding"
   end
 
   create_table "catalog_categories", force: :cascade do |t|
@@ -881,7 +885,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.datetime "updated_at", null: false
     t.boolean "price_pending", default: false, null: false
     t.decimal "booked_quantity", precision: 12, scale: 4
+    t.bigint "extra_hours_for_id"
+    t.string "over_estimate"
     t.index ["catalog_item_id"], name: "index_job_line_items_on_catalog_item_id"
+    t.index ["extra_hours_for_id"], name: "index_job_line_items_on_extra_hours_for_id"
     t.index ["job_id", "position"], name: "index_job_line_items_on_job_id_and_position"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "job_lines_discount_kind"
   end
@@ -1658,6 +1665,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.check_constraint "percent > 0::numeric AND percent <= 100::numeric", name: "tax_rates_percent_range"
   end
 
+  create_table "time_entries", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "uid", null: false
+    t.bigint "user_id", null: false
+    t.bigint "job_id", null: false
+    t.bigint "visit_id", null: false
+    t.bigint "job_line_item_id"
+    t.datetime "started_at", null: false
+    t.datetime "stopped_at"
+    t.string "source", default: "timer", null: false
+    t.boolean "check_time", default: false, null: false
+    t.boolean "offline", default: false, null: false
+    t.datetime "reminded_at"
+    t.datetime "removed_at"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id", "uid"], name: "index_time_entries_on_business_id_and_uid", unique: true
+    t.index ["business_id", "user_id"], name: "index_time_entries_one_running", unique: true, where: "((stopped_at IS NULL) AND (removed_at IS NULL))"
+    t.index ["business_id"], name: "index_time_entries_on_business_id"
+    t.index ["created_by_id"], name: "index_time_entries_on_created_by_id"
+    t.index ["job_id"], name: "index_time_entries_on_job_id"
+    t.index ["job_line_item_id"], name: "index_time_entries_on_job_line_item_id"
+    t.index ["user_id"], name: "index_time_entries_on_user_id"
+    t.index ["visit_id"], name: "index_time_entries_on_visit_id"
+    t.check_constraint "source::text = ANY (ARRAY['timer'::character varying, 'typed'::character varying]::text[])", name: "time_entries_source"
+    t.check_constraint "stopped_at IS NULL OR stopped_at >= started_at", name: "time_entries_order"
+  end
+
+  create_table "time_entry_changes", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.bigint "time_entry_id", null: false
+    t.bigint "user_id"
+    t.string "action", null: false
+    t.datetime "previous_started_at"
+    t.datetime "previous_stopped_at"
+    t.bigint "previous_job_line_item_id"
+    t.datetime "created_at", null: false
+    t.index ["business_id"], name: "index_time_entry_changes_on_business_id"
+    t.index ["time_entry_id"], name: "index_time_entry_changes_on_time_entry_id"
+    t.index ["user_id"], name: "index_time_entry_changes_on_user_id"
+  end
+
   create_table "usage_events", force: :cascade do |t|
     t.bigint "business_id", null: false
     t.string "kind", null: false
@@ -1895,6 +1945,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
   add_foreign_key "job_claims", "quote_line_items", on_delete: :cascade
   add_foreign_key "job_line_items", "businesses"
   add_foreign_key "job_line_items", "catalog_items", on_delete: :nullify
+  add_foreign_key "job_line_items", "job_line_items", column: "extra_hours_for_id", on_delete: :nullify
   add_foreign_key "job_line_items", "jobs", on_delete: :cascade
   add_foreign_key "job_series", "businesses"
   add_foreign_key "job_series", "quotes", on_delete: :cascade
@@ -2009,6 +2060,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
   add_foreign_key "support_tickets", "users", column: "assignee_id", on_delete: :nullify
   add_foreign_key "support_tickets", "users", column: "opened_by_id", on_delete: :nullify
   add_foreign_key "tax_rates", "businesses", on_delete: :cascade
+  add_foreign_key "time_entries", "businesses"
+  add_foreign_key "time_entries", "job_line_items", on_delete: :nullify
+  add_foreign_key "time_entries", "jobs", on_delete: :cascade
+  add_foreign_key "time_entries", "users"
+  add_foreign_key "time_entries", "users", column: "created_by_id"
+  add_foreign_key "time_entries", "visits", on_delete: :cascade
+  add_foreign_key "time_entry_changes", "businesses"
+  add_foreign_key "time_entry_changes", "time_entries", on_delete: :cascade
+  add_foreign_key "time_entry_changes", "users"
   add_foreign_key "usage_events", "businesses"
   add_foreign_key "user_sessions", "users", on_delete: :cascade
   add_foreign_key "users", "businesses", column: "last_business_id", on_delete: :nullify

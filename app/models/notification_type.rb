@@ -76,6 +76,9 @@ class NotificationType
                    permission: :office, email_by_default: true, icon: "check-circle"),
     Definition.new(kind: "series_failed", label: "Repeating visits not booked", hint: "A repeating quote's next visits couldn't be booked (told once until it works again).", # JOB-10
                    permission: :office, email_by_default: true, icon: "alert-triangle", danger: true),
+    # JOB-11: to the person whose timer is still running once the day's hours are over.
+    Definition.new(kind: "timer_running", label: "Your timer is still running", hint: "At the end of the business's hours, if you forgot to stop it.",
+                   permission: :field_work, email_by_default: false, icon: "clock", audience: :named),
     Definition.new(kind: "visit_cancelled", label: "A visit you're on is cancelled", hint: "With the reason, if one was given.",
                    permission: :field_work, email_by_default: true, icon: "x-circle", audience: :named),
     Definition.new(kind: "automation", label: "Automation notices", hint: "An automation's “notify the team” step.", # NTF-04

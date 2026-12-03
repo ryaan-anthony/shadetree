@@ -281,6 +281,7 @@ Rails.application.routes.draw do
       resources :notes, only: :create, controller: "my_visit_notes"
       resources :photos, only: %i[create destroy], controller: "my_visit_photos"
       resource :on_the_way, only: %i[new create], path: "on-the-way", controller: "my_visit_on_the_way" # JOB-12
+      resource :timer, only: %i[create destroy], controller: "my_visit_timers" # JOB-11: my timer on it
     end
     # JOB-06: requests the signed-in member is following up, while they're theirs.
     resources :my_requests, only: :show, path: "my-day/requests", controller: "my_requests" do
@@ -292,6 +293,9 @@ Rails.application.routes.draw do
       resources :notes, only: :create, controller: "my_request_notes"
       resources :photos, only: %i[create destroy], controller: "my_request_photos"
     end
+
+    # JOB-11: time typed or changed: a member's own from My day, anyone's from the job page.
+    resources :time_entries, only: %i[new create edit update destroy], path: "time"
 
     # Jobs (JOB-01)
     resources :jobs, only: %i[index show new create edit update] do
