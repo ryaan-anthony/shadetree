@@ -200,6 +200,84 @@ appliance_repair:
     - { name: Dryer vent cleaning, unit: visit, duration_minutes: 60, category: Maintenance }
     - { name: Parts, unit: each, category: Materials }
 
+remodeling:
+  default_visit_minutes: 480
+  items:
+    - { name: Consultation and estimate, unit: visit, duration_minutes: 60, category: Planning,
+        description: "Walk through the space, talk through the plan and measure up." }
+    - { name: Demolition, unit: sq_ft, category: Prep,
+        description: "Remove existing finishes and fixtures and haul away the debris." }
+    - { name: Drywall installation, unit: sq_ft, category: Walls }
+    - { name: Framing, unit: linear_ft, category: Structure }
+    - { name: Cabinet installation, unit: each, duration_minutes: 60, category: Kitchen and bath }
+    - { name: Carpentry labor, unit: hour, category: Labor }
+    - { name: Materials, unit: each, category: Materials }
+    - { name: Dumpster rental, unit: each, category: Fees }
+
+tree_care:
+  default_visit_minutes: 240
+  items:
+    - { name: Tree trimming, unit: each, duration_minutes: 120, category: Pruning,
+        description: "Thin, raise and shape the canopy and haul away the branches." }
+    - { name: Tree removal, unit: each, duration_minutes: 240, category: Removal,
+        description: "Fell or section down the tree and haul away the wood." }
+    - { name: Stump grinding, unit: each, duration_minutes: 60, category: Removal }
+    - { name: Deadwood removal, unit: each, duration_minutes: 90, category: Pruning }
+    - { name: Storm cleanup, unit: hour, category: Emergency }
+    - { name: Tree health assessment, unit: visit, duration_minutes: 45, category: Inspections }
+    - { name: Wood chip haul-away, unit: custom, custom_unit: load, category: Fees }
+
+chimney:
+  default_visit_minutes: 90
+  items:
+    - { name: Chimney sweep, unit: each, duration_minutes: 90, category: Cleaning,
+        description: "Brush and vacuum the flue, smoke chamber and firebox." }
+    - { name: Chimney inspection, unit: visit, duration_minutes: 60, category: Inspections,
+        description: "Check the flue, crown, cap and masonry and report what needs attention." }
+    - { name: Chimney cap installation, unit: each, duration_minutes: 60, category: Repairs }
+    - { name: Crown repair, unit: each, duration_minutes: 180, category: Repairs }
+    - { name: Tuckpointing, unit: sq_ft, category: Masonry }
+    - { name: Flue liner installation, unit: linear_ft, category: Repairs }
+    - { name: Dryer vent cleaning, unit: each, duration_minutes: 60, category: Cleaning }
+
+gutters:
+  default_visit_minutes: 90
+  items:
+    - { name: Gutter cleaning, unit: linear_ft, category: Cleaning,
+        description: "Clear gutters and downspouts by hand and flush them through." }
+    - { name: Gutter installation, unit: linear_ft, category: Installation,
+        description: "Seamless gutters fitted with hangers, end caps and sealant." }
+    - { name: Downspout installation, unit: each, duration_minutes: 45, category: Installation }
+    - { name: Gutter guard installation, unit: linear_ft, category: Installation }
+    - { name: Gutter repair, unit: each, duration_minutes: 45, category: Repairs }
+    - { name: Downspout unclogging, unit: each, duration_minutes: 20, category: Cleaning }
+
+tile:
+  default_visit_minutes: 480
+  items:
+    - { name: Floor tile installation, unit: sq_ft, category: Installation,
+        description: "Set tile on a prepared floor, grout and seal." }
+    - { name: Wall and backsplash tile, unit: sq_ft, category: Installation }
+    - { name: Shower tile installation, unit: sq_ft, category: Installation }
+    - { name: Old flooring removal, unit: sq_ft, category: Prep }
+    - { name: Subfloor preparation, unit: sq_ft, category: Prep,
+        description: "Level, patch and install backer board as needed." }
+    - { name: Grout repair and sealing, unit: sq_ft, category: Repairs }
+    - { name: Tile and setting materials, unit: each, category: Materials }
+
+moving:
+  default_visit_minutes: 240
+  items:
+    - { name: Moving crew, unit: hour, category: Labor,
+        description: "Movers to load, carry and unload, priced per hour for the crew." }
+    - { name: Moving truck, unit: hour, category: Truck }
+    - { name: Packing service, unit: custom, custom_unit: room, duration_minutes: 90, category: Packing }
+    - { name: Heavy item, unit: each, category: Add-ons,
+        description: "Pianos, safes and other items that need extra hands or equipment." }
+    - { name: Boxes and packing materials, unit: each, category: Materials }
+    - { name: Furniture assembly, unit: each, duration_minutes: 30, category: Add-ons }
+    - { name: Travel fee, unit: each, category: Fees }
+
 other:
   default_visit_minutes: 60
   items:

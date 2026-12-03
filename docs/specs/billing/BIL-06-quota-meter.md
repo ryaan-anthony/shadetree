@@ -29,8 +29,8 @@ of the limit and the reset date. The existing notices stay.
       business to people with office access or business settings (Owners, Admins, custom roles
       with either), always, however little is used: a label, a bar, "3 of 5" and "Resets Dec 1"
       (the reset date in the business's time zone, BIL-02). Others don't see it.
-- [x] The label says what it counts, as #289's wording does: "Free quotes this month", or
-      "Starter quotes this billing period".
+- [x] The label says what it counts, as #289's wording does: "Free quotes sent this month", or
+      "Starter quotes sent this billing period" (#590).
 - [x] The bar's state follows BIL-03: normal; approaching (from the warning threshold); then
       "Limit reached" once used reaches the limit (no grace send). Each state is said in words as
       well as colour, using the theme's tones. Over the limit, which only happens after a
@@ -84,3 +84,5 @@ of the limit and the reset date. The existing notices stay.
 - Operators viewing as a member see it read-only, with the Plan link only if that member could
   open the Plan page (coordinator, follows existing behaviour).
 - The approaching state reads "Nearly used" (coordinator).
+- #590 (R3-61, 2026-12-02): checked against BIL-02/03 and the plan page: only a quote's first
+  send counts, in code too. The meter's label now says so: "Free quotes sent this month".

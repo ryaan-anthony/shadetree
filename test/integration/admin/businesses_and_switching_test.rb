@@ -12,7 +12,7 @@ class Admin::BusinessesAndSwitchingTest < ActionDispatch::IntegrationTest
     get admin_root_path
     assert_redirected_to new_admin_business_path
     follow_redirect!
-    assert_select "h1", "Set up your business"
+    assert_select "h1", "Name your business"
     assert_select "form input:not([type=hidden]):not([type=submit]), form select", 2
   end
 

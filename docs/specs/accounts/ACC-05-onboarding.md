@@ -83,6 +83,10 @@ starter services, optional branding, and their first quote — with every step s
   stamped when every step is done; businesses stamped earlier keep it and see no card again.
 - #289 D: My day stays out of the menu for office staff; they reach it from Home's "Your day"
   (JOB-04). Built as is (owner, 2026-11-22).
+- #589 (2026-12-02): an account without a business always lands on **Name your business** ("Your
+  account is ready"); a setup form that fails (no industry, say) says so at the top, marks the
+  field and keeps what was typed. Hours aren't pre-ticked (#502 stands): besides the checklist's
+  **Set your hours**, the Schedule says "Your hours aren't set" with a link while they're unset.
 
 ## Implementation notes
 

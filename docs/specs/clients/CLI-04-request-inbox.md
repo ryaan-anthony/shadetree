@@ -68,6 +68,8 @@ archive what isn't going anywhere.
   (owner, 2026-12-01).
 - No "as soon as possible" visit time on the follow-up form; ASAP shows on the request, the
   list and the new-request alert instead (owner, 2026-12-01).
+- #590 (R3-63, 2026-12-02): a request that named no service makes a draft with one blank line
+  to fill in, and the notice says so.
 
 ## Implementation notes
 

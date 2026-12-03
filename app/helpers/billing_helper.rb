@@ -93,11 +93,12 @@ module BillingHelper
     "#{text}#{trial}"
   end
 
-  # BIL-06: what the sidebar's meter counts, in #289's words: "Free quotes this month",
-  # "Starter quotes this billing period (trial)".
+  # BIL-06: what the sidebar's meter counts, in #289's words: "Free quotes sent this month",
+  # "Starter quotes sent this billing period (trial)". #590 (R3-61): "sent", so drafts aren't
+  # taken to count; only a quote's first send does (BIL-02).
   def quote_allowance_label(entitlements)
     plan = entitlements.plan
-    "#{plan.free? ? "Free" : plan.name} quotes #{quote_allowance_period(entitlements)}#{quote_allowance_trial(entitlements)}"
+    "#{plan.free? ? "Free" : plan.name} quotes sent #{quote_allowance_period(entitlements)}#{quote_allowance_trial(entitlements)}"
   end
 
   def quote_allowance_period(entitlements) = entitlements.period.billing_cycle? ? "this billing period" : "this month"

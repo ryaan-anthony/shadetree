@@ -61,7 +61,9 @@ that location's.
 ## Choosing the location on a quote, job or request
 
 Quotes, invoices, jobs and requests have a **Location** field when you have more than one. Lists
-can be filtered by location with the menu at the top (**All locations**).
+can be filtered by location with the menu at the top (**All locations**). Your choice stays until
+you change it, and it's yours alone: a link someone sends you shows their location just for that
+page, without changing your choice.
 
 If you move a job to another location, its quote stays where it was: the job page says so. A
 quote that's been sent keeps its location, prices and tax, because the client has seen them. A

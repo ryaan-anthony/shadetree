@@ -22,21 +22,22 @@ class Admin::ClientImportsTest < ActionDispatch::IntegrationTest
     get admin_clients_path
     assert_select "a[href=?]", new_admin_client_import_path, "Import"
 
-    upload("Full Name,E-mail,Phone,Birthday,Fax\nMaria L,maria@example.com,,1990,\nBo Diaz,,555-010-0200,,\n,,,,\nCal,not-an-email,,,\n", name: "Old CRM export.csv")
+    upload("Full Name,E-mail,Phone,Birthday,Fax\nMaria L,maria@example.com,,1990,\nBo Diaz,,555-010-0200,,\n,,,,\nCal,not-an-email,,,\nBobby Diaz,,5550100200,,\n", name: "Old CRM export.csv")
     import = as_business(@business) { ClientImport.last }
     assert_redirected_to edit_admin_client_import_path(import)
-    assert_equal [ "Old CRM export.csv", 3 ], [ import.filename, import.total_rows ]
+    assert_equal [ "Old CRM export.csv", 4 ], [ import.filename, import.total_rows ]
     follow_redirect!
     assert_select "#column_0 option[selected]", "Name"
     assert_select "#column_1 option[selected]", "Email"
     assert_select "#column_3 option[selected]", 0
     assert_select "#column_4", 0, "an empty column isn't listed"
     assert_select "#empty-columns", /1 column with nothing in it/
-    assert_select "#import-preview tbody tr", 3
+    assert_select "#import-preview tbody tr", 4
     assert_select "#import-preview tr", /5.*Cal/m, "line numbers count the blank line"
     assert_select "#import-preview tr", /Maria L.*Matches Maria Lopez/m
     assert_select "#import-preview tr", /Bo Diaz.*New/m
     assert_select "#import-preview tr", /Cal.*Won't import.*isn't an email/m
+    assert_select "#import-preview tr", /Bobby Diaz.*Same as line 3/m # #590: the same phone as an earlier row
 
     patch admin_client_import_path(import), params: { client_import: { columns: { "0" => "company_name", "1" => "email", "2" => "", "3" => "notes" }, duplicates: "create" } }
     assert_redirected_to edit_admin_client_import_path(import)

@@ -154,12 +154,14 @@ class ServiceRequest < ApplicationRecord
       quote = Quote.start(client:, property:, created_by: by, location:)
       items = CatalogItem.where(id: services.map { _1["catalog_item_id"] }).index_by(&:id)
       overrides = LocationPrice.cents_at(location, items.values) # CAT-08: this location's prices
-      quote.sync_line_items(services.each_with_index.map do |service, index|
+      rows = services.each_with_index.map do |service, index|
         item = items[service["catalog_item_id"]]
         base = { "key" => "request-#{index}", "name" => service["name"], "quantity" => "1" }
         item ? base.merge("catalog_item" => item.uid, "name" => item.name, "description" => item.description, "unit" => item.unit_label,
                           "unit_price" => item.price_at(location, overrides:)&.to_s || "0", "taxable" => item.taxable ? "1" : "0") : base
-      end)
+      end
+      # #590 (R3-63): a request that named no service starts with one blank line to fill in.
+      quote.sync_line_items(rows.presence || [ { "key" => "request-0", "name" => "", "quantity" => "1" } ])
       photos.each { quote.attachments.attach(_1.blob) }
       quote.service_request = self
       quote.internal_notes = description
@@ -183,6 +185,9 @@ class ServiceRequest < ApplicationRecord
   end
 
   def service_names = services.map { _1["name"] }
+
+  # #590: what the new draft's notice adds when the request named no service.
+  def blank_line_note = (" The request didn't name a service, so it starts with one blank line: name it and give it a price." if services.empty?)
 
   # The service address as typed, one line ("12 Maple St, Austin, 06804").
   def address_line = address.values_at(*%w[address_line1 address_line2 city region postal_code]).compact.join(", ").presence

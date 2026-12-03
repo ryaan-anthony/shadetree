@@ -3,8 +3,8 @@ add-a-service:
   digest: cfc3226d6a428ffb0024eb25b48c8ab3ac1bd4a454e0cf74b8408aa9431a6e90
   captured_on: '2026-12-03'
 add-client-form:
-  digest: 4ffdf887955bf6f89968b9d1abb20c252fa259b1b75c76a5dbacfbe5e65125ad
-  captured_on: '2026-12-02'
+  digest: 57dbc2f6e3369c19b752421fbeb4ad610131c1bddc8def186dd50783da394e7e
+  captured_on: '2026-12-03'
 ask-for-help-form:
   digest: e5cfe1fdb56ee5a76a207c8b0d55f8cb6ecca85f8ddab027e901dd071ea2eb45
   captured_on: '2026-12-02'
@@ -18,8 +18,8 @@ branding:
   digest: 6a07aa14e55f5a6d09ea2262cb1bf7f4a4dacc7e302ffe0bcdca5e83b17ecf77
   captured_on: '2026-12-02'
 business-details:
-  digest: 946d3fba92774cc1eb1605dd14b32a199a9fefe08102032458375eeb7631c8c2
-  captured_on: '2026-12-02'
+  digest: 37936f548cae06a57aa703dee2a71e86cc553ef34c303dadb0742099f7564468
+  captured_on: '2026-12-03'
 change-order-builder:
   digest: f0b191c2447cd0b18f90d0fb37257afff542601a7a1951f2b487b47ad047492c
   captured_on: '2026-12-03'
@@ -144,8 +144,8 @@ quote-series-card:
   digest: 2d09cf8413411331ab1b73de197c60bdec5c45a9c66a192e901090fe6b66b85e
   captured_on: '2026-12-02'
 quotes-list:
-  digest: 3b2f57c0324ba745aff3bacf21ccf1d1feabdb9c8616fa5530d3f0d6109027da
-  captured_on: '2026-12-02'
+  digest: 548b68f313b88772aa923ab95e5d54c22d3074e02b0a48e5e23bf880d4653744
+  captured_on: '2026-12-03'
 record-a-payment:
   digest: 6cd173e2009f1b62f6023519579895bc96b04435f757fd56ce6cfab8088e4c9d
   captured_on: '2026-12-02'
@@ -156,8 +156,8 @@ request-page:
   digest: b63af449033f9dba0459f482750fb6324d2034c1c924a75dddcddc78bdc50d24
   captured_on: '2026-12-03'
 requests-list:
-  digest: cee8ef3fa48bde1875781cc126297bd1b0f76df6843bd8b0399b58b7e0099567
-  captured_on: '2026-12-02'
+  digest: 79e4974393f289e1f6a45244ca1fe52e9dc726625d10bd9ca362bbd33d7ee7fd
+  captured_on: '2026-12-03'
 roles-page:
   digest: de985a8aedda153f0b90725a035fb5a36c428be8e7aac18cb49291477e1d3196
   captured_on: '2026-12-02'
@@ -165,8 +165,8 @@ schedule-a-visit:
   digest: 53ecfa95e805be3bbe3143d12e5cec02e91c4b5aebbf2d5b87603c9e97a32b7f
   captured_on: '2026-12-02'
 schedule-week:
-  digest: 4bd0cdd418e2b83cd3e021eea22f8a4401fe2bbbffd186b07e0d0f36b7b94da8
-  captured_on: '2026-12-02'
+  digest: '0190447ffe7b4a32e9bf4ddd3317923eb081e3e3212b2ac94688967609dace49'
+  captured_on: '2026-12-03'
 send-quote-page:
   digest: 90d8a1277c8cfae08555740b82b60f683e4a278ccfe2d1d6a58f0b5cd7644f49
   captured_on: '2026-12-02'

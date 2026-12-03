@@ -143,6 +143,7 @@ class Admin::QuotesController < Admin::BaseController
       end
     end
   rescue ActiveRecord::StaleObjectError
+    @unsaved_text = unsaved_text(builder_params, @quote.reload) # #590: kept on screen to copy
     respond_to do |format|
       format.turbo_stream { render :stale, status: :conflict }
       format.html { redirect_to edit_admin_quote_path(@quote), alert: "This quote was changed in another tab or by someone else. Here's the latest version." }
@@ -217,7 +218,11 @@ class Admin::QuotesController < Admin::BaseController
   end
 
   def require_editable
-    redirect_to admin_quotes_path, alert: "Quote #{@quote.number} can't be edited." unless @quote.editable?
+    return if @quote.editable?
+    # #590 (R3-32): an approved quote points to what can be done instead.
+    return redirect_to(admin_quote_path(@quote), alert: "Quote #{@quote.number} is approved, so it can't be edited. Use Duplicate to start a new quote from it.") if @quote.approved?
+
+    redirect_to admin_quotes_path, alert: "Quote #{@quote.number} can't be edited."
   end
 
   def start_for(client)

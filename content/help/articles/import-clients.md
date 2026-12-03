@@ -26,7 +26,11 @@ at the top.
 2. Under **Upload a CSV file**, choose your file and press **Upload and preview**.
 3. Under **Match your columns**, check where each of your columns **Goes to**. We guess from the
    column names; change any that are wrong, or choose **Don't import** to leave one out.
-4. Press **Update preview** to see the first row as it'll be added.
+   A single address column with the whole address in it ("12 Elm St, Asheville, NC 28801") is
+   split into street, apartment or unit, city, state and ZIP. One that starts with the unit
+   ("Flat 2, 10 High St, …") stays whole in the street line. Check the **Address** in the preview.
+4. Press **Update preview** to see the first rows as they'll be added. A row with the same email
+   or phone as an earlier row in your file says **Same as line** and that row's number.
 5. Press **Import** (it says how many rows).
 
 ## Check what happened
@@ -34,8 +38,8 @@ at the top.
 When it's done, the import shows how many clients were **Added**, **Skipped** or
 **Couldn't add**, and why:
 
-- Rows with the same email or phone as a client you already have are listed under
-  **Clients you already have**. Choose **Add them anyway** if they really are different people.
+- Rows with the same email or phone as a client you already have, or as an earlier row in the
+  file, are handled as you chose under **Clients you already have**. Choose **Add them anyway** if they really are different people.
 - **Download the report** lists every row that wasn't added, so you can fix them and import
   just those.
 

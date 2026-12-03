@@ -17,6 +17,11 @@
   <%= segmented_control({ "day" => "Day", "week" => "Week" }, selected: s.view, label: "View", class: "hidden self-center md:inline-flex",
                         href: ->(view) { admin_schedule_path(schedule_link_params(s, view:)) }) %>
 <% end %>
+<%# #589: until hours are set nothing is shaded, so say why and where to set them (also on the setup checklist). %>
+<% if can?(:business_settings) && !OpeningHours.new(location_filter || current_business).set? %>
+  <p class="-mt-2 mb-4 text-sm2 text-muted" id="hours-not-set">Your hours aren't set, so the schedule can't show when you're closed.
+    <%= link_to "Set your hours", admin_hours_path(location: (location_filter unless location_filter.nil? || location_filter.primary?)), class: "font-medium text-ink underline underline-offset-2" %></p>
+<% end %>
 <%# PLT-21: every empty period says so, on every screen, with the next visit when there is one. %>
 <% if s.items.empty? %>
   <p class="-mt-2 mb-4 text-sm2 text-muted" id="next-visit">Nothing booked <%= s.view == "day" ? "this day" : "this week" %>. <%= render "next_visit", s: %></p>

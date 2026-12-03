@@ -28,6 +28,19 @@ class Client::OnTheWayCardTest < ActionDispatch::IntegrationTest
   def membership(user) = @business.business_users.find_by!(user:)
   def send!(minutes = 30, by: @marcus) = as_business(@business) { @visit.reload.send_on_the_way!(@visit.on_the_way_arrival(minutes:), by:) }
 
+  test "the visit page names who's coming, first names only, while team profiles are shown (#590)" do
+    get client_link_path(@token)
+    assert_select "#visit-team dd", "Dee and Marcus"
+    assert_no_match(/Reyes|Okafor/, response.body)
+    send!
+    get client_link_path(@token)
+    assert_select "#visit-team", 0, "the On the way card says it instead"
+    @business.update!(show_team_profiles: false)
+    as_business(@business) { @visit.reload.update_columns(on_the_way_arrives_at: nil) }
+    get client_link_path(@token)
+    assert_select "#visit-team", 0, "profiles hidden: no names (ACC-09)"
+  end
+
   test "none until someone's on the way; then who, when, photo, first name and title only" do
     get client_link_path(@token)
     assert_select "#on-the-way", 0

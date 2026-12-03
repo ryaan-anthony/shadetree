@@ -106,12 +106,15 @@ class Admin::SendWithoutReviewTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[target=without-review] template", html: /Gutter clean: price changed/
     get edit_admin_quote_path(@quote)
     assert_select "#send-without-review", 0
-    assert_select "#review-reason", /Needs the office's review: Gutter clean: price changed/
+    assert_select "#review-reason", /Your role can't send quotes to clients without the office's review\. This one needs it: Gutter clean: price changed/
 
+    # #590 (R3-50): opened directly, the send page says why instead of bouncing to the editor.
     get new_admin_quote_send_path(@quote)
-    assert_redirected_to edit_admin_quote_path(@quote)
-    assert_equal "This quote needs the office's review (Gutter clean: price changed). Mark it ready for review instead.", flash[:alert]
+    assert_response :forbidden
+    assert_select "#role-cant-send", /Your role can't send quotes to clients without the office's review\..*Gutter clean: price changed/m
+    assert_select "a[href=?]", edit_admin_quote_path(@quote), "Back to the quote"
     post admin_quote_send_path(@quote), params: { channel: "link" }
+    assert_equal "Your role can't send quotes to clients without the office's review. This one needs it (Gutter clean: price changed). Mark it ready for review instead.", flash[:alert]
     assert_equal "draft", status
 
     autosave(unit_price: "150")

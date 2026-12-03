@@ -1,9 +1,11 @@
 <%# locals: (path:, keep: {}) -%>
-<%# CAT-07: which location a list, the calendar or the dashboard shows; remembered per member
-    (LocationFilter). Only with more than one location. %>
+<%# CAT-07: which location a list, the calendar or the dashboard shows; saved per member by a
+    PATCH (LocationFilter), then back to the same page with its other filters. Only with more
+    than one location. %>
 <% if current_business.multiple_locations? %>
-  <%= form_with url: path, method: :get, class: "w-full sm:w-56", data: { turbo_action: "advance" } do %>
-    <% keep.compact_blank.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+  <% return_to = [ path, keep.compact_blank.to_query.presence ].compact.join("?") %>
+  <%= form_with url: admin_location_filter_path, method: :patch, class: "w-full sm:w-56" do %>
+    <%= hidden_field_tag :return_to, return_to, id: nil %>
     <label class="sr-only" for="location-filter">Location</label>
     <%= select_tag :location, options_for_select([ [ "All locations", "all" ] ] + location_filter_choices.map { [ _1.name, _1.uid ] }, location_filter&.uid || "all"),
                    id: "location-filter", class: "select", data: { controller: "submit-form", action: "change->submit-form#submit" } %>

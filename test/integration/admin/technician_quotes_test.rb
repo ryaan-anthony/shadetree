@@ -136,8 +136,8 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     assert_select "button[form=ready-for-review-form]", /Ready for review/
     assert_select "a[href=?]", new_admin_quote_send_path(quote), 0
     get new_admin_quote_send_path(quote) # QTE-08: only a draft of services sent without review goes out
-    assert_redirected_to edit_admin_quote_path(quote)
-    assert_match "Weekly mowing: not one you can send without review", flash[:alert]
+    assert_response :forbidden # #590: says why, on the page
+    assert_select "#role-cant-send", /Weekly mowing: not one you can send without review/
     post admin_quote_send_path(quote), params: { channel: "link" }
     assert_redirected_to edit_admin_quote_path(quote)
     assert_equal "draft", as_business(@business) { quote.reload.status }
@@ -225,7 +225,7 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     assert_select "button[form=ready-for-review-form]", /Ready for review/
     assert_select "p", /or mark it ready for review/
     get new_admin_quote_send_path(quote)
-    assert_redirected_to edit_admin_quote_path(quote), "QTE-08: it isn't one that goes without review"
+    assert_response :forbidden, "QTE-08: it isn't one that goes without review"
 
     ready(lines_on(quote))
     assert_redirected_to edit_admin_quote_path(quote)
@@ -242,6 +242,8 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
     get edit_admin_quote_path(quote)
     assert_select "#review-banner", /Marcus Reyes marked this ready for review/
+    get admin_quotes_path
+    assert_select "#quote-#{quote.uid}-ready", "Ready for review" # #590 (R3-59): not just "Draft" in the list
     as_business(@business) { quote.update_columns(ready_for_review_at: nil) }
     get edit_admin_quote_path(quote)
     assert_select "#drafted-by", "Drafted by Marcus Reyes."
@@ -260,6 +262,9 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     patch admin_quote_path(quote), params: builder_params(quote, lines: [ { key: "k1", name: "Weekly mowing", quantity: "1", unit_price: "45", taxable: "0" } ]), as: :turbo_stream
     get edit_admin_quote_path(quote)
     assert_select "a[href=?]", new_admin_quote_send_path(quote), /Send/
+    get new_admin_quote_send_path(quote) # #590 (R3-57): who it goes to and the total, confirmed first
+    assert_select "form[data-turbo-confirm=?]", "Send quote #{quote.number} to Maria Lopez by email? Total $45.00. They can open and approve it straight away."
+    assert_select "form[data-turbo-confirm*='by link']", 1
     assert_select "button[form=ready-for-review-form]", 0
     get new_admin_quote_send_path(quote)
     assert_response :success

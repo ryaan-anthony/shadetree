@@ -81,6 +81,8 @@ when, where and how to reach the business.
   "Quotes, jobs & invoices": same settings, new place (owner, 2026-11-22).
 - The day-before reminder's switch, in the same card, moved with them (coordinator; owner to
   confirm).
+- #590 (R3-17, 2026-12-02): the client's visit page names who's coming (assignees' first names,
+  no photos) while team profiles are shown (ACC-09); until then it names nobody.
 
 ## Out of scope
 

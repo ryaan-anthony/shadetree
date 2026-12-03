@@ -41,6 +41,18 @@ class Admin::QuotePageTest < ActionDispatch::IntegrationTest
                  row.values_at("Quote number", "Response", "Signed by", "IP address", "Reference")
   end
 
+  test "an approved quote says it can't be edited and points to Duplicate; its editor sends you there (#590)" do
+    get admin_quote_path(@quote)
+    assert_select "#quote-approved-locked", 0, "a sent quote can still be revised"
+    as_business(@business) { @quote.reload.record_response!(:approve, link: @link, signer_name: "Maria Lopez", terms_accepted: "1") }
+    get admin_quote_path(@quote)
+    assert_select "#quote-approved-locked", /can't be edited.*Duplicate/m
+    assert_select "button", /Duplicate/
+    get edit_admin_quote_path(@quote)
+    assert_redirected_to admin_quote_path(@quote)
+    assert_equal "Quote #{@quote.number} is approved, so it can't be edited. Use Duplicate to start a new quote from it.", flash[:alert]
+  end
+
   test "the quote page has one H1 and doesn't repeat it over the document, a real table of items; the client page keeps its H1" do
     get admin_quote_path(@quote)
     assert_select "h1", "Cricket in the basement"

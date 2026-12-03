@@ -134,6 +134,10 @@ class Admin::InvoicesTest < ActionDispatch::IntegrationTest
     patch admin_invoice_path(invoice), params: stale, as: :turbo_stream
     assert_response :conflict
     assert_match "changed in another tab", response.body
+    assert_no_match "unsaved-text", response.body, "nothing typed that isn't saved"
+    patch admin_invoice_path(invoice), params: stale.deep_merge(invoice: { terms: "Pay within a week, please." }), as: :turbo_stream
+    assert_match "Your unsaved text", response.body # #590
+    assert_match "Pay within a week, please.", response.body
   end
 
   test "a draft that was never sent can be deleted; a sent one opens its page, not the builder" do

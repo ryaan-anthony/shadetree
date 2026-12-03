@@ -101,12 +101,21 @@ class Admin::QuoteSendsController < Admin::BaseController
   # Set by set_quote for these members, so their checks run whenever they're the one sending.
   def without_review? = @without_review_member == true
 
+  # #590 (R3-50): the send page opened directly says why it can't send here, rather than
+  # bouncing to the editor with a toast that's easy to miss.
   def require_without_review
     check = SendWithoutReview.new(@quote)
-    redirect_to edit_admin_quote_path(@quote), alert: needs_review_message(check.reason) unless check.qualifies?
+    return if check.qualifies?
+    return redirect_to(edit_admin_quote_path(@quote), alert: needs_review_message(check.reason)) if request.post?
+
+    @review_reason = check.reason
+    render :needs_review, status: :forbidden
   end
 
-  def needs_review_message(reason) = "This quote needs the office's review (#{reason}). Mark it ready for review instead."
+  # #590 (R3-49): names the role first, so a member whose sending was turned off sees why.
+  def needs_review_message(reason) = "#{ROLE_NEEDS_REVIEW} This one needs it (#{reason}). Mark it ready for review instead."
+  ROLE_NEEDS_REVIEW = "Your role can't send quotes to clients without the office's review.".freeze
+  helper_method def role_needs_review = ROLE_NEEDS_REVIEW
 
   # Inside the transaction: the quote as committed now, locked; returns what qualified it.
   def recheck_without_review!
@@ -169,7 +178,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   # #493: a draft's lines all have names before it goes out (a client would see a nameless row).
   def require_named_lines
     problem = @quote.editable? && @quote.unnamed_lines_problem or return
-    redirect_to edit_admin_quote_path(@quote, from: ("setup" if from_setup?)), alert: problem
+    redirect_to edit_admin_quote_path(@quote, from: ("setup" if from_setup?)), alert: problem, flash: { line_names: true } # #590: an autosave with every line named clears it
   end
 
   def send_link

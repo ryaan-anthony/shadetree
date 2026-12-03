@@ -16,7 +16,9 @@
   <%= tag.div(class: (inline ? "space-y-4" : "card"))  do %>
     <%= tag.div(class: ("card-body space-y-4" unless inline)) do %>
       <div class="grid gap-4 sm:grid-cols-2">
-        <%= f.field :display_name, autofocus: @client.new_record?, placeholder: "Maria Lopez", help: ("A person or a business." unless inline) %>
+        <%# #590: a company alone is enough, so no browser "required" bubble here; the model fills the name from the company. %>
+        <%= f.field :display_name, autofocus: @client.new_record?, placeholder: "Maria Lopez", required: false,
+                    help: (inline ? "Or just a company." : "A person or a business. With only a company, leave this empty.") %>
         <%= f.field :company_name, optional: true %>
       </div>
 

@@ -30,6 +30,7 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     get new_admin_quote_send_path(@quote)
     assert_response :success
     assert_select "input[name='quote_send[to]'][value='maria@example.com']"
+    assert_select "form[data-turbo-confirm]", 0, "office staff send without the crew's confirm (#590)"
     assert_select "input[name='quote_send[subject]'][value=?]", "Quote #{@quote.number} from #{@business.name}: Spring cleanup"
     assert_select "textarea[name='quote_send[message]']", /Hi Maria,/
     assert_select "form[action=?] button", admin_quote_send_path(@quote), /Get the link/
@@ -189,6 +190,7 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert fresh.draft?
 
     follow_redirect!
+    assert_select ".toast[data-flash=line-names]", /Line 2 has no name/
     assert_select "#line-b .error-text", /Give this line a name before sending/
     assert_select "#line-a .error-text", false
 
@@ -198,6 +200,12 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_select "turbo-stream[action=update][target=line-name-note-b]", 1
     assert_select "turbo-stream[target=line-name-note-a]", 0
+    assert_select "turbo-stream[action=remove][targets='[data-flash=line-names]']", 0, "line 1 still has no name"
+
+    # #590: once every line has a name, the refused send's toast goes too.
+    lines["0"][:name] = "Leaf cleanup"
+    patch admin_quote_path(@quote), params: { quote: { lock_version: fresh.lock_version, lines_present: "1", lines: } }, as: :turbo_stream
+    assert_select "turbo-stream[action=remove][targets='[data-flash=line-names]']", 1
   end
 
   # #495 and #493 together: the property is asked for first, then the nameless line.

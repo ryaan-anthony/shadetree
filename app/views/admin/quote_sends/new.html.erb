@@ -37,6 +37,8 @@
 <% end %>
 <%= render "admin/sends/needs_contact", document: @quote unless blocked %>
 <% can_send = current_user.can_send_to_clients? && @quote.contact_reachable? %>
+<%# #590 (R3-57): someone who isn't office staff confirms who it goes to and the total before a first send. %>
+<% confirm_send = ->(how) { "Send quote #{@quote.number} to #{@quote.client.display_name}#{how}? Total #{money(@quote.totals.total)}. They can open and approve it straight away." if own_quotes_only? && @quote.draft? } %>
 
 <% if blocked %>
   <%# BIL-03: at or over the limit, the explanation (above) replaces the send options. %>
@@ -46,7 +48,8 @@
 <% else %>
 <div class="form-split">
   <%= card title: "Email it", subtitle: "Your message, a button to the quote page, and the PDF attached. Replies come to you." do %>
-    <%= form_with model: @form, scope: :quote_send, url: admin_quote_send_path(@quote), method: :post do |f| %>
+    <%= form_with model: @form, scope: :quote_send, url: admin_quote_send_path(@quote), method: :post,
+                  data: { turbo_confirm: confirm_send.(" by email"), turbo_confirm_button: ("Send quote" if confirm_send.("")) }.compact do |f| %>
   <%= hidden_field_tag :from, "setup", id: nil if from_setup? %>
       <%= hidden_field_tag :zero_total, ZeroTotalGuard::CONFIRMED, id: nil if zero_total_confirmed? %>
       <% @form.errors[:base].each do |error| %>
@@ -73,7 +76,7 @@
         </div>
       <% else %>
         <%= button_to admin_quote_send_path(@quote), params: { channel: "link", zero_total: (ZeroTotalGuard::CONFIRMED if zero_total_confirmed?) }.compact, class: button_classes(:secondary, extra: "w-full"),
-                      disabled: !can_send do %><%= icon "link" %> Get the link<% end %>
+                      disabled: !can_send, form: { data: { turbo_confirm: confirm_send.(" by link"), turbo_confirm_button: ("Get the link" if confirm_send.("")) }.compact } do %><%= icon "link" %> Get the link<% end %>
         <% unless @quote.draft? || current_user.can_send_to_clients? %>
           <p class="mt-2 text-sm2 text-muted">Confirm your email address to see the link.</p>
         <% end %>

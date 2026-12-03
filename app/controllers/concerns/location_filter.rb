@@ -1,7 +1,8 @@
 # CAT-07: lists, the calendar and the dashboard filtered by location, once a business has more
-# than one. ?location=<uid> (or "all") changes the filter and is remembered for the member; until
+# than one. The filter control saves the choice for the member (PATCH /admin/location_filter); until
 # they choose, it's their home location (as for new documents: their default, else the one location they
-# work at), else every location. Visibility
+# work at), else every location. ?location=<uid> (or "all") shows that location for one request
+# only and saves nothing, so a shared link never changes a colleague's filter (#590). Visibility
 # only: anyone can switch to any location (location-scoped permissions are for later).
 #
 #   class Admin::QuotesController < Admin::BaseController
@@ -42,12 +43,11 @@ module LocationFilter
     return unless current_membership && current_business.multiple_locations?
 
     choice = params[:location].to_s
-    if choice.present? && (choice == "all" || Location.exists?(uid: choice)) && choice != current_membership.location_filter
-      current_membership.update_column(:location_filter, choice)
-    end
-    stored = current_membership.location_filter
-    @location_filter = stored.nil? ? current_membership.home_location : (Location.find_by(uid: stored) unless stored == "all")
+    choice = current_membership.location_filter unless valid_location_choice?(choice) # a GET never saves it (#590)
+    @location_filter = choice.nil? ? current_membership.home_location : (Location.find_by(uid: choice) unless choice == "all")
   end
+
+  def valid_location_choice?(choice) = choice == "all" || (choice.present? && Location.exists?(uid: choice))
 
   # Active locations, plus the one being shown if it's archived.
   def location_filter_choices = current_business.active_locations.then { location_filter&.archived? ? _1 + [ location_filter ] : _1 }

@@ -78,3 +78,9 @@ catalog, adjusting quantities and prices, and seeing totals update live.
   progress invoice, the quantity box's help says it counts units of each line and points to
   "Bill this much of what's left (%)" (#506). JOB-09's done, logged and picked quantities take a
   line's bounds (refused plainly, never a 500); a done quantity over 100,000 asks in the dialog.
+- #590 (2026-12-02): a save refused because another tab saved first shows **Your unsaved text**
+  (what this tab typed that the saved quote or invoice doesn't have) to copy, and **Load the
+  latest** asks first. The refused send's "Line 1 has no name" toast goes once every line is named,
+  and the note by "Changes save as you go" points up instead of repeating "Not saved". An approved
+  quote's page says it can't be edited and points to **Change quote** and **Duplicate**; its
+  editor URL goes there with the same message.

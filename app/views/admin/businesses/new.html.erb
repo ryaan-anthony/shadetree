@@ -1,13 +1,19 @@
 <% first = current_business.nil? %>
-<% content_for :title, first ? "Set up your business" : "Create a business" %>
+<% content_for :title, first ? "Name your business" : "Create a business" %>
 <div class="form-split">
-  <%= page_header (first ? "Set up your business" : "Create another business"),
-                  lede: (first ? "Two quick answers and you're in. Everything else can wait." : "You'll be its owner. Switch between businesses from the menu at the top of the sidebar.") %>
+  <%# #589: an account without a business always lands here, so the page says the account is ready and only this is left. %>
+  <%= page_header (first ? "Name your business" : "Create another business"),
+                  lede: (first ? "Your account is ready. Two quick answers set up your business. Everything else can wait." : "You'll be its owner. Switch between businesses from the menu at the top of the sidebar.") %>
 
   <%= form_with model: @business, url: admin_business_path, method: :post, data: { controller: "browser-timezone" } do |f| %>
     <%= f.hidden_field :timezone, data: { browser_timezone_target: "field" } %>
     <%= card do %>
-      <% @business.errors[:base].each do |message| %><p class="mb-4 text-sm2 font-medium text-danger" role="alert"><%= message %></p><% end %>
+      <% if @business.errors.any? %><%# #589: never a silent re-render; what was typed stays %>
+        <div class="banner banner-danger mb-4" role="alert" id="business-not-created"><%= icon "alert-circle" %>
+          <div><p>Your business isn't set up yet. Fix <%= @business.errors.size == 1 ? "this" : "these" %>, then press <%= first ? "Create business" : "Create business and switch to it" %>:</p>
+            <ul class="mt-1 list-disc pl-5"><% @business.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div>
+        </div>
+      <% end %>
       <%= f.field :name, label: "Business name", autofocus: true, required: true,
                   placeholder: "e.g. Rivera Home Services", help: "Clients see this on quotes and invoices." %>
       <%= f.field :industry, as: :select, label: "What kind of work do you do?", required: true,

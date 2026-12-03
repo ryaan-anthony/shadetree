@@ -86,7 +86,7 @@ by location, while single-location businesses never see any of it.
   member's default, else main. `#contact` (location or business) feeds the client layout, contact
   block, PDF letterhead and email footer and reply-to. Request links take `?location=<uid>`.
 - `LocationFilter` (`filters_by_location Model, only:`) scopes lists, the schedule (its grid in
-  that location's zone) and the dashboard. `Visit#place`, `VisitWarnings` and `VisitReminders`
+  that location's zone) and the dashboard; a PATCH saves it, `?location=` in a GET doesn't (#590). `Visit#place`, `VisitWarnings` and `VisitReminders`
   use the job's location. `MarketingHelper::COMING_SOON` no longer lists locations.
 - Location badges on lists and documents, a location on calendar cards and the visit panel, and
   Location columns plus a locations table in the data export (INS-02). Dev seeds: the feature

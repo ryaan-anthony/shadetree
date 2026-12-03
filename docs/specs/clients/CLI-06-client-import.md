@@ -46,6 +46,10 @@ safely and a clear report of anything that didn't go in.
   5,000 rows per file; import helps people get started.
 - **`csv` is listed in the Gemfile.** It's Ruby's own CSV library, a bundled gem since Ruby 3.4
   (no new third-party dependency).
+- #590 (2026-12-02): one Address column holding the whole address ("12 Elm St, Apt 2, Asheville,
+  NC 28801") is split into street, line 2, city, state and ZIP when no other column gives those;
+  one that can't be read stays whole in the street line. The preview marks a row with the same
+  email or phone as an earlier row in the file "Same as line N", as the import treats it.
 
 ## Implementation notes
 

@@ -78,3 +78,6 @@ assigned to them, without seeing anything else in the office.
   their quotes start. Team and Roles describe the Technician the same way.
 - Drafts someone made from requests while they were office staff stay theirs if their role
   later becomes quote-only (accepted for now).
+- #590 (2026-12-02): a draft marked ready shows a **Ready for review** pill in the office's quote
+  list. Someone who isn't office staff confirms "Send quote Q-… to <client> by email/link? Total
+  …" before a first send.

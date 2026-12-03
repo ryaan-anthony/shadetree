@@ -65,3 +65,8 @@ scheduled on closed days, and so self-booking can build on it later.
 - ~~Support split shifts (two ranges per day)?~~ *Decided: not at launch, one range per day.*
 - ~~Recurring yearly closures?~~ *Decided: supported. A closure can repeat every year on the
   same dates (it can wrap the new year); holidays that move, like Thanksgiving, are re-added.*
+
+## Decisions
+
+- #589 (2026-12-02): hours start unset (no pre-ticked week, #502); the Schedule says so with
+  **Set your hours** while they're unset.

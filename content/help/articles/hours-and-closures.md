@@ -10,7 +10,8 @@ screenshots:
 ---
 
 Your hours shade the schedule, so it's clear when you're closed, and the schedule warns you when a
-visit is booked outside them.
+visit is booked outside them. Until you set them, the schedule says "Your hours aren't set", with
+**Set your hours**.
 
 ![Hours: set when you open and close each day and press Save hours, or press Add closure for a day off](hours-page)
 

@@ -21,12 +21,19 @@ class Admin::LocationFiltersTest < ActionDispatch::IntegrationTest
 
   def member = business_users(:one).reload
 
+  def choose_location(choice, return_to: admin_quotes_path)
+    patch admin_location_filter_path, params: { location: choice, return_to: }
+    assert_redirected_to return_to
+    follow_redirect!
+  end
+
   test "lists show every location until one is chosen, and the choice is remembered" do
     get admin_quotes_path
     assert_select "select#location-filter option[selected]", "All locations"
     assert_select "body", /Main quote.*North quote|North quote.*Main quote/m
 
-    get admin_quotes_path(location: @north.uid)
+    assert_select "form[action='#{admin_location_filter_path}'] input[name=_method][value=patch]"
+    choose_location(@north.uid)
     assert_equal @north.uid, member.location_filter
     assert_select "select#location-filter option[selected]", "North yard"
     assert_select "body", text: /Main quote/, count: 0
@@ -40,9 +47,44 @@ class Admin::LocationFiltersTest < ActionDispatch::IntegrationTest
     get admin_service_requests_path(status: "new")
     assert_match "North request", response.body
 
-    get admin_jobs_path(location: "all")
+    choose_location("all", return_to: admin_jobs_path(filter: "active"))
     assert_match "Main job", response.body
     assert_equal "all", member.location_filter
+  end
+
+  test "a GET with ?location= shows that location once and saves nothing (#590)" do
+    get admin_quotes_path(location: @north.uid)
+    assert_nil member.location_filter, "a shared link doesn't change the saved filter"
+    assert_select "select#location-filter option[selected]", "North yard"
+    assert_no_match "Main quote", response.body
+
+    get admin_quotes_path
+    assert_match "Main quote", response.body, "the next page is back to the saved filter"
+
+    choose_location(@north.uid)
+    get admin_jobs_path(location: "all")
+    assert_match "Main job", response.body
+    assert_equal @north.uid, member.location_filter, "a colleague's link with location=all leaves it alone"
+  end
+
+  test "the filter only returns to staff pages, and ignores unknown locations (#590)" do
+    patch admin_location_filter_path, params: { location: @north.uid, return_to: "https://evil.example/admin" }
+    assert_redirected_to admin_root_path
+    patch admin_location_filter_path, params: { location: "all", return_to: "//evil.example/admin" }
+    assert_redirected_to admin_root_path
+    assert_equal "all", member.location_filter
+    patch admin_location_filter_path, params: { location: businesses(:two).primary_location.uid, return_to: admin_jobs_path }
+    assert_equal "all", member.location_filter
+  end
+
+  test "support viewing as a member switches what they see, not the member's saved filter (#590)" do
+    sign_out users(:one)
+    sign_in_operator(users(:two))
+    post ops_business_impersonation_path(@business), params: { member: business_users(:one).uid, reason: "Ticket: filter" }
+    assert_equal "You're viewing the app as #{users(:one).full_name}, read-only.", flash[:notice]
+    patch admin_location_filter_path, params: { location: @north.uid, return_to: admin_quotes_path(filter: "drafts") }
+    assert_redirected_to admin_quotes_path(filter: "drafts", location: @north.uid)
+    assert_nil member.location_filter
   end
 
   test "a member's default location is their starting filter" do
@@ -73,7 +115,7 @@ class Admin::LocationFiltersTest < ActionDispatch::IntegrationTest
   end
 
   test "the calendar and dashboard follow the filter, with the location's hours and time zone" do
-    get admin_root_path(location: @north.uid)
+    choose_location(@north.uid, return_to: admin_root_path)
     assert_select ".page-lede", /North yard stands/
     get admin_schedule_path(view: "day", date: "2026-11-23")
     assert_select "select#location-filter option[selected]", "North yard"

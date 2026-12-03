@@ -25,7 +25,7 @@ class StatusHelperTest < ActionView::TestCase
                  automation: %w[on], automation_run: %w[done], support_ticket: %w[resolved] },
       info: { quote: %w[sent], invoice: %w[sent partially_paid], job: %w[scheduled in_progress], visit: %w[scheduled in_progress],
               automation_run: %w[scheduled], support_ticket: %w[open] },
-      warning: { quote: %w[changes_requested], job: %w[unscheduled], request: %w[new in_progress], support_ticket: %w[waiting], quota: %w[approaching] },
+      warning: { quote: %w[changes_requested ready_for_review], job: %w[unscheduled], request: %w[new in_progress], support_ticket: %w[waiting], quota: %w[approaching] },
       neutral: { quote: %w[draft expired archived], invoice: %w[draft void], job: %w[cancelled], visit: %w[cancelled], request: %w[archived],
                  automation: %w[off], automation_run: %w[skipped], quota: %w[ok] },
       danger: { quote: %w[declined], invoice: %w[overdue], follow_up: %w[overdue], email: %w[not_delivered], automation_run: %w[failed], quota: %w[blocked] }
@@ -51,7 +51,7 @@ class StatusHelperTest < ActionView::TestCase
   end
 
   test "every status of every record type is in the map, in the models' words" do
-    assert_equal Quote::STATUS_LABELS.merge("sent" => "Sent", "expired" => "Expired", "closed" => "Closed", "archived" => "Archived", "update_requested" => "Update requested"), labels(:quote)
+    assert_equal Quote::STATUS_LABELS.merge("sent" => "Sent", "expired" => "Expired", "closed" => "Closed", "archived" => "Archived", "update_requested" => "Update requested", "ready_for_review" => "Ready for review"), labels(:quote)
     assert_equal QuoteProgress::STATES.map(&:to_s).sort, MAP[:work].keys.sort # QTE-09
     assert_equal QuoteChangeOrder::LABELS, labels(:change_order) # QTE-10
     assert_equal Job::LABELS, labels(:job)

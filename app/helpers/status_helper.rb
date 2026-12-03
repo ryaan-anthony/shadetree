@@ -19,7 +19,8 @@ module StatusHelper
   MAP = {
     quote: { "draft" => [ :neutral, "Draft" ], "sent" => [ :info, "Sent" ], "changes_requested" => [ :warning, "Changes requested" ],
              "approved" => [ :success, "Approved" ], "declined" => [ :danger, "Declined" ], "expired" => [ :neutral, "Expired" ],
-             "closed" => [ :neutral, "Closed" ], "archived" => [ :neutral, "Archived" ], "update_requested" => [ :warning, "Update requested" ] },
+             "closed" => [ :neutral, "Closed" ], "archived" => [ :neutral, "Archived" ], "update_requested" => [ :warning, "Update requested" ],
+             "ready_for_review" => [ :warning, "Ready for review" ] }, # QTE-07: a crew member's draft for the office to check (#590)
     # QTE-09: where a quote line's work stands, on the client's quote page and the staff quote page.
     work: { "to_do" => [ :neutral, "To do" ], "booked" => [ :info, "Booked" ], "done" => [ :success, "Done" ], "billed" => [ :success, "Billed" ],
             "not_going_ahead" => [ :neutral, "Not going ahead" ] },

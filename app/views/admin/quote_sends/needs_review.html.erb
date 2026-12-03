@@ -1,0 +1,15 @@
+<%# #590 (R3-50): /send/new opened by a member whose role sends only drafts that can go without
+    review, for one that can't: the reason, and the way on, instead of a silent redirect. %>
+<% content_for :title, "Send quote #{@quote.number}" %>
+<div class="form-split">
+  <%= page_header "Send quote #{@quote.number}" %>
+  <%= card do %>
+    <div class="banner banner-warning mb-4" id="role-cant-send"><%= icon "lock" %>
+      <div><p class="font-semibold"><%= role_needs_review %></p>
+        <p class="mt-1">This quote needs it: <span class="font-medium"><%= @review_reason %></span>. Mark it ready for review and the office will check it and send it.</p></div>
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+      <%= link_to "Back to the quote", edit_admin_quote_path(@quote), class: button_classes(:primary) %>
+    </div>
+  <% end %>
+</div>

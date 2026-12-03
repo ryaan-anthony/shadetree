@@ -166,6 +166,17 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
     assert_equal "in_progress", as_business(@business) { @service_request.reload.status }
   end
 
+  test "a request with no service makes a draft with one blank line and says so (#590)" do
+    as_business(@business) { @service_request.update!(services: []) }
+    post quote_admin_service_request_path(@service_request)
+    quote = as_business(@business) { Quote.order(:id).last }
+    assert_redirected_to edit_admin_quote_path(quote)
+    assert_match "The request didn't name a service, so it starts with one blank line", flash[:notice]
+    assert_equal [ [ true, 1 ] ], as_business(@business) { quote.line_items.map { [ _1.name.blank?, _1.quantity.to_i ] } }
+    follow_redirect!
+    assert_select "#line-request-0 .error-text", /Give this line a name/
+  end
+
   test "an archived or revising draft doesn't hold the request; an archived request can still be quoted from the inbox" do
     post quote_admin_service_request_path(@service_request)
     first = as_business(@business) { Quote.order(:id).last }

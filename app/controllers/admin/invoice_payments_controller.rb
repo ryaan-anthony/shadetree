@@ -66,7 +66,7 @@ class Admin::InvoicePaymentsController < Admin::BaseController
   # #493: paying a draft on the spot sends it, so its lines need names first, as for a send.
   def require_named_lines
     problem = @invoice.draft? && @invoice.unnamed_lines_problem or return
-    redirect_to edit_admin_invoice_path(@invoice), alert: problem
+    redirect_to edit_admin_invoice_path(@invoice), alert: problem, flash: { line_names: true } # #590: an autosave with every line named clears it
   end
 
   # Only recorded payments are changed here.

@@ -184,7 +184,12 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     assert_select "#change-request p.font-semibold", "You asked for changes on #{sent_on}."
     assert_select "#change-request blockquote.whitespace-pre-line", "Can you leave out the hedges? And add mulch."
     assert_match "Can you leave out the hedges?\nAnd add mulch.", response.body # its line breaks kept
-    assert_select "#change-request", /#{@business.name} will send you an updated quote at this same link\. To add something, contact #{@business.name} below\./
+    assert_select "#change-request", /#{@business.name} will send you an updated quote at this same link\./
+    assert_select "#change-request-next", "Changed your mind, or want to add something? Call or message #{@business.name} below." # #590
+    @business.update_columns(phone: nil, email: nil) # #581: the sent quote keeps the contact it was sent with
+    as_business(@business) { Location.update_all(phone: nil, email: nil) }
+    get client_link_path(@link.token)
+    assert_select "#change-request-next", "Changed your mind, or want to add something? Call or message #{@business.name} below."
 
     # A revision sent since is a new quote to answer: the old request isn't shown on it.
     as_business(@business) do

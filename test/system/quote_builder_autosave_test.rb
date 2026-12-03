@@ -57,7 +57,7 @@ class QuoteBuilderAutosaveTest < ApplicationSystemTestCase
     qty.fill_in(with: "two")
     assert_field "line-qty-k1", with: "two"
     assert_selector "#save_status[data-state=error]", text: "Not saved: fix the errors above"
-    assert_selector "#autosave-note [data-state=error]", text: "Not saved"
+    assert_selector "#autosave-note [data-state=error]", text: "not saved yet, see the top of the page" # #590: said once, at the top
 
     dismiss_confirm("Your changes aren't saved. Leave anyway?") do
       within("nav[aria-label=Primary]") { click_on "Clients" }

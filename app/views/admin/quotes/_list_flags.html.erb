@@ -1,5 +1,7 @@
 <%# locals: (quote:) -%>
 <%# Things to act on, shown beside a quote's status in the list (table and phone list). %>
+<%# #590 (R3-59): a crew member's draft handed to the office, so it doesn't look like any other draft. %>
+<% if quote.draft? && quote.ready_for_review? %><%= status_badge(:quote, "ready_for_review", id: "quote-#{quote.uid}-ready") %><% end %>
 <% if quote.update_requested_at && quote.expired? %><%= status_badge(:quote, "update_requested") %><% end %>
 <%# QA #274: the latest email didn't arrive and the client hasn't answered (as the quote page warns). %>
 <% if quote.undelivered_email %><%= status_badge(:email, "not_delivered") %><% end %>

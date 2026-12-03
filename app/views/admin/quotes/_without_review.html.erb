@@ -24,7 +24,8 @@
     <% end %>
   <% else %>
     <p class="-mt-2 mb-4 text-sm2 text-muted" id="review-reason">
-      <%= icon "info", class: "inline size-4 align-text-bottom text-faint" %> Needs the office's review: <span class="font-medium text-ink"><%= check.reason %></span>
+      <%# #590 (R3-49): the role first, then what in this quote needs the review %>
+      <%= icon "info", class: "inline size-4 align-text-bottom text-faint" %> Your role can't send quotes to clients without the office's review. This one needs it: <span class="font-medium text-ink"><%= check.reason %></span>
     </p>
     <%= render "admin/quotes/office_sends_later" if quote.counts_toward_usage? %>
   <% end %>

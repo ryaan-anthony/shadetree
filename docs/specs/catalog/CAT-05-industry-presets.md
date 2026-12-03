@@ -65,6 +65,9 @@ empty and the first quote can be built immediately.
 - **More trades** (owner, 2026-12-01, #487): approved as drafted: "Cleaning" shows as "House
   cleaning" (same key), beside Office & commercial cleaning, Carpet cleaning, Window washing, Junk
   removal and Appliance repair, with the starter services in `db/seeds/industry_presets.yml`.
+- **QA round 3 trades** (#589, 2026-12-02): Remodeling & renovation, Tree care, Chimney sweep &
+  repair, Gutters, Tile & flooring and Moving join the list, each with starter services in
+  `db/seeds/industry_presets.yml` (added to existing databases by `presets:sync` on deploy).
 
 ## Implementation notes
 
