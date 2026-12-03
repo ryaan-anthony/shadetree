@@ -3,7 +3,7 @@ title: Progress invoices and the quote discount
 summary: Bill part of a job before it's finished, share a quote's discount across invoices, and what to do when you've billed too much.
 category: invoices-payments
 topics: [progress_billing]
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: progress-summary
     path: /admin/quotes/:quote
