@@ -84,9 +84,10 @@ and **See what was sent** shows the last one.
 ## Renamed your business?
 
 If you change your business name after you've sent quotes or invoices, Shadetree takes a quick
-look before your next emails to clients go out. It usually takes a few hours. Until then, sends say
-**Held for a quick check by Shadetree** and go out as soon as it's checked, and **Get the link**
-waits. This stops anyone from posing as another company. Names can't include the name of a
+look before your next emails to clients go out. It usually takes a few hours. Until then, a banner
+at the top of every page says so, sends say **Held for a quick check by Shadetree** and go out as
+soon as it's checked, and client links can't be copied. Anything you send meanwhile opens for your
+client once it's checked; what you sent before keeps working. This stops anyone from posing as another company. Names can't include the name of a
 payment app, a bank or a card company.
 
 Your plan's quote count goes up when a quote is first sent. Sending a revision or a copy doesn't

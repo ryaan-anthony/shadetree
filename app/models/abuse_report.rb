@@ -8,6 +8,8 @@
 class AbuseReport < ApplicationRecord
   SOURCES = %w[email page].freeze
   NOTE_MAX = 2_000
+  # A report link works this long after the email or page that carries it was made.
+  LINK_LIFETIME = 90.days
   DOCUMENT_TYPES = %w[Quote Invoice Job ServiceRequest].freeze
 
   belongs_to :business
@@ -43,7 +45,7 @@ class AbuseReport < ApplicationRecord
     data = { "b" => business.uid, "s" => source }
     data["d"] = [ document.class.name, document.uid ] if document.respond_to?(:uid) && document.class.name.in?(DOCUMENT_TYPES) && document.persisted?
     data["e"] = email_message.uid if email_message&.persisted?
-    verifier.generate(data, purpose: :report)
+    verifier.generate(data, purpose: :report, expires_at: LINK_LIFETIME.from_now.end_of_day) # whole days: the same link all day
   end
 
   # A new report from a link's token, or nil when the token isn't one of ours.
@@ -61,6 +63,14 @@ class AbuseReport < ApplicationRecord
     report
   rescue ActiveSupport::MessageVerifier::InvalidSignature
     nil
+  end
+
+  # The business's name as the client saw it: the document's as sent (#581), else the current one.
+  def shown_business_name
+    doc = document
+    return business.name unless doc.respond_to?(:details)
+
+    Tenancy.with_business(business) { doc.details(live: false).business.name }
   end
 
   def document_label

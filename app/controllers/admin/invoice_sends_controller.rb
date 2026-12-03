@@ -27,12 +27,12 @@ class Admin::InvoiceSendsController < Admin::BaseController
     @template_choices = template_choices
     # The link itself is client-facing: only for accounts that may send (ACC-01), and only once
     # there's something for the client to see.
-    @link = @invoice.active_client_link if @invoice.client_visible? && current_user.can_send_to_clients?
+    @link = @invoice.active_client_link if @invoice.client_visible? && current_user.can_send_to_clients? && !links_held? # #580
   end
 
   def create
     # #580: while Shadetree checks a renamed business, a link can't be handed out; email is held instead.
-    return redirect_to(new_admin_invoice_send_path(@invoice), alert: Business::SEND_REVIEW_LINK_ALERT) if params[:channel] == "link" && current_business.send_review_pending?
+    return refuse_links_during_review(new_admin_invoice_send_path(@invoice)) if params[:channel] == "link" && links_held?
 
     params[:channel] == "link" ? send_link : send_email
   rescue ActiveRecord::RecordInvalid => error

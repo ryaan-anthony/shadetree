@@ -1,47 +1,58 @@
-# #580 (owner, 2026-12-02): business names and handles can't carry well-known payment, bank and
-# platform brands, so a business can't pass itself off as one to its clients ("PayPal Billing"
-# sending a fake "Pay now" link). Checked on sign-up and on rename (Business validation).
+# #580 (owner, 2026-12-02): business names and handles can't pass for payment, bank or platform
+# brands, so a business can't pose as one to its clients ("PayPal Billing" sending a fake "Pay
+# now" link). Checked on sign-up and on rename (Business validation).
 #
-# The text is normalised before matching: case, accents and Unicode look-alikes (NFKC, then a
-# small map for Cyrillic and Greek letters that look Latin), common character swaps (0 for o,
-# 1 for l or i, $ for s, @ for a) and spacing or punctuation ("Pay-Pal", "P a y p a l").
+# The text is normalised first: case, accents and Unicode look-alikes (NFKC, then a map for
+# Cyrillic, Greek and other letters that look Latin), common swaps (0 for o, $ for s, @ for a),
+# the I/l/1 confusion read both ways, and, in a second form, "vv" for w and "rn" for m.
+# Spacing and punctuation don't count. Then (owner, 2026-12-02, after review):
+#
+# - DISTINCTIVE brands match anywhere in the letters ("paypalbilling", "PayPaǀ", "VVells Fargo").
+# - GENERIC brands are ordinary words, so they only match beside or run together with a money word
+#   ("Chase Bank", "StripeBilling", "VisaPay"); "Fair & Square Roofing" and "Chase Lawn Care" pass.
+# - Short ones that hide inside ordinary words (Zelle in "Gazelle", IRS in "First", Amex) match as
+#   a whole word, or run together with a money word ("ZellePay", "IRSrefund").
+# - Shadetree matches as the word "shadetree" (or run together with a money word) only, so
+#   "Shade Tree Lawn" passes.
 #
 #   BrandBlocklist.match("PayPaI Billing") # => "PayPal"
 #   BrandBlocklist.match("Oakline Lawn")   # => nil
 #
-# Most brands match as whole words, so "Gazelle Lawn" or "Pinstripe Painting" are fine; a few
-# that never appear inside ordinary words also match when run together with others
-# ("paypalbilling"). The list lives here; add to it in a pull request.
+# The list lives here; add to it in a pull request.
 module BrandBlocklist
-  # brand as shown => words it's matched as (lowercase, normalised)
-  BRANDS = {
-    "PayPal" => %w[paypal], "Stripe" => %w[stripe], "Venmo" => %w[venmo], "Cash App" => %w[cashapp], "Zelle" => %w[zelle],
-    "Square" => %w[square], "Apple Pay" => %w[applepay], "Google Pay" => %w[googlepay gpay], "Chase" => %w[chase],
-    "Bank of America" => %w[bankofamerica], "Wells Fargo" => %w[wellsfargo], "Citi" => %w[citi citibank], "Capital One" => %w[capitalone],
-    "American Express" => %w[americanexpress amex], "Visa" => %w[visa], "Mastercard" => %w[mastercard], "IRS" => %w[irs],
-    "Shadetree" => %w[shadetree]
+  DISTINCTIVE = {
+    "PayPal" => %w[paypal], "Venmo" => %w[venmo], "Cash App" => %w[cashapp], "Wells Fargo" => %w[wellsfargo],
+    "Bank of America" => %w[bankofamerica], "Capital One" => %w[capitalone], "American Express" => %w[americanexpress],
+    "Mastercard" => %w[mastercard], "Apple Pay" => %w[applepay], "Google Pay" => %w[googlepay]
   }.freeze
+  WORDS = { "Zelle" => %w[zelle], "IRS" => %w[irs], "American Express" => %w[amex] }.freeze
+  OWN = "shadetree"
+  GENERIC = { "Square" => %w[square], "Chase" => %w[chase], "Stripe" => %w[stripe], "Visa" => %w[visa], "Citi" => %w[citi] }.freeze
 
-  # Run together with other words, these still read as the brand ("paypalbilling", "venmo-pay").
-  DISTINCTIVE = %w[paypal venmo cashapp applepay googlepay bankofamerica wellsfargo capitalone americanexpress mastercard shadetree citibank].freeze
+  MONEY = /\A(?:pay|payments?|billing|bank|cards?|invoices?|refunds?|accounts?|wallet|transfers?|checkout)\z/
+  MONEY_PART = "(?:pay(?:ments?)?|billing|bank|cards?|invoices?|refunds?|accounts?|wallet|transfers?|checkout)"
 
-  # Letters that look Latin (Cyrillic, Greek) and common swaps, after NFKC.
   LOOKALIKES = {
     "а" => "a", "в" => "b", "е" => "e", "ё" => "e", "к" => "k", "м" => "m", "н" => "h", "о" => "o", "р" => "p", "с" => "c", "т" => "t",
-    "у" => "y", "х" => "x", "і" => "i", "ї" => "i", "ј" => "j", "ѕ" => "s", "ԁ" => "d", "ԛ" => "q", "ԝ" => "w", "ӏ" => "l",
-    "α" => "a", "β" => "b", "ε" => "e", "ι" => "i", "κ" => "k", "ν" => "v", "ο" => "o", "ρ" => "p", "τ" => "t", "υ" => "u", "χ" => "x",
-    "0" => "o", "3" => "e", "4" => "a", "5" => "s", "7" => "t", "$" => "s", "@" => "a", "|" => "l", "!" => "i", "€" => "e"
+    "у" => "y", "х" => "x", "ј" => "j", "ѕ" => "s", "ԁ" => "d", "ԛ" => "q", "ԝ" => "w", "ь" => "b", "п" => "n", "г" => "r",
+    "α" => "a", "β" => "b", "ε" => "e", "κ" => "k", "ν" => "v", "ο" => "o", "ρ" => "p", "τ" => "t", "υ" => "u", "χ" => "x",
+    "ω" => "w", "μ" => "u", "η" => "n", "ѵ" => "v", "ɑ" => "a", "ɡ" => "g", "ʏ" => "y",
+    "0" => "o", "3" => "e", "4" => "a", "5" => "s", "7" => "t", "$" => "s", "@" => "a", "€" => "e", "8" => "b"
   }.freeze
+  # Read as "l" in one pass and "i" in the other: Latin I and 1, Cyrillic і and ӏ, dotless ı,
+  # the click ǀ, small roman numeral ⅼ, |, !, ι.
+  AMBIGUOUS = /[1Iіїӏıǀⅼ|!ιΙІ]/
 
   # The brand the text passes for, or nil.
   def self.match(text)
     return if text.blank?
 
-    variants(text.to_s).each do |words|
+    forms(text.to_s).each do |words|
       joined = words.join
-      BRANDS.each do |brand, forms|
-        return brand if forms.any? { |form| phrase?(words, form) || (DISTINCTIVE.include?(form) && joined.include?(form)) }
-      end
+      DISTINCTIVE.each { |brand, keys| return brand if keys.any? { joined.include?(_1) } }
+      WORDS.each { |brand, keys| return brand if keys.any? { |key| word_or_with_money?(words, key) } }
+      GENERIC.each { |brand, keys| return brand if keys.any? { |key| with_money?(words, key) } }
+      return "Shadetree" if words.any? { _1 == OWN || _1.match?(Regexp.new("\\A(?:#{OWN}#{MONEY_PART}|#{MONEY_PART}#{OWN})\\z")) }
     end
     nil
   end
@@ -49,28 +60,42 @@ module BrandBlocklist
   # The message a form shows.
   def self.message(brand) = "can't include #{brand} or look like it, so clients aren't misled. Choose a name of your own"
 
-  # Lowercase words, normalised, in two readings of the ambiguous characters: 1 and capital I as
-  # "l" ("PayPa1", "PaypaI"), then as "i" ("C1ti").
-  def self.variants(text)
+  # Lowercase words, normalised, in each reading: the ambiguous characters as "l" then as "i",
+  # each also with "vv" read as w and "rn" as m.
+  def self.forms(text)
     base = text.unicode_normalize(:nfkc)
-    [ { "1" => "l", "I" => "l" }, { "1" => "i", "I" => "i" } ].map do |ambiguous|
-      swapped = base.gsub(/[1I]/, ambiguous).downcase
-      plain = swapped.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "") # accents off: "Páypal"
+    %w[l i].flat_map do |reading|
+      plain = base.gsub(AMBIGUOUS, reading).downcase.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "") # accents off: "Páypal"
       plain = plain.each_char.map { LOOKALIKES.fetch(_1, _1) }.join
-      plain.split(/[^a-z]+/).reject(&:empty?)
+      [ plain, plain.gsub("vv", "w").gsub("rn", "m") ].map { _1.split(/[^a-z]+/).reject(&:empty?) }
     end.uniq
   end
 
-  # The form appears as consecutive words ("pay pal", "cash app") or as one word.
-  def self.phrase?(words, form)
+  # The key as a word (or spelled out over several, "P a y p a l"), or run together with a money word.
+  def self.word_or_with_money?(words, key) = phrase?(words, key) || with_money?(words, key)
+
+  # The key beside a money word ("chase bank", "bank chase"), or run together with one
+  # ("chasebank", "visapay"), spaced out or not.
+  def self.with_money?(words, key)
+    joined_words = words.each_index.flat_map { |i| (i...words.size).map { |j| [ words[i..j].join, i, j ] } }
+    joined_words.any? do |run, i, j|
+      next true if run.match?(Regexp.new("\\A(?:#{key}#{MONEY_PART}|#{MONEY_PART}#{key})\\z"))
+      next false unless run == key
+
+      (i.positive? && words[i - 1].match?(MONEY)) || (j < words.size - 1 && words[j + 1].match?(MONEY))
+    end
+  end
+
+  # The key as consecutive words ("cash app") or one word.
+  def self.phrase?(words, key)
     (0...words.size).any? do |start|
       run = +""
       words[start..].each do |word|
         run << word
-        break true if run == form
-        break false unless form.start_with?(run)
+        break true if run == key
+        break false unless key.start_with?(run)
       end == true
     end
   end
-  private_class_method :variants, :phrase?
+  private_class_method :forms, :word_or_with_money?, :with_money?, :phrase?
 end

@@ -13,8 +13,7 @@ class Ops::SendReviewsController < Ops::BaseController
       @held = Business.where.not(send_review_requested_at: nil).order(:send_review_requested_at).limit(100).to_a
       @held_emails = EmailMessage.held.where(business_id: @held.map(&:id)).includes(:related).order(:created_at).group_by(&:business_id)
       @reports = AbuseReport.unhandled.recent.includes(:business).limit(100).to_a
-      templates = MessageTemplate.where("subject ~* :url OR body ~* :url", url: "(https?://|www\\.)").includes(:business).order(:business_id, :id).limit(500)
-      @template_links = templates.filter_map { |template| [ template, template.offsite_links ] if template.offsite_links.any? }
+      @template_links = MessageTemplate.with_offsite_links.includes(:business).order(:business_id, :id).limit(500).select(&:links_flagged?)
     end
   end
 
@@ -52,6 +51,15 @@ class Ops::SendReviewsController < Ops::BaseController
     report.update!(handled_at: Time.current, handled_by: current_user)
     audit!("abuse_report.handled", business: report.business, report: report.uid)
     redirect_to ops_send_reviews_path(anchor: "reports"), notice: "Report marked handled."
+  end
+
+  # Template links an operator has looked at (a business's own website, a review page): hidden
+  # until they change.
+  def review_template
+    template = Tenancy.across_businesses(reason: "operator template link review (#580)") { MessageTemplate.find_by!(uid: params[:template].to_s) }
+    Tenancy.with_business(template.business) { template.update_columns(links_reviewed_digest: template.links_digest) }
+    audit!("message_template.links_reviewed", business: template.business, template: template.uid, links: template.offsite_links)
+    redirect_to ops_send_reviews_path(anchor: "template-links"), notice: "Links marked reviewed."
   end
 
   private

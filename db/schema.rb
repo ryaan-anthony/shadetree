@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -31,6 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_200000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["business_id"], name: "index_abuse_reports_on_business_id"
+    t.index ["email_message_id"], name: "index_abuse_reports_on_email_message_id"
     t.index ["handled_at", "created_at"], name: "index_abuse_reports_on_handled_at_and_created_at"
     t.index ["uid"], name: "index_abuse_reports_on_uid", unique: true
     t.check_constraint "source::text = ANY (ARRAY['email'::character varying, 'page'::character varying]::text[])", name: "abuse_reports_source"
@@ -1058,6 +1059,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_200000) do
     t.bigint "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "offsite_links", default: [], null: false
+    t.string "links_reviewed_digest"
     t.index "business_id, lower((name)::text)", name: "index_message_templates_on_business_and_custom_name", unique: true, where: "(kind IS NULL)"
     t.index ["business_id", "kind"], name: "index_message_templates_on_business_id_and_kind", unique: true, where: "(kind IS NOT NULL)"
     t.index ["business_id"], name: "index_message_templates_on_business_id"

@@ -83,6 +83,7 @@ Rails.application.routes.draw do
     end
     resources :send_reviews, only: %i[index update], path: "trust" do # #580: held sends, reports, template links
       patch :handle_report, on: :collection
+      patch :review_template, on: :collection
     end
     resource :help, only: :show, controller: "help" # OPS-06: searches with no results, "Was this helpful?"
     resources :tickets, only: %i[index show] do # OPS-05: the support inbox

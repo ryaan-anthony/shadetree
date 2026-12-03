@@ -145,7 +145,8 @@ class Business < ApplicationRecord
   SEND_REVIEW_NOTICE = "Held for a quick check by Shadetree (usually within a few hours)."
   SEND_REVIEW_LINK_ALERT = "Your business name changed, so Shadetree is doing a quick check before your next send (usually within a few hours). " \
                            "Until then, send it by email: it goes out as soon as it's checked."
-  after_update :request_send_review, if: -> { saved_change_to_name? && !send_review_pending? && sent_documents? }
+  # A change of case, spacing or punctuation only ("oakline lawn" → "Oakline Lawn") isn't a rename.
+  after_update :request_send_review, if: -> { saved_change_to_name? && renamed? && !send_review_pending? && sent_documents? }
 
   # #580: no payment, bank or platform brand in the name or handle (BrandBlocklist), on sign-up and
   # on rename; names already saved aren't re-checked until they change.
@@ -294,9 +295,9 @@ class Business < ApplicationRecord
     super(result.attachable) if result.attachable
   end
 
-  # OPS-04: an operator stops a business (spam, abuse, a dispute). It stops being active, so its
-  # members see a contact-support page, client links show "unavailable", its request form and
-  # automations stop and queued client email isn't sent. Reactivating restores all of it.
+  # #580: a name as letters and digits only, for telling a rename from a tidy-up.
+  def self.name_key(name) = name.to_s.downcase.gsub(/[^\p{L}\p{N}]/, "")
+
   # #580: a rename since the last check, so client email waits for an operator.
   def send_review_pending? = send_review_requested_at.present?
 
@@ -313,6 +314,9 @@ class Business < ApplicationRecord
   # The operator's decision: the held email goes, and sends go straight out again.
   def clear_send_review! = update_columns(send_review_requested_at: nil, send_review_previous_name: nil, updated_at: Time.current)
 
+  # OPS-04: an operator stops a business (spam, abuse, a dispute). It stops being active, so its
+  # members see a contact-support page, client links show "unavailable", its request form and
+  # automations stop and queued client email isn't sent. Reactivating restores all of it.
   def suspended? = suspended_at.present?
 
   def suspend!(reason:)
@@ -338,6 +342,8 @@ class Business < ApplicationRecord
   end
 
   private
+
+  def renamed? = self.class.name_key(name_before_last_save) != self.class.name_key(name)
 
   def request_send_review
     update_columns(send_review_requested_at: Time.current, send_review_previous_name: name_before_last_save)

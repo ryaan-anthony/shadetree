@@ -1,9 +1,11 @@
 <%# locals: (job:) -%>
 <%# #582 (owner, 2026-12-02): services a teammate added from a visit at their catalog price. They're
     allowed, but they change what's billed, so the office sees them here before invoicing (and got a
-    "Priced work added on site" notification). Gone once an invoice that bills the job has gone out. %>
-<% lines = job.status == "cancelled" ? [] : job.site_priced_lines %>
-<% if lines.any? && job.invoices.none? { _1.sent_at && !_1.void? } %>
+    "Priced work added on site" notification). A line goes once an invoice for the job has gone out
+    after it was added. %>
+<% billed_until = job.invoices.reject(&:void?).filter_map(&:sent_at).max %>
+<% lines = job.status == "cancelled" ? [] : job.site_priced_lines.select { billed_until.nil? || _1.created_at > billed_until } %>
+<% if lines.any? %>
   <div class="banner banner-info mb-4" id="job-site-priced-lines"><%= icon "plus-circle" %>
     <div class="min-w-0 flex-1">
       <p class="font-semibold">Added on site at the catalog price</p>

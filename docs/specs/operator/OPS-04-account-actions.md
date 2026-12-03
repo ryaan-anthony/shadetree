@@ -55,8 +55,8 @@ feature flags — each one audited and hard to do by accident.
 ## Decisions
 
 - #580 (owner, 2026-12-02): the console's Trust page lists held sends (release, or suspend with a
-  reason), clients' reports (mark handled) and email templates linking away from Shadetree (flagged,
-  never refused). Suspending also stops client links, as before.
+  reason), clients' reports (mark handled) and email templates linking away from Shadetree (flagged
+  when saved, never refused; Mark reviewed hides them until the links change). Suspending also stops client links, as before.
 - Suspension doesn't pause subscription billing; the operator decides per case in the provider
   dashboard (recommendation accepted).
 - Deletion waits 30 days and can be expedited or cancelled (10-operator open question 2). The

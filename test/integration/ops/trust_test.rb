@@ -141,10 +141,33 @@ class Ops::TrustTest < ActionDispatch::IntegrationTest
       MessageTemplate.create!(name: "Pay now", subject: "Pay your quote", body: "Pay here: https://pay.example.net/x and see {{business_name}}")
       MessageTemplate.create!(name: "Fine", subject: "Thanks", body: "No links here")
     end
+    template = as_business(@business) { MessageTemplate.find_by!(name: "Pay now") }
+    assert_equal [ "https://pay.example.net/x" ], template.offsite_links, "worked out when saved, not on every console load"
     sign_in_operator(users(:two))
     get ops_send_reviews_path
     assert_select "#template-links li", 1
     assert_select "#template-links", /Oakline Lawn.*Pay now.*https:\/\/pay\.example\.net\/x/m
+    patch review_template_ops_send_reviews_path, params: { template: template.uid }
+    assert AuditEntry.exists?(action: "message_template.links_reviewed", business: @business)
+    get ops_send_reviews_path
+    assert_select "#template-links li", 0, "reviewed links stay hidden"
+
+    as_business(@business) { template.reload.update!(body: "Pay here: https://pay.example.net/other") }
+    get ops_send_reviews_path
+    assert_select "#template-links li", 1, "flagged again once the links change"
+  end
+
+  test "report links expire, and the report page names the business as the client saw it" do
+    as_business(@business) { @quote.mark_sent!(by: @owner, channel: "link") }
+    token = AbuseReport.token(business: @business, source: "page", document: @quote)
+    @business.update!(name: "Renamed Co")
+    get report_path(token)
+    assert_match "It came from Oakline Lawn through Shadetree", response.body
+    assert_no_match "Renamed Co", response.body
+    travel AbuseReport::LINK_LIFETIME + 1.day do
+      get report_path(token)
+      assert_response :not_found
+    end
   end
 
   test "a non-operator can't see the trust page" do

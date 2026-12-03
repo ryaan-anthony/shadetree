@@ -25,6 +25,7 @@ class AuditEntry < ApplicationRecord
     "business.reactivated" => "Reactivated a business",
     "business.sends_released" => "Released a renamed business's held emails",
     "abuse_report.handled" => "Marked a client's report handled",
+    "message_template.links_reviewed" => "Marked a template's links reviewed",
     "business.deletion_scheduled" => "Scheduled a business for deletion",
     "business.deletion_expedited" => "Deleted a business without waiting",
     "business.deletion_cancelled" => "Cancelled a business's deletion",

@@ -129,6 +129,39 @@ class Client::ChangeMarkersTest < ActionDispatch::IntegrationTest
     assert_select "#job-site-priced-lines", /Added on site at the catalog price.*Stump grinding: 1 × \$4,134\.00.*by Marcus/m
   end
 
+  test "a priced line added after an invoice went out is still listed; lines billed before aren't" do
+    tech = member_with_role(:technician)
+    job, visit, item = as_business(@business) do
+      job = Job.create!(client: @client, title: "Trees")
+      job.line_items.create!(name: "Tree removal", quantity: 1, unit_price: "100")
+      visit = job.visits.new(scheduled_on: @business.today, timing: "exact", start_time: "09:00", duration_minutes: 60, assignee_ids: [ tech.id ]).tap { _1.schedule!(by: @owner) }
+      [ job, visit, CatalogItem.create!(name: "Mulch", unit: "visit", unit_price: "40") ]
+    end
+    as_business(@business) { job.reload.add_site_line!(user: tech, by: tech, visit:, catalog_item: item, quantity: 1) }
+    travel 1.minute
+    as_business(@business) do
+      invoice = Invoice.start(client: @client)
+      invoice.sync_line_items([ { "key" => "a", "name" => "Mulch", "quantity" => "1", "unit_price" => "40" } ])
+      invoice.save!
+      InvoiceJob.create!(invoice:, job:)
+      invoice.update_columns(status: "sent", sent_at: Time.current)
+    end
+    travel 1.minute
+    stump = as_business(@business) { CatalogItem.create!(name: "Stump grinding", unit: "visit", unit_price: "4134") }
+    as_business(@business) { job.reload.add_site_line!(user: tech, by: tech, visit:, catalog_item: stump, quantity: 1) }
+
+    sign_in @owner
+    post switch_admin_business_path, params: { business: @business.uid }
+    get admin_job_path(job)
+    assert_select "#job-site-priced-lines li", 1
+    assert_select "#job-site-priced-lines", /Stump grinding/
+  end
+
+  test "a sent quote's default subject keeps the name it was sent with" do
+    @business.update!(name: "Renamed Co")
+    assert_equal "Quote #{@quote.number} from Oakline Lawn", as_business(@business) { QuoteMailer.default_subject(@quote.reload) }
+  end
+
   test "an unpriced line added on site needs no notice: the office prices it anyway" do
     tech = member_with_role(:technician)
     job, visit = as_business(@business) do

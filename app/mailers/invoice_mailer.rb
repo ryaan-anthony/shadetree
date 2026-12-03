@@ -18,5 +18,5 @@ class InvoiceMailer < ClientMailer
   end
 
   # #582: a revision says it's an updated version.
-  def self.default_subject(invoice) = "#{"Updated " if invoice.revision > 1}#{invoice.revision > 1 ? invoice.kind_label.downcase : invoice.kind_label} #{invoice.number} from #{invoice.business.name}#{": #{invoice.title}" if invoice.title}"
+  def self.default_subject(invoice) = "#{"Updated " if invoice.revision > 1}#{invoice.revision > 1 ? invoice.kind_label.downcase : invoice.kind_label} #{invoice.number} from #{invoice.details.business.name}#{": #{invoice.title}" if invoice.title}"
 end

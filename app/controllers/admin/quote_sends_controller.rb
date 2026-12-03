@@ -31,12 +31,12 @@ class Admin::QuoteSendsController < Admin::BaseController
     @form = QuoteSendForm.new(to: @quote.client.primary_email&.value, subject:, message:)
     @template_choices = template_choices
     # The link itself is client-facing: only for accounts that may send (ACC-01).
-    @link = @quote.active_client_link unless @quote.draft? || !current_user.can_send_to_clients?
+    @link = @quote.active_client_link unless @quote.draft? || !current_user.can_send_to_clients? || links_held? # #580
   end
 
   def create
     # #580: while Shadetree checks a renamed business, a link can't be handed out; email is held instead.
-    return redirect_to(new_admin_quote_send_path(@quote), alert: Business::SEND_REVIEW_LINK_ALERT) if params[:channel] == "link" && current_business.send_review_pending?
+    return refuse_links_during_review(new_admin_quote_send_path(@quote)) if params[:channel] == "link" && links_held?
 
     params[:channel] == "link" ? send_link : send_email
   rescue QuoteLimitReached

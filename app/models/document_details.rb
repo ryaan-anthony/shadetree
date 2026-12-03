@@ -23,7 +23,7 @@ class DocumentDetails
                      "address_lines" => contact.address_lines },
       "client" => { "name" => document.client.display_name, "company" => document.client.company_name },
       "property" => document.property && { "address_lines" => document.property.address_lines },
-      "captured_at" => Time.current.utc.iso8601
+      "captured_at" => Time.current.utc.iso8601(6)
     }
   end
 
@@ -53,7 +53,7 @@ class DocumentDetails
   def client_company = frozen_client("company") { document.client.company_name }
 
   def property_lines
-    return document.property&.address_lines.to_a if live? || !data.key?("property") || data["property"] == {}
+    return document.property&.address_lines.to_a if live? || data["property"].blank?
 
     data.dig("property", "address_lines").to_a
   end

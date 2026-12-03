@@ -18,6 +18,17 @@ module SentDetails
   # live: false for a revision being prepared, whose client page still shows what was sent).
   def details(live: draft?) = DocumentDetails.new(self, live: live || sent_details.blank?)
 
+  # #580: first sent (or its revision sent, or for a quote a change sent or applied) after the
+  # business was renamed and before Shadetree's check: its client page waits for the release.
+  def held_for_review?
+    since = business.send_review_requested_at or return false
+    captured = sent_details["captured_at"].presence&.then { Time.zone.parse(_1) }
+    return true if captured && captured >= since
+    return false unless is_a?(Quote)
+
+    change_orders.where("sent_at >= :since OR applied_at >= :since", since:).exists?
+  end
+
   # What a stored PDF's names and letterhead depend on: the snapshot once there is one (later edits
   # don't change it), else the live client and property.
   def pdf_details_fingerprint
