@@ -54,6 +54,9 @@ class Payment < ApplicationRecord
   def online? = source == "online"
   def method_label = METHODS.fetch(payment_method)
 
+  # #582: whether the client was emailed a receipt for it.
+  def receipt_sent? = EmailMessage.where(related_type: "Payment", related_id: id, kind: "payment_receipt", status: %w[sent delivered]).exists?
+
   # What it counts towards the invoice: the amount, less refunds and a lost dispute.
   def counted_cents = [ amount_cents - refunded_cents - (dispute_status == "lost" ? disputed_cents : 0), 0 ].max
   def refunded = Money.new(refunded_cents, currency)

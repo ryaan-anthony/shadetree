@@ -16,7 +16,7 @@
           <%= link_to ops_ticket_path(ticket), class: "flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4" do %>
             <span class="min-w-0 flex-1">
               <span class="block truncate font-semibold text-ink"><%= ticket.subject %></span>
-              <span class="block truncate text-sm2 text-muted"><%= ticket.business.name %> · <%= ticket.business.plan.name %> · <%= ticket.category_label %></span>
+              <span class="block truncate text-sm2 text-muted"><%= ticket.business.name %> · <%= ticket.number %> · <%= ticket.business.plan.name %> · <%= ticket.category_label %></span>
             </span>
             <span class="flex flex-wrap items-center gap-2 text-sm2 text-muted">
               <%= render "admin/support_tickets/status", ticket: %>

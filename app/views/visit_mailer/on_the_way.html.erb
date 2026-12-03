@@ -4,7 +4,7 @@
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px;border:1px solid #e2e8f0;border-radius:8px;">
   <tr><td style="padding:14px 16px;">
     <p style="margin:0;font-size:14px;color:#334155;">Your visit: <%= @visit.when_label %></p>
-    <p style="margin:4px 0 0;font-size:14px;color:#334155;"><%= @job.title %><%= " · #{@job.property.one_line}" if @job.property %></p>
+    <p style="margin:4px 0 0;font-size:14px;color:#334155;"><%= job_and_place(@job) %></p>
   </td></tr>
 </table>
 <% shared_phone = @team.empty? || @team.any? { _1.work_phone.blank? } ? @contact.contact_phone.presence : nil %>

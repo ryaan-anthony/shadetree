@@ -1,0 +1,21 @@
+<%# locals: (job:) -%>
+<%# #582 (owner, 2026-12-02): services a teammate added from a visit at their catalog price. They're
+    allowed, but they change what's billed, so the office sees them here before invoicing (and got a
+    "Priced work added on site" notification). A line goes once an invoice for the job has gone out
+    after it was added. %>
+<% billed_until = job.invoices.reject(&:void?).filter_map(&:sent_at).max %>
+<% lines = job.status == "cancelled" ? [] : job.site_priced_lines.select { billed_until.nil? || _1.created_at > billed_until } %>
+<% if lines.any? %>
+  <div class="banner banner-info mb-4" id="job-site-priced-lines"><%= icon "plus-circle" %>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold">Added on site at the catalog price</p>
+      <ul class="mt-1 list-disc pl-5">
+        <% lines.each do |line| %>
+          <li><%= line.name %>: <%= number_with_precision(line.quantity, precision: 4, strip_insignificant_zeros: true) %> × <span class="money"><%= money(Money.new(line.unit_price_cents, job.currency)) %></span>,
+            by <%= line.added_on_site_by&.full_name || "a former teammate" %> on <%= local_date(line.created_at.in_time_zone(job.business.time_zone).to_date) %></li>
+        <% end %>
+      </ul>
+      <p class="mt-1">These are billed with the job. Check them before you invoice, and let the client know about anything they didn't expect.</p>
+    </div>
+  </div>
+<% end %>

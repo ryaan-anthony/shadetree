@@ -41,7 +41,7 @@ class VisitMailer < ClientMailer
     @items = jobs.flat_map { |job| job.visits.select { _1.status == "scheduled" } }.sort_by { [ _1.scheduled_on, _1.starts_at || Time.at(0) ] }
                  .map { Item.new(_1, "scheduled", nil, _1.when_label, _1.client_link!) }
     @link = @quote.client_link!
-    client_mail subject: "Your schedule: #{@quote.title || @series.jobs.first&.title&.sub(/ \(\d+( of \d+)?\)\z/, "") || "visits"} from #{@business.name}"
+    client_mail subject: "Your schedule: #{@quote.title || @series.jobs.first&.title&.sub(/ \(\d+( of \d+)?\)\z/, "") || "visits"} from #{@sender.name}"
   end
 
   # JOB-12: someone's on the way. Fixed wording (the business can change the subject and opening

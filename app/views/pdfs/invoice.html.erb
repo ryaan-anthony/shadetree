@@ -1,12 +1,12 @@
 <%# The invoice PDF (PAY-02, QTE-02's approach): the business's letterhead, then the same
     document the client page shows (client/invoices/_document). %>
 <% content_for :title, "Invoice #{@invoice.number}" %>
-<%= render "pdfs/letterhead", business: @business, contact: @invoice.contact %>
+<%= render "pdfs/letterhead", business: @details.business, contact: @details.contact %><%# #581: as sent %>
 
 <article class="quote-doc">
-  <%= render "client/invoices/document", invoice: @invoice, pdf: true %>
+  <%= render "client/invoices/document", invoice: @invoice, pdf: true, details: @details %>
 </article>
 
 <% if @invoice.outstanding? %>
-  <p class="pdf-online">To see this invoice online, open the link <%= @business.name %> sent you.</p>
+  <p class="pdf-online">To see this invoice online, open the link <%= @details.business.name %> sent you.</p>
 <% end %>

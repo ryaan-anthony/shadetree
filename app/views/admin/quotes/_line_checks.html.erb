@@ -1,0 +1,12 @@
+<%# locals: (line:, base:) -%>
+<%# #587: under a builder line, after a save: a quantity rounded to the 4 decimals kept, and the
+    "Is $X right?" box for a price or quantity past the large limits (ticking it saves). %>
+<% if line.large_values_unconfirmed? %>
+  <p class="error-text mt-1.5" role="alert"><%= icon "alert-circle" %><%= line.errors.find { _1.type == :large_value }&.message %></p>
+  <label class="mt-1.5 flex items-center gap-2 text-sm2 font-semibold text-ink">
+    <input type="checkbox" class="checkbox" name="<%= base %>[confirm_large]" value="<%= line.large_values_key %>" data-field="confirm_large">
+    Yes, that's right
+  </label>
+<% elsif line.quantity_rounded? && line.errors.none? %>
+  <p class="mt-1.5 flex items-center gap-1.5 text-sm2 text-muted"><%= icon "info" %>Rounded to <%= QuoteWork.number(line.quantity) %>: quantities keep 4 decimal places.</p>
+<% end %>

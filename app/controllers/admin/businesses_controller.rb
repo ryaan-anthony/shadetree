@@ -42,9 +42,12 @@ class Admin::BusinessesController < Admin::BaseController
     # The search-engine choice only applies while requests are on; with them off it's ignored.
     attributes = attributes.except(:request_form_indexable) if attributes.key?(:request_form_indexable) && !ActiveModel::Type::Boolean.new.cast(attributes.fetch(:request_form_enabled, @business.request_form_enabled))
 
+    review_before = @business.send_review_pending?
     if @business.update(attributes)
       # #498: the checklist's one-click "Turn it on" says what happened.
       notice = attributes.keys == [ "request_form_enabled" ] && @business.request_form_enabled? ? "Your request form is on." : "Settings saved."
+      # #580: a rename after sending: the next client emails wait for Shadetree's quick check.
+      notice = "Settings saved. Your business name changed, so your next emails to clients wait for a quick check by Shadetree (usually within a few hours)." if !review_before && @business.send_review_pending?
       return redirect_to(back_path, notice:) if back_path # #519: back to sending
       # #498: the Requests list's "Turn it on" goes back to Requests, where the link is.
       return redirect_to(admin_service_requests_path, notice:) if params[:from] == "requests"

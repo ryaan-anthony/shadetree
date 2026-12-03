@@ -68,14 +68,17 @@ class Admin::JobsController < Admin::BaseController
   end
 
   def complete
-    @job.complete!(by: current_user, done: done_param, prices: prices_param)
+    prices = prices_param # read before completing: a refusal rolls back, but not the loaded lines
+    @job.complete!(by: current_user, done: done_param, prices:, confirm_large: params[:confirm_large] == "1")
     # QTE-10: work beyond the quote waits for the client in a change order, or says why not yet.
     offer = if @job.work_done_refusal then " More was done than the quote has: ask the client once this is sorted. #{@job.work_done_refusal}"
     elsif @job.work_done_order then " Work beyond the quote is drafted as #{@job.work_done_order.label.downcase}: check it and send it to the client."
     end
     redirect_to admin_job_path(@job), notice: "Job #{@job.number} completed.#{offer}"
   rescue Job::NotOpen, QuoteWork::Refused => error
-    redirect_to admin_job_path(@job), alert: error.message
+    # #587: a quantity past the large limit opens the dialog again, as typed, to confirm.
+    flash[:job_complete] = { "done" => done_param.to_h.transform_keys(&:to_s), "prices" => prices.to_h.transform_keys(&:to_s), "message" => error.message } if error.is_a?(QuoteWork::LargeUnconfirmed)
+    redirect_to admin_job_path(@job), alert: (error.message unless error.is_a?(QuoteWork::LargeUnconfirmed))
   end
 
   def cancel
@@ -121,7 +124,7 @@ class Admin::JobsController < Admin::BaseController
 
   # lock_version: a save from a tab opened before someone else's change is refused, not merged.
   def job_params = params.fetch(:job, {}).permit(:title, :instructions, :internal_notes, :lock_version,
-                                                  line_items_attributes: %i[id _destroy catalog_item_uid name description quantity unit unit_price taxable])
+                                                  line_items_attributes: %i[id _destroy catalog_item_uid name description quantity unit unit_price taxable confirm_large])
 
   def load_list
     @filter = params[:filter].presence_in(Job::FILTERS.keys) || "open"

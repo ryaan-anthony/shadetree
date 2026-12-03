@@ -64,7 +64,7 @@ class Ops::SupportInboxTest < ActionDispatch::IntegrationTest
     assert_equal "/admin/help/#{@ticket.uid}", notification.path
     mail = SupportMailer.with(business_id: @business.id, message_id: as_business(@business) { @ticket.messages.last.id }, user: users(:one)).reply
     assert_equal [ "support@getshadetree.com" ], mail.reply_to
-    assert_match "[##{@ticket.uid}]", mail.subject
+    assert_match "[Ticket #{@ticket.number}]", mail.subject # #591
     assert_match "ticket-#{@ticket.uid}-", mail.message_id
     assert_match "Tax → None", mail.text_part.body.to_s
     assert_match "Reply in Shadetree.", mail.text_part.body.to_s

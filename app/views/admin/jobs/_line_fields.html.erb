@@ -23,6 +23,15 @@
         <%= f.check :taxable, label: "Taxable", disabled: removed, data: { line_field: "taxable" } %>
         <% if line.discount_kind %><span class="text-sm2 text-muted">Keeps its <%= line.discount_kind == "percent" ? "#{line.discount_value}%" : money(line.discount_amount) %> discount from the quote.</span><% end %>
       </div>
+      <%= f.hidden_field :confirm_large, value: "", id: nil, disabled: removed %><%# #587: a price over $1,000,000 or a quantity over 100,000 asks first %>
+      <% if line.large_values_unconfirmed? %>
+        <div class="sm:col-span-2" role="alert">
+          <p class="error-text"><%= icon "alert-circle" %><%= line.errors.full_messages_for(:base).first %></p>
+          <label class="mt-1.5 flex items-center gap-2 text-sm2 font-semibold text-ink">
+            <%= f.check_box :confirm_large, { class: "checkbox", include_hidden: false, checked: false, disabled: removed }, line.large_values_key %> Yes, that's right
+          </label>
+        </div>
+      <% end %>
       <% if (error = line.errors.full_messages_for(:discount_amount).first) %>
         <p class="error-text sm:col-span-2" role="alert"><%= icon "alert-circle" %><%= error %>. Raise the price, or remove this item and add it again without the discount.</p>
       <% end %>

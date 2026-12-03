@@ -13,6 +13,13 @@ class Money
 
   class CurrencyMismatch < ArgumentError; end
   class UnknownCurrency < ArgumentError; end
+  # #587: "12,50" could be 12.50 (a decimal comma) or 1,250 with a digit missing, so it's refused
+  # rather than guessed. A comma before the last one or two digits counts; "1,250" and
+  # "1,250.00" are thousands and still read.
+  class DecimalComma < ArgumentError; end
+
+  DECIMAL_COMMA = /,\d{1,2}\z/
+  DECIMAL_COMMA_MESSAGE = "Use a dot for cents, like 12.50"
 
   Currency = Data.define(:code, :symbol, :exponent, :name)
 
@@ -35,10 +42,14 @@ class Money
 
   def self.zero(currency_code) = new(0, currency_code)
 
+  def self.decimal_comma?(value) = value.is_a?(String) && value.strip.match?(DECIMAL_COMMA)
+
   # From a decimal amount in major units: "12.50", 12.5r, BigDecimal("12.5"), "1,250.00".
-  # Floats are rejected: by the time a value is a Float it may already be inexact.
+  # Floats are rejected: by the time a value is a Float it may already be inexact. A decimal
+  # comma ("12,50") raises DecimalComma, an ArgumentError, with words for the person who typed it.
   def self.parse(amount, currency_code)
     raise ArgumentError, "Use a String, Integer, Rational or BigDecimal for money, not Float" if amount.is_a?(Float)
+    raise DecimalComma, DECIMAL_COMMA_MESSAGE if decimal_comma?(amount)
 
     decimal = amount.is_a?(String) ? BigDecimal(amount.strip.delete(",").delete_prefix("$")) : self.decimal(amount)
     raise ArgumentError, "Not finite" unless decimal.finite? # "Infinity", "NaN"
@@ -46,7 +57,7 @@ class Money
     currency = self.currency(currency_code)
     new((decimal * (10**currency.exponent)).round(0, ROUNDING).to_i, currency.code)
   rescue ArgumentError, TypeError => error
-    raise if error.is_a?(UnknownCurrency) || error.message.start_with?("Use a String")
+    raise if error.is_a?(UnknownCurrency) || error.is_a?(DecimalComma) || error.message.start_with?("Use a String")
 
     raise ArgumentError, "Not a money amount: #{amount.inspect}"
   end

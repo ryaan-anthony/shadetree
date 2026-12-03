@@ -3,7 +3,7 @@ title: Quotes from your crew
 summary: Let technicians draft quotes from the requests they look at, check them before they go, or let some go out without a check.
 category: quotes
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: quote-ready-for-review
     path: /admin/quotes/:quote/edit

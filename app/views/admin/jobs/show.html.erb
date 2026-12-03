@@ -93,6 +93,8 @@
 <% end %>
 <%= render("admin/jobs/work_done", job:) if job.quote && job.status != "cancelled" %><%# QTE-10: work beyond the quote, offered to the client %>
 
+<%= render "admin/jobs/site_priced_lines", job: %><%# #582 %>
+
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="min-w-0 space-y-6">
     <%# PLT-23: the summary as a figure strip (#434). %>

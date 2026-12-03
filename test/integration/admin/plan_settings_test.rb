@@ -156,10 +156,12 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     @business.update!(plan: plans(:starter))
     get client_link_path(link.token)
     assert_select "footer", text: /Powered by/, count: 0
+    assert_select "#report-page", "Sent using Shadetree. Report this page" # #580: whatever the plan
     mail = ClientMailer.with(business_id: @business.id, to: "maria@example.com", recipient_name: "Maria").test_message
-    assert_no_match "Sent with", mail.html_part.body.to_s
+    assert_match "Sent using", mail.html_part.body.to_s, "#580: every client email can be reported, whatever the plan"
+    assert_match "Report this email", mail.html_part.body.to_s
     @business.update!(plan: plans(:free))
     mail = ClientMailer.with(business_id: @business.id, to: "maria@example.com", recipient_name: "Maria").test_message
-    assert_match "Sent with", mail.text_part.body.to_s
+    assert_match "Sent using Shadetree", mail.text_part.body.to_s
   end
 end

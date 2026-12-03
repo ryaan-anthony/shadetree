@@ -13,6 +13,10 @@ screenshots:
 
 Every email to a client comes from your business, with your name and colors. Replies come to you.
 
+Each email ends with "Sent using Shadetree" and a **Report this email** link, and each page your
+client opens has **Report this page**. Your client can use it to tell Shadetree if something looks
+wrong, like an email pretending to be their bank. Reports go to Shadetree's team, not to you.
+
 ![Emails to clients: choose your visit emails, then press Edit beside an email to read or change it](emails-to-clients)
 
 ## See and change the emails
@@ -41,9 +45,11 @@ a follow-up, a seasonal offer, a thank-you. If the quote or invoice has a **Mess
 it goes above whichever wording you start from.
 
 Placeholders like {{client_name}} are filled in for each client. Write each one with two curly
-brackets on each side, or it can't be saved. {{client_first_name}} is the first word of the
-client's name, so a company called "Green Valley Dental" gets "Hi Green,". For clients like that,
-use {{client_name}} or write the greeting yourself. If a placeholder is empty, like a quote with no
+brackets on each side, or it can't be saved. {{client_first_name}} is a person's first name, so
+"Maria Lopez" gets "Hi Maria,". A company gets its whole name: "Hi Green Valley Dental LLC,". A
+client counts as a company when its name is the same as its company name, or ends like a
+company's, such as LLC, Inc or Co. With no name at all, "Hi {{client_first_name}}," reads
+"Hello,". This works in templates you've already changed too. If a placeholder is empty, like a quote with no
 title, the subject leaves it out, with a colon or dash just before it and any brackets around
 it. Check the preview for anything else.
 

@@ -20,6 +20,8 @@
             <%= link_to "Businesses", ops_businesses_path, class: "hover:underline", "aria-current": ("page" if controller_name == "businesses") %>
             <% waiting_on_us = Tenancy.across_businesses(reason: "operator support inbox count (OPS-05)") { SupportTicket.where(status: "open").count } %>
             <%= link_to ops_tickets_path, class: "hover:underline", "aria-current": ("page" if controller_name == "tickets"), id: "nav-support" do %>Support<% if waiting_on_us.positive? %> <span class="rounded-full bg-white/20 px-1.5 text-sm2" aria-label="<%= waiting_on_us %> open"><%= waiting_on_us %></span><% end %><% end %>
+            <% trust_waiting = Tenancy.across_businesses(reason: "operator trust count (issue 580)") { Business.where.not(send_review_requested_at: nil).count + AbuseReport.unhandled.count } %>
+            <%= link_to ops_send_reviews_path, class: "hover:underline", "aria-current": ("page" if controller_name == "send_reviews"), id: "nav-trust" do %>Trust<% if trust_waiting.positive? %> <span class="rounded-full bg-white/20 px-1.5 text-sm2" aria-label="<%= trust_waiting %> waiting"><%= trust_waiting %></span><% end %><% end %>
             <%= link_to "People", ops_users_path, class: "hover:underline", "aria-current": ("page" if controller_name == "users") %>
             <%= link_to "Plans", ops_plans_path, class: "hover:underline", "aria-current": ("page" if controller_name == "plans") %>
             <%= link_to "Presets", ops_presets_path, class: "hover:underline", "aria-current": ("page" if controller_name == "presets") %>

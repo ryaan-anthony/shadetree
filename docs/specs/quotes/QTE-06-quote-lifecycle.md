@@ -46,6 +46,14 @@ completes the quote lifecycle around building, sending and approving.
 
 - Automatic follow-up reminders (backlog). Conversion to job/invoice (JOB-01, PAY-01).
 
+## Decisions
+
+- #582 (owner, 2026-12-02): a revision says so to the client, on its page and in the email: "Updated
+  quote Q-0003 (revision 2). It replaces the earlier version." An invoice revision (PAY-02) whose total
+  changed says "Updated invoice INV-0001: now $2,756.00. It was $2,544.00." Their default subjects
+  start "Updated". A client who approved isn't asked again when an invoice goes above the quote
+  (that stays with change orders, QTE-10).
+
 ## Open questions
 
 - ~~Should revising an approved quote be blocked (recommended, 05-quotes open question 2)?~~
