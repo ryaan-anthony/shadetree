@@ -44,9 +44,12 @@ client-quote-progress:
 client-quote-schedule:
   digest: 10696b39a9c7ee97fdd8460a6315318db6dab79183276485e2cee07f3e5ccb56
   captured_on: '2026-12-02'
+deactivate-member:
+  digest: 7a986aedc234d1d25e4d29d1b065c0843cc8bd1b279c98267b56d3835810c4dc
+  captured_on: '2026-12-03'
 email-settings:
-  digest: 4ba7f121d9594fa2a90c03faade8ffb69e75579cb279c23ba37eedb4aec1873c
-  captured_on: '2026-12-02'
+  digest: 6f55d9a224fbc76ad97207c9c93f2e4ec8af7fac3791005f7678edeeafb9574f
+  captured_on: '2026-12-03'
 emails-to-clients:
   digest: 8712cb248e796733f9b56c534e40682f2966b93a5eec87a39a70ec45b95e5fc3
   captured_on: '2026-12-02'
@@ -177,8 +180,8 @@ support-access:
   digest: 0c2d42f92d77840af596cc4de2abe652ad65aa4559a15509aa67171ecbdf574c
   captured_on: '2026-12-02'
 team-page:
-  digest: d5e19f50e453a7044f532621c068532429f590a4ebc7b606ea85c5e112af5e50
-  captured_on: '2026-12-02'
+  digest: e12ee572df6b9c312c18230cce7744e52ad42e76248640a9bb762f5b411cfced
+  captured_on: '2026-12-03'
 track-time-job:
   digest: e457b5f25141211ffefedd59881a315f718b1a4e80024bb574257ed3fa25f165
   captured_on: '2026-12-03'
