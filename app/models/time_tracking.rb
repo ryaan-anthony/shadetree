@@ -61,6 +61,12 @@ module TimeTracking
   # A line's hours come from tracked time once anyone has tracked time on it.
   def time_driven?(line) = hourly?(line) && TimeEntry.stopped.exists?(job_line_item_id: line.id)
 
+  # Of these lines, the ids of those with tracked time, in one query.
+  def time_driven_ids(lines)
+    hourly = Array(lines).select { hourly?(_1) }.map(&:id)
+    hourly.empty? ? Set.new : TimeEntry.stopped.where(job_line_item_id: hourly).distinct.pluck(:job_line_item_id).to_set
+  end
+
   # A line's tracked hours: its time entries' share of the log only. Hours typed in the work log
   # before the line had tracked time aren't counted once it has (JOB-09's log_work! refuses more).
   def tracked_hours(line) = WorkEntry.where(job_line_item_id: line.id, source: "time").sum(:quantity).to_d

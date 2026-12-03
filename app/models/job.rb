@@ -496,7 +496,7 @@ class Job < ApplicationRecord
   # Who did what on each line: { job line id => [[user, quantity], ...] }, people with nothing
   # left after corrections dropped ("Marcus 4, Riley 2").
   def work_by_person
-    timed = line_items.select { TimeTracking.time_driven?(_1) }.map(&:id) # JOB-11: their tracked time only
+    timed = TimeTracking.time_driven_ids(line_items).to_a # JOB-11: their tracked time only
     sums = WorkEntry.where(job_id: id).where.not(job_line_item_id: nil).where.not(job_line_item_id: timed, source: "logged").group(:job_line_item_id, :user_id).sum(:quantity)
     users = User.where(id: sums.keys.map(&:last).uniq).index_by(&:id)
     by_line = sums.reject { _2.zero? }.each_with_object(Hash.new { |hash, key| hash[key] = [] }) { |((line_id, user_id), quantity), lines| lines[line_id] << [ users[user_id], quantity ] }
