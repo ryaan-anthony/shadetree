@@ -12,7 +12,7 @@
 <% end %>
 <% if @request.matched_existing_client %>
 
-Matched to your existing client <%= @request.client.display_name %>. Check the details above before you reply.
+Matched to your existing client <%= sentence_end(@request.client.display_name) %> Check the details above before you reply.
 <% end %>
 
 Open client: <%= @url %>

@@ -1,5 +1,5 @@
 <% if @intro %><%= @intro %>
-<% else %>Thanks, <%= @approval.signer_name %>. You're all set.
+<% else %>Thanks, <%= sentence_end(@approval.signer_name) %> You're all set.
 
 <%= @sender.quote_next_steps %>
 <% end %>

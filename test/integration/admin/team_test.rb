@@ -166,6 +166,18 @@ class Admin::TeamTest < ActionDispatch::IntegrationTest
     assert @business.business_users.active.exists?(user: users(:two))
   end
 
+  test "the welcome after accepting has one full stop when the business name ends in one (#486)" do
+    @business.update!(name: "Greenline Lawn Co.")
+    as_member(@owner)
+    invite(users(:two).email)
+    invitation = invitation_for(users(:two).email)
+    sign_out :user
+    sign_in users(:two)
+
+    post accept_invitation_path(invitation.token)
+    assert_equal "Welcome to Greenline Lawn Co.", flash[:notice]
+  end
+
   test "signed in as someone else is explained, and accepting does nothing" do
     as_member(@owner)
     invite("someone@example.com")

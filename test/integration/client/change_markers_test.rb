@@ -126,7 +126,7 @@ class Client::ChangeMarkersTest < ActionDispatch::IntegrationTest
     sign_in @owner
     post switch_admin_business_path, params: { business: @business.uid }
     get admin_job_path(job)
-    assert_select "#job-site-priced-lines", /Added on site at the catalog price.*Stump grinding: 1 × \$4,134\.00.*by Marcus/m
+    assert_select "#job-site-priced-lines", /Added on site at the price in Services & prices.*Stump grinding: 1 × \$4,134\.00.*by Marcus/m
   end
 
   test "a priced line added after an invoice went out is still listed; lines billed before aren't" do

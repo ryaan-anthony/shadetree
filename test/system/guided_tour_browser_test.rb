@@ -69,7 +69,7 @@ class GuidedTourBrowserTest < ApplicationSystemTestCase
     assert_no_selector "#tour-offer", visible: true
     wait_for_status "started"
 
-    assert_selector "#tour-pointing", text: "Pointing at: Get set up", visible: :all
+    assert_selector "#tour-pointing", text: "Pointing at: Set up your business", visible: :all
     page.send_keys(:f6) # into the checklist: its first link, never Hide
     assert evaluate_script("document.activeElement.closest('#setup-services') !== null"), "the first step's link or button (#289: services first)"
     page.send_keys(:f6)

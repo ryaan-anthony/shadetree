@@ -2,7 +2,7 @@
 <%# #289: before a $0.00 quote or invoice goes out. A zero total waits for "Send it at $0.00"
     (ZeroTotalGuard); lines without a price are named either way. %>
 <% unpriced = unpriced_lines %>
-<% names = unpriced.map { _1.name.presence || "A custom line" }.uniq %>
+<% names = unpriced.map { _1.name.presence || "a line with no name" }.uniq %>
 <% if zero_total? && !zero_total_confirmed? %>
   <section class="banner banner-warning mb-4" id="zero-total-warning" aria-labelledby="zero-total-h"><%= icon "alert-triangle" %>
     <div class="min-w-0 flex-1">

@@ -58,7 +58,7 @@ class Admin::InvoicePaymentsTest < ActionDispatch::IntegrationTest
     assert_select "select[name='payment[payment_method]'] option[value='']", "Choose one"
     record("50", payment_method: "")
     assert_response :unprocessable_content
-    assert_select ".field", /Method.*Choose how it was paid\./m
+    assert_select ".field", /How they paid.*Choose how it was paid\./m
     assert_select "select[name='payment[payment_method]'][aria-invalid=true]"
     assert_equal [ "sent", 0 ], [ fresh.status, fresh.amount_paid_cents ]
     record("50", payment_method: "card")

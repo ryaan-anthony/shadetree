@@ -1,6 +1,6 @@
 <%# PAY-05: correct or delete a recorded payment, with a reason the invoice's history keeps. %>
 <% content_for :title, "Change payment" %>
-<%= page_header "Change a payment", lede: "On invoice #{@invoice.number} for #{@invoice.client.display_name}. The invoice's history keeps what it was and why it changed." do %>
+<%= page_header "Change a payment", lede: "On invoice #{@invoice.number} for #{sentence_end(@invoice.client.display_name)} The invoice's history keeps what it was and why it changed." do %>
   <%= link_to "Cancel", admin_invoice_path(@invoice), class: button_classes(:tertiary) %>
 <% end %>
 <div class="form-split space-y-4">

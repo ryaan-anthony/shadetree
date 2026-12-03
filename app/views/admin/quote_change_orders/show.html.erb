@@ -2,7 +2,7 @@
 <% order = @order %>
 <% quote = @quote %>
 <% content_for :title, "#{order.label} · #{quote.number}" %>
-<%= page_header "#{order.label} on quote #{quote.number}", lede: safe_join([ (order.work_done? ? "Work #{order.job.number} did beyond the quote. " : ""), "For #{quote.client.display_name}. ", learn_more(:change_orders) ]) do %>
+<%= page_header "#{order.label} on quote #{quote.number}", lede: safe_join([ (order.work_done? ? "Work #{order.job.number} did beyond the quote. " : ""), "For #{sentence_end(quote.client.display_name)} ", learn_more(:change_orders) ]) do %>
   <%= link_to "Back to the quote", admin_quote_path(quote), class: button_classes(:tertiary) %>
   <% if order.draft? %>
     <%= link_to edit_admin_quote_change_order_path(quote, order), class: button_classes(:primary) do %><%= icon "edit-3" %> Edit<% end %>

@@ -151,7 +151,7 @@ class QuoteDeposits
   def self.limit_message(quote, room)
     return "Nothing is left to take a deposit for on #{quote.number}: its deposits already cover what's still expected." unless room.positive?
 
-    "A deposit on #{quote.number} can be at most #{Money.new(room, quote.currency).format}: what's still expected, less deposits not yet applied."
+    "A deposit on #{quote.number} can be at most #{Money.new(room, quote.currency).format}: what's still expected, minus deposits not yet taken off an invoice."
   end
 
   # Take a deposit: a draft deposit invoice for the quote, held to the cap under the quote's lock.

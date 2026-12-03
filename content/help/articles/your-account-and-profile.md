@@ -3,7 +3,7 @@ title: Your account, sign-in and profile
 summary: Sign up and confirm your email, sign in and reset your password, change your name, email or password, sign out other browsers, and set the profile clients may see.
 category: settings-team
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: your-profile
     path: /admin/profile/edit
@@ -74,6 +74,7 @@ name, email or personal number. Their visit page also names who's coming, by fir
 
 ## Leaving Shadetree
 
-**Delete account**, at the bottom of **Your account**, removes your name, email and password and
-signs you out everywhere. The work you did stays with each business, shown as "Former member".
+**Delete your account**, at the bottom of **Your account**, lists what happens when you delete
+it: your name, email and password are removed, so you can't sign in again. Signing out on its
+own never deletes anything. The work you did stays with each business, shown as "Former member".
 If you're a business's only Owner, make someone else an Owner first.

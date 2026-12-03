@@ -163,7 +163,7 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
 
     post admin_quote_deposits_path(@quote), params: { amount: "800", deposit_kind: "amount" }
     assert_redirected_to admin_quote_path(@quote)
-    assert_equal "Couldn't take a deposit: A deposit on #{@quote.number} can be at most $770.00: what's still expected, less deposits not yet applied.", flash[:alert]
+    assert_equal "Couldn't take a deposit: A deposit on #{@quote.number} can be at most $770.00: what's still expected, minus deposits not yet taken off an invoice.", flash[:alert]
     follow_redirect!
     assert_select "[data-controller=modal][data-modal-open-value=true] #quote-take-deposit-dialog" do
       assert_select "input#deposit-amount[value=?]", "800"

@@ -137,4 +137,11 @@ class FormattingHelperTest < ActionView::TestCase
     assert_equal 36, emoji.grapheme_clusters.length
     assert emoji.end_with?(".jpg")
   end
+
+  test "a name that ends a sentence gets one full stop, never two (#486)" do
+    assert_equal "Greenline Lawn Co.", sentence_end("Greenline Lawn Co.")
+    assert_equal "Marge Hill.", sentence_end("Marge Hill")
+    assert_equal "Yard Pros!", sentence_end("Yard Pros!")
+    assert_equal "Welcome to Acme Inc.", "Welcome to #{FormattingHelper.sentence_end("Acme Inc. ")}"
+  end
 end

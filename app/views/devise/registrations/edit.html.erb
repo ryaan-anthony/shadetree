@@ -91,8 +91,10 @@
       <p class="text-sm text-subtle">You're the only Owner of <%= to_sentence(blocking.map(&:name)) %>, which other people or records depend on, so your account can't be deleted yet.</p>
       <p class="mt-2 text-sm text-subtle">Make another member an Owner on the business's Team page (invite someone first if it's just you), then come back. To close a business instead, <%= link_to "contact Shadetree", contact_path, class: "font-medium text-canopy hover:underline" %>.</p>
     <% else %>
-      <ul class="list-disc space-y-1 pl-5 text-sm text-subtle">
-        <li>Your name, email and password are removed, and you're signed out everywhere.</li>
+      <%# #486: a heading, so "signed out" below isn't read as "signing out deletes my account". %>
+      <p class="text-sm font-semibold text-ink" id="delete-account-what-happens">What happens when you delete your account:</p>
+      <ul class="mt-1 list-disc space-y-1 pl-5 text-sm text-subtle" aria-labelledby="delete-account-what-happens">
+        <li>Your name, email and password are removed. The account is gone, so you can't sign in to it again, and any phone or computer still signed in to it is signed out.</li>
         <li>Your profile photo, title, bio and work phone are removed from every business. Emails already sent to clients can't be recalled.</li>
         <li>You leave every business you're in. What you did there (quotes, visits, notes) stays with the business, shown as "Former member".</li>
         <% if current_user.business_users.active.owners.any? %><li>A business only you own, with nothing in it yet, is closed, along with its contact details and any invitations not yet accepted.</li><% end %>

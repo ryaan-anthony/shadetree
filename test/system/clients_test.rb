@@ -13,6 +13,26 @@ class ClientsSystemTest < ApplicationSystemTestCase
     assert_text "Home"
   end
 
+  test "a name in all capitals gets a gentle note, kept exactly as typed (#486)" do
+    visit new_admin_client_path
+    fill_in "Name", with: "MARGE HILL"
+    find_field("Company").click
+    assert_text "This name is all in capitals. Clients will see it exactly like this."
+    fill_in "Name", with: "Marge Hill"
+    find_field("Company").click
+    assert_no_text "Clients will see it exactly like this."
+
+    fill_in "Name", with: "marge hill"
+    find_field("Company").click
+    assert_text "This name is all in small letters."
+    click_on "OK"
+    assert_no_text "Clients will see it exactly like this."
+    fill_in "Street address", with: "1 Main St"
+    click_on "Add client"
+    assert_text "marge hill"
+    as_business(@business) { assert Client.exists?(display_name: "marge hill"), "never changed for them" }
+  end
+
   test "adding a client with two phones and two properties" do
     visit new_admin_client_path
     fill_in "Name", with: "Lopez Rentals"

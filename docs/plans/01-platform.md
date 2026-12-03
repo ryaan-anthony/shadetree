@@ -143,6 +143,7 @@ other.
 - Public API and outbound webhooks for integrations (Zapier/Make).
 - Offline-capable technician view (PWA caching).
 - Multi-region / data residency.
+- Spanish translation and support for Spanish-speaking businesses and clients ([#604](https://github.com/ryaan-anthony/shadetree/issues/604)).
 
 ## Open questions
 

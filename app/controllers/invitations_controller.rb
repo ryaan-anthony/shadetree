@@ -60,7 +60,7 @@ class InvitationsController < ApplicationController
   else
     session[:current_business_id] = membership.business_id
     user.update_column(:last_business_id, membership.business_id)
-    redirect_to admin_root_path, notice: "Welcome to #{@business.name}."
+    redirect_to admin_root_path, notice: "Welcome to #{helpers.sentence_end(@business.name)}"
   end
 
   def sign_up_params = params.require(:user).permit(:first_name, :last_name, :password, :terms_of_service)

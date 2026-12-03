@@ -3,7 +3,7 @@ title: Find your way around Shadetree
 summary: Your first steps, what's on Home, where everything lives in the menu, and how to get help on any page.
 category: getting-started
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: home-get-set-up
     path: /admin
@@ -13,12 +13,12 @@ screenshots:
 Shadetree takes a job from the first call to getting paid: a request, a quote your client
 approves, visits on the schedule, an invoice, and the payment.
 
-## Get set up
+## Set up your business
 
-A new business starts on **Home** with **Get set up**: the three steps that take you from nothing
+A new business starts on **Home** with **Set up your business**: the three steps that take you from nothing
 to your first quote sent.
 
-![Home for a new business: work through the Get set up steps, from adding services to sending your first quote](home-get-set-up)
+![Home for a new business: work through the Set up your business steps, from adding services to sending your first quote](home-get-set-up)
 
 1. **Add your services and prices**: press **Add 6 starter services** (the number depends on your
    trade) for common ones ready to price. Until at least one service has a price, the step says
@@ -63,6 +63,10 @@ The menu on the left (behind the menu button on a phone) has:
 
 The crew sees **My day** instead: only their own visits and follow-ups. What each person sees
 depends on their role.
+
+Text too small to read easily? Make it bigger with your browser: on a computer, hold **Ctrl**
+(**Cmd** on a Mac) and press **+**; on a phone, use the text size setting in your phone's or
+browser's settings. Shadetree grows to fit.
 
 On a computer, the **Collapse menu** button (the small panel icon beside your business's name) hides the menu to give the page
 more room. Shadetree remembers that on this computer; press the menu button at the top left to

@@ -39,7 +39,7 @@
       <p class="px-5 py-6 text-center text-sm text-muted" data-quote-builder-target="empty" <%= "hidden" if lines.any? %>>No items.</p>
       <div class="flex flex-wrap items-end gap-2 border-t border-line px-5 py-4">
         <div class="min-w-0 flex-1 basis-64"><%= render "admin/catalog_items/picker", label: "Add a service", location: quote.location %></div>
-        <button type="button" class="<%= button_classes(:secondary) %>" data-action="quote-builder#addCustom"><%= icon "plus" %> Custom line</button>
+        <button type="button" class="<%= button_classes(:secondary) %>" data-action="quote-builder#addCustom"><%= icon "plus" %> Add a line</button>
       </div>
       <template data-quote-builder-target="template">
         <%= render "admin/quotes/line", line: QuoteChangeOrderLine.new(change_order_id: order.id, key: "NEW_KEY", quantity: 1, taxable: true), index: "NEW_INDEX", scope: "change_order" %>

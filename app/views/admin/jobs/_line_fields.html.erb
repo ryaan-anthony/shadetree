@@ -14,7 +14,7 @@
       <div class="sm:col-span-2"><%= f.field :description, as: :textarea, optional: true, rows: 2, maxlength: 2_000, disabled: removed, data: { line_field: "description" } %></div>
       <div class="grid grid-cols-2 gap-3">
         <%= f.field :quantity, value: line.quantity_for_form, inputmode: "decimal", label: "Qty", required: false, disabled: removed, data: { line_field: "quantity" } %>
-        <%= f.field :unit, optional: true, maxlength: 20, placeholder: "hour", disabled: removed, data: { line_field: "unit" } %>
+        <%= f.field :unit, optional: true, maxlength: 20, placeholder: "e.g. hour", disabled: removed, data: { line_field: "unit" } %>
       </div>
       <div><%= f.field :unit_price, as: :money, currency:, label: "Price each", required: false, disabled: removed, placeholder: "0.00",
                        value: (line.new_record? && line.unit_price_cents.to_i.zero? && line.errors.empty? ? nil : line.unit_price_before_type_cast), data: { line_field: "price" } %></div>

@@ -12,6 +12,8 @@ class Users::AccountDeletionTest < ActionDispatch::IntegrationTest
     get edit_user_registration_path
     assert_select "#delete-account", /can't be undone/
     assert_select "#delete-account", { text: /A business only you own/, count: 0 }
+    assert_select "#delete-account #delete-account-what-happens + ul li", /can't sign in to it again/,
+                  "a heading says the list is what deleting does, not what signing out does (#486)"
 
     delete_account(password: "wrong")
     assert_match "didn't match", flash[:alert]
