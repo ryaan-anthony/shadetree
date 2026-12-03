@@ -114,7 +114,9 @@ class Admin::PaymentReceiptsTest < ActionDispatch::IntegrationTest
     payment = as_business(@business) { @invoice.reload.payments.last }
     as_business(@business) { @invoice.delete_payment!(payment, by: users(:one), reason: "Wrong invoice") }
     perform_enqueued_jobs
-    assert_empty ActionMailer::Base.deliveries
+    # #582: only the $50 payment's receipt had gone out, so only its removal is emailed.
+    assert_equal [ "A payment on invoice #{@invoice.number} from #{@business.name} was removed" ], ActionMailer::Base.deliveries.map(&:subject)
+    assert_match "A $50.00 check payment", ActionMailer::Base.deliveries.last.text_part.body.to_s
     email = as_business(@business) { EmailMessage.where(kind: "payment_receipt").order(:id).last }
     assert_equal [ "failed", "The payment was deleted before the receipt went out." ], [ email.status, email.error ]
   end

@@ -107,7 +107,9 @@ class Admin::InvoicesController < Admin::BaseController
   def preview
     @business = current_business
     @document = @invoice
-    @contact = @invoice.contact # CAT-07
+    details = @invoice.details # #581: as sent, or the live records for a draft
+    @contact = details.contact # CAT-07
+    @sender = details.business
     @preview = true
     render "client_links/show", layout: "client"
   end

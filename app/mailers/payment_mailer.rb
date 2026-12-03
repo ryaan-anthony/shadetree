@@ -11,6 +11,16 @@ class PaymentMailer < ClientMailer
     @balance = Money.new([ @invoice.total_cents - @invoice.covered_cents(paid), 0 ].max, @invoice.currency) # PAY-07: as the invoice page counts it
     @link = @invoice.client_link!
     subject = custom_subject("payment_receipt", MessageTemplate::Values.invoice(@invoice, link: @link, balance: @balance))
-    client_mail subject: subject || "Receipt for invoice #{@invoice.number} from #{@business.name}"
+    client_mail subject: subject || "Receipt for invoice #{@invoice.number} from #{@sender.name}"
+  end
+
+  # #582: a payment the client had a receipt for was deleted (a mistake fixed): what was removed
+  # and what's left to pay now.
+  def removed
+    @invoice = Invoice.find(params[:invoice_id])
+    @removed = params[:payment].to_h.stringify_keys
+    @text = @invoice.payment_removed_text(@removed)
+    @link = @invoice.client_link!
+    client_mail subject: "A payment on invoice #{@invoice.number} from #{@sender.name} was removed"
   end
 end

@@ -27,10 +27,13 @@ class Admin::InvoiceSendsController < Admin::BaseController
     @template_choices = template_choices
     # The link itself is client-facing: only for accounts that may send (ACC-01), and only once
     # there's something for the client to see.
-    @link = @invoice.active_client_link if @invoice.client_visible? && current_user.can_send_to_clients?
+    @link = @invoice.active_client_link if @invoice.client_visible? && current_user.can_send_to_clients? && !links_held? # #580
   end
 
   def create
+    # #580: while Shadetree checks a renamed business, a link can't be handed out; email is held instead.
+    return refuse_links_during_review(new_admin_invoice_send_path(@invoice)) if params[:channel] == "link" && links_held?
+
     params[:channel] == "link" ? send_link : send_email
   rescue ActiveRecord::RecordInvalid => error
     problems = error.record.errors.full_messages.to_sentence
@@ -82,8 +85,10 @@ class Admin::InvoiceSendsController < Admin::BaseController
       email = InvoiceMailer.send_later(:sent, business: current_business, to: @form.to, kind: "invoice_sent", related: @invoice,
                                               invoice_id: @invoice.id, revision: @invoice.revision, link_id: link.id, subject: @form.subject, message: @form.message, cc: @form.cc_header)
       invoice_send.update!(email_message: email)
+      @held = email.status == "held"
     end
-    redirect_to admin_invoice_path(@invoice), notice: "Invoice #{@invoice.number} is on its way to #{@form.to}."
+    notice = @held ? "#{Business::SEND_REVIEW_NOTICE} Invoice #{@invoice.number} goes to #{@form.to} once it's checked." : "Invoice #{@invoice.number} is on its way to #{@form.to}."
+    redirect_to admin_invoice_path(@invoice), notice:
   end
 
   def too_many_today? = @invoice.sends.unscope(:order).where(channel: "email", created_at: 1.day.ago..).count >= EMAILS_PER_INVOICE_PER_DAY

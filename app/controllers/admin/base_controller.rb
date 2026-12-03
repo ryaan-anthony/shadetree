@@ -24,6 +24,13 @@ class Admin::BaseController < ApplicationController
     redirect_to legal_acceptance_path, status: :see_other
   end
 
+  # #580: while Shadetree checks a renamed business, no client link is handed out anywhere (Copy
+  # client link, the Send pages' copy boxes, Re-issue, change orders' Get the link): its client
+  # email is held, and a link copied now would get round the check.
+  helper_method def links_held? = current_business&.send_review_pending? || false
+
+  def refuse_links_during_review(path) = redirect_to(path, alert: Business::SEND_REVIEW_LINK_ALERT)
+
   # ACC-05: a page opened from the setup checklist (from=setup) goes back to it when done.
   helper_method def from_setup? = params[:from] == "setup"
 

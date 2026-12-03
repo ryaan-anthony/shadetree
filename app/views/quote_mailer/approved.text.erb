@@ -1,7 +1,7 @@
 <% if @intro %><%= @intro %>
 <% else %>Thanks, <%= @approval.signer_name %>. You're all set.
 
-<%= @business.quote_next_steps %>
+<%= @sender.quote_next_steps %>
 <% end %>
 Quote <%= @quote.number %><%= " - #{@quote.title}" if @quote.title %>
 Total: <%= money(@quote.totals.total) %>

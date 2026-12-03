@@ -1,3 +1,6 @@
+<% if (revision_notice = @invoice.revision_notice) %><%# #582 %>
+  <p style="margin:0 0 16px;padding:10px 14px;border-radius:8px;background:#eff6ff;color:#1e3a8a;font-size:14px;font-weight:600;"><%= revision_notice %></p>
+<% end %>
 <% if @note.present? %>
   <div style="margin:0 0 20px;"><%= simple_format(@note, style: "margin:0 0 12px;") %></div>
 <% end %>

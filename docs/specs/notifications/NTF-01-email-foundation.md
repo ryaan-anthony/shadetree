@@ -53,6 +53,14 @@ business branding, reply-to the business, delivery tracking and bounce handling.
 - Team in-app notifications (NTF-02). SMS, editable templates, per-business sending domains
   (backlog).
 
+## Decisions
+
+- #580 (owner, 2026-12-02): every client email and client page ends with "Sent using Shadetree. Report
+  this email" (or page), plan or not. The link opens a small public form (no account, rate-limited)
+  whose report reaches the operator console with the business, document and the client's note.
+- #580: while Shadetree checks a renamed business, its client emails are kept as "Held for a quick
+  check" (not the owner's test email) and go out unchanged when an operator releases them.
+
 ## Open questions
 
 - ~~Provider choice (cost at free-tier volume, event webhooks) — ADR.~~ Resolved: the product

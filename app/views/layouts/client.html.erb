@@ -1,10 +1,11 @@
 <%# Client-facing pages (quotes, invoices, booking): the business's brand, no staff chrome.
     Controllers set @business; everything brand-related comes from Branding (CAT-02). %>
-<% branding = Branding.new(@business) %>
+<% sender = @sender || @business %><%# #581: a sent document's page shows the business as it was sent %>
+<% branding = Branding.new(sender) %>
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <% content_for(:title, @business&.name) unless content_for?(:title) %>
+    <% content_for(:title, sender&.name) unless content_for?(:title) %>
     <%= render "layouts/head" %>
     <%# MKT-04: client pages are never indexed; a request page is when its business opts in. %>
     <% if content_for?(:indexable) %><link rel="canonical" href="<%= public_base_url %><%= public_request_path(@business.handle) %>"><% else %><meta name="robots" content="noindex"><% end %>
@@ -42,6 +43,10 @@
           <span class="logo-mark size-4 rounded-sm [&_svg]:size-3"><%= logo_mark %></span>
           <span>Powered by <%= wordmark(size: :small) %></span>
         <% end %>
+      <% end %>
+      <%# #580: always, so a client can tell Shadetree about a page that looks wrong. %>
+      <% if @business&.persisted? %>
+        <p class="text-[0.8125rem] text-subtle" id="report-page"><%= "Sent using Shadetree. " unless branding.show_powered_by? %><%= link_to "Report this page", report_url(AbuseReport.token(business: @business, source: "page", document: @document)), class: "underline-offset-2 hover:underline", rel: "nofollow" %></p>
       <% end %>
       <%# MKT-03: how the client's details are handled, shown even without "Powered by". %>
       <%= link_to "Privacy (Shadetree)", privacy_url(anchor: "clients"), class: "text-[0.8125rem] text-subtle underline-offset-2 hover:underline", target: "_blank", rel: "noopener" %>

@@ -12,7 +12,7 @@
     </p>
     <% if invoice.client.primary_email %><p class="mx-auto mt-1 max-w-sm text-sm2 text-muted">A receipt is on its way by email.</p><% end %>
   <% else %>
-    <p class="mx-auto mt-2 max-w-sm text-sm text-subtle">Your payment to <%= @business.name %> went through. Invoice <%= invoice.number %> will show it in a moment, and you'll get a receipt by email.</p>
+    <p class="mx-auto mt-2 max-w-sm text-sm text-subtle">Your payment to <%= (@sender || @business).name %> went through. Invoice <%= invoice.number %> will show it in a moment, and you'll get a receipt by email.</p>
   <% end %>
   <%= link_to "View the invoice", client_link_path(@client_link.token), class: "#{button_classes(:secondary)} mt-5" %>
 </div>

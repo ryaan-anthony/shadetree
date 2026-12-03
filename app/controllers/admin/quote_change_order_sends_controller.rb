@@ -18,10 +18,12 @@ class Admin::QuoteChangeOrderSendsController < Admin::BaseController
 
   def new
     @form = QuoteSendForm.new(to: @quote.client.primary_email&.value, subject: default_subject, message: default_message)
-    @link = @quote.client_link! if @order.sent? && current_user.can_send_to_clients?
+    @link = @quote.client_link! if @order.sent? && current_user.can_send_to_clients? && !links_held? # #580
   end
 
   def create
+    return refuse_links_during_review(new_admin_quote_change_order_send_path(@quote, @order)) if params[:channel] == "link" && links_held? # #580
+
     params[:channel] == "link" ? send_link : send_email
   rescue QuoteChangeOrder::Refused => error
     redirect_to edit_or_show_path, alert: error.message

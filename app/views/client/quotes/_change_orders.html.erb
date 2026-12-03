@@ -1,11 +1,10 @@
-<%# locals: (quote:, client_link:, preview: false) -%>
+<%# locals: (quote:, client_link:, preview: false, business: quote.details(live: false).business) -%>
 <%# QTE-10: a change waiting for the client's answer (approve with a typed name and the terms, or
     decline), and the changes already made since they approved ("Dec 4: 2 trees added, +$240.00,
     approved by Pat Lee"). Someone signed in to the business sees the buttons inert (#491). %>
 <% orders = quote.change_orders.includes(:line_items, :response).to_a %>
 <% waiting = orders.reverse.find(&:open_for_response?) %>
 <% made = orders.select(&:in_effect?).reverse %>
-<% business = quote.business %>
 <% if waiting %>
   <% response = @change_order_response if @change_order_response&.new_record? %>
   <section class="client-card mb-4 p-5 sm:p-6" id="change-order" aria-labelledby="change-order-h">

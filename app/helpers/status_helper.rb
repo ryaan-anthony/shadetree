@@ -44,7 +44,7 @@ module StatusHelper
     support_ticket: { "open" => [ :info, "Open" ], "waiting" => [ :warning, "Waiting on you" ], "resolved" => [ :success, "Resolved" ] },
     quota: { "ok" => [ :neutral, "Within the limit" ], "approaching" => [ :warning, "Nearly used" ], "blocked" => [ :danger, "Limit reached" ] },
     # A client email (NTF-01's record): one that didn't arrive is danger wherever it shows.
-    email: { "queued" => [ :neutral, "Sending" ], "sent" => [ :info, "Sent" ], "bounced" => [ :danger, "Address refused" ],
+    email: { "queued" => [ :neutral, "Sending" ], "held" => [ :warning, "Held for a quick check" ], "sent" => [ :info, "Sent" ], "bounced" => [ :danger, "Address refused" ],
              "failed" => [ :danger, "Couldn't send" ], "suppressed" => [ :danger, "Not sent: address blocked" ], "complained" => [ :danger, "Marked as spam" ],
              "pending" => [ :info, "Waiting" ], "not_delivered" => [ :danger, "Email not delivered" ] },
     payment: { "refunded" => [ :warning, "Refunded" ], "partly_refunded" => [ :warning, "Partly refunded" ], "open" => [ :danger, "Disputed" ],

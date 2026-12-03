@@ -1,0 +1,8 @@
+<% content_for :title, "Report sent" %>
+<%= render layout: "devise/shared/card", locals: { title: "Report sent" } do %>
+  <div class="text-center">
+    <span class="empty-icon bg-success-50 text-success"><%= icon "check" %></span>
+    <p class="mx-auto max-w-sm text-sm text-subtle" role="status">Thank you. Someone at Shadetree will look into it. Until then, don't pay or click anything you're unsure about.</p>
+    <%= link_to "Back to the home page", root_path, class: "#{button_classes(:secondary)} mt-5" %>
+  </div>
+<% end %>

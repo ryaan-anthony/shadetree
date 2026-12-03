@@ -10,10 +10,32 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
+
+  create_table "abuse_reports", force: :cascade do |t|
+    t.string "uid", null: false
+    t.bigint "business_id", null: false
+    t.string "document_type"
+    t.bigint "document_id"
+    t.bigint "email_message_id"
+    t.string "source", null: false
+    t.text "note", null: false
+    t.string "reporter_email"
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "handled_at"
+    t.bigint "handled_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_abuse_reports_on_business_id"
+    t.index ["email_message_id"], name: "index_abuse_reports_on_email_message_id"
+    t.index ["handled_at", "created_at"], name: "index_abuse_reports_on_handled_at_and_created_at"
+    t.index ["uid"], name: "index_abuse_reports_on_uid", unique: true
+    t.check_constraint "source::text = ANY (ARRAY['email'::character varying, 'page'::character varying]::text[])", name: "abuse_reports_source"
+  end
 
   create_table "action_mailbox_inbound_emails", force: :cascade do |t|
     t.integer "status", default: 0, null: false
@@ -240,6 +262,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.boolean "staff_approve_change_orders", default: false, null: false
     t.integer "time_rounding_minutes", default: 15, null: false
     t.string "time_over_estimate", default: "cap", null: false
+    t.datetime "send_review_requested_at"
+    t.string "send_review_previous_name"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -560,12 +584,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "cc_problems", default: [], null: false
+    t.jsonb "held_delivery"
     t.index ["business_id", "created_at"], name: "index_email_messages_on_business_id_and_created_at"
     t.index ["business_id"], name: "index_email_messages_on_business_id"
     t.index ["provider_message_id"], name: "index_email_messages_on_provider_message_id", unique: true
     t.index ["related_type", "related_id"], name: "index_email_messages_on_related"
     t.index ["uid"], name: "index_email_messages_on_uid", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'delivered'::character varying, 'bounced'::character varying, 'complained'::character varying, 'failed'::character varying, 'suppressed'::character varying]::text[])", name: "email_messages_status"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'held'::character varying, 'sent'::character varying, 'delivered'::character varying, 'bounced'::character varying, 'complained'::character varying, 'failed'::character varying, 'suppressed'::character varying]::text[])", name: "email_messages_status"
   end
 
   create_table "email_suppressions", force: :cascade do |t|
@@ -819,6 +844,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.bigint "deposit_invoice_id"
     t.bigint "deposit_refunded_applied_cents", default: 0, null: false
     t.bigint "deposit_released_cents", default: 0, null: false
+    t.jsonb "sent_details", default: {}, null: false
     t.index ["business_id", "location_id"], name: "index_invoices_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_invoices_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "due_on"], name: "index_invoices_on_business_id_and_status_and_due_on"
@@ -887,6 +913,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.decimal "booked_quantity", precision: 12, scale: 4
     t.bigint "extra_hours_for_id"
     t.string "over_estimate"
+    t.bigint "added_on_site_by_id"
     t.index ["catalog_item_id"], name: "index_job_line_items_on_catalog_item_id"
     t.index ["extra_hours_for_id"], name: "index_job_line_items_on_extra_hours_for_id"
     t.index ["job_id", "position"], name: "index_job_line_items_on_job_id_and_position"
@@ -1039,6 +1066,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.bigint "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "offsite_links", default: [], null: false
+    t.string "links_reviewed_digest"
     t.index "business_id, lower((name)::text)", name: "index_message_templates_on_business_and_custom_name", unique: true, where: "(kind IS NULL)"
     t.index ["business_id", "kind"], name: "index_message_templates_on_business_id_and_kind", unique: true, where: "(kind IS NOT NULL)"
     t.index ["business_id"], name: "index_message_templates_on_business_id"
@@ -1441,6 +1470,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.datetime "closed_at"
     t.integer "lines_finished_count", default: 0, null: false
     t.bigint "rest_of_quote_id"
+    t.jsonb "sent_details", default: {}, null: false
     t.index ["business_id", "archived_at", "created_at"], name: "index_quotes_on_business_id_and_archived_at_and_created_at"
     t.index ["business_id", "location_id"], name: "index_quotes_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_quotes_on_business_id_and_number", unique: true
@@ -1862,6 +1892,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.check_constraint "source::text = ANY (ARRAY['logged'::character varying::text, 'time'::character varying::text])", name: "work_entries_source"
   end
 
+  add_foreign_key "abuse_reports", "businesses", on_delete: :cascade
+  add_foreign_key "abuse_reports", "email_messages", on_delete: :nullify
+  add_foreign_key "abuse_reports", "users", column: "handled_by_id", on_delete: :nullify
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "automation_deliveries", "businesses", on_delete: :cascade
@@ -1958,6 +1991,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   add_foreign_key "job_line_items", "catalog_items", on_delete: :nullify
   add_foreign_key "job_line_items", "job_line_items", column: "extra_hours_for_id", on_delete: :nullify
   add_foreign_key "job_line_items", "jobs", on_delete: :cascade
+  add_foreign_key "job_line_items", "users", column: "added_on_site_by_id", on_delete: :nullify
   add_foreign_key "job_series", "businesses"
   add_foreign_key "job_series", "quotes", on_delete: :cascade
   add_foreign_key "job_series", "users", column: "stopped_by_id", on_delete: :nullify

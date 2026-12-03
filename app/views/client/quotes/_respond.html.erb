@@ -1,9 +1,8 @@
-<%# locals: (quote:, totals:, client_link:) -%>
+<%# locals: (quote:, totals:, client_link:, business: quote.business) -%>
 <%# QTE-05: approve, ask for changes or decline. Each button opens its dialog; a dialog the
     server re-renders with errors opens again on load. %>
 <% response = @response if @response&.new_record? %>
 <% open = response && @response_action %>
-<% business = quote.business %>
 <% if client_link.nil? || staff_viewer? %>
   <%# PLT-14: the staff preview shows the buttons in their own colours, inert rather than disabled;
       so does the client's own link opened by someone signed in to the business (#491). %>

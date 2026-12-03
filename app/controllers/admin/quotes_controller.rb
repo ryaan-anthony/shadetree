@@ -173,7 +173,9 @@ class Admin::QuotesController < Admin::BaseController
   def preview
     @business = current_business
     @document = @quote
-    @contact = @quote.contact # CAT-07
+    details = @quote.details # #581: as sent, or the live records for a draft
+    @contact = details.contact # CAT-07
+    @sender = details.business
     @preview = true
     render "client_links/show", layout: "client"
   end

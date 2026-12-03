@@ -13,6 +13,10 @@ screenshots:
 
 Every email to a client comes from your business, with your name and colors. Replies come to you.
 
+Each email ends with "Sent using Shadetree" and a **Report this email** link, and each page your
+client opens has **Report this page**. Your client can use it to tell Shadetree if something looks
+wrong, like an email pretending to be their bank. Reports go to Shadetree's team, not to you.
+
 ![Emails to clients: choose your visit emails, then press Edit beside an email to read or change it](emails-to-clients)
 
 ## See and change the emails

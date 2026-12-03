@@ -14,6 +14,8 @@ class Invoice < ApplicationRecord
   include BuiltDocument
   include DocumentAttachments
   include HasPdf
+  include SentDetails # #581
+  include RevisionNotice # #582
   include EmailedDocument # QTE-04, PAY-02: delivery warnings
   include BillingCredits # PAY-08: progress invoices, credits and discount shares
   include DepositInvoice # PAY-07: deposits and take-backs
@@ -412,14 +414,29 @@ class Invoice < ApplicationRecord
     end
   end
 
+  # #582: the client's page lists the removal; a client who was emailed a receipt for it is emailed
+  # that it was removed (owner, 2026-12-02: not for every fix, only once they were told it was paid).
   def delete_payment!(payment, by:, reason:)
+    receipt_sent = payment.receipt_sent?
     adjust_payment(payment, by:, reason:) do
       payment.destroy!
       record!(:payment_deleted, by:, payment: payment.uid, reason: reason.to_s.squish.first(200), **payment.summary)
       ClientEvent.record!(client, :payment_deleted, subject: self, by:, **payment.summary) # CLI-05
+      email_payment_removed(payment, by:) if receipt_sent
       payment
     end
   end
+
+  # #582: "A $500.00 cash payment for INV-0001 was removed. $2,756.00 is left to pay."
+  def payment_removed_text(summary, left: true)
+    amount = Money.new(summary["amount_cents"].to_i, summary["currency"] || currency)
+    method = Payment::METHODS[summary["method"]]&.downcase
+    still = left && balance.positive? ? " #{balance.format} is left to pay." : ""
+    "A #{amount.format}#{" #{method}" if method} payment for #{number} was removed.#{still}"
+  end
+
+  # #582: payments removed after the client could see them, for the client page.
+  def removed_payments = events.select { _1.kind == "payment_deleted" }
 
   # The amount paid, status and paid time from the payments: Paid once they cover the total
   # (paid_at: then), Partly paid, or back to Sent. Active client links follow (PLT-12): a year
@@ -507,7 +524,7 @@ class Invoice < ApplicationRecord
 
   # PAY-02: the PDF (QTE-02's approach): sent invoices keep theirs until something on it
   # changes, including a payment (its balance); drafts are rendered fresh.
-  def pdf_html = PdfDocument.render("pdfs/invoice", invoice: self, business:)
+  def pdf_html = PdfDocument.render("pdfs/invoice", invoice: self, business:, details: details(live: !store_pdf?)) # #581: as sent
   def pdf_filename = "Invoice #{number}.pdf"
   def pdf_paper = PdfRenderer.paper_for(business.country)
   def store_pdf? = !draft?
@@ -521,7 +538,7 @@ class Invoice < ApplicationRecord
     # PAY-07: a deposit's balance moves with what's applied, taken back and no longer asked (only
     # when there's some, so other stored files stay as they are).
     deposit = ([ deposit_refunded_applied_cents, deposit_released_cents ] if deposit? && covered_cents != amount_paid_cents)
-    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, client.updated_at.to_f, property&.updated_at.to_f, *how_to_pay, *progress_fingerprint, *deposit ].join(":")
+    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, *pdf_details_fingerprint, *how_to_pay, *progress_fingerprint, *deposit ].join(":")
   end
 
   # QTE-09: a progress invoice's "Where the work stands" moves as the quote's work and billing do, so
@@ -534,7 +551,7 @@ class Invoice < ApplicationRecord
 
   def pdf_footer
     %(<div style="width:100%;margin:0 0.55in;display:flex;justify-content:space-between;font:7.5pt sans-serif;color:#64748b">) +
-      %(<span>#{ERB::Util.h(business.name)}, invoice #{ERB::Util.h(number)}</span>) +
+      %(<span>#{ERB::Util.h(details(live: !store_pdf?).business.name)}, invoice #{ERB::Util.h(number)}</span>) +
       %(<span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>)
   end
 
@@ -582,6 +599,13 @@ class Invoice < ApplicationRecord
   end
 
   # Changing or deleting a payment: only recorded ones, only on a sent invoice, with a reason.
+  def email_payment_removed(payment, by:)
+    to = client.primary_email&.value
+    return if to.blank? || client.erased? || (by && !by.can_send_to_clients?)
+
+    PaymentMailer.send_later(:removed, business:, to:, kind: "payment_removed", related: self, invoice_id: id, payment: payment.summary)
+  end
+
   def adjust_payment(payment, by:, reason:)
     raise ArgumentError, "Say why." if reason.to_s.squish.empty?
 

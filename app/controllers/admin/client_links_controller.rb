@@ -10,6 +10,9 @@ class Admin::ClientLinksController < Admin::BaseController
     @preview = true
     @document = @client_link.linkable
     @business = current_business
+    details = @document.try(:details) # #581: as sent, like the quote and invoice previews
+    @sender = details&.business
+    @contact = details&.contact || @document.try(:contact)
     render "client_links/show", layout: "client"
   end
 
@@ -19,6 +22,8 @@ class Admin::ClientLinksController < Admin::BaseController
   end
 
   def reissue
+    return redirect_back_or_to(admin_root_path, alert: Business::SEND_REVIEW_LINK_ALERT) if links_held? # #580
+
     new_link = @client_link.reissue!(by: current_user)
     redirect_back_or_to admin_root_path, notice: "New link created. The old one no longer works.",
                                          flash: { client_link_url: client_link_url(new_link.token) }

@@ -3,6 +3,7 @@
     Branding#ink for contrast. Dark mode: color-scheme declares light-only so clients that
     force dark mode keep contrast, and nothing relies on background images. %>
 <% branding = @branding %>
+<% sender = @sender || @business %><%# #581: the business as the document was sent %>
 <% contact = @contact || @business %><%# CAT-07: the location the email is about %>
 <% address = contact.address_lines.join(", ") %>
 <!DOCTYPE html>
@@ -22,11 +23,11 @@
             <tr>
               <td style="padding:0 4px 18px;">
                 <% if @logo_url %><%# the inline logo part (ClientMailer#attach_logo) %>
-                  <img src="<%= @logo_url %>" alt="<%= @business.name %>" height="48" style="display:block;height:48px;width:auto;max-width:240px;border:0;">
+                  <img src="<%= @logo_url %>" alt="<%= sender.name %>" height="48" style="display:block;height:48px;width:auto;max-width:240px;border:0;">
                 <% else %>
                   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
                     <td style="background:<%= branding.button_color %>;color:<%= branding.button_ink %>;width:36px;height:36px;border-radius:8px;text-align:center;font-weight:700;font-size:14px;"><%= branding.initials %></td>
-                    <td style="padding-left:10px;font-size:17px;font-weight:700;color:#0f172a;"><%= @business.name %></td>
+                    <td style="padding-left:10px;font-size:17px;font-weight:700;color:#0f172a;"><%= sender.name %></td>
                   </tr></table>
                 <% end %>
               </td>
@@ -38,14 +39,15 @@
             </tr>
             <tr>
               <td style="padding:18px 4px 4px;font-size:13px;line-height:1.6;color:#475569;">
-                <strong style="color:#0f172a;"><%= [ @business.name, contact.contact_label ].compact.join(" · ") %></strong>
+                <strong style="color:#0f172a;"><%= [ sender.name, contact.contact_label ].compact.join(" · ") %></strong>
                 <% [ address.presence, phone_number(contact.contact_phone), contact.contact_email.presence ].compact.each do |line| %><br><%= line %><% end %>
               </td>
             </tr>
             <tr>
               <td style="padding:10px 4px;font-size:12px;line-height:1.5;color:#64748b;">
-                Reply to this email to reach <%= @business.name %>.
-                <% if branding.show_powered_by? %><br>Sent with <a href="<%= root_url %>" style="color:#64748b;">Shadetree</a><% end %>
+                Reply to this email to reach <%= sender.name %>.
+                <%# #580: always, so a client can tell Shadetree about an email that looks wrong %>
+                <br>Sent using <a href="<%= root_url %>" style="color:#64748b;">Shadetree</a>.<% if @report_url %> <a href="<%= @report_url %>" style="color:#64748b;">Report this email</a><% end %>
                 <br><a href="<%= privacy_url(anchor: "clients") %>" style="color:#64748b;">How your details are handled</a><%# MKT-03: always, even without "Sent with Shadetree" %>
               </td>
             </tr>

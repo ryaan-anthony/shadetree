@@ -95,6 +95,11 @@ class Business < ApplicationRecord
     Branding::LOGO_SIZES.each { |name, transform| attachable.variant name, **transform, saver: { strip: true }, preprocessed: true }
   end
   validate { errors.add(:logo, @logo_error) if @logo_error }
+  # #581: every logo a quote or invoice went out with, so replacing or removing the logo doesn't
+  # delete the file a sent document still shows (a blob is purged only once nothing holds it).
+  has_many_attached :sent_logos do |attachable|
+    Branding::LOGO_SIZES.each { |name, transform| attachable.variant name, **transform, saver: { strip: true } }
+  end
   attr_accessor :remove_logo
   before_save { logo.purge_later if ActiveModel::Type::Boolean.new.cast(remove_logo) && attachment_changes["logo"].nil? && logo.attached? }
   validates :currency, inclusion: { in: Money::CURRENCIES.keys }, allow_blank: true
@@ -138,6 +143,17 @@ class Business < ApplicationRecord
                      format: { with: HANDLE_FORMAT, message: "use 3 to 40 lowercase letters, digits or dashes, starting and ending with a letter or digit" },
                      exclusion: { in: RESERVED_HANDLES, message: "is reserved. Try another" }
   validates :request_form_intro, length: { maximum: 500 }
+  # #580: a business renamed after it has sent documents has its client email held until Shadetree
+  # has had a quick look (Ops::SendReviewsController releases it, or suspends the business).
+  SEND_REVIEW_NOTICE = "Held for a quick check by Shadetree (usually within a few hours)."
+  SEND_REVIEW_LINK_ALERT = "Your business name changed, so Shadetree is doing a quick check before your next send (usually within a few hours). " \
+                           "Until then, send it by email: it goes out as soon as it's checked."
+  # A change of case, spacing or punctuation only ("oakline lawn" → "Oakline Lawn") isn't a rename.
+  after_update :request_send_review, if: -> { saved_change_to_name? && renamed? && !send_review_pending? && sent_documents? }
+
+  # #580: no payment, bank or platform brand in the name or handle (BrandBlocklist), on sign-up and
+  # on rename; names already saved aren't re-checked until they change.
+  validate :not_a_brand
 
   # A free handle based on a business name ("Oakline Lawn & Care" -> "oakline-lawn-care"). #498:
   # apostrophes go, rather than becoming dashes ("Big Sal's" -> "big-sals"); existing handles stay.
@@ -282,6 +298,25 @@ class Business < ApplicationRecord
     super(result.attachable) if result.attachable
   end
 
+  # #580: a name as letters and digits only, for telling a rename from a tidy-up.
+  def self.name_key(name) = name.to_s.downcase.gsub(/[^\p{L}\p{N}]/, "")
+
+  # #580: a rename since the last check, so client email waits for an operator.
+  def send_review_pending? = send_review_requested_at.present?
+
+  # #581: keeps the current logo for documents being sent with it (SentDetails).
+  def keep_sent_logo!
+    return unless logo.attached? && attachment_changes["logo"].nil?
+    return if sent_logos_attachments.any? { _1.blob_id == logo.blob.id }
+
+    sent_logos.attach(logo.blob)
+  end
+
+  def sent_documents? = Tenancy.with_business(self) { Quote.where.not(sent_at: nil).exists? || Invoice.where.not(sent_at: nil).exists? }
+
+  # The operator's decision: the held email goes, and sends go straight out again.
+  def clear_send_review! = update_columns(send_review_requested_at: nil, send_review_previous_name: nil, updated_at: Time.current)
+
   # OPS-04: an operator stops a business (spam, abuse, a dispute). It stops being active, so its
   # members see a contact-support page, client links show "unavailable", its request form and
   # automations stop and queued client email isn't sent. Reactivating restores all of it.
@@ -310,6 +345,19 @@ class Business < ApplicationRecord
   end
 
   private
+
+  def renamed? = self.class.name_key(name_before_last_save) != self.class.name_key(name)
+
+  def request_send_review
+    update_columns(send_review_requested_at: Time.current, send_review_previous_name: name_before_last_save)
+  end
+
+  def not_a_brand
+    name_brand = BrandBlocklist.match(name) if new_record? || will_save_change_to_name?
+    errors.add(:name, BrandBlocklist.message(name_brand)) if name_brand
+    handle_brand = BrandBlocklist.match(handle) if !name_brand && (new_record? || will_save_change_to_handle?)
+    errors.add(:handle, BrandBlocklist.message(handle_brand)) if handle_brand
+  end
 
   # BIL-01: comped limits are whole numbers or nil (unlimited); comped features true or false.
   def plan_overrides_are_valid
