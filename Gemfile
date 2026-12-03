@@ -36,7 +36,7 @@ gem "bootsnap", require: false
 # PDFs from the client-page HTML with headless Chrome (ADR 0010, QTE-02)
 gem "ferrum", "~> 0.20"
 gem "image_processing", "~> 2.2"
-gem "ruby-vips", "~> 2.2" # image_processing 2 leaves the backend to the app; Active Storage variants use vips
+gem "ruby-vips", "~> 2.2", require: false # image_processing 2 leaves the backend to the app; Active Storage loads vips when it makes a variant
 
 # Reading client CSV imports (CLI-06); a bundled gem since Ruby 3.4, so it must be listed.
 gem "csv"
