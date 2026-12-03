@@ -57,7 +57,9 @@ Tenancy.with_business(business) do
   LocationMember.find_or_create_by!(location: north, user: admin)
   # Tax rates (CAT-04): state and county, applied to new documents.
   TaxRate.find_or_create_by!(name: "State sales tax") { _1.percent = "6.25" }
-  TaxRate.find_or_create_by!(name: "County") { _1.percent = "1" }
+  county = TaxRate.find_or_create_by!(name: "County") { _1.percent = "1" }
+  # #586: the county rate was 0.75% before; its page shows the change.
+  county.percent_changes.create!(from_percent: "0.75", to_percent: "1", changed_by: owner, created_at: 3.months.ago) if county.percent_changes.none?
   # Catalog (CAT-03, CAT-05): the landscaping starter services, with demo prices.
   preset = IndustryPreset.for("landscaping")
   preset&.add_to_catalog!(preset.item_list.map(&:name))

@@ -10,14 +10,19 @@
 #   item.unit_price             # => #<Money 12.50 USD>
 #
 # Blank input stores nil. Unparseable input stores nil and adds a validation error, so
-# forms can show "Unit price is not a valid amount" instead of saving zero.
+# forms can show "Unit price is not a valid amount" instead of saving zero. #587: a decimal comma
+# ("12,50") says how to type it, and an amount past what the column holds is "too large", not a 500.
 module HasMoney
   extend ActiveSupport::Concern
+
+  # The columns are bigint; anything near that is a typo, refused before the database would.
+  MAX_CENTS = 10**15
 
   class_methods do
     def money(name, currency: -> { business.currency })
       column = "#{name}_cents"
       invalid = "@_#{name}_invalid_input"
+      problem = "@_#{name}_problem" # :decimal_comma, :too_large or nil (not an amount)
 
       define_method(name) do
         cents = self[column]
@@ -26,6 +31,7 @@ module HasMoney
 
       define_method("#{name}=") do |value|
         instance_variable_set(invalid, nil)
+        instance_variable_set(problem, nil)
         self[column] =
           case value
           when nil, "" then nil
@@ -35,12 +41,14 @@ module HasMoney
 
             value.cents
           else
-            Money.parse(value, instance_exec(&currency)).cents
+            Money.parse(value, instance_exec(&currency)).cents.tap { raise RangeError if _1.abs >= MAX_CENTS }
           end
-      rescue ArgumentError => error
+      rescue ArgumentError, RangeError => error
         raise if error.is_a?(Money::CurrencyMismatch)
 
         instance_variable_set(invalid, value)
+        instance_variable_set(problem, :decimal_comma) if error.is_a?(Money::DecimalComma)
+        instance_variable_set(problem, :too_large) if error.is_a?(RangeError)
         self[column] = nil
       end
 
@@ -50,7 +58,13 @@ module HasMoney
       end
 
       validate do
-        errors.add(name, :not_a_money_amount, message: "is not a valid amount") if instance_variable_get(invalid)
+        next unless instance_variable_get(invalid)
+
+        case instance_variable_get(problem)
+        when :decimal_comma then errors.add(name, :decimal_comma, message: "has a decimal comma. #{Money::DECIMAL_COMMA_MESSAGE}")
+        when :too_large then errors.add(name, :too_large, message: "is too large")
+        else errors.add(name, :not_a_money_amount, message: "is not a valid amount")
+        end
       end
     end
   end

@@ -8,8 +8,8 @@ class Admin::InvoicesController < Admin::BaseController
   include DocumentBuilder
   include SendsPdf
   requires_permission :office
-  before_action :set_invoice, only: %i[show edit update destroy revise discard_revision void release preview pdf reprice]
-  before_action :require_editable, only: %i[edit update reprice]
+  before_action :set_invoice, only: %i[show edit update destroy revise discard_revision void release preview pdf reprice update_tax_rates]
+  before_action :require_editable, only: %i[edit update reprice update_tax_rates]
 
   PER_PAGE = 50
 
@@ -122,6 +122,9 @@ class Admin::InvoicesController < Admin::BaseController
     end
   end
 
+  # #586: a draft holding a rate's old percent takes the current one, when staff click the offer.
+  def update_tax_rates = apply_current_tax_rates(@invoice, edit_admin_invoice_path(@invoice))
+
   def destroy
     return redirect_to(admin_invoice_path(@invoice), alert: "Only invoices that were never sent can be deleted.") unless @invoice.deletable?
 
@@ -158,7 +161,7 @@ class Admin::InvoicesController < Admin::BaseController
     params.require(:invoice).permit(
       :lock_version, :lines_present, :client, :property, :location, :title, :message, :internal_notes, :terms, :issued_on, :payment_terms, :due_on,
       :prices_include_tax, :discount_kind, :discount_value, :quote_discount_applied, tax_rates: [], attachments: [], job_photos: [],
-      lines: [ %i[key catalog_item name description quantity unit unit_price taxable discount_kind discount_value] ]
+      lines: [ %i[key catalog_item name description quantity unit unit_price taxable discount_kind discount_value confirm_large] ]
     )
   end
 

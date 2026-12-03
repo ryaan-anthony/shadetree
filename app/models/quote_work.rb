@@ -10,6 +10,11 @@
 module QuoteWork
   # Refused: the lines named didn't have that much to do. The transaction rolls back.
   class Refused < StandardError; end
+  # #587: Complete with a done quantity past DocumentLine::LARGE_QUANTITY asks first.
+  class LargeUnconfirmed < Refused; end
+
+  # #587: as on a line (DocumentLine): under a million, and not so small it's stored as 0.
+  MAX_QUANTITY = 1_000_000
 
   module_function
 
@@ -140,7 +145,7 @@ module QuoteWork
   # which starts from the line's note); else a blank note keeps the one it has (cancelling a job).
   # The check backs up the test, as for claims.
   def drop!(line, quantity, note: nil, replace_note: false)
-    quantity = quantity.to_d
+    quantity = check_quantity!(line.name, quantity)
     raise Refused, "Choose how much isn't going ahead." unless quantity.positive?
     raise Refused, "#{line.name.presence || "Item"}: #{number(line.to_do_quantity)} of #{number(line.quantity)} to do, not #{number(quantity)}." if quantity > line.to_do_quantity
 
@@ -189,11 +194,20 @@ module QuoteWork
   # client hasn't approved: the line takes what the quote has, and the rest is returned
   # ({ quote line id => quantity }) for the overrun change order. A legacy line already past the
   # quote keeps what it booked.
-  def confirm!(job, done, lines)
+  # #587: each quantity takes a line's bounds; one past DocumentLine::LARGE_QUANTITY that isn't
+  # what was booked needs `confirm_large` ("Yes, these are right" in the dialog).
+  def confirm!(job, done, lines, confirm_large: false)
+    large = job.line_items.filter_map do |job_line|
+      quantity = check_quantity!(job_line.name, done.fetch(job_line.id, job_line.quantity))
+      raise Refused, "#{job_line.name}: what was done can't be less than zero." if quantity.negative?
+
+      "#{ActiveSupport::NumberHelper.number_to_delimited(number(quantity))} for #{job_line.name}" if quantity > DocumentLine::LARGE_QUANTITY && quantity != job_line.quantity.to_d
+    end
+    raise LargeUnconfirmed, "Is #{large.to_sentence} right? Tick “Yes, these are right” and complete it again." if large.any? && !confirm_large
+
     overrun = {}
     job.line_items.each do |job_line|
-      quantity = done.fetch(job_line.id, job_line.quantity).to_d
-      raise Refused, "#{job_line.name}: what was done can't be less than zero." if quantity.negative?
+      quantity = done.fetch(job_line.id, job_line.quantity).to_d.round(4, BigDecimal::ROUND_HALF_UP)
 
       if (claim = job_line.claim) && (line = lines[claim.quote_line_item_id]) && quantity > claim.quantity.to_d
         extra = quantity - claim.quantity.to_d
@@ -238,6 +252,16 @@ module QuoteWork
 
       picks[line.id] = row[:quantity].to_s.strip.presence || "0"
     end
+  end
+
+  # #587: a quantity typed for a line's work, as a number, refused past what a line can hold or
+  # below what's kept (it would be stored as 0).
+  def check_quantity!(name, quantity)
+    quantity = quantity.to_d
+    raise Refused, "#{name.presence || "Item"}: #{number(quantity)} is too large. Use less than 1,000,000." if quantity.abs >= MAX_QUANTITY
+    raise Refused, "#{name.presence || "Item"}: #{quantity.abs.to_s("F")} is too small. Use at least #{DocumentLine::MIN_QUANTITY.to_s("F")}." if quantity.nonzero? && quantity.abs.round(4).zero?
+
+    quantity
   end
 
   # "Tree removal: 4 of 10 to do (J-0002 has 6), not 5."

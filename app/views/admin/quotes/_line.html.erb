@@ -7,6 +7,7 @@
 <div class="quote-line" data-quote-builder-target="line" data-key="<%= line.key %>" id="line-<%= line.key %>">
   <input type="hidden" name="<%= base %>[key]" value="<%= line.key %>" data-field="key">
   <input type="hidden" name="<%= base %>[catalog_item]" value="<%= line.catalog_item&.uid %>" data-field="catalog_item">
+  <input type="hidden" name="<%= base %>[confirm_large]" value="" data-field="confirm_large"><%# #587: the "Yes, that's right" box below sets it %>
   <div class="flex items-start gap-2">
     <div class="min-w-0 flex-1 space-y-2">
       <label class="sr-only" for="line-name-<%= line.key %>">Item</label>
@@ -30,7 +31,8 @@
     <div>
       <label class="label" for="line-qty-<%= line.key %>">Qty</label>
       <input type="text" inputmode="decimal" id="line-qty-<%= line.key %>" name="<%= base %>[quantity]" data-field="quantity"
-             value="<%= line.quantity_for_form %>" class="input text-right tabular" aria-invalid="<%= line.errors[:quantity].any? %>">
+             value="<%= line.quantity_for_form %>" class="input text-right tabular" aria-invalid="<%= line.errors[:quantity].any? %>"
+             <%= tag.attributes(aria: { describedby: ("progress-qty-help" if line.try(:invoice)&.progress?) }) %>><%# #587: units of the line, not a percent %>
     </div>
     <div>
       <label class="label" for="line-unit-<%= line.key %>">Unit</label>
@@ -72,9 +74,10 @@
     <p class="mt-1.5 flex items-center gap-1.5 text-sm2 text-muted" id="line-taxes-<%= line.key %>"><%= icon "info" %>
       Taxed at its job's rates: <%= own_rates.map { "#{_1.name} #{QuoteWork.number(_1.percent)}%" }.to_sentence.presence || "none" %></p>
   <% end %>
-  <% if line.errors.any? %>
-    <p class="error-text mt-1.5"><%= icon "alert-circle" %><%= line.errors.full_messages.to_sentence %></p>
+  <% if (messages = line.errors.reject { _1.type == :large_value }.map(&:full_message)).any? %><%# #587: "Is $X right?" is with its box, below %>
+    <p class="error-text mt-1.5"><%= icon "alert-circle" %><%= messages.to_sentence %></p>
   <% end %>
+  <div id="line-checks-<%= line.key %>"><%= render "admin/quotes/line_checks", line:, base: %></div>
   <%# #493: kept while drafting, but not sent without a name. Shown on page load (after a refused
       send, say); an autosave clears it once the line is named, and never adds it while typing. %>
   <div id="line-name-note-<%= line.key %>">

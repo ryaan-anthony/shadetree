@@ -70,8 +70,8 @@ class Client::InvoicePaymentsController < ApplicationController
     @amount_error = "Enter the full #{@document.balance.format}, or #{Money.new(minimum, @document.currency).format} or more " \
                     "that leaves at least #{Money.new(minimum, @document.currency).format} to pay."
     nil
-  rescue ArgumentError
-    @amount_error = "Enter an amount like 50 or 50.00."
+  rescue ArgumentError => error
+    @amount_error = error.is_a?(Money::DecimalComma) ? "#{error.message}." : "Enter an amount like 50 or 50.00." # #587
     nil
   end
 end

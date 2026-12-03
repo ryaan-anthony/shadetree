@@ -17,11 +17,17 @@
   <%= turbo_stream.update "quote_discount_hint" do %><%= render "admin/invoices/quote_discount_hint", invoice: @invoice, range: %><% end %>
   <%= turbo_stream.replace "quote_discount_applied" do %><%= render "admin/invoices/quote_discount_applied", range:, chosen: @invoice.quote_discount_chosen_cents %><% end %>
 <% end %>
+<% @invoice.current_line_items.each_with_index do |line, index| %><%# #587: rounded quantities, and "Is $X right?" %>
+  <%= turbo_stream.update "line-checks-#{line.key}" do %><%= render "admin/quotes/line_checks", line:, base: "invoice[lines][#{index}]" %><% end %>
+<% end %>
 <%= turbo_stream.update "builder_errors" do %><%= render "admin/quotes/errors", quote: @invoice %><% end %>
 <%= turbo_stream.replace "invoice_lock_version" do %><input type="hidden" name="invoice[lock_version]" id="invoice_lock_version" value="<%= @invoice.lock_version %>" autocomplete="off"><% end %>
 <%# The worked-out due date and its errors; the terms and date controls stay as the user left them. %>
 <% unless @invoice.payment_terms == "custom" %><%= turbo_stream.update "invoice_due_text", local_date(@invoice.due_on) %><% end %>
 <%= turbo_stream.update "invoice_due_errors" do %><%= render "due_errors", invoice: @invoice %><% end %>
+<% if @tax_rate_note && !@client_changed %><%# #586: a rate ticked at two percents: only the current one kept %>
+  <%= turbo_stream.replace "quote_tax_rates" do %><%= render "admin/quotes/tax_rates", quote: @invoice, scope: "invoice", note: @tax_rate_note %><% end %>
+<% end %>
 <% if @client_changed %>
   <%= turbo_stream.replace "quote_tax_rates" do %><%= render "admin/quotes/tax_rates", quote: @invoice, scope: "invoice" %><% end %>
   <%= turbo_stream.update "quote_property" do %><%= render "admin/quotes/property_select", client: @invoice.client, selected: @invoice.property&.uid, name: "invoice[property]" %><% end %>

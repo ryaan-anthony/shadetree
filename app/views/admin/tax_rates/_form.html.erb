@@ -21,8 +21,12 @@
       <%= f.check :applies_by_default, label: "Apply to new quotes and invoices", hint: "Taxable items on new documents get this rate. You can change the rates on any single document." %>
     </div>
   <% end %>
+  <% if (said = @rate.name_percent_mismatch) %><%# #586 (owner, 2026-12-02): a warning, not a refusal %>
+    <div class="banner banner-warning" id="tax-rate-name-warning"><%= icon "alert-triangle" %>
+      <p>The name says <%= said %>% but the rate is <%= @rate.percent_label %>. Clients see the name next to the amount, so you may want to rename it.</p></div>
+  <% end %>
   <% if @rate.persisted? %>
-    <p class="text-sm2 text-muted">Changing the rate affects new documents only. Quotes and invoices already created keep the rate they had.</p>
+    <p class="text-sm2 text-muted">Changing the rate affects new documents. Drafts that have the old rate offer the new one; quotes and invoices already sent keep the rate they had.</p>
   <% end %>
   <div class="flex items-center justify-end gap-2">
     <%= link_to "Cancel", admin_tax_rates_path, class: button_classes(:tertiary) %>

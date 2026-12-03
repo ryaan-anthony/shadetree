@@ -20,6 +20,7 @@ class Admin::CatalogPricesController < Admin::BaseController
       next false if value.empty?
 
       item.unit_price = value
+      item.confirm_large = (params[:confirm_large].respond_to?(:key?) && params[:confirm_large][item.uid]).to_s # #587: over $1,000,000 asks
       true
     end
 

@@ -3,7 +3,7 @@ title: Progress invoices and the quote discount
 summary: Bill part of a job before it's finished, share a quote's discount across invoices, and what to do when you've billed too much.
 category: invoices-payments
 topics: [progress_billing]
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: progress-summary
     path: /admin/quotes/:quote
@@ -34,6 +34,9 @@ For money up front before any work starts, see [Take a deposit](deposits) instea
    what's left: 30% of 10 trees starts at 3 trees. If that would charge more than 30% of what's
    left (the quote's discount still to come, or progress you billed before), the price is
    lowered to fit. Change any amount you like, such as half of the roof.
+   **Qty** on each line counts units of that line, not a percent: 0.5 on a line of 1 roof bills
+   half the roof. To bill a share of everything that's left, use **Bill this much of what's
+   left** when you create the invoice.
 5. Send it as you would any invoice.
 
 You can't bill more of a line than is left. A progress invoice that comes to $0.00 can't be sent.
