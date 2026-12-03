@@ -1,5 +1,5 @@
-<p style="margin:0 0 16px;"><%= @text %></p>
-<p style="margin:0 0 20px;font-size:14px;color:#475569;">The receipt you were sent for it no longer applies. If you think this is wrong, reply to this email.</p>
+<p style="margin:0 0 16px;" dir="auto"><%= @text %></p>
+<p style="margin:0 0 20px;font-size:14px;color:#475569;">The receipt you were sent for it no longer applies.<% if (reach = reach_line("If you think this is wrong,", @contact)) %> <%= reach %><% end %></p>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:<%= @branding.button_color %>;">
   <a href="<%= client_link_url(@link.token) %>" style="display:inline-block;padding:12px 20px;font-weight:600;font-size:15px;color:<%= @branding.button_ink %>;text-decoration:none;">View invoice</a>
 </td></tr></table>

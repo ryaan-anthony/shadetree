@@ -23,6 +23,22 @@ class Notification < ApplicationRecord
   scope :unread, -> { where(read_at: nil) }
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
+  # #588 (E-MAIL-32): a scheduling notice (a visit or a request's site visit or call) that's the
+  # same as one the person got within REPEAT_WINDOW (kind, record, title and text) is a repeat: a
+  # form saved twice, or a change that leaves what they're told the same. It isn't shown or
+  # emailed again.
+  REPEAT_WINDOW = 10.minutes
+  REPEAT_KINDS = %w[visit_assigned visit_changed request_assigned request_changed].freeze
+
+  def self.repeat?(user, kind, attributes)
+    return false unless REPEAT_KINDS.include?(kind)
+
+    probe = new(title: attributes[:title], body: attributes[:body]) # normalized as they'd be saved
+    subject = attributes[:subject]
+    where(user:, kind:, subject_type: subject&.class&.polymorphic_name, subject_id: subject&.id, title: probe.title, body: probe.body)
+      .where(created_at: REPEAT_WINDOW.ago..).exists?
+  end
+
   def read? = read_at.present?
   def type = NotificationType.fetch(kind)
 

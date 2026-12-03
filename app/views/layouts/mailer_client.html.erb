@@ -45,9 +45,10 @@
             </tr>
             <tr>
               <td style="padding:10px 4px;font-size:12px;line-height:1.5;color:#64748b;">
-                Reply to this email to reach <%= sender.name %>.
+                <%# #588: only when the email has a Reply-To %>
+                <% if (reply = reply_footer(sender, contact)) %><%= reply %><br><% end %>
                 <%# #580: always, so a client can tell Shadetree about an email that looks wrong %>
-                <br>Sent using <a href="<%= root_url %>" style="color:#64748b;">Shadetree</a>.<% if @report_url %> <a href="<%= @report_url %>" style="color:#64748b;">Report this email</a><% end %>
+                Sent using <a href="<%= root_url %>" style="color:#64748b;">Shadetree</a>.<% if @report_url %> <a href="<%= @report_url %>" style="color:#64748b;">Report this email</a><% end %>
                 <br><a href="<%= privacy_url(anchor: "clients") %>" style="color:#64748b;">How your details are handled</a><%# MKT-03: always, even without "Sent with Shadetree" %>
               </td>
             </tr>

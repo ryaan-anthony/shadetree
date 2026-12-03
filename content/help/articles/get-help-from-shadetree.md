@@ -27,7 +27,8 @@ explain that part.
 
 ![Ask for help: fill in Subject, Category and Message, add screenshots if they help, then press Send](ask-for-help-form)
 
-You'll see "Thanks. We'll reply here and by email." Your question now has its own page.
+You'll see "Thanks. We'll reply here and by email." Your question now has its own page and a
+number, like **Ticket T-0042**. Our emails about it use the same number.
 
 > To attach screenshots, your email address needs to be confirmed first. You can still send the
 > question without them.

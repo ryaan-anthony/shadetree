@@ -96,4 +96,18 @@ class NotificationTypeTest < ActiveSupport::TestCase
     PruneNotificationsJob.perform_now
     assert_equal [ "quote_declined" ], as_business(@business) { Notification.distinct.pluck(:kind) }
   end
+
+  test "#588: the same scheduling notice to the same person within a few minutes isn't shown or emailed twice" do
+    booked = ->(body) { NotificationType.deliver("request_assigned", business: @business, to: [ @tech ], title: "Yours to follow up: site visit for Maria", body:, path: "/admin/my_day") }
+    assert_enqueued_emails 1 do
+      2.times { booked.("Gate code 12") }
+    end
+    count = -> { as_business(@business) { Notification.where(user: @tech, kind: "request_assigned").count } }
+    assert_equal 1, count.()
+    booked.("Gate code 34")
+    travel(Notification::REPEAT_WINDOW + 1.minute) { booked.("Gate code 12") }
+    assert_equal 3, count.(), "different words, or later, go"
+    2.times { deliver("quote_approved") }
+    assert_equal 2, as_business(@business) { Notification.where(user: @owner, kind: "quote_approved").count }, "other kinds aren't held back"
+  end
 end

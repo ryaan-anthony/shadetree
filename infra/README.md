@@ -16,6 +16,12 @@ terraform -chdir=infra apply
 
 State is in the homelab's GCS bucket under the prefix `shadetree/infra`. It holds the SMTP passwords, the inbound-email secrets and the human inbox address: the bucket is encrypted and access-controlled, so keep it that way.
 
+## Zone settings
+
+`zone_settings.tf` turns off Cloudflare's Email Address Obfuscation for getshadetree.com, which
+otherwise shows "[email protected]" wherever the app prints an email address (Shadetree #588). The
+API token needs Zone Settings Edit on the zone (already listed under "Support email").
+
 ## Moving here from op-works (one time)
 
 Until this lands, these resources were in op-works' `tf-config/`. Move their state, then op-works removes the files (its issue #54):

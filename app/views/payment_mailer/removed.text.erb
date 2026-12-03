@@ -1,5 +1,5 @@
 <%= @text %>
 
-The receipt you were sent for it no longer applies. If you think this is wrong, reply to this email.
+The receipt you were sent for it no longer applies.<% if (reach = reach_line("If you think this is wrong,", @contact)) %> <%= reach %><% end %>
 
 View the invoice: <%= client_link_url(@link.token) %>

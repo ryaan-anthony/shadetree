@@ -9,7 +9,7 @@
     <h1 class="quote-doc-title"><%= invoice.title || "Invoice for #{details.client_name}" %></h1>
   </div>
   <dl class="quote-doc-meta">
-    <div><dt>Billed to</dt><dd><%= details.client_name %><% if details.client_company %><br><%= details.client_company %><% end %></dd></div>
+    <div><dt>Billed to</dt><dd><%= details.client_name %><% if (company = details.client_company_line) %><br><%= company %><% end %></dd></div>
     <% if (property_lines = details.property_lines).any? %><div><dt>Property</dt><dd><%= safe_join(property_lines, tag.br) %></dd></div><% end %>
     <div><dt>Issued</dt><dd><%= local_date(invoice.issued_on) %></dd></div>
     <div><dt>Due</dt><dd><%= local_date(invoice.due_on) %><br><span class="quote-doc-unit"><%= invoice.terms_label %></span></dd></div>

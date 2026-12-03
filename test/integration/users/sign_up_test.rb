@@ -56,8 +56,9 @@ class Users::SignUpTest < ActionDispatch::IntegrationTest
     assert_enqueued_with(job: PlatformMailDeliveryJob) { sign_up }
     perform_enqueued_jobs
     mail = ActionMailer::Base.deliveries.last
-    assert_match "Confirm your email", mail.body.to_s
-    assert_match "activity on your Shadetree account", mail.body.to_s
+    assert_match "Confirm your email", mail.html_part.body.to_s
+    assert_match "activity on your Shadetree account", mail.html_part.body.to_s
+    assert_match "activity on your Shadetree account", mail.text_part.body.to_s # #588: a plain-text part too
   end
 
   test "name is required and passwords need 10 characters" do

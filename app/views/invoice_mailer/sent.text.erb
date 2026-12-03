@@ -5,9 +5,16 @@
 <% end %><%= @invoice.kind_label %> <%= @invoice.number %><%= " - #{@invoice.title}" if @invoice.title %>
 <%= @invoice.payments? ? "Balance due" : "Amount due" %>: <%= money(@invoice.balance) %>
 Due <%= l(@invoice.due_on) %>
-<% @invoice.client_credits.each do |invoice, amount| %>After a credit of <%= money(amount) %> from <%= invoice.number %>
+<% invoice_billing_lines(@invoice).each do |line| %><%= line %>
 <% end %><% @invoice.after_tax_credits.each do |credit| %><%= credit.take_back? ? "Including #{money(credit.amount)} of deposit #{credit.source_invoice.number}, refunded after it was used" : "After your deposit of #{money(credit.amount)} from #{credit.source_invoice.number}" %>
 <% end %>
-View the invoice: <%= client_link_url(@link.token) %>
-
+<% payable = @invoice.online_payable? %><%= payable ? "View and pay" : "View the invoice" %>: <%= client_link_url(@link.token) %>
+<% if @invoice.outstanding? && @invoice.balance.positive? %><% if payable %>
+You can pay online from the invoice page.
+<% end %><% if (instructions = @business.payment_instructions) %>
+<%= payable ? "Other ways to pay" : "How to pay" %>:
+<%= instructions %>
+<% elsif !payable && (reach = reach_line("To pay, or with any questions,", @contact)) %>
+<%= reach %>
+<% end %><% end %>
 The invoice is also attached as a PDF.

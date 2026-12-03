@@ -118,7 +118,7 @@ class Invitation < ApplicationRecord
         update!(accepted_at: Time.current, accepted_by: user)
         RoleEvent.record!(membership.custom_role_record, "assigned", by: user, member_id: user.id) if membership.custom_role? && membership.saved_change_to_role_id?
         membership
-      end.tap { notify_accepted(user) }
+      end.tap { notify_accepted(user, _1) }
     end
   end
 
@@ -139,9 +139,10 @@ class Invitation < ApplicationRecord
   end
 
   # NTF-02: the people who manage the team hear that someone joined (deliver never raises).
-  def notify_accepted(user)
+  # #588 (R3-53): the role they have now by its name ("Estimator", not "Custom").
+  def notify_accepted(user, membership)
     NotificationType.deliver("invitation_accepted", business:, subject: self, actor: user,
-                             title: "#{user.full_name} joined as #{role.capitalize}", path: Rails.application.routes.url_helpers.admin_team_path)
+                             title: "#{user.full_name} joined as #{membership.role_name.presence || role_name}", path: Rails.application.routes.url_helpers.admin_team_path)
   end
 
   def not_already_a_member

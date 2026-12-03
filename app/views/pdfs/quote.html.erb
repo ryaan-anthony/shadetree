@@ -14,9 +14,9 @@
     <% if approval.on_behalf? %><%# #582: recorded by the business, not signed by the client here %>
       <p>Approved by <strong><%= approval.signer_name %></strong>, recorded by <%= @details.business.name %> on <%= l(approval.created_at.in_time_zone(@business.time_zone), format: :long) %>.</p>
     <% else %>
-      <p>Signed by <strong><%= approval.signer_name %></strong> on <%= l(approval.created_at.in_time_zone(@business.time_zone), format: :long) %>.</p>
+      <p>Approved by <strong><%= approval.signer_name %></strong> on <%= l(approval.created_at.in_time_zone(@business.time_zone), format: :long) %>.</p>
     <% end %>
-    <p>Approval reference <%= approval.reference %></p>
+    <p class="mt-1 text-xs text-muted">Approval code <%= approval.reference %></p><%# #591: small print %>
   </section>
 <% end %>
 

@@ -50,6 +50,8 @@ email, and nothing gets lost in a personal inbox.
 
 ## Decisions
 
+- #591 (chosen by Claude with the owner's go-ahead, 2026-12-02): tickets are numbered per business and named "Ticket T-0042" on the
+  ticket page, in the console and in emails, not by their internal id.
 - Tickets are only between a business and Shadetree, never a helpdesk for a business's own
   clients (product owner).
 - Built in the app, like the console ([ADR 0020](../../adr/0020-in-app-support-tickets.md)).
