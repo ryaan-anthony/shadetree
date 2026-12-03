@@ -1,22 +1,26 @@
 <%# The quote PDF (QTE-02): the business's letterhead, then the same document the client page
     shows (client/quotes/_document), so the two never drift. %>
 <% content_for :title, "Quote #{@quote.number}" %>
-<%= render "pdfs/letterhead", business: @business, contact: @quote.contact %>
+<%= render "pdfs/letterhead", business: @details.business, contact: @details.contact %><%# #581: as sent %>
 
 <article class="quote-doc">
-  <%= render "client/quotes/document", quote: @quote, pdf: true %>
+  <%= render "client/quotes/document", quote: @quote, pdf: true, details: @details %>
 </article>
 
 <%# QTE-05: who approved and when; from the approval record, so the file shows it as signed. %>
 <% if @quote.approved? && (approval = @quote.approval) %>
   <section class="pdf-approval">
     <p class="pdf-approval-title">Approved</p>
-    <p>Signed by <strong><%= approval.signer_name %></strong> on <%= l(approval.created_at.in_time_zone(@business.time_zone), format: :long) %><%= ", recorded by #{approval.recorded_by.full_name}" if approval.recorded_by %>.</p>
-    <p>Approval reference <%= approval.reference %></p>
+    <% if approval.on_behalf? %><%# #582: recorded by the business, not signed by the client here %>
+      <p>Approved by <strong><%= approval.signer_name %></strong>, recorded by <%= @details.business.name %> on <%= l(approval.created_at.in_time_zone(@business.time_zone), format: :long) %>.</p>
+    <% else %>
+      <p>Approved by <strong><%= approval.signer_name %></strong> on <%= l(approval.created_at.in_time_zone(@business.time_zone), format: :long) %>.</p>
+    <% end %>
+    <p class="mt-1 text-xs text-muted">Approval code <%= approval.reference %></p><%# #591: small print %>
   </section>
 <% end %>
 
 <% if @quote.status == "sent" %>
-  <p class="pdf-online">To approve this quote or ask a question, open it from the email <%= @business.name %> sent you.</p>
+  <p class="pdf-online">To approve this quote or ask a question, open it from the email <%= @details.business.name %> sent you.</p>
 <% end %>
 

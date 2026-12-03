@@ -32,11 +32,39 @@ module DocumentBuilder
   end
 
   # Tax rates the builder ticked, by "name|percent": the business's active rates plus any the
-  # document already had (so an archived rate on an old draft can stay).
+  # document already had (so an archived rate on an old draft can stay). #586: never two of one
+  # name (that taxes twice): when both a rate's old and current percent come (an old tab, say),
+  # only the current one is kept, and @tax_rate_note says so.
   def chosen_tax_rates(keys)
-    available = (TaxRate.active.ordered.map(&:to_pricing) + builder_document.tax_rate_list).uniq
+    current = TaxRate.active.ordered.map(&:to_pricing)
+    available = (current + builder_document.tax_rate_list).uniq
     wanted = Array(keys).compact_blank
-    available.select { wanted.include?(tax_rate_key(_1)) }
+    chosen = available.select { wanted.include?(tax_rate_key(_1)) }
+    chosen.group_by { _1.name.downcase }.flat_map do |_, same|
+      next same if same.one?
+
+      kept = same.find { current.include?(_1) } || same.first
+      @tax_rate_note = "#{kept.name} was ticked twice, at #{same.map(&:percent).sort.map { "#{QuoteWork.number(_1)}%" }.to_sentence}. Kept #{QuoteWork.number(kept.percent)}% only, so it isn't charged twice."
+      [ kept ]
+    end
+  end
+
+  # #586: the builder's "Use the new rate" offer, accepted: the draft's copy of `params[:rate]` (or
+  # every rate whose percent changed) takes the current percent. Refused from a stale tab.
+  def apply_current_tax_rates(document, edit_path)
+    kind = document.model_name.human.downcase
+    if params[:lock_version].to_s != document.lock_version.to_s
+      return redirect_to(edit_path, alert: "This #{kind} was changed in another tab or by someone else. Here's the latest version.")
+    end
+
+    updates = TaxRate.offer(document.tax_rate_list).updates
+    updates = updates.select { |old, _| old.name.casecmp?(params[:rate].to_s) } if params[:rate].present?
+    return redirect_to(edit_path, notice: "This #{kind}'s tax rates are already up to date.") if updates.empty?
+
+    document.tax_rate_list = document.tax_rate_list.map { |rate| updates.find { _1.first == rate }&.last || rate }
+    return redirect_to(edit_path, alert: "Not updated: #{document.errors.full_messages.to_sentence}") unless document.save
+
+    redirect_to edit_path, notice: updates.map { |old, now| "#{now.name} rate is now #{QuoteWork.number(now.percent)}% (was #{QuoteWork.number(old.percent)}%)." }.join(" ") + " Updated."
   end
 
   # CAT-08: the re-price offer for a draft moved to another location, accepted, or declined with

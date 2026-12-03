@@ -107,7 +107,8 @@ class Branding
     return @logo_attachment if defined?(@logo_attachment)
 
     @logo_attachment =
-      if !business.respond_to?(:logo) then nil
+      if business.respond_to?(:frozen_logo_attachment) then business.frozen_logo_attachment # #581: as the document was sent
+      elsif !business.respond_to?(:logo) then nil
       elsif business.attachment_changes["logo"].nil? then (business.logo.attachment if business.logo.attached?)
       elsif business.persisted? then ActiveStorage::Attachment.find_by(record: business, name: "logo")
       end

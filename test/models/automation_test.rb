@@ -155,6 +155,19 @@ class AutomationTest < ActiveSupport::TestCase
     assert_no_match "Maria", AutomationRun.pluck(:log).to_s, "logs don't keep the client's name"
   end
 
+  test "#588: the team's notice says who, how much and, for a declined quote, why" do
+    rule(trigger: "quote_declined", delay: 0, conditions: {}, actions: [ { "type" => "notify_team", "team" => "office" } ], name: "Quote declined note")
+    q = quote(total: "1250")
+    now do
+      q.mark_sent!(by: @owner, channel: "link")
+      q.reload.record_response!(:decline, link: q.client_link!, message: "Too much  for now")
+    end
+    notice = Notification.find_by!(kind: "automation", user: @owner)
+    assert_equal "Quote declined note: #{q.number}", notice.title
+    assert_equal "Maria Lopez · $1,250.00 · Reason: “Too much for now”", notice.body
+    assert_equal q, notice.subject, "about the quote, so erasing the client scrubs the name"
+  end
+
   test "#509: invoice the job, set to keep a draft, creates it for someone to check and emails nothing" do
     rule(trigger: "job_completed", delay: 0, conditions: {}, actions: [ { "type" => "invoice_job", "mode" => "draft" } ], name: "Invoice it")
     job = Job.create!(client: @maria, title: "Fence", line_items_attributes: [ { name: "Fence", quantity: 1, unit_price: 400 } ])

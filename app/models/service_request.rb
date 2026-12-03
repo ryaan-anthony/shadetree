@@ -58,14 +58,21 @@ class ServiceRequest < ApplicationRecord
   def status_label = LABELS.fetch(status)
 
   # PLT-19 (owner, 2026-11-23): the request list's search, by client (name, phone, email or
-  # address, as CLI-02 searches) or by what they asked for, accents ignored (#494).
+  # address, as CLI-02 searches) or by what they asked for, accents ignored (#494), or its number.
   def self.search(query)
     query = query.to_s.strip
     return all if query.empty?
 
     where(SearchFolding.matches(arel_table[:description], query))
       .or(where(client_id: Client.search(query).select(:id)))
+      .or(where(number: number_from(query))) # #591: "R-0012", "r12" or "12", as an owner reads it out
   end
+  # "R-0012", "r12" or "12" => "R-0012"; anything else, nil.
+  def self.number_from(query)
+    digits = query.to_s.strip[/\A(?:r\s*-?\s*)?0*(\d{1,9})\z/i, 1] or return
+    DocumentNumber.format(:request, digits.to_i)
+  end
+
   def source_label = SOURCE_LABELS.fetch(source)
   def open? = OPEN_STATUSES.include?(status)
 
@@ -76,9 +83,10 @@ class ServiceRequest < ApplicationRecord
   # The new-request alert's title and the team email's subject.
   def alert_title = "New request from #{contact_name}#{", as soon as possible" if asap?}"
 
-  # A short reference for lists and quotes: R-<id> would leak volume, so the uid's start (case
-  # kept: uids are case-sensitive).
-  def reference = "R-#{uid.first(8)}"
+  # #591: the business's own request number, R-0001 (a per-business count, like Q-0001: it shows
+  # a business only its own volume). Owners give it when they phone about a request.
+  before_create { self.number ||= business.next_document_number(:request) }
+  def reference = number
 
   # #511: the name typed on the form when it matched an existing client under a different name
   # (someone else using their email or phone), so lists and the timeline can show both; nil
@@ -90,7 +98,7 @@ class ServiceRequest < ApplicationRecord
     contact_name unless same.(client.display_name)
   end
 
-  # #289: how staff name it in lists (the reference is for support, shown on the request page).
+  # #289: how staff name it in lists (the number is on the request page).
   def title
     return "Request" if service_names.empty?
 

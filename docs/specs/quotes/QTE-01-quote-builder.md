@@ -69,6 +69,15 @@ catalog, adjusting quantities and prices, and seeing totals update live.
   invoice isn't sent until each line has one (the send says which lines; the builder marks them).
   A fixed quote discount over the subtotal still comes off only up to it, and the builder says so
   beside the box. A refused save (a negative quantity, say) leaves the totals as last saved.
+- #587 (owner, 2026-12-02): a decimal-comma price ("12,50") is refused with "Use a dot for cents,
+  like 12.50" ("1,250.00" and "1,250" still read), everywhere money is typed. A quantity that would
+  be stored as 0 is refused ("use at least 0.0001"); one rounded to 4 decimals says "Rounded to
+  0.6667" under the line. A line price over $1,000,000 or a quantity over 100,000 (quotes,
+  invoices, the job form; a service's price over $1,000,000, on its form or Set your prices) asks "Is $X right?" and saves once
+  "Yes, that's right" is ticked for those values; the hard limits stay at the columns'. On a
+  progress invoice, the quantity box's help says it counts units of each line and points to
+  "Bill this much of what's left (%)" (#506). JOB-09's done, logged and picked quantities take a
+  line's bounds (refused plainly, never a 500); a done quantity over 100,000 asks in the dialog.
 - #590 (2026-12-02): a save refused because another tab saved first shows **Your unsaved text**
   (what this tab typed that the saved quote or invoice doesn't have) to copy, and **Load the
   latest** asks first. The refused send's "Line 1 has no name" toast goes once every line is named,

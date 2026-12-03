@@ -44,6 +44,9 @@ accurate regardless of how the money arrived.
 
 ## Decisions
 
+- #582 (owner, 2026-12-02): a deleted payment shows on the client's invoice page ("A $500.00 cash
+  payment for INV-0001 was removed."). The client is emailed about it, with what's left to pay, only
+  when a receipt for that payment had gone out.
 - Payments can be recorded on a draft (paid on the spot): it marks the invoice sent and paid in
   one step. Not on a revision being prepared: send or discard it first.
 - Overpayment is refused: a payment can't be more than the balance.

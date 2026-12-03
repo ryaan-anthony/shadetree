@@ -1,0 +1,18 @@
+<% content_for :title, "Report this #{@report.source == "email" ? "email" : "page"}" %>
+<%= render layout: "devise/shared/card", locals: {
+      title: "Report this #{@report.source == "email" ? "email" : "page"}",
+      lede: "It came from #{@report.shown_business_name} through Shadetree. If it looks wrong, for example it asks you to pay somewhere unexpected or pretends to be your bank, tell us and we'll look into it." } do %>
+  <%= form_with model: @report, url: report_path(params[:token]), method: :post, data: { turbo: false }, class: "space-y-4" do |f| %>
+    <% if f.object.errors[:base].any? %>
+      <div class="banner banner-warning" role="alert"><%= icon "alert-circle" %><p><%= f.object.errors[:base].to_sentence %></p></div>
+    <% end %>
+    <%= render "shared/form_guard", purpose: "report" %>
+    <%= f.required_legend %>
+    <%= f.field :note, as: :textarea, label: "What looks wrong?", rows: 5, maxlength: AbuseReport::NOTE_MAX, required: true,
+                placeholder: "For example: the email says it's from my bank and asks me to pay by a link." %>
+    <%= f.field :reporter_email, as: :email, label: "Your email", optional: true, autocomplete: "email", maxlength: 254,
+                help: "Only if you'd like us to be able to reply. We don't share it with #{@report.shown_business_name}." %>
+    <%= f.submit_button "Send report", size: :lg, class: "w-full" %>
+    <p class="text-center text-sm2 text-muted">Don't click links or pay anything you're unsure about. See our <%= link_to "privacy policy", privacy_path, class: "underline" %>.</p>
+  <% end %>
+<% end %>

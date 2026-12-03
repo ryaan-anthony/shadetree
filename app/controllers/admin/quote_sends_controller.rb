@@ -32,10 +32,13 @@ class Admin::QuoteSendsController < Admin::BaseController
     @form = QuoteSendForm.new(to: @quote.client.primary_email&.value, subject:, message:)
     @template_choices = template_choices
     # The link itself is client-facing: only for accounts that may send (ACC-01).
-    @link = @quote.active_client_link unless @quote.draft? || !current_user.can_send_to_clients?
+    @link = @quote.active_client_link unless @quote.draft? || !current_user.can_send_to_clients? || links_held? # #580
   end
 
   def create
+    # #580: while Shadetree checks a renamed business, a link can't be handed out; email is held instead.
+    return refuse_links_during_review(new_admin_quote_send_path(@quote)) if params[:channel] == "link" && links_held?
+
     params[:channel] == "link" ? send_link : send_email
   rescue QuoteLimitReached
     return redirect_to(edit_admin_quote_path(@quote), alert: quote_limit_message) if without_review?
@@ -209,9 +212,11 @@ class Admin::QuoteSendsController < Admin::BaseController
       email = QuoteMailer.send_later(:sent, business: current_business, to: @form.to, kind: "quote_sent", related: @quote,
                                             quote_id: @quote.id, revision: @quote.revision, link_id: link.id, subject: @form.subject, message: @form.message, cc: @form.cc_header)
       quote_send.update!(email_message: email)
+      @held = email.status == "held"
     end
     track_first_quote
-    redirect_after_setup_step after_send_path(@quote), notice: "Quote #{@quote.number} is on its way to #{@form.to}."
+    notice = @held ? "#{Business::SEND_REVIEW_NOTICE} Quote #{@quote.number} goes to #{@form.to} once it's checked." : "Quote #{@quote.number} is on its way to #{@form.to}."
+    redirect_after_setup_step after_send_path(@quote), notice:
   end
 
   # QTE-07: someone sending their own quote sends to the client's addresses on file only.
@@ -256,6 +261,10 @@ class Admin::QuoteSendsController < Admin::BaseController
     if @quote.approved? # #289: a copy of what they approved
       return "Hi #{name},\n\nHere's a copy of the quote you approved, for your records. You can see it any time with the button below, " \
              "and the PDF is attached.\n\nAny questions, just reply to this email.\n\n#{current_user.first_name.presence || current_business.name}"
+    end
+    if @quote.revising? # #582: a revision says it's an updated version
+      return "Hi #{name},\n\nHere's an updated version of quote #{@quote.number}. It replaces the one we sent before. You can see the details " \
+             "with the button below, and the PDF is attached.\n\nAny questions, just reply to this email.\n\n#{current_user.first_name.presence || current_business.name}"
     end
     "Hi #{name},\n\nThanks for the chance to quote this work. You can see all the details with the button below. " \
       "The PDF is attached too.\n\nAny questions, just reply to this email.\n\n#{current_user.first_name.presence || current_business.name}"

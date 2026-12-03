@@ -31,8 +31,8 @@ module AutomationActions
     client.respond_to?(:erased?) && client.erased?
   end
 
-  # A short name for the record in logs and notices: its number, never the client's name (so
-  # nothing here needs scrubbing when a client is erased).
+  # A short name for the record in logs and notice titles: its number, never the client's name (so
+  # the run's log needs no scrubbing when a client is erased; the notice's body has the name).
   def label_for(subject)
     subject.try(:number) || subject.try(:job)&.number || subject.model_name.human.downcase
   end
@@ -70,8 +70,9 @@ module AutomationActions
     users = run.business.business_users.active.includes(:user).select { _1.can?(permission) }.map(&:user)
     return [ "skipped", "Nobody to notify." ] if users.empty?
 
+    document = document_for(subject)
     NotificationType.deliver("automation", business: run.business, to: users, title: "#{run.rule_name}: #{label_for(subject)}",
-                             path: notice_path(subject))
+                             body: notice_body(subject), subject: document, path: notice_path(subject))
     [ "done", "Notified #{users.size} #{"person".pluralize(users.size)}." ]
   end
 
@@ -128,6 +129,19 @@ module AutomationActions
 
     client.update!(tags: client.tags + [ tag ])
     [ "done", "Tagged the client “#{tag}”." ]
+  end
+
+  # #588 (E-MAIL-31): what the team needs without opening it: the client, the amount and, for a
+  # declined quote, the client's reason. The notice is about the record (its subject), so erasing
+  # the client scrubs the name from it (INS-02).
+  def notice_body(subject)
+    document = document_for(subject)
+    amount = case document
+    when Quote then document.totals.total
+    when Invoice then document.balance
+    end
+    reason = document.responses.last&.message if document.is_a?(Quote) && document.status == "declined"
+    [ client_for(subject)&.display_name, amount&.format, ("Reason: “#{reason.squish}”" if reason.present?) ].compact.join(" · ").presence
   end
 
   def notice_path(subject)

@@ -1,9 +1,12 @@
-<%# locals: (quote:, scope: "quote") -%>
+<%# locals: (quote:, scope: "quote", note: nil) -%>
 <%# A document's tax rates (a quote, or an invoice with scope "invoice"): the business's active
-    rates plus any the document already has. Re-rendered when the client changes (exemption can
-    reset them). %>
+    rates plus any the document already has, never two of one name (#586: a draft holding a rate's
+    old percent shows its own copy, with a one-click offer of the new one). Re-rendered when the
+    client changes (exemption can reset them). %>
 <div id="quote_tax_rates">
-  <% rates = (TaxRate.active.ordered.map(&:to_pricing) + quote.tax_rate_list).uniq %>
+  <% offer = TaxRate.offer(quote.tax_rate_list) %>
+  <% rates = offer.rates %>
+  <% percent = ->(rate) { "#{QuoteWork.number(rate.percent)}%" } %>
   <% if rates.any? %>
     <fieldset>
       <legend class="label">Tax<%= " (client is tax exempt)" if quote.client.tax_exempt %></legend>
@@ -11,10 +14,24 @@
       <% rates.each do |rate| %>
         <label class="flex items-center gap-2 py-0.5 text-sm">
           <input type="checkbox" class="checkbox" name="<%= scope %>[tax_rates][]" value="<%= tax_rate_key(rate) %>" <%= "checked" if quote.tax_rate_list.include?(rate) %>>
-          <%= rate.name %> <span class="text-muted"><%= rate.percent.to_d.round(4).to_s("F").sub(/\.?0+\z/, "") %>%</span>
+          <%= rate.name %> <span class="text-muted"><%= percent.(rate) %></span>
         </label>
       <% end %>
     </fieldset>
+    <% quote.doubled_tax_rates.each do |name, same| %><%# #586: a draft from before one rate per name %>
+      <p class="mt-1 flex items-start gap-1.5 text-sm2 text-ink" id="tax-rate-doubled-<%= name.parameterize %>"><%= icon "info" %>
+        <%= name %> was on this <%= scope %> twice, at <%= same.sort_by(&:percent).map { percent.(_1) }.to_sentence %>. Only <%= percent.(quote.tax_rate_list.find { _1.name.casecmp?(name) }) %> is charged.</p>
+    <% end %>
+    <% if note %><p class="mt-1 flex items-start gap-1.5 text-sm2 text-ink" id="tax-rate-note" role="status"><%= icon "info" %><%= note %></p><% end %>
+    <% offer.updates.each do |old, now| %><%# #586: re-pricing the tax is explicit, like a location's prices %>
+      <div class="banner banner-info mt-2" id="tax-rate-update-<%= old.name.parameterize %>"><%= icon "percent" %>
+        <div class="min-w-0 flex-1">
+          <p><%= old.name %> is now <%= percent.(now) %>. This <%= scope %> still has <%= percent.(old) %>.</p>
+          <button type="submit" form="tax-rates-update-form" name="rate" value="<%= old.name %>" class="<%= button_classes(:secondary, :sm) %> mt-2"
+                  data-action="quote-builder#saveAndSubmit">Use the new rate (<%= percent.(now) %>, was <%= percent.(old) %>)</button>
+        </div>
+      </div>
+    <% end %>
     <% if quote.tax_rate_list.empty? && quote.current_line_items.any?(&:taxable) %>
       <%# #289: taxed lines, but no rate ticked: say why the tax is $0 %>
       <p class="mt-1 text-sm2 text-muted" id="no-tax-ticked">Some lines are marked Taxed, but no rate is ticked, so no tax is added.</p>

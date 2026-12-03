@@ -12,14 +12,14 @@ class Admin::QuotesController < Admin::BaseController
   requires_permission :office
   include OwnQuoteAccess
   # QTE-07: what a member who quotes their assigned requests can do with their own draft.
-  OWN_DRAFT_ACTIONS = %i[show edit update preview pdf reprice ready].freeze
+  OWN_DRAFT_ACTIONS = %i[show edit update preview pdf reprice update_tax_rates ready].freeze
   allow_any_member only: OWN_DRAFT_ACTIONS
   include SendsPdf
   leaves_session_alone only: :search
   filters_by_location Quote, only: %i[index search] # CAT-07
 
-  before_action :set_quote, only: %i[show edit update destroy preview pdf archive unarchive duplicate extend_expiry revise revision reprice ready]
-  before_action :require_editable, only: %i[edit update reprice ready]
+  before_action :set_quote, only: %i[show edit update destroy preview pdf archive unarchive duplicate extend_expiry revise revision reprice update_tax_rates ready]
+  before_action :require_editable, only: %i[edit update reprice update_tax_rates ready]
 
   # The list, on the "All" tab (or ?filter= from a link). Searching posts to #search, so client
   # names never appear in URLs.
@@ -157,6 +157,9 @@ class Admin::QuotesController < Admin::BaseController
     end
   end
 
+  # #586: a draft holding a rate's old percent takes the current one, when staff click the offer.
+  def update_tax_rates = apply_current_tax_rates(@quote, edit_admin_quote_path(@quote))
+
   def destroy
     if !@quote.draft? || @quote.revising?
       return redirect_to(helpers.staff_quote_path(@quote), alert: "Only quotes that were never sent can be deleted.")
@@ -171,7 +174,9 @@ class Admin::QuotesController < Admin::BaseController
   def preview
     @business = current_business
     @document = @quote
-    @contact = @quote.contact # CAT-07
+    details = @quote.details # #581: as sent, or the live records for a draft
+    @contact = details.contact # CAT-07
+    @sender = details.business
     @preview = true
     render "client_links/show", layout: "client"
   end
@@ -230,7 +235,7 @@ class Admin::QuotesController < Admin::BaseController
       :lock_version, :lines_present, :client, :property, :location, :title, :message, :internal_notes, :terms, :expires_on, :prices_include_tax,
       :discount_kind, :discount_value, :recurring,
       series: [ :frequency, :interval_months, :starts_on, :ends, :occurrences_count, :ends_on, :timing, :start_time, :window_end_time, :duration_hours, { crew_ids: [] } ],
-      tax_rates: [], lines: [ %i[key catalog_item name description quantity unit unit_price taxable discount_kind discount_value] ],
+      tax_rates: [], lines: [ %i[key catalog_item name description quantity unit unit_price taxable discount_kind discount_value confirm_large] ],
       attachments: []
     )
   end
@@ -247,7 +252,7 @@ class Admin::QuotesController < Admin::BaseController
     @quote.assign_attributes(attrs.slice(:title, :message, :internal_notes, :terms, :expires_on, :prices_include_tax))
     @quote.set_discount(attrs[:discount_kind], attrs[:discount_value]) if attrs.key?(:discount_kind)
     # After a client change the ticks were for the old client; change_client chose the taxes.
-    @quote.tax_rate_list = chosen_tax_rates(attrs[:tax_rates]) if attrs.key?(:tax_rates) && !@client_changed
+    @quote.tax_rate_list = chosen_tax_rates(attrs[:tax_rates]) if attrs.key?(:tax_rates) && !@client_changed # #586: @tax_rate_note
     # lines arrives as { "0" => {…}, "1" => {…} } in form order; lines_present marks a form
     # that sent its (possibly empty) list, so removing every line works.
     @quote.sync_line_items((attrs[:lines] || {}).values) if attrs.key?(:lines) || attrs[:lines_present]

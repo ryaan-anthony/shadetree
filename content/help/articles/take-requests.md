@@ -41,9 +41,10 @@ Put it on your website, in your email signature or in a text. Turn the form on o
 
 ## Work through a request
 
-Open a request to see what they need, their photos and the client's details. A request they
-need **As soon as possible** has a badge saying so, here and in the list, and the alert
-you get for it says so too.
+Open a request to see what they need, their photos and the client's details. Each request has
+its own number, like **Request R-0012**, at the top of its page. If someone calls about it, type
+the number in the search on **Requests** to find it. A request they need **As soon as
+possible** has a badge saying so, here and in the list, and the alert you get for it says so too.
 
 ![A request: read what they need, add internal notes, then press Create quote](request-page)
 

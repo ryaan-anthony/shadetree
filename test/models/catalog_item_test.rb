@@ -23,7 +23,7 @@ class CatalogItemTest < ActiveSupport::TestCase
       [ "12,50", "1.250,5", " 7,5 " ].each do |typed|
         priced = CatalogItem.new(name: "Trip fee", unit_price: typed)
         assert_not priced.valid?, typed
-        assert_equal [ "Use a point for cents, e.g. 12.50" ], priced.errors[:unit_price]
+        assert_equal [ "has a decimal comma. Use a dot for cents, like 12.50" ], priced.errors[:unit_price]
         assert_equal typed, priced.unit_price_before_type_cast
       end
       { "$1,250.50" => 125_050, "1,250" => 125_000, "12.50" => 1250 }.each do |typed, cents|

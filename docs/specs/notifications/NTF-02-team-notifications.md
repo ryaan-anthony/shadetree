@@ -50,6 +50,12 @@ noise.
 
 - Push notifications, SMS to team, digests (backlog).
 
+## Decisions
+
+- #582 (owner, 2026-12-02): a teammate adding a catalog service at its price from a visit (JOB-09) is
+  allowed; the office gets "Priced work added on site" (in the app, email off by default) and the job
+  lists those lines until an invoice that bills it goes out.
+
 ## Open questions
 
 - ~~Should Owners get a daily digest email instead of individual emails?~~ *Decided: backlog.*

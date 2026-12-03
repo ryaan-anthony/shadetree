@@ -13,8 +13,14 @@
   <%= turbo_stream.update "location_reprice" do %><%= render "admin/locations/reprice", document: @quote %><% end %>
 <% end %>
 <%= turbo_stream.update "quote-repeat-summary" do %><%= render "series_summary", quote: @quote %><% end %><%# JOB-10 %>
+<% @quote.current_line_items.each_with_index do |line, index| %><%# #587: rounded quantities, and "Is $X right?" %>
+  <%= turbo_stream.update "line-checks-#{line.key}" do %><%= render "admin/quotes/line_checks", line:, base: "quote[lines][#{index}]" %><% end %>
+<% end %>
 <%= turbo_stream.update "builder_errors" do %><%= render "errors", quote: @quote %><% end %>
 <%= turbo_stream.replace "quote_lock_version" do %><input type="hidden" name="quote[lock_version]" id="quote_lock_version" value="<%= @quote.lock_version %>" autocomplete="off"><% end %>
+<% if @tax_rate_note && !@client_changed %><%# #586: a rate ticked at two percents: only the current one kept %>
+  <%= turbo_stream.replace "quote_tax_rates" do %><%= render "admin/quotes/tax_rates", quote: @quote, note: @tax_rate_note %><% end %>
+<% end %>
 <% if @client_changed %>
   <%= turbo_stream.replace "quote_tax_rates" do %><%= render "tax_rates", quote: @quote %><% end %>
   <%= turbo_stream.update "quote_property" do %><%= render "property_select", client: @quote.client, selected: @quote.property&.uid %><% end %>

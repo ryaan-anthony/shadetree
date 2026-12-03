@@ -41,8 +41,21 @@ module ClientLinkAccess
     @business = @client_link.business
     Current.business = @business
     @document = Tenancy.across_businesses(reason: "client link document") { @client_link.linkable }
-    @contact = @document.try(:contact) # CAT-07: the document's location's details
-    render_link_unavailable unless @client_link.usable?
+    # #581: a quote's or invoice's page shows the business and location as the document was sent.
+    @details = @document.try(:details, live: false)
+    @contact = @details ? @details.contact : @document.try(:contact) # CAT-07: the document's location's details
+    @sender = @details&.business || @business
+    return render_link_unavailable unless @client_link.usable?
+
+    render_not_ready if @document.try(:held_for_review?)
+  end
+
+  # #580: a document (or revision, or change) first sent while Shadetree checks a renamed business
+  # isn't shown until an operator releases it: a plain page, without the business's name or brand.
+  # Documents sent before the rename keep working, with the details they were sent with.
+  def render_not_ready
+    @business = @sender = @contact = @details = @document = nil
+    render "client_links/not_ready"
   end
 
   # #491 (owner, 2026-12-01): a signed-in member of this link's business (an owner checking what

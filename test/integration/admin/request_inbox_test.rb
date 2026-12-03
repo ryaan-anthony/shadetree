@@ -282,6 +282,6 @@ class Admin::RequestInboxTest < ActionDispatch::IntegrationTest
     get admin_client_path(@maria)
     assert_select "a[href=?]", admin_service_request_path(@service_request), "Request for Weekly mowing"
     get admin_service_request_path(@service_request)
-    assert_select "dd", @service_request.reference # kept for support, on the request itself
+    assert_match "Request #{@service_request.number} · ", response.body # #591: its number heads the page
   end
 end

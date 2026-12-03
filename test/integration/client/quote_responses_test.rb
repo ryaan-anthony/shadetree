@@ -74,12 +74,12 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the approved PDF shows who signed, when, and the approval reference" do
+  test "the approved PDF shows who approved, when, and the approval code in small print" do
     approve
     approval = responses.sole
     html = as_business(@business) { fresh.pdf_html }
-    assert_match(/Signed by\s*<strong>Maria Lopez<\/strong>/, html)
-    assert_match "Approval reference #{approval.reference}", html
+    assert_match(/Approved by\s*<strong>Maria Lopez<\/strong> on /, html) # #591: plain words
+    assert_match %(<p class="mt-1 text-xs text-muted">Approval code #{approval.reference}</p>), html
   end
 
   test "the approval record is signed: editing it in the database alone is detectable" do
@@ -186,10 +186,10 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     assert_match "Can you leave out the hedges?\nAnd add mulch.", response.body # its line breaks kept
     assert_select "#change-request", /#{@business.name} will send you an updated quote at this same link\./
     assert_select "#change-request-next", "Changed your mind, or want to add something? Call or message #{@business.name} below." # #590
-    @business.update_columns(phone: nil, email: nil) # no way to reach it on the page: shared by link or email alike
+    @business.update_columns(phone: nil, email: nil) # #581: the sent quote keeps the contact it was sent with
     as_business(@business) { Location.update_all(phone: nil, email: nil) }
     get client_link_path(@link.token)
-    assert_select "#change-request-next", "Changed your mind, or want to add something? Get in touch with #{@business.name}."
+    assert_select "#change-request-next", "Changed your mind, or want to add something? Call or message #{@business.name} below."
 
     # A revision sent since is a new quote to answer: the old request isn't shown on it.
     as_business(@business) do

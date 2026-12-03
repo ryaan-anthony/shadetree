@@ -10,6 +10,7 @@ class JobLineItem < ApplicationRecord
 
   belongs_to :job, inverse_of: :line_items
   belongs_to_business_record :catalog_item, optional: true
+  belongs_to :added_on_site_by, class_name: "User", optional: true # #582: who added it from a visit
   # JOB-09: the quote line it does (through its claim), and what was logged on it.
   has_one :claim, class_name: "JobClaim", inverse_of: :job_line_item, dependent: nil # the key nullifies
   has_one :quote_line_item, through: :claim
@@ -26,6 +27,14 @@ class JobLineItem < ApplicationRecord
 
   # JOB-09: a line added on site is priced when a price is typed for it (not by saving the form as is).
   before_update { self.price_pending = false if price_pending && will_save_change_to_unit_price_cents? }
+
+  # #587: the job form's "Yes, that's right" box (DocumentLine#check_large_values); the form always
+  # sends it, so only lines typed there are asked.
+  def confirm_large=(value)
+    check_large_values(value)
+  end
+
+  def confirm_large = nil # the box starts unticked
 
   # Done so far: the sum of its log.
   def logged_quantity = WorkEntry.where(job_line_item_id: id).sum(:quantity)

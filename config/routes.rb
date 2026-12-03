@@ -81,6 +81,10 @@ Rails.application.routes.draw do
     resources :contact_messages, only: %i[index show update destroy], path: "messages" do # MKT-02
       delete :erase, on: :member
     end
+    resources :send_reviews, only: %i[index update], path: "trust" do # #580: held sends, reports, template links
+      patch :handle_report, on: :collection
+      patch :review_template, on: :collection
+    end
     resource :help, only: :show, controller: "help" # OPS-06: searches with no results, "Was this helpful?"
     resources :tickets, only: %i[index show] do # OPS-05: the support inbox
       member do
@@ -213,6 +217,7 @@ Rails.application.routes.draw do
         patch :extend_expiry
         post :revise
         patch :reprice # CAT-08
+        patch :update_tax_rates # #586
         get "revisions/:number", action: :revision, as: :revision, constraints: { number: /\d+/ }
       end
       resources :attachments, only: :destroy, controller: "quote_attachments"
@@ -254,6 +259,7 @@ Rails.application.routes.draw do
         post :discard_revision
         patch :void
         patch :reprice # CAT-08
+        patch :update_tax_rates # #586
         patch :release # PAY-07: stop asking for the rest of a deposit
       end
       resources :attachments, only: :destroy, controller: "invoice_attachments"
@@ -452,4 +458,8 @@ Rails.application.routes.draw do
   get "contact", to: "contact#index"
   post "contact", to: "contact#create"
   get "contact/sent", to: "contact#sent", as: :contact_sent # MKT-02
+  # #580: a client reports an email or page sent through Shadetree (the footer's "Report this …").
+  get "report/sent", to: "reports#sent", as: :report_sent
+  get "report/:token", to: "reports#new", as: :report
+  post "report/:token", to: "reports#create"
 end

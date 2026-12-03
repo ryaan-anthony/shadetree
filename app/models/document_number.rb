@@ -1,4 +1,5 @@
-# Sequential, per-business document numbers: Q-0001, Q-0002 … and INV-0001 …
+# Sequential, per-business document numbers: Q-0001, Q-0002 … and INV-0001 …, and (#591)
+# requests R-0001 and support tickets T-0001.
 #
 #   business.next_document_number(:quote)   # => "Q-0001"
 #
@@ -7,7 +8,7 @@
 # not). Call it inside the transaction that creates the document so a rollback doesn't burn
 # a number needlessly; a burnt number only leaves a gap.
 module DocumentNumber
-  PREFIXES = { quote: "Q", invoice: "INV", job: "J" }.freeze
+  PREFIXES = { quote: "Q", invoice: "INV", job: "J", request: "R", support_ticket: "T" }.freeze
   MIN_DIGITS = 4
 
   class UnknownKind < ArgumentError; end

@@ -74,7 +74,11 @@ archive what isn't going anywhere.
 ## Implementation notes
 
 - #289: owners see a request as "Request for Lawn mowing" (or "<client>'s request of <date>" on
-  its quote); the R- reference is kept for support, as "Reference" on the request page.
+  its quote) in lists.
+- #591: each request has the business's own number, R-0001, like Q-0001 (a per-business count
+  shows a business only its own volume). It heads the request page ("Request R-0001 · …") and
+  the request search finds it, so an owner can look up the number a caller gives. Existing
+  requests were numbered in each business's order of creation.
 - One open draft per request: `ServiceRequest#create_quote!(once: true)` checks under the lock,
   as QTE-07's follow-up path does, and `AlreadyQuoted` redirects to the draft. The inbox can
   still quote an archived request, as before.

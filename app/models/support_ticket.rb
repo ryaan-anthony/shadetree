@@ -82,7 +82,9 @@ class SupportTicket < ApplicationRecord
 
   def status_label = STATUSES.fetch(status)
   def category_label = CATEGORIES.fetch(category)
-  def reference = "##{uid}"
+  # #591: "Ticket T-0042", numbered within the business, as requests and quotes are.
+  before_create { self.number ||= business.next_document_number(:support_ticket) }
+  def reference = "Ticket #{number}"
 
   # What the business sees: everything but operators' internal notes.
   def visible_messages = messages.reject(&:internal?)

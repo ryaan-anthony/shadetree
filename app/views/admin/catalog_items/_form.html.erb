@@ -9,8 +9,16 @@
     <%= f.field :description, as: :textarea, optional: true, rows: 3, label: "Description for clients",
                 help: "Appears on quotes and invoices under the item name." %>
     <div class="grid gap-4 sm:grid-cols-2" data-controller="custom-unit">
-      <%= f.field :unit_price, as: :money, label: "Default price", optional: true, currency: Money.currency(current_business.currency_code).symbol,
-                  help: "Leave blank to price it on each quote." %>
+      <div>
+        <%= f.field :unit_price, as: :money, label: "Default price", optional: true, currency: Money.currency(current_business.currency_code).symbol,
+                    help: "Leave blank to price it on each quote." %>
+        <%= hidden_field_tag "catalog_item[confirm_large]", "", id: nil %><%# #587: a price over $1,000,000 asks first %>
+        <% if @item.large_price_unconfirmed? %>
+          <label class="mt-2 flex items-center gap-2 text-sm2 font-semibold text-ink">
+            <%= check_box_tag "catalog_item[confirm_large]", @item.unit_price_cents.to_s, false, class: "checkbox", id: "catalog_item_confirm_large" %> Yes, that's right
+          </label>
+        <% end %>
+      </div>
       <div class="field">
         <%= f.label :unit, "Per", class: "label" %>
         <div class="flex gap-2">

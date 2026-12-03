@@ -104,13 +104,18 @@ class ClientImport < ApplicationRecord
   def csv_file = @csv_file ||= CsvFile.read(file.download)
   def rows = csv_file.rows
 
-  # "Imported 120 clients from clients.csv; 3 skipped, 2 couldn't be added."
+  # The finished notice, and its email's subject and text (#588, E-MAIL-36: a sentence, not a log
+  # line): "Your client import is done: 120 clients added" / "From clients.csv. 3 were skipped
+  # and 2 couldn't be added: open the import to see why."
   def summary
-    count = ->(number, word) { "#{number.to_fs(:delimited)} #{number == 1 ? word : word.pluralize}" }
-    return "Your import of #{filename} stopped partway. #{count.(created_count, "client")} #{created_count == 1 ? "was" : "were"} added." if failed?
+    added = "#{created_count.to_fs(:delimited)} #{created_count == 1 ? "client" : "clients"} added"
+    failed? ? "Your client import stopped partway: #{added}" : "Your client import is done: #{added}"
+  end
 
-    parts = [ ("#{skipped_count.to_fs(:delimited)} skipped" if skipped_count.positive?), ("#{failed_count.to_fs(:delimited)} couldn't be added" if failed_count.positive?) ].compact
-    "Imported #{count.(created_count, "client")} from #{filename}#{"; #{parts.join(", ")}" if parts.any?}."
+  def summary_detail
+    parts = [ ("#{skipped_count.to_fs(:delimited)} #{skipped_count == 1 ? "was" : "were"} skipped" if skipped_count.positive?),
+              ("#{failed_count.to_fs(:delimited)} couldn't be added" if failed_count.positive?) ].compact
+    "From #{filename}.#{" #{parts.join(" and ").upcase_first}: open the import to see why." if parts.any?}"
   end
 
   def field_for(index) = mapping[index.to_s]
@@ -323,7 +328,7 @@ class ClientImport < ApplicationRecord
     update!(status:, finished_at: Time.current, preview_rows: [], examples: [])
     file.purge_later
     created_by && NotificationType.deliver("client_import_finished", business:, to: [ created_by ], subject: self,
-                                           title: summary, path: Rails.application.routes.url_helpers.admin_client_import_path(self))
+                                           title: summary, body: summary_detail, path: Rails.application.routes.url_helpers.admin_client_import_path(self))
   end
 
   # Phone numbers like "+1 828 555 0142" are left as they are.

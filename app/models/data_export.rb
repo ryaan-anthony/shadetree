@@ -83,6 +83,7 @@ class DataExport < ApplicationRecord
     end,
     Table.new("requests", "Requests", "Requests for work from your form or added by your team.", scope: -> { ServiceRequest.includes(:client, :property, :location, follow_up: :user) }) do
       column("Request ID", &:uid)
+      column("Number", &:number) # #591: R-0001, as said on the phone
       column("Received", &:created_at)
       column("Status", &:status)
       column("Source", &:source)
