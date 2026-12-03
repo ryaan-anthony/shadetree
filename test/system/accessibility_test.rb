@@ -195,7 +195,7 @@ class AccessibilityTest < ApplicationSystemTestCase
     visit new_user_session_path
     sign_in_with_form(tech.email, "password123")
     visit edit_admin_quote_path(quote)
-    assert_selector "#review-reason", text: "Needs the office's review: Gutter clean: price changed"
+    assert_selector "#review-reason", text: "This one needs it: Gutter clean: price changed"
     problems += axe_problems("the builder's reason")
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, 360
     assert_empty problems, "axe found problems:\n#{problems.join("\n")}"

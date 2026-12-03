@@ -30,6 +30,7 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     get new_admin_quote_send_path(@quote)
     assert_response :success
     assert_select "input[name='quote_send[to]'][value='maria@example.com']"
+    assert_select "form[data-turbo-confirm]", 0, "office staff send without the crew's confirm (#590)"
     assert_select "input[name='quote_send[subject]'][value=?]", "Quote #{@quote.number} from #{@business.name}: Spring cleanup"
     assert_select "textarea[name='quote_send[message]']", /Hi Maria,/
     assert_select "form[action=?] button", admin_quote_send_path(@quote), /Get the link/
