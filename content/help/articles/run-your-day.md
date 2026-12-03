@@ -3,7 +3,7 @@ title: Run your day from your phone with My day
 summary: "For the crew: today's visits and follow-ups, getting there, telling the client you're on your way, and logging the work with photos."
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: my-day
     path: /admin/my-day
@@ -41,7 +41,8 @@ Open a visit to see the client, the address, **Getting in** (gate codes and acce
 
 ## Do the work
 
-1. Press **Start visit** when you arrive.
+1. Press **Start visit** when you arrive. **Start my timer too** times your work on it: see
+   [Track time on a visit](track-time).
 2. Under **The work**, log what you did (see below).
 3. Add **Photos**: before and after, damage, anything the office should see.
 4. Add a note under **Notes**, like "Side gate was locked; came back at 2.", and press
@@ -58,6 +59,8 @@ teammates have already logged.
 1. Next to each line, type **How many** you did on this visit, like 4 of the 10 trees you were
    booked for.
 2. Press **Save what I did**. You can come back and change it.
+
+An item priced by the hour shows the hours from your time instead: change your time to change it.
 
 Your teammates log their own. The office sees everyone's totals, and uses them when the job is
 completed.

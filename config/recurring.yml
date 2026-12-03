@@ -49,6 +49,9 @@ production:
   series_jobs: # JOB-10: recurring quotes make the jobs now due (60 days ahead plus the next)
     class: SeriesJobsJob
     schedule: every day at 2:50am
+  timers_due: # JOB-11: reminders for timers left running, and the 12-hour stop
+    class: TimersDueJob
+    schedule: every 10 minutes
   visit_reminders: # JOB-05: the day-before reminders, as each business's clock reaches the hour
     class: VisitRemindersJob
     schedule: every hour at minute 7

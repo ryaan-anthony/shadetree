@@ -32,6 +32,7 @@ class Visit < ApplicationRecord
   has_many :assignees, -> { order(:first_name, :last_name, :email) }, through: :assignments, source: :user
   has_many :events, -> { order(:occurred_at, :id) }, class_name: "VisitEvent", inverse_of: :visit, dependent: :delete_all
   has_many :notes, -> { order(:created_at, :id) }, class_name: "VisitNote", inverse_of: :visit, dependent: :delete_all # JOB-04
+  has_many :time_entries, -> { order(:started_at, :id) }, dependent: :restrict_with_exception # JOB-11
   # JOB-04: photos from site, re-encoded without their metadata (phone photos carry GPS).
   has_many_attached :photos do |attachable|
     attachable.variant :thumb, resize_to_fill: [ 320, 320 ], preprocessed: true
@@ -267,6 +268,7 @@ class Visit < ApplicationRecord
     raise NotOpen, "This visit is already #{status_label.downcase}." unless open?
 
     clear_on_the_way
+    TimeTracking.stop_visits!(job, [ self ], by:) # JOB-11: completing (or cancelling) stops everyone's timer on it
     if status == "completed"
       update!(status:, completed_at: Time.current)
       VisitEvent.record!(self, :completed, by:)
@@ -433,6 +435,7 @@ class Visit < ApplicationRecord
     location = Tenancy.with_business(business) { job&.location }
     location.nil? || location.primary? ? business : location
   end
+  public :place # JOB-11: whose hours end a timer's day
 
   # Active members, or someone already on this visit (kept even after they're deactivated).
   def assignees_are_members
