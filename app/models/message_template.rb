@@ -121,13 +121,15 @@ class MessageTemplate < ApplicationRecord
   def self.definition(kind) = DEFINITIONS.fetch(kind.to_s)
   def self.for_kind(kind) = find_by(kind: kind.to_s)
 
-  # Placeholders filled in; an unknown or empty one becomes nothing. A greeting left with no
-  # name ("Hi ,") reads "Hello," (#588).
+  # Placeholders filled in; an unknown or empty one becomes nothing. A greeting whose name came
+  # out empty ("Hi {{client_first_name}}," with no name) reads "Hello," (#588); the business's own
+  # words around it are never rewritten ("Hey, thanks" stays).
   def self.render(text, values)
-    text.to_s.gsub(PLACEHOLDER) { values[Regexp.last_match(1)].to_s }.gsub(EMPTY_GREETING, "Hello,")
+    text.to_s.gsub(EMPTY_GREETING) { values[Regexp.last_match(1)].to_s.strip.empty? ? "Hello," : Regexp.last_match(0) }
+        .gsub(PLACEHOLDER) { values[Regexp.last_match(1)].to_s }
   end
 
-  EMPTY_GREETING = /^(?:Hi|Hello|Hey|Dear)[ \t]*,/
+  EMPTY_GREETING = /^(?:Hi|Hello|Hey|Dear)[ \t]*\{\{\s*(client_(?:first_)?name)\s*\}\}[ \t]*,/
 
   # #488: the quote's or invoice's own "Message to client", above the wording the send form
   # starts with (the usual or a template), so the note the owner wrote is in the email.

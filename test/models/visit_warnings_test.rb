@@ -164,4 +164,20 @@ class VisitWarningsTest < ActiveSupport::TestCase
     assert_equal "You're on Patio (#{job.number}): Tue, Nov 24 · 9 am", notice.title
     assert_equal "Client: Stonecraft LLC · Address: 9 Ridge Rd, Asheville · Notes: Side gate, back door", notice.body
   end
+
+  test "#588: assigned, taken off and put back, or moved and moved back, each tells the tech again" do
+    visit = as_business(@business) { build.tap { _1.schedule!(by: @owner) } }
+    titles = -> { as_business(@business) { Notification.where(user: @tech).order(:id).pluck(:title) } }
+    as_business(@business) do
+      visit.reload.reschedule!({ assignee_ids: [ @owner.id ] }, by: @owner, notify_client: false)
+      visit.reload.reschedule!({ assignee_ids: [ @tech.id ] }, by: @owner, notify_client: false)
+    end
+    assert_equal 3, titles.().size, "on, off, on again"
+    assert_match "You're on", titles.().last
+    as_business(@business) do
+      visit.reload.reschedule!({ start_time: "10:00" }, by: @owner, notify_client: false)
+      visit.reload.reschedule!({ start_time: "09:00" }, by: @owner, notify_client: false)
+    end
+    assert_equal [ "Moved: Spring cleanup (#{@job.number}) is now Tue, Nov 24 · 10 am", "Moved: Spring cleanup (#{@job.number}) is now Tue, Nov 24 · 9 am" ], titles.().last(2)
+  end
 end

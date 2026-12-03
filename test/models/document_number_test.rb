@@ -55,6 +55,8 @@ class DocumentNumberTest < ActiveSupport::TestCase
     second = request.(two)
     assert_equal [ "R-0001", "R-0001" ], [ second.number, second.reference ], "each business counts its own"
     assert_equal [ second ], as_business(two) { ServiceRequest.search("r-0001").to_a }, "found by its number, in its own business only"
+    %w[1 r1 R-1 r-001 R0001].each { |typed| assert_equal [ second ], as_business(two) { ServiceRequest.search(typed).to_a }, typed }
+    assert_equal "R-12345", ServiceRequest.number_from("12345")
 
     tickets = as_business(one) { 2.times.map { SupportTicket.open!(opened_by: users(:one), subject: "Help", category: "question", body: "?") } }
     assert_equal [ "Ticket T-0001", "Ticket T-0002" ], tickets.map(&:reference)

@@ -1,6 +1,7 @@
 # #591: requests and support tickets get per-business numbers like quotes do: R-0001 and T-0001.
 # Existing rows are numbered in each business's order of creation (there is no production data to
 # keep; dev and staging get sensible numbers), and each business's sequence continues from there.
+# Past 9999 the number grows (R-12345), as DocumentNumber.format does; lpad alone would cut it.
 class AddNumbersToRequestsAndTickets < ActiveRecord::Migration[8.1]
   TABLES = { service_requests: [ "request", "R" ], support_tickets: [ "support_ticket", "T" ] }.freeze
 
@@ -9,8 +10,8 @@ class AddNumbersToRequestsAndTickets < ActiveRecord::Migration[8.1]
       add_column table, :number, :string
       execute <<~SQL.squish
         UPDATE #{table} SET number = numbered.number FROM (
-          SELECT id, '#{prefix}-' || lpad(row_number() OVER (PARTITION BY business_id ORDER BY created_at, id)::text, 4, '0') AS number
-          FROM #{table}
+          SELECT id, '#{prefix}-' || lpad(n::text, greatest(4, length(n::text)), '0') AS number
+          FROM (SELECT id, row_number() OVER (PARTITION BY business_id ORDER BY created_at, id) AS n FROM #{table}) counted
         ) numbered WHERE numbered.id = #{table}.id
       SQL
       execute <<~SQL.squish

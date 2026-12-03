@@ -49,7 +49,9 @@ class EmailCopyTest < ActionMailer::TestCase
     assert_equal "Hi Prime Remodel Co.,", MessageTemplate.render("Hi {{client_first_name}},", values.(client("Prime Remodel Co.")))
     assert_equal "Hi Dana,", MessageTemplate.render("Hi {{client_first_name}},", values.(client("Dana Wu", company: "Stonecraft LLC"))), "a person at a company"
     assert_equal "Hello,\n\nThanks.", MessageTemplate.render(body, "client_first_name" => "")
+    assert_equal "Hello,", MessageTemplate.render("Dear {{client_name}},", "client_name" => " ")
     assert_equal "Hi there, Pat", MessageTemplate.render("Hi there, {{client_first_name}}", values.(client("Pat Lee"))), "only an empty greeting changes"
+    assert_equal "Hey, thanks\nHi, it's Ryan", MessageTemplate.render("Hey, thanks\nHi, it's Ryan", "client_first_name" => ""), "the owner's own words stay"
   end
 
   test "the footer says Reply to this email only with a Reply-To, without a double full stop" do

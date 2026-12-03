@@ -8,6 +8,8 @@
 #
 # Only the settings listed here are managed; the others stay as set in the dashboard. Removing
 # this resource puts back the values the zone had before it was first applied.
+# Provider v4 (pinned in backend.tf). v5 replaces this resource with one `cloudflare_zone_setting`
+# per setting (setting_id = "email_obfuscation", value = "off"): move it when upgrading.
 resource "cloudflare_zone_settings_override" "getshadetree" {
   zone_id = var.getshadetree_zone_id
 

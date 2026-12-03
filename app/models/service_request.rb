@@ -65,8 +65,14 @@ class ServiceRequest < ApplicationRecord
 
     where(SearchFolding.matches(arel_table[:description], query))
       .or(where(client_id: Client.search(query).select(:id)))
-      .or(where(number: query.upcase)) # #591: "R-0012", as an owner reads it out
+      .or(where(number: number_from(query))) # #591: "R-0012", "r12" or "12", as an owner reads it out
   end
+  # "R-0012", "r12" or "12" => "R-0012"; anything else, nil.
+  def self.number_from(query)
+    digits = query.to_s.strip[/\A(?:r\s*-?\s*)?0*(\d{1,9})\z/i, 1] or return
+    DocumentNumber.format(:request, digits.to_i)
+  end
+
   def source_label = SOURCE_LABELS.fetch(source)
   def open? = OPEN_STATUSES.include?(status)
 
