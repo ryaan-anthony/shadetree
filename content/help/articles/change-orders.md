@@ -3,7 +3,7 @@ title: Change a quote after it's approved
 summary: When the work changes, change the quote. Your client approves anything added or raised from their phone; a lower price applies straight away and they're told.
 category: quotes
 topics: [change_orders]
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: change-order-builder
     path: /admin/quotes/:quote/changes/:change_order/edit
