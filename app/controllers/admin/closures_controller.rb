@@ -45,7 +45,12 @@ class Admin::ClosuresController < Admin::BaseController
 
   private
 
-  def touched_visits = BookedVisits.new(@closure.location || current_business).closure(@closure)
+  # The visits it covers that it didn't already cover as saved (an edit to the reason asks nothing).
+  def touched_visits
+    booked = BookedVisits.new(@closure.location || current_business)
+    saved = Closure.find(@closure.id) if @closure.persisted?
+    booked.closure(@closure) - (saved ? booked.closure(saved) : [])
+  end
 
   def visits_note
     count = @booked_visits&.size.to_i

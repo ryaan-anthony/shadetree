@@ -11,7 +11,7 @@
     <% else %>
       <% open_work = @client.open_work_summary %><%# #585: said first, not blocked (Restore undoes it) %>
       <%= button_to archive_admin_client_path(@client), method: :patch, class: "menu-item",
-                    form: { class: "contents", data: ({ turbo_confirm: "#{open_work} Archive anyway? Their open work stays as it is.", turbo_confirm_button: "Archive anyway" } if open_work) } do %><%= icon "archive" %> Archive<% end %>
+                    form: { class: "contents", data: ({ turbo_confirm: "#{@client.display_name} has #{open_work}. Archive anyway? Their open work stays as it is.", turbo_confirm_button: "Archive anyway" } if open_work) } do %><%= icon "archive" %> Archive<% end %>
     <% end %>
     <% if can?(:export_data) && !@client.erased? %>
       <div class="menu-sep"></div>

@@ -16,5 +16,24 @@ module BookedVisitsReview
     visits.any? && params[:confirm_visits] != booked_visits_digest
   end
 
+  # A time zone change, before it's saved: what it moves, read from the place as saved (so times
+  # show in the old zone), with the zones for the review's "after saving" times.
+  def review_zone_change?(saved, from:, to:)
+    booked = BookedVisits.new(saved)
+    @zone_change = [ from, to ]
+    @follow_ups = booked.clock_follow_ups
+    review_booked_visits?(booked.clock)
+  end
+
+  # Saves a time zone change only if the saved zone is still the one the form changed from (the row
+  # locked meanwhile), so a double press or two tabs can't move visits twice. False when it moved on.
+  def save_zone_change(record)
+    record.class.transaction do
+      next :stale if record.will_save_change_to_timezone? && record.class.where(id: record.id).lock.pick(:timezone).to_s != record.timezone_was.to_s
+
+      yield
+    end
+  end
+
   def booked_visits_digest = Admin::VisitsController.digest(@booked_visits.map { "#{_1.id}:#{_1.lock_version}" })
 end

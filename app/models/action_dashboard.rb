@@ -5,6 +5,7 @@
 class ActionDashboard
   TOP = 5
 
+  # path: [route helper, options] for "See all", or nil when there's no such list.
   Group = Data.define(:key, :title, :count, :items, :path) do
     def empty? = count.zero?
   end
@@ -26,7 +27,7 @@ class ActionDashboard
       group(:to_invoice, "Ready to invoice", Job.ready_to_invoice.includes(:client).order(:completed_at, :id), [ :admin_jobs_path, { filter: "to_invoice" } ]),
       group(:overdue, "Overdue invoices", Invoice.where(status: Invoice::OUTSTANDING).where(due_on: ...today).includes(:client).order(:due_on, :id), [ :admin_invoices_path, { filter: "overdue" } ]),
       # #585: an erased client's unpaid invoices stay until the office voids them or records a payment
-      group(:erased_unpaid, "Unpaid, client erased", Invoice.erased_unpaid.includes(:client).order(:sent_at, :id), [ :admin_invoices_path, { filter: "outstanding" } ])
+      group(:erased_unpaid, "Unpaid, client erased", Invoice.erased_unpaid.includes(:client).order(:sent_at, :id), nil) # no list of just these: each links to its invoice
     ].compact
   end
 

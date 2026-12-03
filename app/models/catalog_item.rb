@@ -87,20 +87,6 @@ class CatalogItem < ApplicationRecord
 
   def archived? = archived_at.present?
   def archive! = update!(archived_at: Time.current)
-
-  # #585: how many open jobs use each of these items, for the warning before archiving one
-  # ({ item_id => count }; items on none are left out).
-  def self.open_job_counts(items)
-    JobLineItem.joins(:job).where(jobs: { status: Job::OPEN_STATUSES }).where(catalog_item_id: items.map(&:id))
-               .group(:catalog_item_id).distinct.count(:job_id)
-  end
-
-  # "Gutter cleaning is on 2 open jobs. Archive it anyway? Those jobs keep it." or nil.
-  def self.archive_warning(item, open_jobs)
-    return if open_jobs.to_i.zero?
-
-    "#{item.name} is on #{open_jobs} open #{"job".pluralize(open_jobs)}. Archive it anyway? #{open_jobs == 1 ? "That job keeps" : "Those jobs keep"} it, but it's hidden from pickers."
-  end
   def restore! = update!(archived_at: nil)
 
   def unit_label = unit == "custom" ? custom_unit : UNITS.fetch(unit)
@@ -172,5 +158,19 @@ class CatalogItem < ApplicationRecord
     price = price_at(location, overrides:)
     { uid:, name:, description:, unit: unit_label, taxable:, category: category&.name,
       price: price&.format, unit_price: price&.to_s, unit_price_cents: price&.cents }
+  end
+
+  # #585: how many open jobs use each of these items, for the warning before archiving one
+  # ({ item_id => count }; items on none are left out).
+  def self.open_job_counts(items)
+    JobLineItem.joins(:job).where(jobs: { status: Job::OPEN_STATUSES }).where(catalog_item_id: items.map(&:id))
+               .group(:catalog_item_id).distinct.count(:job_id)
+  end
+
+  # "Gutter cleaning is on 2 open jobs. Archive it anyway? Those jobs keep it, …" or nil.
+  def self.archive_warning(item, open_jobs)
+    return if open_jobs.to_i.zero?
+
+    "#{item.name} is on #{open_jobs} open #{"job".pluralize(open_jobs)}. Archive it anyway? #{open_jobs == 1 ? "That job keeps" : "Those jobs keep"} it, but it's hidden from pickers."
   end
 end

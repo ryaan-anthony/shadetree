@@ -6,7 +6,7 @@
              outcome: "They stay booked unless you change them. After saving, they're listed on the Hours page, where you can ask each client to pick a new time." %>
   <% if @closure.location %><p class="text-sm2 text-muted">For <strong class="text-ink"><%= @closure.location.name %></strong>.</p><% end %>
   <%= card do %>
-    <%= f.field :reason, autofocus: @closure.new_record?, maxlength: 60, placeholder: "Thanksgiving", help: "Your team sees this on the schedule." %>
+    <%= f.field :reason, autofocus: @closure.new_record?, maxlength: 60, placeholder: "Thanksgiving", help: "Your team sees this on the schedule, and clients see it on your request form and in emails asking them to reschedule." %>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       <%= f.field :starts_on, as: :date %>
       <%= f.field :ends_on, as: :date, optional: true, required: false, help: "For more than one day." %>

@@ -45,9 +45,15 @@ class Admin::BusinessesController < Admin::BaseController
 
     @business.assign_attributes(attributes)
     # #584: a new time zone lists the booked visits first; they keep their clock times (ClockTimes).
-    return render(:edit, status: :unprocessable_content) if @business.will_save_change_to_timezone? && @business.valid? && review_booked_visits?(BookedVisits.new(@business).clock)
+    if @business.will_save_change_to_timezone? && @business.valid? &&
+       review_zone_change?(Business.find(@business.id), from: ActiveSupport::TimeZone[@business.timezone_was.to_s] || ActiveSupport::TimeZone["UTC"], to: @business.time_zone)
+      return render(:edit, status: :unprocessable_content)
+    end
 
-    if @business.save
+    saved = save_zone_change(@business) { @business.save }
+    return redirect_to(edit_admin_business_path, alert: "The time zone was changed meanwhile, so nothing was saved. Here's how it is now.") if saved == :stale
+
+    if saved
       # #498: the checklist's one-click "Turn it on" says what happened.
       notice = attributes.keys == [ "request_form_enabled" ] && @business.request_form_enabled? ? "Your request form is on." : "Settings saved."
       return redirect_to(back_path, notice:) if back_path # #519: back to sending

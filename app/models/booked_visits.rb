@@ -6,7 +6,8 @@
 #   booked = BookedVisits.new(location)
 #   booked.closure(closure)           # under a closure, saved or not
 #   booked.hours(WeeklyHours.new(…))  # that fit the hours now but wouldn't fit these
-#   booked.clock                      # on the place's clock, for a time zone change
+#   booked.clock                      # what a time zone change moves (ClockTimes): open visits with a time
+#   booked.clock_follow_ups           # and open request follow-ups with a time
 #   booked.when_closed                # booked when the place is closed now, with why
 class BookedVisits
   LIMIT = 500 # the most looked at; enough for a year of daily visits
@@ -20,12 +21,14 @@ class BookedVisits
 
   def today = @place.today
 
-  # Under the closure: on a day it covers, at a time it covers (an "anytime" visit counts).
+  # Under the closure: at a time it covers (an "anytime" visit on a day it covers counts).
   def closure(closure)
     scheduled.select do |visit|
-      next false unless closure.covers?(visit.scheduled_on)
+      next closure.covers?(visit.scheduled_on) if visit.anytime?
 
-      closure.all_day? || visit.anytime? || overlaps?(closure.period_on(visit.scheduled_on), visit.starts_at...visit.ends_at)
+      # A visit running past midnight into a closed day counts too.
+      days = [ visit.scheduled_on, visit.scheduled_on + 1 ].select { closure.covers?(_1) }
+      days.any? { overlaps?(closure.period_on(_1), visit.starts_at...visit.ends_at) }
     end
   end
 
@@ -37,8 +40,25 @@ class BookedVisits
     scheduled.select { |visit| hours_problems(proposed, visit).any? && hours_problems(now, visit).none? }
   end
 
-  # On the place's clock: its jobs, and for the business, those of locations on its time zone.
-  def clock = scheduled(clock: true)
+  # Exactly what a time zone change moves (Business/Location#keep_booked_clock_times, ClockTimes):
+  # open visits (scheduled or in progress, past dates included: owner, 2026-12-01) with a time, on
+  # the place's clock (its jobs; for the business, those of locations on its time zone). Anytime
+  # visits have no time to move. Build it from the place as saved, so times read in the old zone.
+  def clock
+    @clock ||= Tenancy.with_business(@business) do
+      Visit.open.where.not(starts_at: nil).where(job_id: Job.where(location_id: location_ids(true)).select(:id))
+           .includes(job: [ :location, { client: :contact_methods } ]).in_order.to_a
+           .each { _1.association(:business).target = @business }
+    end
+  end
+
+  # How many open request follow-ups with a time the change moves too.
+  def clock_follow_ups
+    Tenancy.with_business(@business) do
+      RequestFollowUp.where(done_at: nil).where.not(starts_at: nil)
+                     .where(service_request_id: ServiceRequest.where(location_id: location_ids(true)).select(:id)).count
+    end
+  end
 
   # Booked when the place is closed now (a closure, a closed day, outside the hours), with why.
   def when_closed
@@ -54,11 +74,10 @@ class BookedVisits
   # The saved weekly hours, even while the place holds a change not yet saved.
   def saved_hours = OpeningHours.new(@place, weekly: WeeklyHours.new(@place.weekly_hours_was))
 
-  def scheduled(clock: false)
-    @scheduled ||= {}
-    @scheduled[clock] ||= Tenancy.with_business(@business) do
-      Visit.scheduled.where(scheduled_on: today.., job_id: Job.where(location_id: location_ids(clock)).select(:id))
-           .includes(job: %i[client location]).in_order.limit(LIMIT).to_a
+  def scheduled
+    @scheduled ||= Tenancy.with_business(@business) do
+      Visit.scheduled.where(scheduled_on: today.., job_id: Job.where(location_id: location_ids(false)).select(:id))
+           .includes(job: [ :location, { client: :contact_methods } ]).in_order.limit(LIMIT).to_a
            .each { _1.association(:business).target = @business }
     end
   end

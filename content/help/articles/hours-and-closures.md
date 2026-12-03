@@ -33,7 +33,8 @@ Add the days you know you're closed, like Thanksgiving or a week's vacation:
 
 1. Under **Closures**, press **Add closure**.
 2. Give it a reason your team will recognize, like "Thanksgiving", and its date. For more than one
-   day, add the last day too.
+   day, add the last day too. Clients see the reason too, on your request form and in emails
+   asking them to reschedule, so keep it general.
 3. Tick **Only part of the day** for something like closing at noon on Christmas Eve.
 4. Tick **Every year** for a holiday on the same date each year, like Christmas Day. (Not for
    holidays that move, like Thanksgiving.)

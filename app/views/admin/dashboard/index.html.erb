@@ -59,10 +59,11 @@
         <%# PLT-23: the count beside the title, muted; "See all" a green link in the header. %>
         <%# The parentheses stay for screen readers, so the count still reads as a count. %>
         <%= card title: safe_join([ group.title, " ", tag.span(safe_join([ tag.span("(", class: "sr-only"), group.count, tag.span(")", class: "sr-only") ]), class: "font-medium text-muted") ]), id: "group-#{group.key}", flush: true,
-                 actions: link_to(public_send(path_name, **options), class: "card-link") { safe_join([ (group.count > group.items.size ? "See all #{group.count}" : "See all"), tag.span(" #{group.title.downcase}", class: "sr-only") ]) } do %>
+                 actions: (link_to(public_send(path_name, **options), class: "card-link") { safe_join([ (group.count > group.items.size ? "See all #{group.count}" : "See all"), tag.span(" #{group.title.downcase}", class: "sr-only") ]) } if path_name) do %>
           <ul class="list">
             <% group.items.each do |item| %><%= render "group_item", key: group.key, item:, today: dashboard.today %><% end %>
           </ul>
+          <% if !path_name && group.count > group.items.size %><p class="px-5 py-3 text-sm2 text-muted">and <%= group.count - group.items.size %> more</p><% end %>
         <% end %>
       <% end %>
     </div>

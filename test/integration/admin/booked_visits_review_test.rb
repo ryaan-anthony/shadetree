@@ -50,6 +50,13 @@ class Admin::BookedVisitsReviewTest < ActionDispatch::IntegrationTest
     assert_equal "Closure added: Holiday.", flash[:notice]
   end
 
+  test "editing a closure lists only the visits it newly covers" do
+    visit
+    closure = as_business(@business) { Closure.create!(reason: "Holiday", starts_on: @monday) }
+    patch admin_closure_path(closure), params: { closure: { reason: "Public holiday" } }
+    assert_redirected_to admin_hours_path, "the visit it already covered isn't asked about again"
+  end
+
   test "editing a closure onto a visit lists it too" do
     visit(@monday + 1)
     closure = as_business(@business) { Closure.create!(reason: "Holiday", starts_on: @monday) }
@@ -105,6 +112,52 @@ class Admin::BookedVisitsReviewTest < ActionDispatch::IntegrationTest
     assert_select "#booked-when-closed", /Asked to reschedule/
   end
 
+  test "asking twice in a row sends one email; past, open-time and unconfirmed asks are refused" do
+    booked = visit
+    as_business(@business) { Closure.create!(reason: "Christmas", starts_on: @monday) }
+    assert_enqueued_emails 1 do
+      post admin_job_visit_reschedule_request_path(@job, booked)
+      post admin_job_visit_reschedule_request_path(@job, booked)
+    end
+    assert_equal "Maria Lopez was just asked.", flash[:alert]
+
+    open_time = visit(@monday + 1)
+    post admin_job_visit_reschedule_request_path(@job, open_time)
+    assert_equal "You're open then, so there's nothing to reschedule.", flash[:alert]
+
+    past = visit(@monday + 1)
+    as_business(@business) { past.update_columns(scheduled_on: @business.today - 1) }
+    post admin_job_visit_reschedule_request_path(@job, past)
+    assert_equal "That visit isn't booked any more.", flash[:alert]
+
+    unconfirmed = users(:unconfirmed)
+    BusinessUser.create!(user: unconfirmed, business: @business, role: "admin", active: true)
+    sign_in unconfirmed
+    post switch_admin_business_path, params: { business: @business.uid }
+    travel 2.minutes do
+      assert_no_enqueued_emails { post admin_job_visit_reschedule_request_path(@job, booked) }
+    end
+    assert_match "Confirm your email address", flash[:alert]
+  end
+
+  test "the hourly client email limit applies" do
+    booked = visit
+    as_business(@business) { Closure.create!(reason: "Christmas", starts_on: @monday) }
+    as_business(@business) { EmailMessage::CLIENT_EMAILS_PER_HOUR.times { EmailMessage.create!(kind: "quote_sent", to: "x#{_1}@example.com") } }
+    assert_no_enqueued_emails { post admin_job_visit_reschedule_request_path(@job, booked) }
+    assert_match "a lot of emails to clients in an hour", flash[:alert]
+    assert_equal %w[scheduled], as_business(@business) { booked.events.reload.map(&:kind) }
+  end
+
+  test "a visit moved before the email goes isn't asked about" do
+    booked = visit
+    as_business(@business) { Closure.create!(reason: "Christmas", starts_on: @monday) }
+    post admin_job_visit_reschedule_request_path(@job, booked)
+    as_business(@business) { Visit.find(booked.id).reschedule!({ scheduled_on: @monday + 1 }, by: @owner, notify_client: false) }
+    assert_no_emails { perform_enqueued_jobs }
+    assert_equal "failed", as_business(@business) { EmailMessage.find_by(kind: "visit_reschedule").status }
+  end
+
   test "the reschedule email says why and how to pick a new time" do
     booked = visit
     as_business(@business) { Closure.create!(reason: "Christmas", starts_on: @monday) }
@@ -137,8 +190,10 @@ class Admin::BookedVisitsReviewTest < ActionDispatch::IntegrationTest
     booked = visit
     patch admin_business_path, params: { business: { timezone: "America/Chicago" } }
     assert_response :unprocessable_content
-    assert_select "#booked-visits-review", /The new time zone changes: 1 booked visit/
+    assert_select "#booked-visits-review", /The new time zone moves: 1 visit/
     assert_select "#booked-visits-review", /9 am stays 9 am/
+    # Now in the old zone, and after: the same clock time in the new one, which is 10 am now.
+    assert_select "#booked-visit-#{booked.uid}", /#{@monday.strftime("%a, %b %-d")} · 9 am.*After saving: 9 am Central Time \(US & Canada\) \(10 am Eastern Time \(US & Canada\)\)/m
     assert_equal "America/New_York", @business.reload.timezone
 
     patch admin_business_path, params: { business: { timezone: "America/Chicago" }, confirm_visits: css_select("input[name=confirm_visits]").first["value"] }
@@ -155,7 +210,8 @@ class Admin::BookedVisitsReviewTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_locations_path, "the same zone as the business: nothing moves"
     patch admin_location_path(north), params: { location: { timezone: "America/Denver" } }
     assert_response :unprocessable_content
-    assert_select "#booked-visits-review", /1 booked visit/
+    assert_select "#booked-visits-review", /1 visit/
+    assert_select "#booked-visits-review", /After saving: 9 am Mountain Time \(US & Canada\) \(11 am Eastern Time \(US & Canada\)\)/
     assert_equal "America/New_York", as_business(@business) { north.reload.timezone }
   end
 end

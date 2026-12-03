@@ -31,6 +31,28 @@ class BookedVisitsTest < ActiveSupport::TestCase
     end
   end
 
+  test "a visit running past midnight into a closed day counts" do
+    late = visit(start_time: "22:00", duration_minutes: 180)
+    visit(start_time: "20:00")
+    as_business(@business) { assert_equal [ late.id ], booked.closure(closure(starts_on: @monday + 1)).map(&:id) }
+  end
+
+  test "the time zone list is exactly what the change moves: open visits with a time, past ones too" do
+    future, window = visit, visit(timing: "window", start_time: "08:00", window_end_time: "10:00")
+    visit(timing: "anytime")
+    started = visit.tap { |v| as_business(@business) { v.start!(by: @owner) } }
+    past = visit.tap { |v| as_business(@business) { v.update_columns(scheduled_on: @business.today - 3, starts_at: v.starts_at - 10.days) } }
+    visit.tap { |v| as_business(@business) { v.complete!(by: @owner) } }
+    visit.tap { |v| as_business(@business) { v.cancel!(by: @owner) } }
+    listed = as_business(@business) { booked(Business.find(@business.id)).clock.map(&:id).sort }
+    assert_equal [ future, window, started, past ].map(&:id).sort, listed
+
+    before = as_business(@business) { Visit.pluck(:id, :starts_at).to_h }
+    @business.update!(timezone: "America/Chicago")
+    moved = as_business(@business) { Visit.pluck(:id, :starts_at).select { |id, at| before[id] != at }.map(&:first).sort }
+    assert_equal moved, listed
+  end
+
   test "only booked visits from today on: not finished, cancelled, started or past ones" do
     kept = visit
     visit.tap { |v| as_business(@business) { v.cancel!(by: @owner) } }

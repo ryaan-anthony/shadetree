@@ -39,7 +39,7 @@ class Admin::OpenWorkWarningsTest < ActionDispatch::IntegrationTest
                   "Maria Lopez has 1 open job and 2 sent quotes. Archive anyway? Their open work stays as it is."
 
     patch archive_admin_client_path(@maria)
-    assert_equal "Maria Lopez archived. Their history is kept. Their 1 open job and 2 sent quotes stay as they are.", flash[:notice]
+    assert_equal "Maria Lopez archived. Their history is kept. Their open work (1 open job and 2 sent quotes) stays as it is.", flash[:notice]
     assert as_business(@business) { @maria.reload.archived? }
   end
 
@@ -76,6 +76,15 @@ class Admin::OpenWorkWarningsTest < ActionDispatch::IntegrationTest
     assert_equal north, as_business(@business) { draft.reload.location }
     follow_redirect!
     assert_select "#job-quote-location", 0
+
+    third = job(quote: quote(status: "draft"), location: north)
+    as_business(@business) { north.update_columns(archived_at: Time.current) }
+    get admin_job_path(third)
+    assert_select "#job-quote-location", /North yard is archived/
+    assert_select "#job-quote-location button", 0
+    patch admin_job_quote_location_path(third)
+    assert_match "North yard is archived", flash[:alert]
+    as_business(@business) { north.update_columns(archived_at: nil) }
 
     patch admin_job_quote_location_path(moved)
     assert_match "was sent, so it keeps its location", flash[:alert]

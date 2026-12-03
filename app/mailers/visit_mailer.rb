@@ -28,12 +28,17 @@ class VisitMailer < ClientMailer
 
   # #584: the business is closed when the visit is booked (a closure, or hours changed), so the
   # client is asked to pick a new time. Fixed wording; the visit stays booked until it's moved.
+  # params[:when]: the time asked about; skipped if the visit has moved or ended since.
   def reschedule
     @job = Job.includes(:client, :property).find(params[:job_id])
     visit = @job.visits.find(params[:visit_id])
     @closure = params[:closure]
+    subject = "Please pick a new time for your visit on #{visit.scheduled_on.strftime("%b %-d")}"
+    # Moved, cancelled or done since it was asked: the email would be about a time that's gone.
+    return skip_changed_document(subject:, error: "The visit moved or ended before the email went.") unless visit.status == "scheduled" && visit.when_label == (params[:when] || visit.when_label)
+
     @items = [ Item.new(visit, "reschedule", nil, visit.when_label, visit.client_link!) ]
-    client_mail subject: "Please pick a new time for your visit on #{visit.scheduled_on.strftime("%b %-d")}"
+    client_mail subject:
   end
 
   helper_method def schedule_promises(business)
