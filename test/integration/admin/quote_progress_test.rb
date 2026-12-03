@@ -183,6 +183,8 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     assert_no_match "what was done and billed", response.body
   end
 
+  # Answers from the query cache count too: whether identical queries share a cache entry depends on
+  # their id lists' order, which isn't what this checks (a CI run once counted 45 against 46).
   test "the client's quote page costs the same queries however many lines, jobs and lines added on site it has" do
     count = lambda do |lines|
       quote = as_business(@business) do
@@ -202,7 +204,7 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
       link = as_business(@business) { ClientLink.issue!(quote) }
       get client_link_path(link.token)
       queries = 0
-      counter = ->(*, payload) { queries += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached] }
+      counter = ->(*, payload) { queries += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) }
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get client_link_path(link.token) }
       assert_response :success
       queries
