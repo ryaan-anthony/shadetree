@@ -184,6 +184,7 @@
     <% end %>
 
     <%= render "admin/jobs/work_log", job: %>
+    <%= render "admin/jobs/time", job: %><%# JOB-11 %>
 
     <%= card title: "Instructions for the crew" do %>
       <% if job.instructions %>

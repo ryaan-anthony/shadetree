@@ -1,0 +1,5 @@
+<% content_for :title, "Add time" %>
+<%= page_header "Add time", lede: safe_join([ "#{@job.number} #{@job.title}. ", learn_more(:time_tracking) ]) %>
+<div class="form-split">
+  <%= render "form", entry: @entry, job: @job, date: @date, url: admin_time_entries_path, method: :post %>
+</div>
