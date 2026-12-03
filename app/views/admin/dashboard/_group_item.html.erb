@@ -11,6 +11,8 @@
   <% title, path, meta = "#{item.number}#{" · #{item.title}" if item.title}", staff_quote_path(item), "#{pluralize(to_do.size, "service")} to book" %>
 <% when :to_schedule, :to_invoice %>
   <% title, path, meta = "#{item.number} · #{item.title}", admin_job_path(item), money(item.total) %>
+<% when :erased_unpaid %><%# #585 %>
+  <% title, path, meta = item.number, admin_invoice_path(item), "#{money(item.balance)} unpaid" %>
 <% when :overdue %>
   <% title, path, meta = item.number, admin_invoice_path(item), "#{money(item.balance)}, #{pluralize((today - item.due_on).to_i, "day")} late" %>
 <% end %>
@@ -20,4 +22,5 @@
     <span class="block truncate text-sm2 text-muted"><%= item.client.display_name %></span>
   </div>
   <span class="shrink-0 text-right text-sm2 tabular-nums <%= key == :overdue ? "font-semibold text-danger" : "text-muted" %>"><%= meta %></span>
+  <% if key == :erased_unpaid %><%= render "admin/invoices/erased_unpaid_actions", invoice: item %><% end %>
 </li>

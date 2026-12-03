@@ -64,6 +64,7 @@ module JobsHelper
       else "Cancelled"
       end
     when "on_the_way" then "On the way, arriving about #{event.visit.on_the_way_time_label(Time.iso8601(data["arrives_at"]))} (#{ON_THE_WAY_EMAIL.fetch(data["why_not"])})"
+    when "reschedule_asked" then "Asked the client to pick a new time" # #584
     else event.kind.humanize
     end
   end

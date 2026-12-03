@@ -1,0 +1,29 @@
+<%# locals: (visits:, title:, outcome:, zone_change: nil, follow_ups: 0) -%>
+<%# #584: the booked visits a change touches, before it's saved: count, dates, clients. Saving again confirms this list.
+    zone_change: [old zone, new zone]: each visit's time now (old zone) and after, the same clock time in the new zone, with that moment in the old zone. %>
+<% if visits.present? %>
+  <% shown = visits.first(25) %>
+  <div class="banner banner-warning" id="booked-visits-review" data-controller="announce"><%= icon "alert-triangle" %>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold"><%= title %>: <%= pluralize(visits.size, zone_change ? "visit" : "booked visit") %></p>
+      <ul class="mt-1 list-disc space-y-0.5 pl-5">
+        <% shown.each do |visit| %>
+          <li id="booked-visit-<%= visit.uid %>"><%= visit.when_label %> · <%= visit.job.client.display_name %> ·
+            <%= link_to "#{visit.job.number} #{visit.job.title}", admin_job_path(visit.job), class: "underline" %>
+            <% if zone_change %>
+              <% from, to = zone_change %>
+              <% clock = visit.starts_at.in_time_zone(from).strftime("%H:%M") %>
+              <% after = to.local(visit.scheduled_on.year, visit.scheduled_on.month, visit.scheduled_on.day, *clock.split(":").map(&:to_i)) %>
+              <span class="block text-sm2">After saving: <%= WeeklyHours.clock_label(clock) %> <%= time_zone_label(to) %> (<%= WeeklyHours.clock_label(after.in_time_zone(from).strftime("%H:%M")) %> <%= time_zone_label(from) %>)</span>
+            <% end %>
+            <%# E-MAIL-33: the client already has an email saying it's booked %>
+            <% if visit.client_told&.dig("state") == "booked" && visit.client_told["emailed_at"] %><span class="text-sm2">(the client was emailed that it's booked)</span><% end %></li>
+        <% end %>
+        <% if visits.size > shown.size %><li>and <%= pluralize(visits.size - shown.size, "more") %></li><% end %>
+      </ul>
+      <% if follow_ups.positive? %><p class="mt-1"><%= follow_ups == 1 ? "1 request follow-up keeps its clock time" : "#{follow_ups} request follow-ups keep their clock times" %> too.</p><% end %>
+      <p class="mt-1"><%= outcome %></p>
+    </div>
+  </div>
+  <%= hidden_field_tag :confirm_visits, booked_visits_digest, id: nil %>
+<% end %>

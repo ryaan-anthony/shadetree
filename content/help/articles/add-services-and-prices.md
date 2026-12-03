@@ -57,6 +57,12 @@ Open the service, change the **Default price** and press **Save service**. New q
 invoices use the new price. Quotes and invoices you've already made keep the price they had,
 so nothing you've sent changes behind your client's back.
 
+## Stop offering a service
+
+In the service's **···** menu, press **Archive**. It's hidden when you pick services, and quotes and
+invoices that have it keep it. If an open job still has the service, Shadetree says so first, and
+the job keeps it.
+
 ## Tax rates
 
 Your tax rates live in **Settings**, under **Money**, **Taxes**. Press **Add a tax rate**, give it a

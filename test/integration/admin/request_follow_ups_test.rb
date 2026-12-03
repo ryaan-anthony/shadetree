@@ -110,6 +110,24 @@ class Admin::RequestFollowUpsTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_service_request_path(@request_record), "changing only the details doesn't warn again"
   end
 
+  test "a closed day says so and offers the next open day (#584)" do
+    as_business(@business) { Closure.create!(reason: "Thanksgiving", starts_on: Date.new(2026, 11, 26), ends_on: Date.new(2026, 11, 27)) }
+    assign(scheduled_on: "2026-11-26", timing: "anytime")
+    assert_response :unprocessable_content
+    assert_select ".banner-warning li", "You're closed for Thanksgiving."
+    assert_select "button#use-next-open-day[name=use_day][value='2026-11-30']", "Use Mon, Nov 30 instead"
+    assert_nil follow_up
+
+    patch admin_service_request_follow_up_path(@request_record),
+          params: { use_day: "2026-11-30", request_follow_up: { user_id: @marcus.id, kind: "visit", scheduled_on: "2026-11-26", timing: "anytime" } }
+    assert_redirected_to admin_service_request_path(@request_record)
+    assert_equal Date.new(2026, 11, 30), follow_up.scheduled_on
+
+    assign(start_time: "18:00", lock_version: follow_up.lock_version)
+    assert_select ".banner-warning li", "That's outside your hours (8 am–5 pm)."
+    assert_select "#use-next-open-day", 0, "an open day with a late time: no other day offered"
+  end
+
   test "a stale form, and a request that's closed, are refused with a reason" do
     assign(fresh: "1")
     assign(fresh: "1", start_time: "09:00")
@@ -140,6 +158,7 @@ class Admin::RequestFollowUpsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select ".banner-warning li", "You're closed on Saturdays."
     assert_select "input[type=submit][value='Log request anyway']"
+    assert_select "#use-next-open-day", "Use Mon, Nov 30 instead" # #584
     assert_equal 1, as_business(@business) { ServiceRequest.count }
 
     log.()

@@ -1,0 +1,12 @@
+<%# locals: (job:) -%>
+<%# #585: a job moved to another location doesn't move its quote: the quote keeps its location (its contact details, tax and prices). A draft quote can follow. %>
+<% quote = job.quote %>
+<div class="banner banner-info mb-6" id="job-quote-location"><%= icon "map-pin" %>
+  <p class="flex-1">This job is at <%= job.location.name %>, but its quote <%= link_to quote.number, staff_quote_path(quote), class: "font-medium underline" %> is at <%= quote.location.name %>.
+    <% if !quote.draft? %>The client sees <%= quote.location.name %>'s details on the quote. Sent quotes keep their location, prices and tax.
+    <% elsif job.location.archived? %><%= job.location.name %> is archived, so the quote can't move there.
+    <% else %>The quote isn't sent yet, so you can move it too.<% end %></p>
+  <% if quote.draft? && !job.location.archived? %>
+    <%= button_to "Move the quote too", admin_job_quote_location_path(job), method: :patch, class: button_classes(:secondary, :sm), form: { class: "contents" } %>
+  <% end %>
+</div>

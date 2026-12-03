@@ -1,4 +1,5 @@
 class Admin::BusinessesController < Admin::BaseController
+  include BookedVisitsReview
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   impersonation :blocked, only: %i[new create switch] # another business, or a new one, in the member's name
@@ -43,7 +44,17 @@ class Admin::BusinessesController < Admin::BaseController
     attributes = attributes.except(:request_form_indexable) if attributes.key?(:request_form_indexable) && !ActiveModel::Type::Boolean.new.cast(attributes.fetch(:request_form_enabled, @business.request_form_enabled))
 
     review_before = @business.send_review_pending?
-    if @business.update(attributes)
+    @business.assign_attributes(attributes)
+    # #584: a new time zone lists the booked visits first; they keep their clock times (ClockTimes).
+    if @business.will_save_change_to_timezone? && @business.valid? &&
+       review_zone_change?(Business.find(@business.id), from: ActiveSupport::TimeZone[@business.timezone_was.to_s] || ActiveSupport::TimeZone["UTC"], to: @business.time_zone)
+      return render(:edit, status: :unprocessable_content)
+    end
+
+    saved = save_zone_change(@business) { @business.save }
+    return redirect_to(edit_admin_business_path, alert: "The time zone was changed meanwhile, so nothing was saved. Here's how it is now.") if saved == :stale
+
+    if saved
       # #498: the checklist's one-click "Turn it on" says what happened.
       notice = attributes.keys == [ "request_form_enabled" ] && @business.request_form_enabled? ? "Your request form is on." : "Settings saved."
       # #580: a rename after sending: the next client emails wait for Shadetree's quick check.

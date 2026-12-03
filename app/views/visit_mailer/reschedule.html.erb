@@ -1,0 +1,4 @@
+<p style="margin:0 0 12px;">Hi <%= @job.client.display_name %>,</p>
+<p style="margin:0 0 16px;">We need to find a new time for your visit<%= ": #{@closure}" if @closure %>. Sorry for the change. Reply to this email<%= " or call #{phone_number(@contact.contact_phone)}" if @contact.contact_phone.present? %> to pick a time that suits you.</p>
+<%= render "visit_mailer/items", items: @items, job: @job %>
+<p style="margin:16px 0 0;font-size:13px;color:#64748b;">Until we've agreed a new time, the visit stays as it is.</p>

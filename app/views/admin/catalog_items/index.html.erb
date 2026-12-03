@@ -98,7 +98,9 @@
                     <%= link_to edit_admin_catalog_item_path(item), class: "menu-item", "aria-label": "Edit #{item.name}" do %><%= icon "edit-2" %> Edit<% end %>
                     <%= link_to new_admin_catalog_item_path(duplicate_of: item.uid), class: "menu-item", "aria-label": "Duplicate #{item.name}" do %><%= icon "copy" %> Duplicate<% end %>
                     <div class="menu-sep"></div>
-                    <%= button_to archive_admin_catalog_item_path(item), method: :patch, class: "menu-item", form: { class: "contents" }, "aria-label": "Archive #{item.name}" do %><%= icon "archive" %> Archive<% end %>
+                    <% warning = CatalogItem.archive_warning(item, @open_jobs[item.id]) %><%# #585 %>
+                    <%= button_to archive_admin_catalog_item_path(item), method: :patch, class: "menu-item", "aria-label": "Archive #{item.name}",
+                                  form: { class: "contents", data: ({ turbo_confirm: warning, turbo_confirm_button: "Archive anyway" } if warning) } do %><%= icon "archive" %> Archive<% end %>
                   <% end %>
                 <% end %>
               </div>

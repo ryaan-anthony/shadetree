@@ -36,6 +36,11 @@ properties — without turning it into a CRM.
       that later specs fill in (requests, quotes, jobs, invoices, balance).
 - [ ] Phone numbers and emails are normalized for matching; phone links are tap-to-call.
 - [ ] Clients can be deleted only when they have no documents; otherwise archive.
+- [x] #585: archiving a client with open jobs or sent quotes says what it touches first ("Maria
+      Lopez has 1 open job and 2 sent quotes. Archive anyway?"); it isn't blocked (Restore undoes
+      it). After an erase (INS-02), their unpaid invoices aren't voided automatically: they're
+      flagged on Home and the client page with **Void** and **Record a payment** until settled
+      (there is no write-off).
 - [ ] Technicians cannot open client pages directly (they see client info through visits).
 - [ ] Tests cover validations, duplicate suggestion, role access and tenancy.
 

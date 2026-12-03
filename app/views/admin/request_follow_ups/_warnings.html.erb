@@ -4,7 +4,12 @@
   <div class="banner banner-warning" data-controller="announce"><%= icon "alert-triangle" %>
     <div><p class="font-semibold">Before you <%= action %> this</p>
       <ul class="mt-1 list-disc pl-5"><% @warnings.each do |warning| %><li><%= warning %></li><% end %></ul>
-      <p class="mt-1">You can still <%= action %> it, or change it below.</p></div>
+      <p class="mt-1">You can still <%= action %> it, or change it below.</p>
+      <% if @next_open_day %><%# #584: the day is closed: the next open one instead, in one press %>
+        <p class="mt-2"><%= button_tag "Use #{@next_open_day.strftime("%a, %b %-d")} instead", type: "submit", name: "use_day", value: @next_open_day.iso8601,
+                                       class: button_classes(:secondary, :sm), id: "use-next-open-day" %>
+          <span class="ml-1 text-sm2">the next day you're open.</span></p>
+      <% end %></div>
   </div>
   <%= hidden_field_tag :confirm, follow_up_confirm_digest %>
 <% end %>

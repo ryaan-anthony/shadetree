@@ -43,3 +43,9 @@ To stop working with someone without erasing them, use **Archive** instead: see
 Their quotes, jobs, invoices and payments, with their numbers, line items and totals, under
 "Erased client". Nothing more can be sent to them. The erasure is listed in **Your data**,
 **Data log**.
+
+## Unpaid invoices
+
+Invoices they haven't paid aren't cancelled for you. They're listed on **Home** and on the
+client's page until you settle each one: press **Void** if nothing more is due, or **Record a
+payment** if they paid you.

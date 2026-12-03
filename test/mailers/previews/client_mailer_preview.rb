@@ -73,6 +73,12 @@ class VisitMailerPreview < ActionMailer::Preview
     VisitMailer.with(business_id: visit.business_id, to: "maria@example.com", job_id: visit.job_id, visit_id: visit.id).reminder
   end
 
+  # #584: a visit booked when the business is closed.
+  def reschedule
+    visit = Tenancy.across_businesses(reason: "mailer preview") { Visit.order(:id).first }
+    VisitMailer.with(business_id: visit.business_id, to: "maria@example.com", job_id: visit.job_id, visit_id: visit.id, closure: "we're closed for Christmas Day").reschedule
+  end
+
   # JOB-10: "Your schedule", for the seeded repeating quote.
   def schedule
     series = Tenancy.across_businesses(reason: "mailer preview") { JobSeries.order(:id).first }

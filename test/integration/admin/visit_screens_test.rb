@@ -140,6 +140,8 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
       [ job, Array.new(4) { job.visits.new(scheduled_on: night, timing: "window", start_time: "02:00", window_end_time: "03:00").tap { _1.schedule!(by: @owner) } } ]
     end
     patch admin_business_path, params: { business: { timezone: "America/New_York" } }
+    assert_select "#booked-visits-review" # #584: listed first, then confirmed
+    patch admin_business_path, params: { business: { timezone: "America/New_York" }, confirm_visits: css_select("input[name=confirm_visits]").first["value"] }
     assert_equal [ [ Time.utc(2027, 3, 14, 7), Time.utc(2027, 3, 14, 8) ] ] * 4, windows.map { [ _1.reload.starts_at, _1.window_ends_at ] }, "3–4 am EDT"
 
     travel_to Time.utc(2027, 3, 14, 9) do

@@ -16,10 +16,11 @@ class OpeningHours
     def closed_all_day? = closures.any?(&:all_day?)
   end
 
-  def initialize(place)
+  # `weekly:` checks other weekly hours than the saved ones (#584: what a change would affect).
+  def initialize(place, weekly: nil)
     @place = place.is_a?(Business) ? (place.primary_location || place) : place
     @business = place.is_a?(Business) ? place : place.business
-    @weekly = @place.hours
+    @weekly = weekly || @place.hours
   end
 
   def set? = @weekly.set?
@@ -37,6 +38,17 @@ class OpeningHours
   end
 
   def closures_on(date) = all_closures.select { _1.covers?(date) }
+
+  # #584: closures under way on `from` or starting within `days` (3 weeks) after it, for clients, as
+  # [closure, first day, last day] of that time (a yearly one's this year or next), soonest first.
+  def coming_closures(from, days: 21)
+    all_closures.filter_map do |closure|
+      next unless closure.current?(from) && (next_on = closure.next_on(from)) && next_on <= from + days
+
+      first = closure.repeats_yearly ? next_on : closure.starts_on
+      [ closure, first, first + (closure.ends_on - closure.starts_on) ]
+    end.sort_by { |closure, first, _| [ first, closure.id ] }
+  end
 
   Problem = Data.define(:kind, :message)
 

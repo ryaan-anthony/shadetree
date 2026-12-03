@@ -36,6 +36,8 @@ per-location pricing, bundles or pricing rules.
 - [ ] Price changes never alter existing documents (documents copy values when items are added).
 - [ ] A default price has the same ceiling as a quote or invoice line's (under $100,000,000); a
       larger one is refused with a message beside the box (#493).
+- [x] #585: archiving a service used on an open job says so first ("Gutter cleaning is on 1 open
+      job"), and doesn't block it; the job keeps the line.
 - [ ] Technicians cannot view or edit the catalog.
 - [ ] Tests cover validations, archive behavior, role access and tenancy.
 

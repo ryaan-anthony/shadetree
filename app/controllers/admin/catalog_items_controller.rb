@@ -20,6 +20,7 @@ class Admin::CatalogItemsController < Admin::BaseController
     @items = scope.search(@query).includes(:category).ordered
     @groups = @items.group_by(&:category).sort_by { |category, _| category ? [ 0, category.position, category.name ] : [ 1 ] }
     @archived_count = CatalogItem.archived.count
+    @open_jobs = @showing_archived ? {} : CatalogItem.open_job_counts(@items) # #585: said before archiving
     @without_review_count = CatalogItem.active.where(send_without_review: true).count # QTE-08
     @unpriced_count = CatalogItem.active.where(unit_price_cents: nil).count # #483: priced together on one page
     # CAT-08: each item's prices at other locations (active ones, with several locations).
@@ -65,7 +66,9 @@ class Admin::CatalogItemsController < Admin::BaseController
 
   def archive
     @item.archive!
-    redirect_to admin_catalog_items_path, notice: "#{@item.name} archived. It's hidden from pickers; existing documents are unchanged."
+    open_jobs = CatalogItem.open_job_counts([ @item ])[@item.id].to_i
+    on_jobs = " The #{open_jobs == 1 ? "open job" : "#{open_jobs} open jobs"} using it #{open_jobs == 1 ? "keeps" : "keep"} it." if open_jobs.positive? # #585
+    redirect_to admin_catalog_items_path, notice: "#{@item.name} archived. It's hidden from pickers; existing documents are unchanged.#{on_jobs}"
   end
 
   def restore
