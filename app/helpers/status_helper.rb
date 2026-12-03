@@ -28,6 +28,8 @@ module StatusHelper
     change_order: { "draft" => [ :neutral, "Draft" ], "sent" => [ :info, "Waiting for the client" ], "approved" => [ :success, "Approved" ],
                     "declined" => [ :danger, "Declined" ], "expired" => [ :neutral, "Expired" ], "withdrawn" => [ :neutral, "Withdrawn" ],
                     "applied" => [ :success, "Applied" ] },
+    # JOB-11: a time entry still counting (waiting on the person), or one stopped at 12 hours.
+    time_entry: { "running" => [ :info, "Running" ], "check_time" => [ :warning, "Check this time" ] },
     job: { "unscheduled" => [ :warning, "Unscheduled" ], "scheduled" => [ :info, "Scheduled" ], "in_progress" => [ :info, "In progress" ],
            "completed" => [ :success, "Completed" ], "cancelled" => [ :neutral, "Cancelled" ] },
     visit: { "scheduled" => [ :info, "Scheduled" ], "in_progress" => [ :info, "In progress" ], "completed" => [ :success, "Completed" ],
@@ -58,7 +60,7 @@ module StatusHelper
   }.freeze
 
   # The record types, as the style guide names them.
-  TYPE_NAMES = { quote: "Quotes", work: "Quote work (QTE-09)", change_order: "Change orders (QTE-10)", job: "Jobs", visit: "Visits", invoice: "Invoices", request: "Requests", follow_up: "Request follow-ups",
+  TYPE_NAMES = { quote: "Quotes", work: "Quote work (QTE-09)", change_order: "Change orders (QTE-10)", time_entry: "Time entries (JOB-11)", job: "Jobs", visit: "Visits", invoice: "Invoices", request: "Requests", follow_up: "Request follow-ups",
                  automation: "Automations", automation_run: "Automation runs", support_ticket: "Support tickets", quota: "Quota meter (BIL-06)",
                  email: "Client emails", payment: "Payments", payment_account: "Payments account", client_import_row: "Client import rows", occurrence: "Repeating visits (JOB-10)" }.freeze
 

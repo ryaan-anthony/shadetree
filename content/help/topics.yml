@@ -30,3 +30,5 @@ deposits:
   pages: []
 repeat_work: # JOB-10
   pages: []
+time_tracking:
+  pages: [admin/time_entries#new, admin/time_entries#edit]

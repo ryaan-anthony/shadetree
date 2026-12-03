@@ -109,10 +109,14 @@ class Admin::BillingCompletedWorkTest < ActionDispatch::IntegrationTest
     assert_not_found_across_businesses { post admin_quote_invoices_path(their_quote) }
   end
 
+  # Every query the page makes is counted, answers from the query cache too: whether two identical
+  # queries share a cache entry depends on their id lists coming out in the same order (a preload's
+  # ids follow the order its parent rows came back in), which isn't what this checks, and once made
+  # a CI run count 49 against 48.
   test "the quote page's billing checks don't grow with its jobs" do
     count = lambda do
       queries = 0
-      counter = ->(*, payload) { queries += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached] }
+      counter = ->(*, payload) { queries += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) }
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get admin_quote_path(@quote) }
       assert_response :success
       queries
