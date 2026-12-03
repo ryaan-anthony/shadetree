@@ -393,5 +393,4 @@ class TimeTrackingTest < ActiveSupport::TestCase
       end
     end
   end
-
 end
