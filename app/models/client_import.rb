@@ -275,7 +275,7 @@ class ClientImport < ApplicationRecord
     nested = client.contact_methods.reject { _1.errors.empty? }.map { |method| "“#{method.value.truncate(60)}” #{method.errors[:value].first || method.errors.full_messages.first}" }
     nested += client.properties.reject { _1.errors.empty? }.map { |property| "Address: #{property.errors.full_messages.to_sentence}" }
     own = client.errors.reject { _1.attribute.to_s.start_with?("contact_methods", "properties") }.map(&:full_message)
-    own.map { _1.sub(/\ADisplay name can't be blank\z/, "No name, company or email") } + nested
+    own.map { _1.sub(/\AName can't be blank\b.*\z/, "No name, company or email") } + nested
   end
 
   private

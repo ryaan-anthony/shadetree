@@ -27,11 +27,14 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
 
   test "always shown: the label, a bar, \"3 of 5\" and the reset date, read as text in a region" do
     get admin_root_path
-    assert_select "#quota-meter .quota-label", "Free quotes this month"
+    assert_select "#quota-meter .quota-label", "Free quotes sent this month"
     assert_select "#quota-count", "0 of 5"
+    as_business(@business) { Quote.start(client: Client.create!(display_name: "Draft only", contact_methods_attributes: [ { kind: "phone", value: "5125550101" } ])) }
+    get admin_root_path
+    assert_select "#quota-count", "0 of 5", "a draft doesn't count (#590, R3-61)"
     sent(3)
     get admin_quotes_path
-    assert_select "section#quota-meter[aria-label='Quote usage'] .quota-label:not([aria-hidden])", "Free quotes this month"
+    assert_select "section#quota-meter[aria-label='Quote usage'] .quota-label:not([aria-hidden])", "Free quotes sent this month"
     assert_select "#quota-count", "3 of 5"
     assert_select "#quota-meter .quota-text", text: "3 of 5 used"
     assert_select "#quota-resets", "Resets Dec 1"
@@ -72,7 +75,7 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
   test "a trial shows the trial plan's limit, marked, and when the trial ends before the reset" do
     @business.update!(plan: plans(:starter), billing_status: "trialing", trial_plan: plans(:starter), trial_ends_at: Time.utc(2026, 11, 28, 17))
     get admin_root_path
-    assert_select "#quota-meter .quota-label", "Starter quotes this month (trial)"
+    assert_select "#quota-meter .quota-label", "Starter quotes sent this month (trial)"
     assert_select "#quota-count", "0 of 30"
     assert_select "#quota-resets", "Resets Dec 1 · Trial ends Nov 28"
     @business.update!(trial_ends_at: Time.utc(2026, 12, 5))
@@ -96,7 +99,7 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     sent(2)
     @business.update!(plan: plans(:starter), billing_status: "past_due", billing_cycle_anchor: Time.utc(2026, 10, 10, 15))
     get admin_root_path
-    assert_select "#quota-meter .quota-label", "Starter quotes this billing period"
+    assert_select "#quota-meter .quota-label", "Starter quotes sent this billing period"
     assert_select "#quota-count", "2 of 30"
 
     @business.update!(suspended_at: Time.current)
@@ -110,7 +113,7 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     sent(7)
     @business.update!(plan: plans(:starter), billing_status: "active", billing_cycle_anchor: Time.utc(2026, 10, 10, 15))
     get admin_plan_path
-    assert_select "#quota-meter .quota-label", "Starter quotes this billing period"
+    assert_select "#quota-meter .quota-label", "Starter quotes sent this billing period"
     assert_select "#quota-resets", "Resets Dec 10"
     assert_select "#usage-resets", /Dec 10/
     as_business(@business) { assert_equal 7, UsagePeriod.for(@business).used }

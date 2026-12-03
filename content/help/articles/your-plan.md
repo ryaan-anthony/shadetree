@@ -17,7 +17,7 @@ team, and which features you have.
 
 ## Check where you are
 
-The menu shows your quotes this billing period, like "6 of 30", and when the count resets. Open
+The menu shows the quotes you've sent this billing period, like "6 of 30", and when the count resets. Open
 **Settings**, then **Plan and data**, **Plan** for the details. Its top shows what you've used of
 each limit and when the quote count resets; **Compare plans** below it lists what every plan
 includes.

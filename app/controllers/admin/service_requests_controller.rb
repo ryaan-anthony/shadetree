@@ -80,7 +80,7 @@ class Admin::ServiceRequestsController < Admin::BaseController
 
     # CLI-04 (owner, 2026-11-22): one unsent draft at a time; another once it's been sent.
     quote = @request.create_quote!(by: current_user, once: true, refuse_archived: false)
-    redirect_to edit_admin_quote_path(quote), notice: "Draft #{quote.number} from the request. Nothing is sent until you send it."
+    redirect_to edit_admin_quote_path(quote), notice: "Draft #{quote.number} from the request.#{@request.blank_line_note} Nothing is sent until you send it."
   rescue ServiceRequest::AlreadyQuoted => error
     drafter = error.quote.created_by
     by = " by #{drafter.full_name}" if drafter && drafter != current_user

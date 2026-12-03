@@ -26,7 +26,9 @@ class Client < ApplicationRecord
   normalizes :display_name, :company_name, with: ->(value) { value.to_s.squish.presence }
   normalizes :tags, with: ->(tags) { Array(tags).flat_map { _1.to_s.split(",") }.map { _1.squish.downcase }.compact_blank.uniq }
 
-  validates :display_name, presence: true, length: { maximum: 120 }
+  # #590 (R3-54): a business client may have only a company name; it's their name too.
+  before_validation { self.display_name ||= company_name }
+  validates :display_name, presence: { message: "can't be blank. Give a name or a company" }, length: { maximum: 120 }
   validates :company_name, length: { maximum: 120 }
   validates :notes, length: { maximum: 5_000 }
   validate :has_a_contact_method

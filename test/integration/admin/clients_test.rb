@@ -66,6 +66,21 @@ class Admin::ClientsTest < ActionDispatch::IntegrationTest
     assert_empty as_business(@business) { client.properties.to_a }
   end
 
+  test "a company alone is enough: no required name box, and the company is its name (#590)" do
+    as_member(@owner)
+    get new_admin_client_path
+    assert_select "#client_display_name[required]", 0
+    post admin_clients_path, params: { client: { display_name: "", company_name: "Blue Ridge Property Mgmt",
+                                                 contact_methods_attributes: { "0" => { kind: "email", value: "office@blueridge.example" } } } }
+    client = as_business(@business) { Client.find_by!(company_name: "Blue Ridge Property Mgmt") }
+    assert_redirected_to admin_client_path(client)
+    assert_equal "Blue Ridge Property Mgmt", client.display_name
+
+    post admin_clients_path, params: { client: { display_name: "", company_name: "", contact_methods_attributes: { "0" => { kind: "email", value: "x@example.com" } } } }
+    assert_response :unprocessable_content
+    assert_match "Give a name or a company", response.body
+  end
+
   test "invalid input re-renders with errors" do
     as_member(@owner)
     post admin_clients_path, params: { client: { display_name: "", contact_methods_attributes: { "0" => { kind: "email", value: "" } } } }
