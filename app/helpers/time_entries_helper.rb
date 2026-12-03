@@ -32,6 +32,17 @@ module TimeEntriesHelper
     "#{text}: was #{was}#{" on #{line}" if line}"
   end
 
+  # One person's stopped entries on a visit, rounded per hourly item as billing rounds them:
+  # "3h 41m → 3.75 h", or with several items "Pruning 1h 41m → 1.75 h, Mulching 16m → 0.25 h". Nil
+  # with nothing stopped.
+  def tracked_by_item(entries, business = current_business)
+    groups = entries.reject { _1.stopped_at.nil? || _1.removed? }.group_by(&:job_line_item)
+    return if groups.empty?
+    return tracked_label(groups.values.first.sum(&:seconds), business) if groups.one?
+
+    groups.sort_by { |line, _| [ line ? 0 : 1, line&.position.to_i ] }.map { |line, list| "#{line&.name || "No hourly item"} #{tracked_label(list.sum(&:seconds), business)}" }.join(", ")
+  end
+
   # Per person on a visit: "3h 41m → 3.75 h".
   def tracked_label(seconds, business = current_business)
     "#{TimeTracking.duration_label(seconds)} → #{TimeTracking.hours_label(TimeTracking.rounded_hours(seconds, business.time_rounding_minutes))}"

@@ -4,6 +4,7 @@
     Technicians see quantities, not prices, unless the business shows them (JOB-04). %>
 <% lines = job.line_items.to_a %>
 <% mine = WorkEntry.where(job_id: job.id, user_id: current_user.id, visit_id: visit.id).group(:job_line_item_id).sum(:quantity) %>
+<% my_time = WorkEntry.where(job_id: job.id, user_id: current_user.id, visit_id: visit.id, source: "time").group(:job_line_item_id).sum(:quantity) %><%# JOB-11 %>
 <% everyone = job.work_by_person %>
 <% prices = current_business.technicians_see_prices || can?(:office) %>
 <%= card title: "The work", subtitle: "Log what you did on this visit. Teammates log their own.", flush: true, id: "visit-work" do %>
@@ -19,7 +20,7 @@
               <p class="text-sm2 text-muted">Booked <%= line.quantity_label %><%= " at #{money(line.unit_price)} each" if prices && !line.price_pending %><%= " · logged #{logged.map { |user, quantity| "#{user&.first_name.presence || user&.full_name || "Someone"} #{QuoteWork.number(quantity)}" }.join(", ")}" if logged.any? %></p>
             </div>
             <% if TimeTracking.hourly?(line) %><%# JOB-11: hours come from tracked time %>
-              <p class="w-24 shrink-0 text-right text-sm2 text-muted" id="hours_<%= line.id %>"><span class="block font-medium text-ink"><%= TimeTracking.hours_label(mine.fetch(line.id, 0)) %></span>from Time</p>
+              <p class="w-24 shrink-0 text-right text-sm2 text-muted" id="hours_<%= line.id %>"><span class="block font-medium text-ink"><%= TimeTracking.hours_label(my_time.fetch(line.id, 0)) %></span>from Time</p>
             <% else %>
               <%= number_field_tag "done[#{line.id}]", (QuoteWork.number(mine[line.id]) if mine[line.id]), min: 0, step: "any", inputmode: "decimal",
                                    placeholder: "0", class: "input h-11 w-24 text-right", id: "done_#{line.id}", "aria-describedby": "done-help" %>

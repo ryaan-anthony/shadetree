@@ -49,14 +49,14 @@
           <div class="mt-3 sm:max-w-80">
             <%= f.field :time_rounding_minutes, as: :select, label: "Round each person's time on a visit to",
                         choices: options_for_select(TimeTracking::ROUNDING.map { [ _1 == 1 ? "The nearest minute" : "The nearest #{_1} minutes", _1 ] }, @business.time_rounding_minutes),
-                        help: "Added up first, then rounded once: 3h 41m at 15 minutes is 3.75 hours." %>
+                        help: "Per person, per visit, per hourly item: added up first, then rounded once. 3h 41m at 15 minutes is 3.75 hours." %>
           </div>
           <fieldset class="mt-4">
             <legend class="label">When the time goes past the estimate</legend>
             <p class="help mt-0">The estimate is the hours booked on the job, plus any the quote has left.</p>
             <div class="mt-2 space-y-2">
               <label class="check"><%= f.radio_button :time_over_estimate, "cap" %>
-                <span><span class="font-medium text-ink">Cap at the estimate</span><span class="check-hint">Bill up to the estimate. The extra hours go to a change order for the client to approve.</span></span></label>
+                <span><span class="font-medium text-ink">Cap at the estimate</span><span class="check-hint">Bill up to the estimate. The extra hours go to a change order for the client to approve. On an item that isn't from a quote (a job made without one, or a repeating visit), there's no change order, so they aren't billed.</span></span></label>
               <label class="check"><%= f.radio_button :time_over_estimate, "bill_actual" %>
                 <span><span class="font-medium text-ink">Bill the actual hours</span><span class="check-hint">The extra hours are added to the job at the same rate, on a line of their own.</span></span></label>
             </div>

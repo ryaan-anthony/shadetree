@@ -1,11 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
 // JOB-11: a running timer counts up ("1h 05m"), and Start keeps the time it was tapped. Tapped
-// without signal, the start waits and goes once the phone is back online, with the phone's start
-// time (the server keeps it, up to 24 hours back, marked "recorded offline").
+// without signal, the start waits and goes once the phone is back online, saying when it was tapped
+// and when it was sent (both on the phone's clock): the server keeps how long it waited, up to 24
+// hours, marked "recorded offline", so a phone whose clock is off can't move the start.
 // Without this controller the forms still post normally, at the server's time.
 export default class extends Controller {
-  static targets = ["elapsed", "at", "waiting"]
+  static targets = ["elapsed", "at", "sent", "waiting"]
   static values = { started: String, now: String } // now: the server's time when the page was made
 
   connect() {
@@ -37,6 +38,8 @@ export default class extends Controller {
     const form = event.target
     const at = form.querySelector("[data-timer-target=at]")
     if (at && !at.value) at.value = new Date().toISOString()
+    const sent = form.querySelector("[data-timer-target=sent]")
+    if (sent) sent.value = new Date().toISOString() // again when a waiting start goes
     if (navigator.onLine === false) {
       event.preventDefault()
       this.pending = form

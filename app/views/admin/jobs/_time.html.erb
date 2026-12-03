@@ -5,10 +5,14 @@
 <% entries = job.time_entries.kept.includes(:user, :visit, :job_line_item, changes_made: :user).to_a %>
 <% removed = job.time_entries.where.not(removed_at: nil).includes(:user, :visit, changes_made: :user).to_a %>
 <% hourly = TimeTracking.hourly_lines(job) %>
+<% locked = TimeTracking.locked_line_ids(job) %>
 <% if entries.any? || removed.any? || (hourly.any? && job.visits.any?) %>
   <%= card title: "Time", id: "job-time", flush: true,
-           subtitle: "Rounded to #{current_business.time_rounding_minutes == 1 ? "the minute" : "#{current_business.time_rounding_minutes} minutes"} per person per visit#{", for #{hourly.map(&:name).to_sentence}" if hourly.any?}.",
+           subtitle: "Rounded to #{current_business.time_rounding_minutes == 1 ? "the minute" : "#{current_business.time_rounding_minutes} minutes"} per person, per visit, per hourly item#{": #{hourly.map(&:name).to_sentence}" if hourly.any?}.",
            actions: (link_to(new_admin_time_entry_path(job:), class: button_classes(:secondary, :sm)) { safe_join([ icon("plus"), " Add time" ]) } if job.status != "cancelled" && job.visits.any?) do %>
+    <% if current_business.time_over_estimate == "cap" && hourly.any? { _1.claim.nil? } %><%# JOB-11 (owner, 2026-12-02) %>
+      <p class="border-b border-line px-4 py-3 text-sm2 text-muted" id="job-time-cap-note">With <span class="font-medium text-ink">Cap at the estimate</span>, hours past what's booked on <%= hourly.select { _1.claim.nil? }.map(&:name).to_sentence %> won't be billed: it isn't from a quote, so there's no change order to offer them on.</p>
+    <% end %>
     <% if entries.empty? %>
       <p class="p-4 text-sm2 text-muted">No time yet. Technicians start a timer from the visit in My day. <%= learn_more(:time_tracking, class: "text-action") %></p>
     <% else %>
@@ -17,10 +21,9 @@
           <h3 class="table-head border-t border-line bg-sunken/60 px-4 py-1.5 first:border-t-0"><%= visit.scheduled_on.year == current_business.today.year ? "Visit #{visit.scheduled_on.strftime("%b %-d")}" : "Visit #{visit.scheduled_on.strftime("%b %-d, %Y")}" %></h3>
           <ul class="list">
             <% list.group_by(&:user).each do |user, own| %>
-              <% seconds = own.reject(&:running?).sum(&:seconds) %>
               <li class="block">
                 <p class="flex flex-wrap items-baseline justify-between gap-2 text-sm"><span class="font-medium text-ink"><%= user.full_name %></span>
-                  <span class="tabular-nums text-ink"><%= seconds.positive? ? tracked_label(seconds) : "Running" %></span></p>
+                  <span class="tabular-nums text-ink"><%= tracked_by_item(own) || "Running" %></span></p>
                 <ul class="mt-1.5 space-y-2">
                   <% own.each do |entry| %>
                     <li class="flex items-start gap-3 text-sm2">
@@ -31,7 +34,7 @@
                           <ul class="mt-1 space-y-0.5"><% entry.changes_made.each do |change| %><li><%= time_entry_change_line(change, entry) %></li><% end %></ul>
                         </details>
                       </div>
-                      <% unless TimeTracking.locked?(entry.job_line_item) || job.status == "cancelled" %>
+                      <% unless locked.include?(entry.job_line_item_id) || job.status == "cancelled" %>
                         <%= link_to "Edit", edit_admin_time_entry_path(entry), class: "#{button_classes(:tertiary, :sm)} shrink-0", "aria-label": "Edit #{user.full_name}'s time, #{time_entry_span(entry)}" %>
                       <% end %>
                     </li>

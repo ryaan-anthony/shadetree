@@ -128,6 +128,9 @@ class QuoteChangeOrder < ApplicationRecord
     return WorkDone.new(raises: {}, site_lines: []) unless job.quote && job.status != "cancelled" && !job.quote.recurring?
 
     logged = WorkEntry.where(job_id: job.id).group(:job_line_item_id).sum(:quantity)
+    # JOB-11: a line with tracked time counts its time only (typed hours from before aren't billed).
+    timed = job.line_items.select { TimeTracking.time_driven?(_1) }.map(&:id)
+    logged.merge!(WorkEntry.where(job_line_item_id: timed, source: "time").group(:job_line_item_id).sum(:quantity)) if timed.any?
     lines = job.line_items.includes(claim: :quote_line_item).to_a
     apart = InvoiceLineItem.final_bills.joins(:invoice).where(invoices: { job_id: job.id }, job_line_item_id: nil).where.not(quote_line_item_id: nil)
                            .group(:quote_line_item_id).sum(:quantity)

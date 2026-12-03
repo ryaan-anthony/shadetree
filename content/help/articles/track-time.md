@@ -3,7 +3,7 @@ title: Track time on a visit
 summary: "Start and stop a timer from My day, type time you forgot, and bill hourly work on the hours actually spent, rounded the way you choose."
 category: schedule-jobs
 topics: [time_tracking]
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: track-time-visit
     path: /admin/my-day/visits/:visit
@@ -52,20 +52,24 @@ Start and is marked **Recorded offline**.
 Each change is kept: **History** shows who changed it, when, and what it was before. **Remove this
 time** takes it out, and it stays in the history.
 
-Your crew see hours only, never prices.
+Your crew see their own hours only, never prices or a teammate's time.
 
 ## How hours are billed
 
-Each person's time on a visit is added up first, then rounded once. With rounding to 15 minutes,
-3h 41m is 3.75 hours. On an item priced by the hour, those hours are what was done on it, and
+Each person's time on a visit is added up for each item priced by the hour, then rounded once.
+With rounding to 15 minutes, 3h 41m is 3.75 hours. On an item priced by the hour, those hours are what was done on it, and
 the invoice bills them at the item's rate.
 
 The office sees each visit's time per person on the job page, and can add or change anyone's.
 
 ![The job's time: each person on each visit, tracked and rounded, with each entry's history](track-time-job)
 
-Once an invoice bills the hours, their time is locked for everyone. To change it, void the
-invoice (or delete a draft) first.
+Once an invoice bills the hours (or extra hours a client approved), their time is locked for
+everyone. To change it, void the invoice (or delete a draft) first. While a change order with the
+extra hours is waiting for your client, withdraw it before lowering the time.
+
+Hours typed under **The work** before an item had tracked time aren't counted once it has: the
+item bills its tracked time.
 
 ## Choose the rounding, and what happens past the estimate
 
@@ -74,10 +78,13 @@ Owners and admins choose these in **Settings** → **Quotes, jobs & invoices**, 
 ![Time tracking settings: the rounding, and what happens when the time goes past the estimate](track-time-settings)
 
 - **Round each person's time on a visit to**: the nearest minute, or 5, 6, 10, 15 or 30 minutes.
+  It's per person, per visit, per hourly item.
 - **When the time goes past the estimate**: the estimate is the hours booked on the job plus any
   the quote has left.
   - **Cap at the estimate** bills up to the estimate. The extra hours go to a
-    [change order](change-orders) for your client to approve.
+    [change order](change-orders) for your client to approve. On an item that isn't from a quote
+    (a job made without one, or a repeating visit), there's no change order, so the extra hours
+    **aren't billed**. The job page and **Complete** say so.
   - **Bill the actual hours** adds the extra hours to the job at the same rate, on a line of their
     own, when it's completed.
 

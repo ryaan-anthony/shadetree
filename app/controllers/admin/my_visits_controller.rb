@@ -61,7 +61,7 @@ class Admin::MyVisitsController < Admin::BaseController
   end
 
   def start_timer
-    TimeTracking.start!(@visit.reload, user: current_user, line: TimeTracking.hourly_lines(@job).find { _1.id.to_s == params[:line].to_s }, at: params[:at])
+    TimeTracking.start!(@visit.reload, user: current_user, line: TimeTracking.hourly_lines(@job).find { _1.id.to_s == params[:line].to_s }, at: params[:at], sent: params[:sent])
   rescue TimeTracking::Refused => error
     flash[:alert] = "Started, but your timer didn't: #{error.message}"
   end

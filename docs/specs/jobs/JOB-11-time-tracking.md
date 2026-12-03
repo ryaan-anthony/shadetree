@@ -87,14 +87,14 @@ work only: timesheets and payroll are out of scope.
 - The settings are in Settings → Jobs, changed by Owners, Admins and ACC-07 roles that manage
   settings, for entries saved afterwards. Starting a visit offers to start your timer (ticked);
   completing it stops it; teammates start their own (owner, 2026-11-22).
+- A line with no quote line (jobs from scratch, JOB-10 occurrences): the estimate is what it
+  booked; Cap leaves the extra unbilled, said on Complete, the job page and help (owner, 2026-12-02).
 
 ## Implementation notes
 
 - `time_entries` (removed ones kept), `time_entry_changes`. `TimeTracking` rounds each person's visit
-  total per hourly line and writes the difference to `work_entries` (source "time"), in JOB-09's lock
-  order; refused once PAY-06's final bill covers the line or its Extra hours line (void unlocks).
-- Cap reuses QTE-10 (`confirm!`, `draft_work_done!`); `reconfirm!` moves a completed line, its claim
-  and overrun. Bill actual: an `extra_hours_for_id` line, gone on reopen. A completed line keeps its
-  setting; new rounding applies to totals recomputed after a change. Timers stop with their visit.
-- No quote line (JOB-10 occurrences, jobs from scratch): the estimate is what it booked, and Cap
-  leaves the rest unbilled (coordinator; needs owner confirmation). `TimersDueJob`: reminder, 12 h.
+  total per hourly line, writes the difference to `work_entries` (source "time"; typed hours on a
+  line with time are refused and not counted), in JOB-09's lock order; refused once a final bill
+  covers the line, its Extra hours line or overrun billed apart (void unlocks).
+- Cap reuses QTE-10's overrun change order at the exact extra (draft lowered or deleted; a sent one
+  refuses until withdrawn). Bill actual: `extra_hours_for_id`, kept setting. Offline: now − waited.

@@ -54,6 +54,17 @@ class TimeTrackingTest < ActiveSupport::TestCase
     end
   end
 
+  def approve!(order)
+    as_business(@business) do
+      @business.update!(staff_approve_change_orders: true)
+      order.reload.mark_sent!(by: @owner, channel: "link") if order.reload.draft?
+      order.reload.record_response!(:approve, by: @owner, signer_name: "Pat Lee", message: "phone")
+    end
+  end
+  def waiting = as_business(@business) { @quote.reload.waiting_change_order }
+  def summary = as_business(@business) { waiting&.summary }
+  def edit(entry, to) = as_business(@business) { TimeTracking.edit!(entry.reload, by: @owner, started_at: at("08:00"), stopped_at: at(to), line: @pruning) }
+
   test "rounding: each interval and its edges, nearest, a half up" do
     { 1 => [ [ 221 * 60 + 29, "3.6833" ], [ 221 * 60 + 30, "3.7" ] ], 5 => [ [ 152 * 60, "2.5" ], [ 153 * 60 - 1, "2.5833" ] ],
       6 => [ [ 2 * 60 + 59, "0" ], [ 3 * 60, "0.1" ] ], 10 => [ [ 4 * 60 + 59, "0" ], [ 5 * 60, "0.1667" ] ],
@@ -122,7 +133,8 @@ class TimeTrackingTest < ActiveSupport::TestCase
 
   test "a timer left running stops at 12 hours, marked to check; one started offline keeps the phone's time, up to 24 hours" do
     setup_job
-    travel_to(at("07:00", day: 1)) { as_business(@business) { TimeTracking.start!(@visit, user: @marcus, at: (Time.current - 30.minutes).iso8601) } }
+    # The phone's clock is 3 hours slow: what counts is how long the start waited (30 minutes).
+    travel_to(at("07:00", day: 1)) { as_business(@business) { TimeTracking.start!(@visit, user: @marcus, at: (Time.current - 210.minutes).iso8601, sent: (Time.current - 3.hours).iso8601) } }
     entry = as_business(@business) { TimeEntry.sole }
     assert entry.offline
     assert_equal at("06:30", day: 1), entry.started_at
@@ -257,5 +269,91 @@ class TimeTrackingTest < ActiveSupport::TestCase
     as_business(@business) { @job.reload.reopen!; @business.update!(time_over_estimate: "cap") }
     complete!
     assert_equal [ 2, false ], [ @pruning.reload.quantity.to_i, as_business(@business) { JobLineItem.exists?(extra_hours_for_id: @pruning.id) } ], "no change order to go to"
+  end
+
+  test "R1 cap: the overrun change order holds exactly the hours over, lowered and deleted with the time; a sent one refuses a change" do
+    setup_job(hours: 5)
+    entry = add(@marcus, "08:00", "15:00") # 7 h
+    assert_equal [ "Pruning: 5 to 7" ], summary, "drafted while the job is open"
+    edit(entry, "14:00")
+    assert_equal [ "Pruning: 5 to 6" ], summary, "lowered with the time"
+    edit(entry, "15:00")
+    complete!
+    assert_equal [ "Pruning: 5 to 7" ], summary
+    edit(entry, "13:00") # 5 h: nothing over
+    assert_nil waiting, "the draft is deleted"
+    edit(entry, "14:00")
+    assert_equal [ "Pruning: 5 to 6" ], summary
+    assert_one_figure("over again")
+    as_business(@business) { waiting.mark_sent!(by: @owner, channel: "link") }
+    error = assert_raises(TimeTracking::Refused) { edit(entry, "13:30") }
+    assert_match "Withdraw it first", error.message
+    approve!(waiting)
+    assert_equal 6, as_business(@business) { @pruning.reload.quantity.to_i }, "the client approved what was tracked"
+    assert_equal 6, logged
+    assert_equal 0, assert_one_figure("approved").changes
+  end
+
+  test "R2 typed hours: refused on a line with tracked time; typed before don't count" do
+    setup_job(hours: 5)
+    as_business(@business) { @job.reload.log_work!(user: @marcus, by: @marcus, visit: @visit, totals: { @pruning.id => "3" }) } # before it had time
+    add(@marcus, "08:00", "11:00")
+    error = assert_raises(QuoteWork::Refused) { as_business(@business) { @job.reload.log_work!(user: @marcus, by: @marcus, visit: @visit, totals: { @pruning.id => "4" }) } }
+    assert_match "takes its hours from tracked time", error.message
+    assert_equal({ @pruning.id => [ [ @marcus, 3 ] ] }, as_business(@business) { @job.reload.work_by_person.slice(@pruning.id).transform_values { |list| list.map { [ _1, _2.to_i ] } } })
+    complete!
+    assert_equal 3, as_business(@business) { @pruning.reload.quantity.to_i }, "the 3 tracked hours, not 6"
+    assert_nil waiting
+    assert_one_figure("typed and tracked")
+  end
+
+  test "R3 the lock covers overrun work billed apart on the job's own invoice" do
+    setup_job(hours: 5)
+    entry = add(@marcus, "08:00", "15:00")
+    complete!
+    main = bill!
+    approve!(waiting)
+    apart = as_business(@business) { Invoice.where(job_id: @job.id).where.not(id: main.id).sole }
+    as_business(@business) { main.reload.void!(reason: "fix", by: @owner) }
+    error = assert_raises(TimeTracking::Refused) { edit(entry, "13:00") }
+    assert_match "billed on #{apart.number}", error.message
+    assert_includes as_business(@business) { TimeTracking.locked_line_ids(@job.reload) }, @pruning.id
+  end
+
+  test "R4 bill actual: the figures after a reopen and completing again" do
+    setup_job(hours: 5)
+    as_business(@business) { @business.update!(time_over_estimate: "bill_actual") }
+    add(@marcus, "08:00", "15:00")
+    complete!
+    assert_one_figure("completed")
+    as_business(@business) { @job.reload.reopen! }
+    assert_one_figure("reopened")
+    add(@riley, "08:00", "09:00")
+    complete!
+    assert_equal 3, as_business(@business) { JobLineItem.find_by!(extra_hours_for_id: @pruning.id).quantity.to_i }
+    bill!
+    assert_equal 0, assert_one_figure("billed").still_expected
+  end
+
+  test "R5 a phone clock that's off doesn't move the start; only a start that waited is backdated" do
+    setup_job
+    travel_to(at("09:00", day: 1)) do
+      as_business(@business) { TimeTracking.start!(@visit, user: @marcus, at: (Time.current - 3.hours).iso8601, sent: (Time.current - 3.hours + 2.seconds).iso8601) }
+    end
+    travel_to(at("10:00", day: 1)) { as_business(@business) { TimeTracking.stop!(TimeEntry.running.sole, by: @marcus) } }
+    assert_equal 1, logged
+    assert_not as_business(@business) { TimeEntry.sole.offline }
+    travel_to(at("12:00", day: 1)) do # a day's wait is capped at 24 hours
+      as_business(@business) { TimeTracking.start!(@visit, user: @riley, at: (Time.current - 30.hours).iso8601, sent: Time.current.iso8601) }
+      assert_equal Time.current - 24.hours, as_business(@business) { TimeEntry.running.sole.started_at }
+    end
+  end
+
+  test "R6 rounding is per hourly item: 8 minutes on each of two items is a quarter hour each" do
+    setup_job
+    mulch = as_business(@business) { @job.reload.line_items.create!(name: "Mulching", quantity: 2, unit: "hour", unit_price: "60") }
+    add(@marcus, "08:00", "08:08", line: @pruning)
+    add(@marcus, "09:00", "09:08", line: mulch)
+    assert_equal [ "0.25".to_d, "0.25".to_d ], [ logged, logged(mulch) ]
   end
 end

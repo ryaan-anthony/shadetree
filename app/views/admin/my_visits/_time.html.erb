@@ -5,8 +5,7 @@
 <% mine = visit.time_entries.kept.where(user_id: current_user.id).includes(:job_line_item, changes_made: :user).to_a %>
 <% running = mine.find(&:running?) %>
 <% lines = TimeTracking.hourly_lines(job) %>
-<% seconds = mine.reject(&:running?).sum(&:seconds) %>
-<% team = visit.time_entries.stopped.where.not(user_id: current_user.id).includes(:user).group_by(&:user) %>
+<% locked = TimeTracking.locked_line_ids(job) %>
 <%= card title: "Time", id: "visit-time", flush: true,
          subtitle: (lines.any? ? "Your hours here are what you did on #{lines.map(&:name).to_sentence}." : "Time on this visit, for the office."),
          data: { controller: "timer", timer_started_value: running&.started_at&.iso8601, timer_now_value: Time.current.iso8601 } do %>
@@ -21,7 +20,7 @@
       </div>
     <% elsif visit.open? && job.open? %>
       <%= form_with url: admin_my_visit_timer_path(visit), class: "space-y-3", data: { action: "submit->timer#stamp" } do %>
-        <%= hidden_field_tag :at, nil, id: nil, data: { timer_target: "at" } %>
+        <%= hidden_field_tag :at, nil, id: nil, data: { timer_target: "at" } %><%= hidden_field_tag :sent, nil, id: nil, data: { timer_target: "sent" } %>
         <% if lines.many? %>
           <div class="field">
             <label class="label" for="timer_line">Time for</label>
@@ -32,10 +31,8 @@
         <p class="text-sm2 text-muted" data-timer-target="waiting" hidden>No signal. Your timer starts from now as soon as you're back online.</p>
       <% end %>
     <% end %>
-    <p class="text-sm2 text-muted" id="visit-time-totals">
-      Your time here: <span class="font-medium text-ink"><%= seconds.positive? ? tracked_label(seconds) : "none yet" %></span><% if team.any? %>
-      · <%= team.map { |user, entries| "#{user.first_name.presence || user.full_name} #{TimeTracking.hours_label(TimeTracking.rounded_hours(entries.sum(&:seconds), current_business.time_rounding_minutes))}" }.join(", ") %><% end %>
-    </p>
+    <%# Only my own time: a member sees nobody else's (the office sees everyone's on the job page). %>
+    <p class="text-sm2 text-muted" id="visit-time-totals">Your time here: <span class="font-medium text-ink"><%= tracked_by_item(mine) || "none yet" %></span></p>
   </div>
   <% if mine.any? %>
     <ul class="list border-t border-line" id="visit-time-entries">
@@ -50,7 +47,7 @@
               </details>
             <% end %>
           </div>
-          <% unless TimeTracking.locked?(entry.job_line_item) || job.status == "cancelled" %>
+          <% unless locked.include?(entry.job_line_item_id) || job.status == "cancelled" %>
             <%= link_to "Edit", edit_admin_time_entry_path(entry, back: "visit"), class: "#{button_classes(:tertiary, :sm)} shrink-0", "aria-label": "Edit #{time_entry_span(entry)}" %>
           <% end %>
         </li>

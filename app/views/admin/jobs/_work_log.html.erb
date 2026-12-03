@@ -16,7 +16,8 @@
     <% if job.open? %>
       <%= modal id: "work-log-correct", title: "Correct the work log", description: "What each person did on each visit. A change is added to the log as a correction." do %>
         <%= form_with url: work_log_admin_job_path(job), method: :patch, class: "space-y-3" do %>
-          <% entries.select(&:job_line_item_id).group_by { [ _1.job_line_item_id, _1.user_id, _1.visit_id ] }.each do |(line_id, user_id, visit_id), group| %>
+          <% timed = job.line_items.select { TimeTracking.time_driven?(_1) }.map(&:id) %><%# JOB-11: tracked hours change through their time %>
+          <% entries.select { _1.job_line_item_id && _1.source == "logged" && !timed.include?(_1.job_line_item_id) }.group_by { [ _1.job_line_item_id, _1.user_id, _1.visit_id ] }.each do |(line_id, user_id, visit_id), group| %>
             <% key = "#{line_id}-#{user_id}-#{visit_id || 0}" %>
             <div class="flex items-center gap-3">
               <label class="min-w-0 flex-1 text-sm text-ink" for="log_<%= key %>"><%= group.first.job_line_item.name %>

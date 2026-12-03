@@ -17,7 +17,7 @@
       <%# JOB-11: starting offers to start my timer too (ticked); the phone's time is kept when there's no signal. %>
       <%= form_with url: start_admin_my_visit_path(visit), method: :patch, id: "visit-start",
                     data: { controller: "timer", action: "submit->timer#stamp" }.merge(visit.scheduled_on == current_business.today ? {} : { turbo_confirm: "This visit is on #{visit.scheduled_on.strftime("%A, %b %-d")}, not today. Start it anyway?", turbo_confirm_button: "Start visit" }) do %>
-        <%= hidden_field_tag :at, nil, id: nil, data: { timer_target: "at" } %>
+        <%= hidden_field_tag :at, nil, id: nil, data: { timer_target: "at" } %><%= hidden_field_tag :sent, nil, id: nil, data: { timer_target: "sent" } %>
         <button type="submit" class="<%= button_classes(:primary, :lg) %> h-auto min-h-14 w-full justify-center"><%= icon "play" %> Start visit</button>
         <label class="mt-2 flex min-h-11 items-center justify-center gap-2 text-sm text-ink"><%= check_box_tag :timer, "1", true, id: "visit-start-timer", class: "checkbox" %> Start my timer too</label>
         <p class="text-center text-sm2 text-muted" data-timer-target="waiting" hidden>No signal. It starts as soon as you're back online, from the time you tapped.</p>

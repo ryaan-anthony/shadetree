@@ -22,7 +22,8 @@ class Admin::JobWorkController < Admin::BaseController
   # The log's rows as the job page lists them: "<line id>-<user id>-<visit id or 0>" => total.
   def correct
     rows = params[:log].respond_to?(:key?) ? params[:log] : {}
-    pairs = WorkEntry.where(job_id: @job.id).where.not(job_line_item_id: nil).distinct.pluck(:job_line_item_id, :user_id, :visit_id)
+    timed = @job.line_items.select { TimeTracking.time_driven?(_1) }.map(&:id) # JOB-11: hours from tracked time aren't corrected here
+    pairs = WorkEntry.where(job_id: @job.id, source: "logged").where.not(job_line_item_id: [ nil, *timed ]).distinct.pluck(:job_line_item_id, :user_id, :visit_id)
     changed = pairs.group_by { [ _2, _3 ] }.sum do |(user_id, visit_id), group|
       totals = group.filter_map { |line_id, *| (value = rows["#{line_id}-#{user_id}-#{visit_id || 0}"].to_s.strip).match?(/\A\d*\.?\d+\z/) && [ line_id, value ] }.to_h
       @job.log_work!(user: User.find(user_id), by: current_user, visit: visit_id && @job.visits.find(visit_id), totals:).size

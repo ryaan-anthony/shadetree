@@ -61,6 +61,10 @@ module TimeTracking
   # A line's hours come from tracked time once anyone has tracked time on it.
   def time_driven?(line) = hourly?(line) && TimeEntry.stopped.exists?(job_line_item_id: line.id)
 
+  # A line's tracked hours: its time entries' share of the log only. Hours typed in the work log
+  # before the line had tracked time aren't counted once it has (JOB-09's log_work! refuses more).
+  def tracked_hours(line) = WorkEntry.where(job_line_item_id: line.id, source: "time").sum(:quantity).to_d
+
   def mode(line) = line.over_estimate.presence || line.job.business.time_over_estimate
 
   # QTE-10's overrun change order skips hours billed on an Extra hours line instead.
@@ -91,8 +95,9 @@ module TimeTracking
   end
 
   # The work log follows the entries changed (the caller holds the job's lock, and the quote's on
-  # a completed job). Refused once a final bill covers a line they touch.
-  def apply!(job, entries, by:)
+  # a completed job). Refused once a final bill covers a line they touch. Visit#finish! holds only
+  # the job's lock (`quote_locked: false`), so the overrun change order follows once committed.
+  def apply!(job, entries, by:, quote_locked: true)
     keys = entries.flat_map { |entry| [ entry.job_line_item_id_before_last_save, entry.job_line_item_id ].uniq.map { [ entry.user_id, entry.visit_id, _1 ] } }
                   .reject { _1.last.nil? }.uniq
     lines = job.line_items.where(id: keys.map(&:last)).to_a
@@ -100,11 +105,66 @@ module TimeTracking
     changed = write_log!(job, keys, by:)
     return if changed.empty?
 
+    moved = lines.select { changed.include?(_1.id) }
     if job.status == "completed"
-      reconfirm!(job, lines.select { changed.include?(_1.id) }, by:)
+      reconfirm!(job, moved, by:)
+    elsif quote_locked
+      sync_open_overruns!(job, moved, by:, strict: true)
     else
-      job.offer_work_done_later!(by:) # QTE-10: past the estimate, "cap" offers it (bill actual skips it)
+      ids = moved.map(&:id)
+      ActiveRecord.after_all_transactions_commit do
+        Tenancy.with_business(job.business) do
+          Job.transaction do
+            Quote.where(id: job.quote_id).lock.pluck(:id) if job.quote_id
+            fresh = Job.lock.find(job.id)
+            sync_open_overruns!(fresh, fresh.line_items.where(id: ids).to_a, by:, strict: false) if fresh.open?
+          end
+        end
+      rescue StandardError => e
+        Rails.error.report(e, context: { job_id: job.id })
+      end
     end
+  end
+
+  # An open job's hourly lines past the estimate, with "cap": the overrun change order holds the
+  # extra exactly, up or down (bill actual adds its Extra hours at completion instead).
+  def sync_open_overruns!(job, lines, by:, strict:)
+    return unless job.quote_id && !job.quote.recurring? && job.business.time_over_estimate == "cap"
+
+    quote_lines = job.quote_lines
+    lines.each do |line|
+      next unless hourly?(line) && (claim = line.claim) && (quote_line = quote_lines[claim.quote_line_item_id])
+
+      sync_overrun!(job, quote_line, [ tracked_hours(line) - estimate(line, quote_lines), 0 ].max, by:, strict:)
+    end
+  end
+
+  # QTE-10's overrun change order for a time-driven line holds exactly `extra` hours past the quote:
+  # a draft is set to it (raised or lowered, deleted when nothing's left); none waiting, one is
+  # drafted (`create`). One already sent with another figure: `strict` refuses the time change until
+  # it's withdrawn; otherwise (a visit or the job completing) it's left, and the rest is offered later.
+  def sync_overrun!(job, quote_line, extra, by:, strict:, create: true)
+    waiting = QuoteChangeOrder.where(quote_id: job.quote_id).waiting.includes(:line_items).first
+    want = quote_line.quantity.to_d + extra
+    if waiting.nil?
+      QuoteChangeOrder.draft_work_done!(job, by:, extras: { quote_line.id => extra }) if create && extra.positive?
+      return
+    end
+    ours = waiting.work_done? && waiting.job_id == job.id
+    row = waiting.line_items.find { _1.quote_line_item_id == quote_line.id } if ours
+    current = row ? row.quantity.to_d : quote_line.quantity.to_d
+    return if !ours || current == want
+
+    if waiting.draft?
+      row.update!(quantity: want)
+      waiting.reload
+      waiting.changed? ? waiting.save! : waiting.destroy!
+    elsif strict
+      raise Refused, "#{waiting.label} offers #{QuoteWork.number(current - quote_line.quantity.to_d)} extra hours of #{quote_line.name} and is waiting " \
+                     "for #{job.client.display_name}'s answer. Withdraw it first to change this time."
+    end
+  rescue QuoteChangeOrder::Refused
+    nil # another change order waits: the extra is offered once it's answered
   end
 
   # Writes each group's difference; returns the line ids that moved.
@@ -124,25 +184,46 @@ module TimeTracking
   end
 
   def refuse_billed!(lines)
-    ids = lines.flat_map { [ _1.id ] + JobLineItem.where(extra_hours_for_id: _1.id).ids }
-    bills = InvoiceLineItem.final_bills.where(job_line_item_id: ids).includes(:invoice).map(&:invoice).uniq
+    bills = bills_for(lines).map(&:invoice).uniq
     return if bills.empty?
 
     raise Refused, "This time is billed on #{bills.map(&:number).sort.to_sentence}. Void the invoice first to change it."
   end
 
-  # Whether an entry on this line can still change (the pages hide the buttons otherwise).
-  def locked?(line) = line.present? && InvoiceLineItem.final_bills.where(job_line_item_id: [ line.id ] + JobLineItem.where(extra_hours_for_id: line.id).ids).exists?
+  # The final bills covering these hourly lines: their own, their Extra hours lines', and overrun
+  # work billed apart on the job's own invoice for their quote line (QTE-10's "Extra work").
+  def bills_for(lines)
+    lines = Array(lines).compact
+    return InvoiceLineItem.none if lines.empty?
+
+    ids = lines.map(&:id) + JobLineItem.where(extra_hours_for_id: lines.map(&:id)).ids
+    quote_line_ids = JobClaim.where(job_line_item_id: lines.map(&:id)).pluck(:quote_line_item_id)
+    apart = InvoiceLineItem.final_bills.joins(:invoice).where(invoices: { job_id: lines.map(&:job_id).uniq }, job_line_item_id: nil, quote_line_item_id: quote_line_ids)
+    InvoiceLineItem.final_bills.where(job_line_item_id: ids).or(InvoiceLineItem.final_bills.where(id: apart.select(:id))).includes(:invoice)
+  end
+
+  # The job's hourly lines whose entries can't change any more (the pages hide Edit): one look.
+  def locked_line_ids(job)
+    lines = hourly_lines(job)
+    bills = bills_for(lines).to_a
+    return Set.new if bills.empty?
+
+    extra_of = JobLineItem.where(extra_hours_for_id: lines.map(&:id)).pluck(:id, :extra_hours_for_id).to_h
+    claims = JobClaim.where(job_line_item_id: lines.map(&:id)).pluck(:quote_line_item_id, :job_line_item_id).to_h
+    bills.filter_map { extra_of[_1.job_line_item_id] || (_1.job_line_item_id || claims[_1.quote_line_item_id]) }.to_set
+  end
 
   # --- Timers ----------------------------------------------------------------------------------
 
   # Starts the user's timer on a visit they're going on. Their timer running elsewhere stops first
-  # (one at a time). `at`: the phone's start time, kept when it waited for signal (up to 24 hours).
-  def start!(visit, user:, line: nil, at: nil)
+  # (one at a time). `at` and `sent`: the phone's clock when Start was tapped and when it was sent;
+  # a start that waited for signal keeps how long ago it was tapped (up to 24 hours), whatever the
+  # phone's clock says the time is.
+  def start!(visit, user:, line: nil, at: nil, sent: nil)
     raise Refused, "This visit is #{visit.status_label.downcase}." unless visit.open?
 
     TimeEntry.running.where(user_id: user.id).where.not(visit_id: visit.id).find_each { stop!(_1, by: user) }
-    started, offline = start_time(at)
+    started, offline = start_time(at, sent)
     change!(visit.job, by: user) do |job|
       raise Refused, "#{job.number} is #{job.status_label.downcase}." unless job.open?
       raise Refused, "Your timer is already running." if TimeEntry.running.exists?(user_id: user.id)
@@ -156,16 +237,18 @@ module TimeTracking
     raise Refused, "Your timer is already running."
   end
 
-  def start_time(at)
-    now = Time.current
-    phone = begin
-      Time.iso8601(at.to_s)
-    rescue ArgumentError
-      nil
-    end
-    return [ now, false ] unless phone && phone < now - OFFLINE_AFTER
+  def start_time(at, sent)
+    tapped, posted = [ at, sent ].map { phone_time(_1) }
+    waited = tapped && posted ? posted - tapped : 0
+    return [ Time.current, false ] unless waited > OFFLINE_AFTER
 
-    [ [ phone, now - OFFLINE_LIMIT ].max, true ]
+    [ Time.current - [ waited, OFFLINE_LIMIT ].min, true ]
+  end
+
+  def phone_time(value)
+    Time.iso8601(value.to_s)
+  rescue ArgumentError
+    nil
   end
 
   # Stops a running timer. `limit`: the 12-hour stop, marked "Check this time".
@@ -193,7 +276,7 @@ module TimeTracking
     return if running.empty?
 
     running.each { stop_now!(_1, by:) }
-    apply!(job, running, by:)
+    apply!(job, running, by:, quote_locked: false)
   end
 
   # --- Typed entries and edits -----------------------------------------------------------------
@@ -253,7 +336,7 @@ module TimeTracking
     extras = {}
     lines = job.quote_lines
     hourly_lines(job).select { time_driven?(_1) }.each do |line|
-      tracked = WorkEntry.where(job_line_item_id: line.id).sum(:quantity).to_d
+      tracked = tracked_hours(line)
       estimate = estimate(line, lines)
       done[line.id] = tracked
       next unless tracked > estimate
@@ -266,12 +349,17 @@ module TimeTracking
     [ done, extras ]
   end
 
-  # After QuoteWork.confirm!: each time-driven line keeps the setting it was completed under, and
-  # the extra hours get their line.
-  def completed!(job, extras)
+  # After QuoteWork.confirm!: each time-driven line keeps the setting it was completed under, the
+  # extra hours get their line, and a waiting overrun draft is set to exactly what's over (`overrun`,
+  # { quote line id => hours }: Job#complete! drafts one if none waits).
+  def completed!(job, extras, overrun = {})
+    quote_lines = job.quote_lines
     hourly_lines(job).select { time_driven?(_1) }.each do |line|
       line.update_columns(over_estimate: job.business.time_over_estimate)
       set_extra_hours!(job, line, extras.fetch(line.id, 0))
+      next unless job.business.time_over_estimate == "cap" && (claim = line.claim) && (quote_line = quote_lines[claim.quote_line_item_id])
+
+      sync_overrun!(job, quote_line, overrun.fetch(quote_line.id, 0).to_d, by: nil, strict: false, create: false)
     end
     job.line_items.reset
   end
@@ -292,7 +380,7 @@ module TimeTracking
       line.reload
       next unless line.booked_quantity && hourly?(line)
 
-      tracked = WorkEntry.where(job_line_item_id: line.id).sum(:quantity).to_d
+      tracked = tracked_hours(line)
       estimate = estimate(line, quote_lines)
       quantity = [ tracked, estimate ].min
       extra = tracked - quantity
@@ -301,7 +389,7 @@ module TimeTracking
         target = [ booked, quantity ].max
         QuoteWork.bump!(quote_line, target - claim.quantity.to_d)
         claim.update!(quantity: target, extra_quantity: target - booked, overrun_quantity: (mode(line) == "cap" ? extra : 0))
-        overruns[quote_line.id] = extra if mode(line) == "cap" && extra.positive?
+        overruns[quote_line] = extra if mode(line) == "cap"
       end
       line.update_columns(quantity:, updated_at: Time.current)
       set_extra_hours!(job, line, mode(line) == "bill_actual" ? extra : 0)
@@ -310,7 +398,7 @@ module TimeTracking
     job.save! # the cached totals (and a quote's other jobs', #507)
     if job.quote_id
       QuoteWork.refresh!(job.quote_id, by:)
-      job.offer_work_done!(by:, extras: overruns) if overruns.any?
+      overruns.each { |quote_line, extra| sync_overrun!(job, quote_line, extra, by:, strict: true) }
     end
   end
 

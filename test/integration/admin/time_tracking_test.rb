@@ -71,6 +71,8 @@ class Admin::TimeTrackingTest < ActionDispatch::IntegrationTest
     end
     theirs = typed(@riley, "09:00", "10:00")
     as(@marcus) do
+      get admin_my_visit_path(@visit)
+      assert_select "#visit-time", text: /Riley/, count: 0 # a member sees only their own time
       get edit_admin_time_entry_path(theirs)
       assert_response :not_found
       patch admin_time_entry_path(theirs), params: form("09:00", "11:00")
@@ -159,5 +161,23 @@ class Admin::TimeTrackingTest < ActionDispatch::IntegrationTest
       patch admin_business_path(tab: "documents"), params: { business: { time_rounding_minutes: "7" } }
       assert_response :unprocessable_content
     end
+  end
+
+  test "the job page rounds per person per hourly item; Complete says hours past the estimate won't be billed off a quote; the office can't type tracked hours" do
+    mulch = as_business(@business) { @job.line_items.create!(name: "Mulching", quantity: 1, unit: "hour", unit_price: "60") }
+    as_business(@business) do
+      TimeTracking.add!(@visit.reload, user: @marcus, by: @marcus, started_at: @business.local_time(@business.today - 1, "08:00"), stopped_at: @business.local_time(@business.today - 1, "08:08"))
+      TimeTracking.add!(@visit.reload, user: @marcus, by: @marcus, started_at: @business.local_time(@business.today - 1, "09:00"), stopped_at: @business.local_time(@business.today - 1, "09:08"), line: mulch)
+    end
+    typed(@riley, "08:00", "15:00") # 7 h on a 5 h line not from a quote
+    as(@owner) do
+      get admin_job_path(@job)
+      assert_select "#job-time-groups", /Marcus Diaz\s*Pruning 8m → 0.25 h, Mulching 8m → 0.25 h/
+      assert_select "#job-time-cap-note", /won't be billed/
+      assert_select "#done_over_#{@pruning.id}", /2.25 h past the estimate: won.t be billed/
+      assert_select "#work-log-correct input[name^='log[#{@pruning.id}-']", count: 0
+      patch work_log_admin_job_path(@job), params: { log: { "#{@pruning.id}-#{@riley.id}-#{@visit.id}" => "9" } }
+    end
+    assert_equal 7, as_business(@business) { WorkEntry.where(job_line_item_id: @pruning.id, user: @riley).sum(:quantity).to_i }, "tracked hours aren't corrected by typing"
   end
 end

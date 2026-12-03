@@ -96,8 +96,8 @@ my-day-request:
   digest: 17cae346a3a8fcfa8d197cf7d1bca0ca378d0ef6358ba9f8e45e51a7cde31df3
   captured_on: '2026-12-02'
 my-visit:
-  digest: a1fad9a8082c91f34ca452ecc5d7bb13bd6ca555d1dfed4c0abfb876a5df9d1d
-  captured_on: '2026-12-02'
+  digest: 20ca0fb4a9c960bb8e9801fffec6a15a84268a50553c3f96f7e764866ec3ee0c
+  captured_on: '2026-12-03'
 my-visit-work:
   digest: dff97c84f95335dd36408716d106cf301e4ee0ee3d75f00ffbb590340aed55f8
   captured_on: '2026-12-02'
@@ -180,14 +180,14 @@ team-page:
   digest: d5e19f50e453a7044f532621c068532429f590a4ebc7b606ea85c5e112af5e50
   captured_on: '2026-12-02'
 track-time-job:
-  digest: b755174d2c82105d6d6c7286715253f6c4a42bed934000924fb59b0f2fc7c4e8
-  captured_on: '2026-12-02'
+  digest: e457b5f25141211ffefedd59881a315f718b1a4e80024bb574257ed3fa25f165
+  captured_on: '2026-12-03'
 track-time-settings:
-  digest: ca1db3833d48136b5094da4d7fa0ad7418a2e0559f17f4c2b55bb5a9487a1f89
-  captured_on: '2026-12-02'
+  digest: f1e092793535e6833d944b0aecdaa0d8730038bb2b0ff27892333e83a249f6a3
+  captured_on: '2026-12-03'
 track-time-visit:
-  digest: 3efd0379b01d772fbb501837a66414efcc89ba2092a263a20678116f79b7f506
-  captured_on: '2026-12-02'
+  digest: f1a9635971a75d10cc8071372f7cb9a06d4de3f3b23ab54be288963b7516a714
+  captured_on: '2026-12-03'
 your-data:
   digest: 8e96d780c0a9ea212eb1eade785f2229cd41fa6f1b7bde12b61dce4135c13f26
   captured_on: '2026-12-02'
