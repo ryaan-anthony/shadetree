@@ -69,3 +69,9 @@ catalog, adjusting quantities and prices, and seeing totals update live.
   invoice isn't sent until each line has one (the send says which lines; the builder marks them).
   A fixed quote discount over the subtotal still comes off only up to it, and the builder says so
   beside the box. A refused save (a negative quantity, say) leaves the totals as last saved.
+- #590 (2026-12-02): a save refused because another tab saved first shows **Your unsaved text**
+  (what this tab typed that the saved quote or invoice doesn't have) to copy, and **Load the
+  latest** asks first. The refused send's "Line 1 has no name" toast goes once every line is named,
+  and the note by "Changes save as you go" points up instead of repeating "Not saved". An approved
+  quote's page says it can't be edited and points to **Change quote** and **Duplicate**; its
+  editor URL goes there with the same message.

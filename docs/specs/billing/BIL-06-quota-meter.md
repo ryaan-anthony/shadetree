@@ -84,3 +84,5 @@ of the limit and the reset date. The existing notices stay.
 - Operators viewing as a member see it read-only, with the Plan link only if that member could
   open the Plan page (coordinator, follows existing behaviour).
 - The approaching state reads "Nearly used" (coordinator).
+- #590 (R3-61, 2026-12-02): checked against BIL-02/03 and the plan page: only a quote's first
+  send counts, in code too. The meter's label now says so: "Free quotes sent this month".

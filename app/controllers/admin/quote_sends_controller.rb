@@ -103,7 +103,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   def require_without_review
     check = SendWithoutReview.new(@quote)
     return if check.qualifies?
-    return redirect_to(edit_admin_quote_path(@quote), alert: needs_review_message(check.reason)) unless request.get?
+    return redirect_to(edit_admin_quote_path(@quote), alert: needs_review_message(check.reason)) if request.post?
 
     @review_reason = check.reason
     render :needs_review, status: :forbidden

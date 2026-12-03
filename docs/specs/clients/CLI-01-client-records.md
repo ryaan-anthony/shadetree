@@ -55,3 +55,8 @@ properties — without turning it into a CRM.
   labeled emails and phones ("Office", "Site manager") plus notes; named contacts are backlog.
 - ~~Should properties support per-property contacts (e.g. tenant phone)?~~ Resolved: backlog.
   Access notes cover "call the tenant at …" for now.
+
+## Decisions
+
+- #590 (2026-12-02): a company name alone is enough: with no name, the company is the client's
+  name, and the form has no browser "required" bubble on Name.

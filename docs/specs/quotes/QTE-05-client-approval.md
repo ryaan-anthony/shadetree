@@ -74,6 +74,10 @@ response is recorded with strong evidence and the business is told immediately.
   your client sees"), isn't counted as a view, and the answer buttons are off, pointing to Mark
   approved (owner, 2026-12-01; #491). A narrow, deliberate exception to "client pages ignore
   sign-in" (ACC-06): an ended session is signed out there as before.
+- #590 (R3-72, 2026-12-02): no withdraw (#490: no new states). After asking for changes the
+  client page says the business will send an updated quote, then "Changed your mind, or want to
+  add something? Call or message <business> below." The approve box's terms wording (#490)
+  already follows whether the quote has terms.
 
 ## Open questions
 

@@ -19,7 +19,7 @@ from a request they followed up, and the office checks it before it goes to the 
    request's client and services, and what the client wrote in its **Internal notes**.
 2. They add what they found and the prices, then press **Ready for review**.
 3. The office gets a notification under the bell ("A quote is ready to check"), and finds it in
-   **Quotes**. The draft says who marked it ready, and when.
+   **Quotes**, marked **Ready for review**. The draft says who marked it ready, and when.
 4. Someone in the office checks it, changes anything that needs it, and presses **Send quote**.
 
 ![A technician's draft, ready for review: check it, change anything needed, then press Send quote](quote-ready-for-review)
@@ -32,7 +32,9 @@ sent.
 For simple, fixed-price work you can let technicians send quotes themselves. In
 **Services & prices**, open a service and tick **Technicians can send without review**. A
 technician's quote made only of those services, at their prices, can be sent by them straight
-away. Anything else still comes to the office for review.
+away. Before it goes, they confirm who it's going to and the total. Anything else still comes to
+the office for review: the draft says "Your role can't send quotes to clients without the
+office's review" and what needs checking.
 
 **Quotes sent without review**, on **Services & prices**, sets a cap: a quote over that total,
 tax included, still comes to the office. Leave it blank for no cap.

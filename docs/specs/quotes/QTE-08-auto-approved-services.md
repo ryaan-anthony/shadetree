@@ -67,11 +67,11 @@ be sent by the technician straight away; anything else still goes to "Ready for 
 ## Implementation notes
 
 - Seeds: Lawn mowing and Leaf cleanup, a $500 cap; Marcus (tech@example.com) has a visit to quote.
+- #590: reasons start "Your role can't send quotes…"; /send/new shows them (403), no redirect.
 
 ## Out of scope
 
-- Letting technicians revise sent quotes, or send copies of approved ones (QTE-07 keeps these
-  with the office).
+- Technicians revising sent quotes or sending copies of approved ones (QTE-07: the office's).
 - Per-technician or per-role lists of services (one list per business).
 - Invoices from the field (backlog).
 

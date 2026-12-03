@@ -70,7 +70,7 @@ Clients see profiles only if the business turns that on:
 3. Press **Save team profiles**.
 
 Clients then see the photo, first name, title and work phone of the people going, never a last
-name, email or personal number.
+name, email or personal number. Their visit page also names who's coming, by first name.
 
 ## Leaving Shadetree
 

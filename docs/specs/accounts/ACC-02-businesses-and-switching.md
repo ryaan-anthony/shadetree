@@ -46,3 +46,9 @@ guardrails so that the "current business" is always explicit and correct.
 
 - Should creating additional businesses be limited on the Free plan (e.g. one free business per
   user)? Owned by BIL-01.
+
+## Decisions
+
+- #589 (2026-12-02): the first business's page is headed **Name your business**; a refused
+  form lists what to fix at the top and keeps what was typed, so no account is left without a
+  business silently.

@@ -57,7 +57,8 @@ you get for it says so too.
 Press **Create quote**. A draft quote opens with the client, their property and the services they
 asked for already filled in, at today's prices. What they wrote is copied into the quote's
 **Internal notes**, which only your team sees. They carry on to the job when the quote is
-approved. The request moves to **Quoted**. Nothing reaches
+approved. If they didn't pick a service, the quote starts with one blank line for you to name
+and price. The request moves to **Quoted**. Nothing reaches
 your client until you send the quote.
 
 A request has one draft quote at a time. If someone already started one, **Create quote** opens

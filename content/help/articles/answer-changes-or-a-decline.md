@@ -18,7 +18,8 @@ message is on the quote, under **Client response**.
 ## They asked for changes
 
 The quote shows **Changes requested**, with what they wrote. Your client's link shows them their
-own message, the day they sent it, and that you'll send an updated quote at the same link.
+own message, the day they sent it, and that you'll send an updated quote at the same link. If they
+change their mind, it tells them to call or message you, so you can record their approval.
 
 1. Open the quote and press **Revise**. Until you send the new version, your client's link says
    the quote is being updated, and they can't answer the old one.

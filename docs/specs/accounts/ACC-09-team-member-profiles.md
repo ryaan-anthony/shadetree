@@ -69,7 +69,7 @@ a visit (JOB-12 "On my way" first), so they know who is coming to their door.
 
 ## Out of scope
 
-- Naming the crew in booking confirmations, reminders or the visit page (backlog; Decisions).
+- Naming the crew in booking confirmations or reminders (backlog; Decisions).
 - A public "Meet the team" page, ratings or reviews, per-member opt-out (owner).
 
 ## Implementation notes
@@ -91,7 +91,7 @@ a visit (JOB-12 "On my way" first), so they know who is coming to their door.
   (owner, 2026-11-22).
 - The client card shows photo, first name and title only; the bio stays on the member's profile
   (owner, 2026-11-22).
-- Naming the crew on confirmations, reminders and the visit page is backlog (owner, 2026-11-22).
+- Crew names on confirmations and reminders: backlog (owner, 2026-11-22); visit page: JOB-05.
 - Upright photos come from #358, which fixes the shared cleaning for visit and request photos
   too; ACC-09 relies on it rather than carrying it (owner, 2026-11-22).
 
