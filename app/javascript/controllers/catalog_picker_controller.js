@@ -48,11 +48,11 @@ export default class extends Controller {
       const { items } = await response.json()
       if (request === this.request) this.render(items, heading)
     } catch {
-      if (request === this.request) this.render([], null, "Couldn't search the catalog. Check your connection and try again.")
+      if (request === this.request) this.render([], null, "Couldn't search your services. Check your connection and try again.")
     }
   }
 
-  render(items, heading = null, emptyText = "No matching items. Type the line by hand instead.") {
+  render(items, heading = null, emptyText = "No matching services. Press Add a line to type it yourself.") {
     this.items = items
     this.active = -1
     this.listTarget.replaceChildren()

@@ -72,7 +72,7 @@ When you're paid by cash, check or bank transfer:
 5. Leave **Email a receipt** ticked to send your client what was received and what's left to pay.
 6. Press **Record payment**.
 
-![Record a payment: enter the amount, date received and method, keep Email a receipt ticked, then press Record payment](record-a-payment)
+![Record a payment: enter the amount, date received and how they paid, keep Email a receipt ticked, then press Record payment](record-a-payment)
 
 The invoice's **Balance** goes down. When it reaches zero, the invoice is **Paid**.
 

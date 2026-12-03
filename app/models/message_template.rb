@@ -123,14 +123,15 @@ class MessageTemplate < ApplicationRecord
 
   # Placeholders filled in; an unknown or empty one becomes nothing. A greeting whose name came
   # out empty ("Hi {{client_first_name}}," with no name) reads "Hello," (#588); the business's own
-  # words around it are never rewritten ("Hey, thanks" stays). A name that already ends in a full
-  # stop doesn't get a second one: "Thanks for choosing {{business_name}}." with "Greenline Lawn
-  # Co." reads "…Lawn Co.", not "Co.." (#486); an ellipsis after it ("{{x}}...") is left alone.
+  # words around it are never rewritten ("Hey, thanks" stays). A name that already ends a sentence
+  # (".", "!", "?" or "…", as FormattingHelper.sentence_end) doesn't get a full stop after it:
+  # "Thanks for choosing {{business_name}}." with "Greenline Lawn Co." reads "…Lawn Co.", not
+  # "Co.." (#486); an ellipsis after it ("{{x}}...") is left alone.
   def self.render(text, values)
     text.to_s.gsub(EMPTY_GREETING) { values[Regexp.last_match(1)].to_s.strip.empty? ? "Hello," : Regexp.last_match(0) }
         .gsub(PLACEHOLDER_AND_STOP) do
           value, stop = values[Regexp.last_match(1)].to_s, Regexp.last_match(2).to_s
-          stop.present? && value.end_with?(".") ? value : value + stop
+          stop.present? && FormattingHelper.ends_sentence?(value) ? value : value + stop
         end
   end
 

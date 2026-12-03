@@ -15,6 +15,7 @@ class MessageTemplateTest < ActiveSupport::TestCase
     assert_equal "Thanks for choosing Greenline Lawn Co. See you, Marge.",
                  MessageTemplate.render("Thanks for choosing {{business_name}}. See you, {{client_first_name}}.", values)
     assert_equal "Greenline Lawn Co....", MessageTemplate.render("{{business_name}}...", values), "an ellipsis is the owner's own words"
+    assert_equal "Thanks for choosing Yard Pros!", MessageTemplate.render("Thanks for choosing {{business_name}}.", { "business_name" => "Yard Pros!" })
   end
 
   test "a document's own note goes above the wording, once; no note leaves the wording as is (#488)" do

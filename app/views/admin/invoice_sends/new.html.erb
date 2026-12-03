@@ -51,7 +51,7 @@
   <% end %>
 
   <div class="form-split-aside space-y-4">
-    <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone. Copying the link counts the invoice as sent." do %>
+    <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone. Getting the link counts the invoice as sent." do %>
       <% if @link %>
         <div data-controller="clipboard" class="space-y-2">
           <input type="text" readonly value="<%= client_link_url(@link.token) %>" class="input text-sm2" aria-label="Link to the invoice" data-clipboard-target="source">

@@ -37,7 +37,7 @@ the reply comes to you.
 ## Send the link yourself
 
 Prefer to text or message your client? Under **Send the link yourself**, press **Get the link**,
-then **Copy link**, and paste it into your own message. Copying the link counts the quote as sent.
+then **Copy link**, and paste it into your own message. Getting the link counts the quote as sent.
 Once a quote is sent, press **Copy client link** on its page to copy the same link again.
 
 ## What your client sees

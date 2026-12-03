@@ -42,8 +42,8 @@ For money up front before any work starts, see [Take a deposit](deposits) instea
 You can't bill more of a line than is left. A progress invoice that comes to $0.00 can't be sent.
 
 Deposits only come off invoices for the finished work, not progress invoices. Once a deposit is
-paid, the progress window says how much to bill at most: what's still expected, less the deposits
-paid. Bill more and some of the deposit has nothing left to come off, so you'd refund it.
+paid, the progress window says how much to bill at most: what's still expected, minus deposits
+not yet taken off an invoice. Bill more and some of the deposit has nothing left to come off, so you'd refund it.
 
 A progress invoice only bills the work on the job or quote, so you can't add other items to it.
 Once a line has been billed, even as progress, you can't remove it from the job, or lower it

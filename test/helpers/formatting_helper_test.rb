@@ -143,5 +143,11 @@ class FormattingHelperTest < ActionView::TestCase
     assert_equal "Marge Hill.", sentence_end("Marge Hill")
     assert_equal "Yard Pros!", sentence_end("Yard Pros!")
     assert_equal "Welcome to Acme Inc.", "Welcome to #{FormattingHelper.sentence_end("Acme Inc. ")}"
+    assert_equal "Wait...", sentence_end("Wait...")
+    assert_equal "Foo…", sentence_end("Foo…")
+    assert_equal "Bob.", sentence_end("Bob\u00A0"), "a trailing non-breaking space goes too"
+    assert_equal "", sentence_end(nil)
+    assert_equal "", sentence_end("")
+    assert_equal "", sentence_end("  ")
   end
 end

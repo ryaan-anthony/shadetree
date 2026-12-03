@@ -17,16 +17,18 @@ class ClientsSystemTest < ApplicationSystemTestCase
     visit new_admin_client_path
     fill_in "Name", with: "MARGE HILL"
     find_field("Company").click
-    assert_text "This name is all in capitals. Clients will see it exactly like this."
+    assert_selector "#client-name-case", text: "This name is all in capitals. Clients will see it exactly like this."
+    assert_equal "client_display_name_help client-name-case", find_field("Name")["aria-describedby"], "described by the note only while it shows"
     fill_in "Name", with: "Marge Hill"
     find_field("Company").click
-    assert_no_text "Clients will see it exactly like this."
+    assert_no_selector "#client-name-case"
+    assert_equal "client_display_name_help", find_field("Name")["aria-describedby"]
 
     fill_in "Name", with: "marge hill"
     find_field("Company").click
-    assert_text "This name is all in small letters."
-    click_on "OK"
-    assert_no_text "Clients will see it exactly like this."
+    assert_selector "#client-name-case", text: "This name is all in small letters."
+    within("#client-name-case") { click_on "OK" }
+    assert_no_selector "#client-name-case"
     fill_in "Street address", with: "1 Main St"
     click_on "Add client"
     assert_text "marge hill"

@@ -3,7 +3,7 @@ title: Take a deposit
 summary: Take money up front on an approved quote, and see how it comes off the invoices for the work.
 category: invoices-payments
 topics: [deposits]
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: quote-deposits-card
     path: /admin/quotes/:quote
@@ -28,8 +28,8 @@ they never pay twice.
 4. Press **Take a deposit**. A draft deposit invoice opens, with one line, "Deposit for Q-0004".
 5. Send it, and record the payment, as you would any invoice.
 
-A deposit isn't taxed: tax is charged on the invoices for the work. It can be at most what's still
-expected on the quote, less deposits not yet used. You can take more than one. On a quote that
+No tax is added to a deposit: tax goes on the invoices for the work. It can be at most what's still
+expected on the quote, minus deposits not yet taken off an invoice. You can take more than one. On a quote that
 repeats, a percent is of one visit, and the most is what's still expected for the visits still to
 come (with no end date, one visit's price). Each visit's invoice takes the deposit until it's used
 up.

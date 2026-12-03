@@ -61,7 +61,7 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_select "#quote-progress-invoice-deposit-note", 0, "no deposit paid, no hint"
     pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
     get admin_quote_path(@quote)
-    assert_select "#quote-progress-invoice-deposit-note", "Deposits paid: $300.00. Bill at most $800.00 (still expected less deposits paid) or the rest of the deposit will be refunded."
+    assert_select "#quote-progress-invoice-deposit-note", "Deposits paid: $300.00. Bill at most $800.00 (what's still expected, minus deposits not yet taken off an invoice) or the rest of the deposit will be refunded."
     get admin_job_path(job)
     assert_select "#job-progress-invoice-deposit-note", /Bill at most \$800\.00/
     pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "800", by: @owner) }))

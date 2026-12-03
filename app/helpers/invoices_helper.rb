@@ -11,7 +11,7 @@ module InvoicesHelper
     return unless left.positive?
 
     most = Money.new([ deposits.still_expected_cents - left, 0 ].max, deposits.quote.currency)
-    "Deposits paid: #{money(Money.new(left, deposits.quote.currency))}. Bill at most #{money(most)} (still expected less deposits paid) or the rest of the deposit will be refunded."
+    "Deposits paid: #{money(Money.new(left, deposits.quote.currency))}. Bill at most #{money(most)} (what's still expected, minus deposits not yet taken off an invoice) or the rest of the deposit will be refunded."
   end
 
   # Its status (PLT-17's map), and Overdue beside it once the due date has passed (overdue isn't
