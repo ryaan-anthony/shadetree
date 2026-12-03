@@ -186,6 +186,10 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     assert_match "Can you leave out the hedges?\nAnd add mulch.", response.body # its line breaks kept
     assert_select "#change-request", /#{@business.name} will send you an updated quote at this same link\./
     assert_select "#change-request-next", "Changed your mind, or want to add something? Call or message #{@business.name} below." # #590
+    @business.update_columns(phone: nil, email: nil) # no way to reach it on the page: shared by link or email alike
+    as_business(@business) { Location.update_all(phone: nil, email: nil) }
+    get client_link_path(@link.token)
+    assert_select "#change-request-next", "Changed your mind, or want to add something? Get in touch with #{@business.name}."
 
     # A revision sent since is a new quote to answer: the old request isn't shown on it.
     as_business(@business) do

@@ -95,6 +95,23 @@ class ClientImportTest < ActiveSupport::TestCase
       assert_equal({ "address_line1" => "12 Elm St", "city" => "Asheville" }, address.("12 Elm St, Asheville"))
       assert_equal({ "address_line1" => "12 Elm St" }, address.("12 Elm St"), "no commas: the street")
       assert_equal({ "address_line1" => "12, Elm St" }, address.("12, Elm St"), "can't be read: kept whole")
+      # The review's cases (#598): units go on line 2, a unit before the street keeps it whole.
+      assert_equal({ "address_line1" => "12 Elm St", "address_line2" => "Lot 4", "city" => "Asheville", "region" => "NC", "postal_code" => "28801" },
+                   address.("12 Elm St, Lot 4, Asheville NC 28801"))
+      assert_equal({ "address_line1" => "12 Elm St", "address_line2" => "Suite 400" }, address.("12 Elm St, Suite 400"), "a lone unit isn't a city")
+      assert_equal({ "address_line1" => "Flat 2, 10 High St, London, SW1A 1AA" }, address.("Flat 2, 10 High St, London, SW1A 1AA"))
+      assert_equal({ "address_line1" => "Unit 3, 45 King St, Sydney NSW 2000" }, address.("Unit 3, 45 King St, Sydney NSW 2000"))
+      assert_equal({ "address_line1" => "45 King St", "city" => "Sydney", "region" => "NSW", "postal_code" => "2000" }, address.("45 King St, Sydney NSW 2000"))
+      assert_equal({ "address_line1" => "12 Elm St", "address_line2" => "PO Box 1234567" }, address.("12 Elm St, PO Box 1234567"))
+      assert_equal({ "address_line1" => "12 Elm St", "city" => "Ridge 1234567" }, address.("12 Elm St, Ridge 1234567"), "no postcode out of a longer number")
+      assert_equal({ "address_line1" => "12 Elm St", "city" => "Asheville", "region" => "NC", "postal_code" => "28801" }, address.("12 Elm St, Asheville nc 28801"))
+      assert_equal({ "address_line1" => "12 Elm St", "address_line2" => "# 4", "city" => "Asheville", "region" => "NC", "postal_code" => "28801" },
+                   address.("12 Elm St, # 4, Asheville, NC 28801"))
+      assert_equal({ "address_line1" => "10 Downing St", "city" => "London", "postal_code" => "SW1A 2AA" }, address.("10 Downing St, London, SW1A 2AA, UK"))
+
+      import.mapping = { "0" => "display_name", "1" => "address_line1", "2" => "address_line2" }
+      assert_equal "Rear door, Apt 2", import.build_client([ "Ana", "12 Elm St, Apt 2, Asheville, NC 28801", "Rear door" ]).properties.first.address_line2,
+                   "a Line 2 column keeps the unit too"
 
       import.mapping = { "0" => "display_name", "1" => "address_line1", "2" => "city" }
       assert_equal "12 Elm St, Unit B", import.build_client([ "Ana", "12 Elm St, Unit B", "Asheville" ]).properties.first.address_line1, "a City column: not split"
@@ -105,8 +122,9 @@ class ClientImportTest < ActiveSupport::TestCase
     as_business(businesses(:one)) do
       import = ClientImport.new(business: businesses(:one), mapping: { "0" => "display_name", "1" => "email", "2" => "phone" },
                                 preview_rows: [ [ 2, [ "Ana", "ana@example.com", "" ] ], [ 3, [ "Bo", "", "555-010-0200" ] ],
-                                                [ 4, [ "Ana Silva", "ANA@example.com", "" ] ], [ 5, [ "Bob", "", "(555) 010-0200" ] ], [ 6, [ "Cal", "", "" ] ] ])
-      assert_equal [ nil, nil, 2, 3, nil ], import.preview.map(&:last)
+                                                [ 4, [ "Ana Silva", "ANA@example.com", "" ] ], [ 5, [ "Bob", "", "(555) 010-0200" ] ], [ 6, [ "Cal", "", "" ] ],
+                                                [ 7, [ "Dee", "not-an-email", "555-010-0300" ] ], [ 8, [ "Dee Okafor", "", "5550100300" ] ] ])
+      assert_equal [ nil, nil, 2, 3, nil, nil, nil ], import.preview.map(&:last), "line 7 won't go in, so line 8 isn't its duplicate"
     end
   end
 

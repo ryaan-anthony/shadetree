@@ -146,20 +146,23 @@ class ClientImport < ApplicationRecord
     seen = {}
     preview_rows.map do |line, row|
       client = build_client(row)
+      problems = problems_for(client)
       keys = contact_keys(client)
       earlier = keys.filter_map { seen[_1] }.min
-      keys.each { seen[_1] ||= line }
-      [ line, client, problems_for(client), duplicates_of(client).to_a, earlier ]
+      keys.each { seen[_1] ||= line } if problems.empty? # a row that won't go in can't be matched later
+      [ line, client, problems, duplicates_of(client).to_a, earlier ]
     end
   end
 
   COUNTRY_NAMES = /\A(usa?|u\.s\.a?\.?|united states( of america)?|canada|uk|united kingdom|australia|new zealand|ireland)\z/i
-  UNIT_PART = /\A(apt|apartment|unit|suite|ste|#|floor|fl|building|bldg|po box)\b/i
-  POSTCODE = /(?:\d{5}(?:-\d{4})?|[A-Z]\d[A-Z] ?\d[A-Z]\d|[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})/i
+  UNIT_PART = /\A(?:(?:apt|apartment|unit|suite|ste|flat|lot|rm|room|trailer|space|floor|fl|building|bldg|po box)\b|#\s*\w)/i
+  POSTCODE = /(?<![\w-])(?:\d{5}(?:-\d{4})?|[A-Z]\d[A-Z] ?\d[A-Z]\d|[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})/i
+  CITY_STATE_CODE = /\A(?<city>.+?)\s+(?<region>[A-Z]{2,3})\s+(?<code>#{POSTCODE}|(?<![\w-])\d{4})\z/i # "Asheville NC 28801", "Sydney NSW 2000"
 
   # #590: one Address column holding the whole address ("12 Elm St, Apt 2, Asheville, NC 28801")
   # is split into street, line 2, city, state and ZIP, best effort, when no other column gives
-  # those. One that can't be read stays whole in the street line.
+  # those. One that can't be read (a unit or a bare number before the street) stays whole in the
+  # street line.
   def split_full_address(address)
     text = address["address_line1"]
     return address unless text&.include?(",") && address.values_at("city", "region", "postal_code").all?(&:nil?)
@@ -169,22 +172,15 @@ class ClientImport < ApplicationRecord
     return address if parts.size < 2
 
     street = parts.shift
-    units = []
-    units << parts.shift while parts.size > 1 && parts.first.match?(UNIT_PART)
-    last = parts.pop
-    postal = last.match(/\A(?<rest>.*?)\s*(?<code>#{POSTCODE})\z/)&.then { last = _1[:rest].strip; _1[:code].upcase }
-    city, region = if last.blank? then [ nil, nil ]
-    elsif parts.any? then [ nil, last ] # "…, Asheville, North Carolina"
-    elsif (match = last.match(/\A(?<city>.+)\s+(?<region>[A-Z]{2,3})\z/)) then [ match[:city], match[:region] ] # "…, Asheville NC 28801"
-    elsif last.match?(/\A[A-Z]{2,3}\z/) then [ nil, last ]
-    else [ last, nil ]
-    end
-    city ||= parts.pop
-    units.concat(parts)
-    return address if street.match?(/\A\d{1,6}\z/) # "12, Elm St": not a street on its own
+    # "12, Elm St" or "Flat 2, 10 High St, …": the street isn't first, so don't guess.
+    return address if street.match?(/\A\d{1,6}\z/) || street.match?(UNIT_PART) || (!street.match?(/\d/) && parts.any? { _1.match?(/\A\d/) })
 
-    address.merge("address_line1" => street, "address_line2" => address["address_line2"] || units.join(", ").presence,
-                  "city" => city, "region" => region, "postal_code" => postal)
+    units = []
+    units << parts.shift while parts.any? && parts.first.match?(UNIT_PART)
+    city, region, postal = parts.empty? ? [] : place_from(parts)
+    units.concat(parts)
+    line2 = [ address["address_line2"], *units ].compact_blank.join(", ").presence
+    address.merge("address_line1" => street, "address_line2" => line2, "city" => city, "region" => region, "postal_code" => postal)
   end
 
   def mapped_fields = mapping.values
@@ -279,6 +275,23 @@ class ClientImport < ApplicationRecord
   end
 
   private
+
+  # [city, region, postcode] from the address's last parts (removed from `parts`); what's left
+  # over goes on line 2.
+  def place_from(parts)
+    last = parts.pop
+    if (match = last.match(CITY_STATE_CODE))
+      return [ match[:city], match[:region].upcase, match[:code].upcase ]
+    end
+
+    postal = last.match(/\A(?<rest>.*?)\s*(?<code>#{POSTCODE})\z/)&.then { last = _1[:rest].strip; _1[:code].upcase }
+    if last.blank? then [ parts.pop, nil, postal ]
+    elsif parts.any? then [ parts.pop, last, postal ] # "…, Asheville, North Carolina"
+    elsif (match = last.match(/\A(?<city>.+)\s+(?<region>[A-Z]{2,3})\z/)) then [ match[:city], match[:region], postal ] # "…, Asheville NC"
+    elsif last.match?(/\A[A-Z]{2,3}\z/) then [ nil, last, postal ]
+    else [ last, nil, postal ]
+    end
+  end
 
   # A row's emails and phones, normalized as Client.matching compares them.
   def contact_keys(client)

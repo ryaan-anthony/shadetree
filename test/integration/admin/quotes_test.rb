@@ -114,14 +114,17 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
     quote = draft
     stale = quote.lock_version
     patch admin_quote_path(quote), params: builder_params(quote, title: "From tab one", lines: [ { key: "a", name: "Mow", quantity: "1", unit_price: "45" } ]), as: :turbo_stream
-    tab_two = builder_params(quote, title: "From tab one", message: "Gate code is 4412.\nDog is friendly.",
+    tab_two = builder_params(quote, title: "From tab one", message: "Gate code is 4412.\nDog is friendly.", terms: "</textarea><script>alert(1)</script>",
                                     lines: [ { key: "a", name: "Mow", description: "Front and back", quantity: "1", unit_price: "45" } ])
     patch admin_quote_path(quote), params: tab_two.deep_merge(quote: { lock_version: stale }), as: :turbo_stream
     assert_response :conflict
     banner = css_select("turbo-stream[target=builder_banner] template").first.inner_html
     fragment = Nokogiri::HTML.fragment(banner)
-    assert_equal [ "Message to client", "Line 1 description" ], fragment.css("#unsaved-text dt").map(&:text), "only text the saved quote doesn't have"
+    assert_equal [ "Message to client", "Terms", "Line 1 description" ], fragment.css("#unsaved-text dt").map(&:text), "only text the saved quote doesn't have"
     assert_equal "Gate code is 4412.\nDog is friendly.", fragment.css("#unsaved-text textarea").first.text.strip
+    assert_empty fragment.css("script"), "typed text is escaped, never markup"
+    assert_includes banner, "&lt;/textarea&gt;&lt;script&gt;"
+    assert_equal "</textarea><script>alert(1)</script>", fragment.css("#unsaved-text textarea")[1].text.strip
     assert_match "Your unsaved text below will be gone", fragment.css("a").first["data-turbo-confirm"]
   end
 

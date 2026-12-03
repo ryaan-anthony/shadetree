@@ -56,7 +56,7 @@
       <% end %>
       <%# #590 (R3-72): no withdraw (#490: no new states), so say plainly how to go back on it. %>
       <p class="mt-2"><%= @business.name %> will send you an updated quote at this same link.</p>
-      <p class="mt-1" id="change-request-next">Changed your mind, or want to add something? <%= quote.contact_reachable? ? "Call or message #{quote.business_contact_name} below." : "Reply to #{@business.name}'s email." %></p>
+      <p class="mt-1" id="change-request-next">Changed your mind, or want to add something? <%= quote.contact_reachable? ? "Call or message #{quote.business_contact_name} below." : "Get in touch with #{@business.name}." %></p>
     </div>
   </div>
 <% elsif state == :expired %>

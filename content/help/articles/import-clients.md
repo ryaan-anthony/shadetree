@@ -27,7 +27,8 @@ at the top.
 3. Under **Match your columns**, check where each of your columns **Goes to**. We guess from the
    column names; change any that are wrong, or choose **Don't import** to leave one out.
    A single address column with the whole address in it ("12 Elm St, Asheville, NC 28801") is
-   split into street, city, state and ZIP. Check the **Address** in the preview.
+   split into street, apartment or unit, city, state and ZIP. One that starts with the unit
+   ("Flat 2, 10 High St, …") stays whole in the street line. Check the **Address** in the preview.
 4. Press **Update preview** to see the first rows as they'll be added. A row with the same email
    or phone as an earlier row in your file says **Same as line** and that row's number.
 5. Press **Import** (it says how many rows).
