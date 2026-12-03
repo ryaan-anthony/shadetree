@@ -103,7 +103,18 @@ class BusinessUser < ApplicationRecord
         end
         update!(active: false, deactivated_at: Time.current)
         visits
-      end
+      end.tap { stop_timers!(by:) }
+    end
+  end
+
+  # JOB-11: a timer they left running stops now, since they can't sign in to stop it, rather than
+  # running on to the 12-hour limit. After the deactivation commits, so each stop takes the usual
+  # quote-then-job locks without holding this membership's.
+  def stop_timers!(by:)
+    TimeEntry.running.where(user_id:).find_each do |entry|
+      TimeTracking.stop!(entry, by:)
+    rescue TimeTracking::Refused
+      next # stopped meanwhile
     end
   end
 
