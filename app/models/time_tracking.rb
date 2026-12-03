@@ -88,14 +88,16 @@ module TimeTracking
 
   # Every change: the quote's lock, then the job's, the job still open or completed (until
   # invoiced), then the block, which returns the entries it changed; then the log follows.
-  def change!(job, by:)
+  # `strict`: a sent overrun change order with another figure refuses the change (typed entries and
+  # edits); timers starting and stopping never wait on it, and the rest is offered once it's answered.
+  def change!(job, by:, strict: true)
     Job.transaction do
       Quote.where(id: job.quote_id).lock.pluck(:id) if job.quote_id
       job.lock!
       raise Refused, "#{job.number} is cancelled, so its time can't change." if job.status == "cancelled"
 
       entries = Array(yield(job))
-      apply!(job, entries, by:)
+      apply!(job, entries, by:, strict:)
       entries.size == 1 ? entries.first : entries
     end
   end
@@ -103,7 +105,7 @@ module TimeTracking
   # The work log follows the entries changed (the caller holds the job's lock, and the quote's on
   # a completed job). Refused once a final bill covers a line they touch. Visit#finish! holds only
   # the job's lock (`quote_locked: false`), so the overrun change order follows once committed.
-  def apply!(job, entries, by:, quote_locked: true)
+  def apply!(job, entries, by:, quote_locked: true, strict: true)
     keys = entries.flat_map { |entry| [ entry.job_line_item_id_before_last_save, entry.job_line_item_id ].uniq.map { [ entry.user_id, entry.visit_id, _1 ] } }
                   .reject { _1.last.nil? }.uniq
     lines = job.line_items.where(id: keys.map(&:last)).to_a
@@ -113,9 +115,9 @@ module TimeTracking
 
     moved = lines.select { changed.include?(_1.id) }
     if job.status == "completed"
-      reconfirm!(job, moved, by:)
+      reconfirm!(job, moved, by:, strict:)
     elsif quote_locked
-      sync_open_overruns!(job, moved, by:, strict: true)
+      sync_open_overruns!(job, moved, by:, strict:)
     else
       ids = moved.map(&:id)
       ActiveRecord.after_all_transactions_commit do
@@ -230,7 +232,7 @@ module TimeTracking
 
     TimeEntry.running.where(user_id: user.id).where.not(visit_id: visit.id).find_each { stop!(_1, by: user) }
     started, offline = start_time(at, sent)
-    change!(visit.job, by: user) do |job|
+    change!(visit.job, by: user, strict: false) do |job|
       raise Refused, "#{job.number} is #{job.status_label.downcase}." unless job.open?
       raise Refused, "Your timer is already running." if TimeEntry.running.exists?(user_id: user.id)
 
@@ -259,7 +261,7 @@ module TimeTracking
 
   # Stops a running timer. `limit`: the 12-hour stop, marked "Check this time".
   def stop!(entry, by:, limit: false)
-    change!(entry.job, by:) do
+    change!(entry.job, by:, strict: false) do
       entry.reload
       raise Refused, "That timer was already stopped." unless entry.running?
 
@@ -379,7 +381,7 @@ module TimeTracking
 
   # A completed job's hourly line after a time change: its quantity, its claim (never below what
   # it booked), and the extra past the estimate (an overrun change order, or Extra hours).
-  def reconfirm!(job, lines, by:)
+  def reconfirm!(job, lines, by:, strict: true)
     quote_lines = job.quote_lines
     overruns = {}
     lines.each do |line|
@@ -404,7 +406,7 @@ module TimeTracking
     job.save! # the cached totals (and a quote's other jobs', #507)
     if job.quote_id
       QuoteWork.refresh!(job.quote_id, by:)
-      overruns.each { |quote_line, extra| sync_overrun!(job, quote_line, extra, by:, strict: true) }
+      overruns.each { |quote_line, extra| sync_overrun!(job, quote_line, extra, by:, strict:) }
     end
   end
 

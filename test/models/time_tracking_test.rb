@@ -356,4 +356,26 @@ class TimeTrackingTest < ActiveSupport::TestCase
     add(@marcus, "09:00", "09:08", line: mulch)
     assert_equal [ "0.25".to_d, "0.25".to_d ], [ logged, logged(mulch) ]
   end
+
+  test "a sent overrun change order never stops a timer stopping, by hand or at 12 hours; the rest is offered once it's answered" do
+    setup_job(hours: 5)
+    add(@marcus, "08:00", "14:00") # 6 h: 1 over
+    as_business(@business) { waiting.mark_sent!(by: @owner, channel: "link") }
+    travel_to(at("09:00", day: 1)) { as_business(@business) { TimeTracking.start!(@visit.reload, user: @riley) } }
+    travel_to(at("10:00", day: 1)) { as_business(@business) { TimeTracking.stop!(TimeEntry.running.sole, by: @riley) } }
+    assert_equal 7, logged, "stopped, though the change order offers 1 hour"
+    assert_equal [ "Pruning: 5 to 6" ], summary, "the sent change order is left as it is"
+    travel_to(at("08:00", day: 1)) { as_business(@business) { TimeTracking.start!(@visit.reload, user: @marcus) } }
+    travel_to(at("20:30", day: 1)) { as_business(@business) { TimersDueJob.run_for(@business) } }
+    assert_equal 0, as_business(@business) { TimeEntry.running.count }, "the 12-hour stop isn't held up"
+    assert_equal 19, logged
+    assert_one_figure("stopped with a sent change order")
+    approve!(waiting)
+    assert_nil waiting
+    as_business(@business) { QuoteChangeOrder.draft_work_done!(@job.reload, by: @owner) } # the job page's "Ask the client", or completing
+    assert_equal [ "Pruning: 6 to 19" ], summary, "the rest is offered once it's answered"
+    assert_one_figure("the rest offered")
+    error = assert_raises(TimeTracking::Refused) { as_business(@business) { waiting.mark_sent!(by: @owner, channel: "link") } && add(@riley, "15:00", "16:00") }
+    assert_match "Withdraw it first", error.message, "typed time still waits for it"
+  end
 end

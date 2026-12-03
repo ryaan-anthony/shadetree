@@ -11,7 +11,7 @@
            subtitle: "Rounded to #{current_business.time_rounding_minutes == 1 ? "the minute" : "#{current_business.time_rounding_minutes} minutes"} per person, per visit, per hourly item#{": #{hourly.map(&:name).to_sentence}" if hourly.any?}.",
            actions: (link_to(new_admin_time_entry_path(job:), class: button_classes(:secondary, :sm)) { safe_join([ icon("plus"), " Add time" ]) } if job.status != "cancelled" && job.visits.any?) do %>
     <% if current_business.time_over_estimate == "cap" && hourly.any? { _1.claim.nil? } %><%# JOB-11 (owner, 2026-12-02) %>
-      <p class="border-b border-line px-4 py-3 text-sm2 text-muted" id="job-time-cap-note">With <span class="font-medium text-ink">Cap at the estimate</span>, hours past what's booked on <%= hourly.select { _1.claim.nil? }.map(&:name).to_sentence %> won't be billed: it isn't from a quote, so there's no change order to offer them on.</p>
+      <p class="border-b border-line px-4 py-3 text-sm2 text-muted" id="job-time-cap-note">With <span class="font-medium text-ink">Cap at the estimate</span>, <% own = hourly.select { _1.claim.nil? } %>hours past what's booked on <%= own.map(&:name).to_sentence %> won't be billed: <%= own.one? ? "it isn't" : "they aren't" %> from a quote, so there's no change order to offer them on.</p>
     <% end %>
     <% if entries.empty? %>
       <p class="p-4 text-sm2 text-muted">No time yet. Technicians start a timer from the visit in My day. <%= learn_more(:time_tracking, class: "text-action") %></p>
