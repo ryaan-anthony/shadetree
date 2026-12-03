@@ -52,6 +52,13 @@ class DocumentDetails
   def client_name = frozen_client("name") { document.client.display_name }
   def client_company = frozen_client("company") { document.client.company_name }
 
+  # #588 (R3-52): the company under the client's name, unless it is the name ("Stonecraft LLC"
+  # once, not twice).
+  def client_company_line
+    company = client_company.presence or return
+    company unless company.squish.casecmp?(client_name.to_s.squish)
+  end
+
   def property_lines
     return document.property&.address_lines.to_a if live? || data["property"].blank?
 

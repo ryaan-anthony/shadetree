@@ -5,7 +5,8 @@ module MessageTemplate::Values
 
   def client(client, name: nil)
     full = name.presence || client&.display_name.to_s
-    { "client_name" => full, "client_first_name" => full.split.first.to_s }
+    # #588: a company is greeted by its whole name (Client.greeting_name).
+    { "client_name" => full, "client_first_name" => Client.greeting_name(full, company: client&.company_name) }
   end
 
   def business(business) = { "business_name" => business.name, "next_steps" => business.quote_next_steps }

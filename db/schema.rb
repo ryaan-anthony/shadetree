@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1592,7 +1592,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210000) do
     t.datetime "updated_at", null: false
     t.bigint "created_by_id"
     t.bigint "location_id", null: false
+    t.string "number", null: false
     t.index ["business_id", "location_id"], name: "index_service_requests_on_business_id_and_location_id"
+    t.index ["business_id", "number"], name: "index_service_requests_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "created_at"], name: "idx_on_business_id_status_created_at_f13f5269d8"
     t.index ["client_id"], name: "index_service_requests_on_client_id"
     t.index ["created_by_id"], name: "index_service_requests_on_created_by_id"
@@ -1670,7 +1672,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_210000) do
     t.datetime "resolved_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "number", null: false
     t.index ["assignee_id"], name: "index_support_tickets_on_assignee_id"
+    t.index ["business_id", "number"], name: "index_support_tickets_on_business_id_and_number", unique: true
     t.index ["business_id"], name: "index_support_tickets_on_business_id"
     t.index ["opened_by_id"], name: "index_support_tickets_on_opened_by_id"
     t.index ["status", "last_message_at"], name: "index_support_tickets_on_status_and_last_message_at"

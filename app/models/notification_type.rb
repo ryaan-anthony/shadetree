@@ -132,6 +132,7 @@ class NotificationType
 
   def self.deliver_to(membership, type, business, email:, **attributes)
     Tenancy.with_business(business) do
+      next if Notification.repeat?(membership.user, type.kind, attributes) # #588 (E-MAIL-32): not twice in a few minutes
       notification = Notification.create!(user: membership.user, kind: type.kind, **attributes)
       next unless membership.email_notification?(type.kind) && membership.user.confirmed?
 

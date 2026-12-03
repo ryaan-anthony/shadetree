@@ -15,6 +15,7 @@
 class ClientMailer < ApplicationMailer
   layout "mailer_client"
   helper FormattingHelper
+  helper ClientEmailHelper
   self.delivery_job = ClientMailDeliveryJob
 
   around_action :within_business

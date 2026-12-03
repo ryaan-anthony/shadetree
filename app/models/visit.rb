@@ -287,11 +287,21 @@ class Visit < ApplicationRecord
     users = Array(users).reject { _1.id == by&.id }
     return if users.empty?
 
+    body ||= crew_brief if kind == "visit_assigned" # #588: who, where and what to know, with the day in the title
+
     paths = Rails.application.routes.url_helpers
     office = business.business_users.active.where(user: users).select { _1.can?(:office) }.map(&:user_id)
     users.partition { office.include?(_1.id) }.zip([ paths.admin_job_path(job), path || paths.admin_my_visit_path(self) ]).each do |group, path|
       NotificationType.deliver(kind, business:, subject: self, actor: by, to: group, title:, body:, path:) if group.any?
     end
+  end
+
+  # #588 (R3-29): what the crew need from an assignment notice: the client, the address and the
+  # visit's notes (else the job's), the day and time being in its title. Notices are one line.
+  def crew_brief
+    notes = instructions.presence || job.instructions
+    [ "Client: #{job.client.display_name}", ("Address: #{job.property.one_line}" if job.property),
+      ("Notes: #{notes.squish}" if notes) ].compact.join(" · ")
   end
 
   # JOB-04: the office hears that a job's visits are all done, once until a visit opens again,

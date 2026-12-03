@@ -47,7 +47,7 @@ class Admin::RequestSearchScaleTest < ActionDispatch::IntegrationTest
       rows = Array.new(REQUESTS - 1) do |i|
         n = i + 1
         start = (n % 10).zero? ? "Réparation de clôture #{n.to_s.rjust(5, "0")} " : "Fence repair and gutter cleaning #{n} "
-        { business_id: @business.id, uid: SecureRandom.base58(12), client_id: client.id, location_id: first.location_id,
+        { business_id: @business.id, uid: SecureRandom.base58(12), number: "R-#{(n + 1).to_s.rjust(5, "0")}", client_id: client.id, location_id: first.location_id,
           source: "phone", description: start + ("trim the hedges along the back fence, " * 4), created_at: now - n.minutes, updated_at: now }
       end
       rows.each_slice(2_000) { ServiceRequest.insert_all!(_1) }

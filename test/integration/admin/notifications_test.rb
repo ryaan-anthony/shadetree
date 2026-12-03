@@ -133,4 +133,15 @@ class Admin::NotificationsTest < ActionDispatch::IntegrationTest
     joined = as_business(@business) { Notification.find_by!(kind: "invitation_accepted") }
     assert_equal [ @owner, "Nia Ross joined as Technician", "/admin/team" ], [ joined.user, joined.title, joined.path ]
   end
+
+  test "#588: someone joining with a custom role is named with the role's name" do
+    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil } })
+    invitation = as_business(@business) do
+      role = Role.create!(name: "Estimator", permissions: %w[schedule])
+      Invitation.create!(email: "esme@example.com", role: BusinessUser::CUSTOM, custom_role: role, invited_by: @owner)
+    end
+    esme = User.create!(email: "esme@example.com", password: "password123", first_name: "Esme", last_name: "Estimator", confirmed_at: Time.current)
+    invitation.accept!(esme)
+    assert_equal "Esme Estimator joined as Estimator", as_business(@business) { Notification.find_by!(kind: "invitation_accepted").title }
+  end
 end

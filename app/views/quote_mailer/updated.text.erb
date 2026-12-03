@@ -1,4 +1,4 @@
-Hi <%= @quote.client.display_name.split.first %>, we've lowered your quote <%= @quote.number %><%= " (#{@quote.title})" if @quote.title %>. There's nothing you need to do.
+Hi <%= @quote.client.greeting_name.presence || "there" %>, we've lowered your quote <%= @quote.number %><%= " (#{@quote.title})" if @quote.title %>. There's nothing you need to do.
 
 <% @order.summary.each do |item| %>- <%= item %>
 <% end %>

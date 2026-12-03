@@ -74,12 +74,12 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the approved PDF shows who signed, when, and the approval reference" do
+  test "the approved PDF shows who approved, when, and the approval code in small print" do
     approve
     approval = responses.sole
     html = as_business(@business) { fresh.pdf_html }
-    assert_match(/Signed by\s*<strong>Maria Lopez<\/strong>/, html)
-    assert_match "Approval reference #{approval.reference}", html
+    assert_match(/Approved by\s*<strong>Maria Lopez<\/strong> on /, html) # #591: plain words
+    assert_match %(<p class="mt-1 text-xs text-muted">Approval code #{approval.reference}</p>), html
   end
 
   test "the approval record is signed: editing it in the database alone is detectable" do

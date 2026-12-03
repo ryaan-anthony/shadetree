@@ -42,7 +42,8 @@ we visit":
 2. Under **Invoices**, write it in **How clients can pay**.
 3. Press **Save changes**.
 
-Every unpaid invoice shows it under **How to pay**, next to the amount due, and on its PDF. If
+Every unpaid invoice shows it under **How to pay**, next to the amount due, in the email it comes
+in, and on its PDF. If
 you take card payments too, it's under the **Pay** button as **Other ways to pay**. Leave it blank
 and, without card payments, the invoice asks your client to contact you to pay.
 

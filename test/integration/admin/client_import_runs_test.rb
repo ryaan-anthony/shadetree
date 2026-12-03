@@ -49,7 +49,8 @@ class Admin::ClientImportRunsTest < ActionDispatch::IntegrationTest
     assert_match "matches Bo Diaz", import.problems.third["reason"], "a repeat within the file is a duplicate too"
 
     notification = as_business(@business) { Notification.find_by!(kind: "client_import_finished") }
-    assert_equal [ @owner.id, "Imported 2 clients from list.csv; 2 skipped, 1 couldn't be added." ], [ notification.user_id, notification.title ]
+    assert_equal [ @owner.id, "Your client import is done: 2 clients added", "From list.csv. 2 were skipped and 1 couldn't be added: open the import to see why." ],
+                 [ notification.user_id, notification.title, notification.body ] # #588: a sentence, not a log line
 
     get admin_client_import_path(import)
     assert_select "turbo-frame#import-progress", 0
