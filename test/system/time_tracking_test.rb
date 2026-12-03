@@ -32,8 +32,11 @@ class TimeTrackingTest < ApplicationSystemTestCase
     click_on "Stop timer"
     assert_text "Timer stopped"
     click_on "Add time"
-    find_field("Started").execute_script("this.value = '09:00'") # a time field's typing depends on the locale
-    find_field("Stopped").execute_script("this.value = '12:41'")
+    stop = Time.current.in_time_zone(@visit.time_zone) - 5.minutes # typed time can't end in the future
+    start = stop - 221.minutes
+    skip "the visit's day hasn't had 3h 41m yet" unless start.to_date == stop.to_date
+    find_field("Started").execute_script("this.value = '#{start.strftime("%H:%M")}'") # a time field's typing depends on the locale
+    find_field("Stopped").execute_script("this.value = '#{stop.strftime("%H:%M")}'")
     fits_the_screen
     find("#time-entry-form [type=submit]").click
     assert_selector "#visit-time-totals", text: "3h 41m → 3.75 h"

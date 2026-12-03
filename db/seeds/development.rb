@@ -874,7 +874,9 @@ Tenancy.with_business(business) do
                            assignee_ids: [ tech.id, owner.id ], created_by: owner).tap { _1.schedule!(by: owner, notify_client: false) }
     visit.update_columns(status: "in_progress", started_at: business.local_time(business.today, "07:00"))
     job.refresh_status!
-    at = ->(clock) { visit.time_zone.parse("#{business.today} #{clock}") }
+    # Typed time can't end in the future: early in the day, the morning moves back to end now.
+    late = [ visit.time_zone.parse("#{business.today} 08:41") - Time.current.change(sec: 0), 0 ].max
+    at = ->(clock) { visit.time_zone.parse("#{business.today} #{clock}") - late }
     TimeTracking.add!(visit, user: tech, by: tech, started_at: at.("07:05"), stopped_at: at.("08:20"))
     typed = TimeTracking.add!(visit, user: owner, by: owner, started_at: at.("07:00"), stopped_at: at.("08:30"))
     TimeTracking.edit!(typed, by: priya || owner, started_at: at.("07:00"), stopped_at: at.("08:41"), line: typed.job_line_item)
