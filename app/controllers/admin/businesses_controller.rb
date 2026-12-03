@@ -94,7 +94,7 @@ class Admin::BusinessesController < Admin::BaseController
     params.require(:business).permit(
       :name, :industry, :description, :email, :phone, :website,
       :address_line1, :address_line2, :city, :region, :postal_code, :country, :timezone, :currency,
-      :quote_expiry_days, :auto_create_jobs, :technicians_see_prices, :staff_approve_change_orders, :quote_terms, :quote_approved_message, :invoice_due_days, :invoice_terms, :payment_instructions, :quote_number_prefix, :invoice_number_prefix,
+      :quote_expiry_days, :auto_create_jobs, :technicians_see_prices, :time_rounding_minutes, :time_over_estimate, :staff_approve_change_orders, :quote_terms, :quote_approved_message, :invoice_due_days, :invoice_terms, :payment_instructions, :quote_number_prefix, :invoice_number_prefix,
       :handle, :request_form_enabled, :request_form_intro, :request_form_indexable # CLI-03, MKT-04
     )
   end

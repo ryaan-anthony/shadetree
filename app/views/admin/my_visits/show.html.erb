@@ -14,8 +14,14 @@
     <% case visit.status %>
     <% when "scheduled" %>
       <% if visit.on_the_way_offered_to?(current_user) %><div class="mb-2"><%= render "admin/my_visit_on_the_way/status", visit:, from: "visit" %></div><% end %><%# JOB-12: separate from Start %>
-      <%= button_to start_admin_my_visit_path(visit), method: :patch, class: "#{button_classes(:primary, :lg)} h-auto min-h-14 w-full justify-center",
-                    form: { data: ({ turbo_confirm: "This visit is on #{visit.scheduled_on.strftime("%A, %b %-d")}, not today. Start it anyway?", turbo_confirm_button: "Start visit" } unless visit.scheduled_on == current_business.today) } do %><%= icon "play" %> Start visit<% end %>
+      <%# JOB-11: starting offers to start my timer too (ticked); the phone's time is kept when there's no signal. %>
+      <%= form_with url: start_admin_my_visit_path(visit), method: :patch, id: "visit-start",
+                    data: { controller: "timer", action: "submit->timer#stamp" }.merge(visit.scheduled_on == current_business.today ? {} : { turbo_confirm: "This visit is on #{visit.scheduled_on.strftime("%A, %b %-d")}, not today. Start it anyway?", turbo_confirm_button: "Start visit" }) do %>
+        <%= hidden_field_tag :at, nil, id: nil, data: { timer_target: "at" } %><%= hidden_field_tag :sent, nil, id: nil, data: { timer_target: "sent" } %>
+        <button type="submit" class="<%= button_classes(:primary, :lg) %> h-auto min-h-14 w-full justify-center"><%= icon "play" %> Start visit</button>
+        <label class="mt-2 flex min-h-11 items-center justify-center gap-2 text-sm text-ink"><%= check_box_tag :timer, "1", true, id: "visit-start-timer", class: "checkbox" %> Start my timer too</label>
+        <p class="text-center text-sm2 text-muted" data-timer-target="waiting" hidden>No signal. It starts as soon as you're back online, from the time you tapped.</p>
+      <% end %>
     <% when "in_progress" %>
       <%= button_to complete_admin_my_visit_path(visit), method: :patch, class: "#{button_classes(:primary, :lg)} h-auto min-h-14 w-full justify-center",
                     form: { data: { turbo_confirm: "Mark this visit completed?", turbo_confirm_button: "Complete visit" } } do %><%= icon "check" %> Complete visit<% end %>
@@ -60,6 +66,8 @@
       <% if visit.instructions %><p class="<%= "mt-3 border-t border-line pt-3" if job.instructions %> whitespace-pre-line text-sm text-ink"><span class="font-semibold">This visit:</span> <%= visit.instructions %></p><% end %>
     <% end %>
   <% end %>
+
+  <%= render "admin/my_visits/time", visit:, job: %><%# JOB-11 %>
 
   <% if job.open? %>
     <%= render "admin/my_visits/work", visit:, job: %>

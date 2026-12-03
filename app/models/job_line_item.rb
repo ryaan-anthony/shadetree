@@ -14,6 +14,10 @@ class JobLineItem < ApplicationRecord
   has_one :claim, class_name: "JobClaim", inverse_of: :job_line_item, dependent: nil # the key nullifies
   has_one :quote_line_item, through: :claim
   has_many :work_entries, -> { order(:created_at, :id) }, inverse_of: :job_line_item, dependent: nil # the key nullifies: the log stays
+  # JOB-11: time tracked towards it (an hourly line), and the Extra hours line of the hours past its
+  # estimate ("Bill actual hours"), the job's own.
+  has_many :time_entries, dependent: nil # the key nullifies
+  belongs_to :extra_hours_for, class_name: "JobLineItem", optional: true
 
   # JOB-09: on an open job its claim follows its quantity, and removing it frees what it held
   # (the job took the locks before saving: Job#quote_lines).

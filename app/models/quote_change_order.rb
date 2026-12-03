@@ -128,11 +128,15 @@ class QuoteChangeOrder < ApplicationRecord
     return WorkDone.new(raises: {}, site_lines: []) unless job.quote && job.status != "cancelled" && !job.quote.recurring?
 
     logged = WorkEntry.where(job_id: job.id).group(:job_line_item_id).sum(:quantity)
+    # JOB-11: a line with tracked time counts its time only (typed hours from before aren't billed).
     lines = job.line_items.includes(claim: :quote_line_item).to_a
+    timed = TimeTracking.time_driven_ids(lines)
+    logged.merge!(WorkEntry.where(job_line_item_id: timed.to_a, source: "time").group(:job_line_item_id).sum(:quantity)) if timed.any?
     apart = InvoiceLineItem.final_bills.joins(:invoice).where(invoices: { job_id: job.id }, job_line_item_id: nil).where.not(quote_line_item_id: nil)
                            .group(:quote_line_item_id).sum(:quantity)
     raises = lines.each_with_object({}) do |line, extras|
       next unless (claim = line.claim) && (quote_line = claim.quote_line_item) && (logged.key?(line.id) || claim.overrun_quantity.to_d.positive?)
+      next if claim.overrun_quantity.to_d.zero? && timed.include?(line.id) && TimeTracking.mode(line) == "bill_actual" # JOB-11: past the estimate it bills as Extra hours
 
       room = job.status == "completed" ? line.quantity.to_d : claim.quantity.to_d + quote_line.to_do_quantity
       extra = logged[line.id].to_d - room - apart.fetch(quote_line.id, 0).to_d
@@ -141,7 +145,7 @@ class QuoteChangeOrder < ApplicationRecord
     end
     statuses = asked_again ? %w[draft sent approved applied] : %w[draft sent approved applied declined]
     covered = QuoteChangeOrderLine.joins(:change_order).where(quote_change_orders: { status: statuses }).where.not(job_line_item_id: nil).pluck(:job_line_item_id)
-    site_lines = lines.select { _1.claim.nil? && !_1.price_pending && _1.quantity.to_d.positive? && !covered.include?(_1.id) }
+    site_lines = lines.select { _1.claim.nil? && _1.extra_hours_for_id.nil? && !_1.price_pending && _1.quantity.to_d.positive? && !covered.include?(_1.id) }
     WorkDone.new(raises:, site_lines:)
   end
 

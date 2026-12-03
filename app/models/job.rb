@@ -39,6 +39,7 @@ class Job < ApplicationRecord
   has_many :invoices, through: :invoice_jobs
   has_many :claims, class_name: "JobClaim", inverse_of: :job, dependent: :restrict_with_exception # JOB-09: its share of the quote
   has_many :work_entries, -> { order(:created_at, :id) }, inverse_of: :job, dependent: :restrict_with_exception # JOB-09
+  has_many :time_entries, -> { order(:started_at, :id) }, dependent: :restrict_with_exception # JOB-11
   accepts_nested_attributes_for :line_items, allow_destroy: true, reject_if: :blank_new_line?
 
   MAX_LINES = 100
@@ -283,8 +284,11 @@ class Job < ApplicationRecord
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?
 
       price_site_lines!(prices.to_h.transform_keys(&:to_i))
-      overrun = QuoteWork.confirm!(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)), quote_lines, confirm_large:)
+      TimeTracking.stop_visits!(self, visits.open.to_a, by:) # JOB-11: the time counts (the visits' locks come later)
+      confirmed, extra_hours = TimeTracking.for_completion(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)))
+      overrun = QuoteWork.confirm!(self, confirmed, quote_lines, confirm_large:)
       line_items.reset
+      TimeTracking.completed!(self, extra_hours, overrun) # JOB-11: "Bill actual hours" past the estimate
       update!(status: "completed", completed_at: Time.current, completed_by: by)
       QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: the quote may close
       offer_work_done!(by:, extras: overrun) if quote_id # QTE-10: overrun work and lines added on site
@@ -396,6 +400,7 @@ class Job < ApplicationRecord
         billing = invoices.where.not(status: "void").order(:id).pluck(:number)
         raise NotOpen, "#{number} can't be reopened while #{billing.to_sentence} bills it. Void #{billing.one? ? "it" : "them"} first." if billing.any?
 
+        TimeTracking.reopened!(self) # JOB-11: extra hours made at completion go
         QuoteWork.restore_booked!(self, quote_lines)
         line_items.reset
       end
@@ -444,7 +449,11 @@ class Job < ApplicationRecord
         raise QuoteWork::Refused, "#{line.name}: what was done can't be less than zero." if total.negative?
 
         change = total - had.fetch(line_id, 0).to_d
-        WorkEntry.create!(job: self, job_line_item: line, visit:, user:, recorded_by: by, quantity: change) unless change.zero?
+        next if change.zero?
+        # JOB-11: an hourly line with tracked time takes its hours from the time, never typed too.
+        raise QuoteWork::Refused, "#{line.name} takes its hours from tracked time. Change the time instead." if TimeTracking.time_driven?(line)
+
+        WorkEntry.create!(job: self, job_line_item: line, visit:, user:, recorded_by: by, quantity: change)
       end
     end.tap { offer_work_done_later!(by:) } # QTE-10: more done than the quote has
   end
@@ -492,7 +501,8 @@ class Job < ApplicationRecord
   # Who did what on each line: { job line id => [[user, quantity], ...] }, people with nothing
   # left after corrections dropped ("Marcus 4, Riley 2").
   def work_by_person
-    sums = WorkEntry.where(job_id: id).where.not(job_line_item_id: nil).group(:job_line_item_id, :user_id).sum(:quantity)
+    timed = TimeTracking.time_driven_ids(line_items).to_a # JOB-11: their tracked time only
+    sums = WorkEntry.where(job_id: id).where.not(job_line_item_id: nil).where.not(job_line_item_id: timed, source: "logged").group(:job_line_item_id, :user_id).sum(:quantity)
     users = User.where(id: sums.keys.map(&:last).uniq).index_by(&:id)
     by_line = sums.reject { _2.zero? }.each_with_object(Hash.new { |hash, key| hash[key] = [] }) { |((line_id, user_id), quantity), lines| lines[line_id] << [ users[user_id], quantity ] }
     by_line.each_value { |people| people.sort_by! { |user, quantity| [ -quantity, user&.first_name.to_s, user&.id.to_i ] } } # a grouped query has no order

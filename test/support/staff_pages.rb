@@ -118,6 +118,8 @@ module StaffPages
       page :edit_job, "Edit job", edit_admin_job_path(@job), :form
       page :new_visit, "Schedule a visit", new_admin_job_visit_path(@job), :form
       page :edit_visit, "Edit visit", edit_admin_job_visit_path(@job, @visit), :form
+      page :new_time_entry, "Add time", new_admin_time_entry_path(job: @timed_job), :form # JOB-11
+      page :edit_time_entry, "Change time", edit_admin_time_entry_path(@time_entry), :form
       page :new_invoice, "New invoice", new_admin_invoice_path, :form
       page :invoice_builder, "Invoice builder (draft)", edit_admin_invoice_path(@draft_invoice), :form
       page :send_invoice, "Send invoice", new_admin_invoice_send_path(@sent_invoice), :form
@@ -174,6 +176,8 @@ module StaffPages
       page :job_cancelled, "Job: cancelled", admin_job_path(@cancelled_job), :detail
       page :job_paid, "Job: invoiced and paid online", admin_job_path(@paid_job), :detail
       page :my_visit, "Visit on My day", admin_my_visit_path(@visit), :detail
+      page :my_visit_timer, "Visit on My day: timer running", admin_my_visit_path(@timed_visit), :detail # JOB-11
+      page :job_time, "Job: with tracked time", admin_job_path(@timed_job), :detail # JOB-11
       page :my_visit_on_the_way, "Visit on My day: on the way", admin_my_visit_path(@on_the_way_visit), :detail # JOB-12
       page :on_the_way_sheet, "On my way", new_admin_my_visit_on_the_way_path(@visit), :form
       page :schedule_visit, "Visit on the schedule", admin_schedule_visit_path(@visit), :detail, head: false
@@ -304,6 +308,15 @@ module StaffPages
       @completed_job = job("Spring aeration").tap { _1.complete!(by: user) }
       @cancelled_job = job("Pressure washing").tap { _1.cancel!(by: user, notify_client: false) }
       Job.create!(client: @client, property: @client.primary_property, created_by: user, title: "Estimate visit") # no items: "$0.00" in the list (PLT-18)
+      # JOB-11: an hourly job with time: a typed entry changed once, and a timer running.
+      @timed_job = Job.new(client: @client, property: @client.primary_property, created_by: user, title: "Pruning by the hour")
+      @timed_job.line_items.build(name: "Pruning", quantity: 4, unit: "hour", unit_price: "80")
+      @timed_job.save!
+      @timed_visit = @timed_job.visits.new(scheduled_on: business.today, timing: "anytime", assignee_ids: [ user.id ], created_by: user)
+                                       .tap { _1.schedule!(by: user, notify_client: false) }
+      @time_entry = TimeTracking.add!(@timed_visit, user:, by: user, started_at: 26.hours.ago, stopped_at: 23.hours.ago)
+      TimeTracking.edit!(@time_entry, by: user, started_at: 26.hours.ago, stopped_at: 22.hours.ago, line: @timed_job.line_items.first)
+      TimeTracking.start!(@timed_visit, user:)
     end
 
     def invoices
