@@ -112,6 +112,10 @@
     <%= link_to "Send it again", new_admin_quote_send_path(quote), class: "font-medium text-ink underline-offset-2 hover:underline" %></p>
 <% end %>
 <%= render "admin/quotes/from_request", quote: %>
+<% if quote.approved? && !quote.closed? && !quote.archived? %><%# #590 (R3-32): it can't be edited, so say what to do instead %>
+  <p class="-mt-2 mb-4 text-sm2 text-muted" id="quote-approved-locked">An approved quote can't be edited.
+    <%= quote.changeable? ? "Use Change quote to send the client a change, or Duplicate (under More actions) to start a new quote from this one." : "To quote similar work, use Duplicate under More actions: it starts a new draft from this one." %></p>
+<% end %>
 <% if quote.status.in?(%w[sent changes_requested declined]) && quote.schedule_passed? %><%# JOB-10 %>
   <div class="banner banner-warning mb-4" id="quote-schedule-passed"><%= icon "calendar" %>
     <p>The first visit date (<%= local_date(quote.series.starts_on) %>) has passed, so this quote can't be approved as is. Revise it with new dates.</p></div>

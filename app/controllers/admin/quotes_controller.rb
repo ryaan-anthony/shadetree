@@ -213,7 +213,11 @@ class Admin::QuotesController < Admin::BaseController
   end
 
   def require_editable
-    redirect_to admin_quotes_path, alert: "Quote #{@quote.number} can't be edited." unless @quote.editable?
+    return if @quote.editable?
+    # #590 (R3-32): an approved quote points to what can be done instead.
+    return redirect_to(admin_quote_path(@quote), alert: "Quote #{@quote.number} is approved, so it can't be edited. Use Duplicate to start a new quote from it.") if @quote.approved?
+
+    redirect_to admin_quotes_path, alert: "Quote #{@quote.number} can't be edited."
   end
 
   def start_for(client)
