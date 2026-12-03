@@ -53,8 +53,14 @@ class Admin::BaseController < ApplicationController
     render "admin/suspended", status: :forbidden
   end
 
-  # Staff pages need a current business; without one, send the user to create it.
+  # Staff pages need a current business; without one, send the user to create it. Someone who
+  # was on a team and whose access has ended is told so instead (#583): setup is only for people
+  # who have never had a membership.
   def require_business_setup
-    redirect_to new_admin_business_path unless current_business
+    return if current_business
+
+    redirect_to(access_ended? ? admin_access_ended_path : new_admin_business_path)
   end
+
+  def access_ended? = current_business.nil? && !impersonation && current_user.business_users.exists?
 end

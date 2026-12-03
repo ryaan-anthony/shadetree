@@ -64,7 +64,7 @@ class Admin::ScheduleController < Admin::BaseController
     end
 
     @visit.reload.reschedule!(changes.merge(lock_version: params[:lock_version]), by: current_user) # stale since the check above: refused
-    flash[:notice] = "#{params[:undo].present? ? "Put back" : "Moved"}: #{@visit.job.client.display_name}, #{@visit.when_label}#{" · #{@visit.crew_names.to_sentence.presence || "nobody yet"}" if changes.key?(:assignee_ids)}."
+    flash[:notice] = "#{params[:undo].present? ? "Put back" : "Moved"}: #{@visit.job.client.display_name}, #{@visit.when_label}#{" · #{@visit.crew_names.to_sentence.presence || "nobody yet"}" if changes.key?(:assignee_ids)}.#{" #{@visit.crew_told_sentence}" if @visit.crew_told_sentence}"
     flash[:undo] = { "path" => admin_schedule_move_path(@visit), "params" => previous.merge(lock_version: @visit.lock_version, undo: 1, view: params[:view], member: params[:member]).compact_blank } unless params[:undo].present?
     render_move(:ok)
   rescue ArgumentError => error

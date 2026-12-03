@@ -1,0 +1,44 @@
+<%# #583: deactivating someone who is on open visits: what happens to that work. %>
+<% name = @member.user.full_name %>
+<% content_for :title, "Deactivate #{name}" %>
+<%= page_header "Deactivate #{name}", lede: "#{name} will lose access to #{current_business.name} right away. Their name stays on work they've finished." do %>
+  <%= link_to admin_team_path, class: button_classes(:tertiary) do %><%= icon "arrow-left" %> Team<% end %>
+<% end %>
+<div class="form-split">
+  <%= card do %>
+    <%= form_with url: deactivate_admin_member_path(@member), method: :patch, class: "space-y-4", id: "deactivate-member" do %>
+      <% if @visits.any? %>
+        <p class="text-sm text-subtle" id="open-visits-summary"><%= name %> is on <%= pluralize(@visits.size, "visit") %> that <%= @visits.one? ? "isn't" : "aren't" %> done yet:</p>
+        <ul class="list rounded-card border border-line" id="open-visits">
+          <% @visits.first(10).each do |visit| %>
+            <li class="text-sm">
+              <span class="min-w-0 flex-1"><span class="block font-medium text-ink"><%= visit.job.title %> (<%= visit.job.number %>)</span>
+                <span class="block text-sm2 text-muted"><%= visit.when_label %> · <%= visit.job.client.display_name %><%= " · in progress" if visit.status == "in_progress" %></span></span>
+            </li>
+          <% end %>
+          <% if @visits.size > 10 %><li class="text-sm2 text-muted">and <%= pluralize(@visits.size - 10, "more visit") %></li><% end %>
+        </ul>
+        <%= tag.fieldset class: "field", id: "open-visits-choice", data: ({ controller: "dependent" } if @others.any?) do %>
+          <legend class="label">What happens to these visits?</legend>
+          <% if @others.any? %>
+            <label class="check"><%= radio_button_tag :open_visits, "reassign", true, data: { action: "dependent#update", dependent_target: "source" } %>
+              <span><span class="font-medium text-ink">Give them to someone else</span><span class="block text-sm2 text-muted">They're notified, and each visit's history says who changed it.</span></span></label>
+            <div class="mb-2 ml-7 mt-2" data-dependent-target="field" data-dependent-hide>
+              <label class="label" for="reassign_to">Who takes them over</label>
+              <%= select_tag :reassign_to, options_for_select(@others.map { [ _1.user.full_name, _1.uid ] }), id: "reassign_to", class: "select" %>
+            </div>
+          <% end %>
+          <label class="check <%= "mt-2" if @others.any? %>"><%= radio_button_tag :open_visits, "unassign", @others.empty?, data: { action: "dependent#update" } %>
+            <span><span class="font-medium text-ink">Leave them unassigned</span><span class="block text-sm2 text-muted">A visit nobody else is on shows under Not assigned on the schedule, for you to give to someone later.</span></span></label>
+        <% end %>
+      <% else %>
+        <p class="text-sm text-subtle">They aren't on any visits that still need doing.</p>
+        <%= hidden_field_tag :open_visits, "unassign", id: nil %>
+      <% end %>
+      <div class="flex flex-wrap gap-2">
+        <%= submit_tag "Deactivate #{@member.user.first_name.presence || name}", class: button_classes(:destructive_solid), name: nil %>
+        <%= link_to "Cancel", admin_team_path, class: button_classes(:tertiary) %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

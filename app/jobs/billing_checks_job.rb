@@ -6,6 +6,7 @@ class BillingChecksJob < ApplicationJob
 
   def perform
     cancel_for_closed_businesses
+    TeamLimit.sweep! # #579: "over the team limit since", for what no hook sees (invitations expiring)
     Business.where(billing_check_at: ..Time.current).order(:billing_check_at).limit(1000).pluck(:id).each do |id|
       business = Business.find(id)
       business.with_lock do

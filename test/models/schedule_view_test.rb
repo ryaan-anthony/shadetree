@@ -91,7 +91,7 @@ class ScheduleViewTest < ActiveSupport::TestCase
     monday = Date.new(2026, 11, 23)
     gone = member_with_role(:technician)
     5.times { @job.visits.new(scheduled_on: monday, timing: "exact", start_time: "08:00", duration_minutes: 60, assignee_ids: [ gone.id ]).schedule!(by: @owner) }
-    BusinessUser.find_by!(user: gone).deactivate!
+    BusinessUser.find_by!(user: gone).update!(active: false) # left on them, as before #583 handed visits over
     day = ScheduleView.new(@business, view: "day", date: monday)
     column = day.columns.find { _1.member == gone }
     assert_equal [ 5, false ], [ day.placed_in(column).size, day.placed_in(column).any?(&:squeezed) ]

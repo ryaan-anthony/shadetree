@@ -29,8 +29,9 @@ class Entitlements
     overrides.key?(key) ? overrides[key] == true : plan.features[key] == true
   end
 
-  # The limit, or nil when it's unlimited.
-  def limit(key)
+  # The limit, or nil when it's unlimited. `plan:` asks what it would be on another plan, with this
+  # business's overrides still on top (Settings → Plan's warnings before a downgrade, #579).
+  def limit(key, plan: self.plan)
     key = key.to_s
     raise ArgumentError, "Unknown limit #{key.inspect}" unless Plan::LIMITS.key?(key)
 
@@ -55,6 +56,11 @@ class Entitlements
   def within?(key, adding: 1) = unlimited?(key) || used(key) + adding <= limit(key)
 
   def remove_powered_by? = feature?(:remove_powered_by)
+
+  # #579: more seats used (active members and pending invitations) than the plan includes, as
+  # after a downgrade whose Owners alone are over, or a lower limit Shadetree set. New quotes and
+  # new visits wait while it's true (TeamLimit).
+  def over_team_limit? = !unlimited?(:team_members) && used(:team_members) > limit(:team_members)
 
   # BIL-03: sending quotes. A notice from WARN_AT percent of the limit, and always when one is
   # left (so small limits still get a heads-up before the block); once the limit is reached, new quotes can't be sent until the period resets or the plan changes (no grace

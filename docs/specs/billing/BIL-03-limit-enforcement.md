@@ -30,8 +30,9 @@ limits are part of the brand.
       edited.
 - [x] Client-facing flows always work regardless of plan state: viewing, approving and paying
       previously sent documents; visit pages; the request form (submissions still accepted).
-- [x] Member limit: inviting beyond the plan's member limit shows an upgrade prompt; existing
-      members are never removed automatically.
+- [x] Member limit: inviting beyond the plan's member limit shows an upgrade prompt. A downgrade
+      brings the team within the new limit (BIL-05, #579), and while a business is still over
+      it, sending new quotes and booking new visits wait.
 - [x] Feature switches (e.g. hiding "Powered by Shadetree") revert gracefully on downgrade; no
       data is deleted; over-limit content becomes read-only where relevant.
 - [x] All prompts link to the upgrade flow — Settings → Plan for now; BIL-04 turns that page into checkout. Prompt copy is reviewed and consistent.
@@ -49,6 +50,16 @@ limits are part of the brand.
   count; the owner declined a guard on revisions (2026-11-22).
 - Pending invitations keep counting toward the team size, and the Team page shows it; the
   sidebar meter (BIL-06) stays quotes only (#499) (owner, 2026-12-01).
+- Over the team limit (#579, owner, 2026-12-02): whenever active members plus pending invitations
+  exceed it, new quotes can't be sent and new visits can't be booked. Reminders, visits already
+  booked, a visit in progress, completing and invoicing jobs and payments keep working; a quote
+  sent before is still approved and its job made, with booking held and the reason on the job.
+  A recurring quote's series keeps booking what the client agreed to, and change orders (QTE-10)
+  still go out, as they amend an approved quote like a resend. Restoring a cancelled visit waits. Automations that would
+  send a quote (none yet) leave it a draft logged "Held: over your plan's team limit". A banner
+  says how to fix it; deactivating someone or upgrading clears it at once, and an upgrade never
+  reactivates anyone. Operators see these businesses on the console's home (seats used against
+  the limit, days over, drafts held).
 
 ## Implementation notes
 
@@ -70,7 +81,8 @@ limits are part of the brand.
   invited people separately. At the limit the team page shows the same kind of prompt instead
   of the invite form (BIL-01 enforces it): "See bigger plans" for anyone with billing, "Ask
   <owner>" for others, and, with pending invitations, that revoking one frees a place (#499).
-  Members are never removed.
+  The freeze checks `Entitlements#over_team_limit?` (`TeamLimit`) on the quote send (again under
+  the business lock) and on booking visits.
 - Nothing client-facing checks entitlements: sent quotes and invoices stay viewable, approvable
   and payable, and the request form keeps working (tested over the limit).
 - The count is claimed inside the send transaction under a row lock on the business, so two

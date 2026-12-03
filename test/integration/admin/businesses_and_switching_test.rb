@@ -82,7 +82,7 @@ class Admin::BusinessesAndSwitchingTest < ActionDispatch::IntegrationTest
     assert_select "#flash", /no longer have access/
   end
 
-  test "losing your only business sends you to setup" do
+  test "losing your only business says your access ended, not setup (#583)" do
     user = users(:two)
     sign_in user
     get admin_root_path
@@ -91,7 +91,37 @@ class Admin::BusinessesAndSwitchingTest < ActionDispatch::IntegrationTest
     membership.update!(active: false)
 
     get admin_root_path
+    assert_redirected_to admin_access_ended_path
+    follow_redirect!
+    assert_select "h1", "Your access to #{membership.business.name} has ended"
+    assert_select ".side-nav", text: /Set up your business/, count: 0
+
+    # Business setup isn't offered to them either (it's for people never on a team).
+    get new_admin_business_path
+    assert_redirected_to admin_access_ended_path
+    assert_no_difference -> { Business.count } do
+      post admin_business_path, params: { business: { name: "Stray Co", industry: "lawn_care" } }
+    end
+    assert_redirected_to admin_access_ended_path
+  end
+
+  test "someone never on a team still gets business setup (#583)" do
+    user = User.create!(email: "new-owner@example.com", password: "password123", first_name: "New", last_name: "Owner", confirmed_at: Time.current)
+    sign_in user
+    get admin_root_path
     assert_redirected_to new_admin_business_path
+    get admin_access_ended_path
+    assert_redirected_to new_admin_business_path
+  end
+
+  test "the switcher lists only businesses you can still use (#583)" do
+    user = users(:two)
+    other = Business.create!(name: "Left Behind Co", owner: @user)
+    other.business_users.create!(user:, role: "technician", active: false, deactivated_at: Time.current)
+    sign_in user
+    get admin_root_path
+    follow_redirect! while response.redirect?
+    assert_select "#business-menu", text: /Left Behind Co/, count: 0
   end
 
   test "another business's data stays out of reach while switching" do

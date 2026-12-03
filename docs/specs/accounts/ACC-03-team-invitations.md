@@ -47,6 +47,15 @@ leave — without losing the history of what those people did.
   sooner sends nothing and says it was sent a moment ago, with Copy link as the other way. The
   limit of 30 invitations or resends per hour per person stays (owner, 2026-12-01, #510).
 - The 5-minute resend wait is fine as built (owner, 2026-12-01, #553).
+- Deactivating someone on open visits asks, each time, whether to give them to another member
+  or leave them unassigned (a visit nobody else is on shows under "Not assigned" with a correct
+  count); finished visits and work keep their name; the person now on a visit is notified, the
+  one leaving isn't (owner, 2026-12-02, #583).
+- A deactivated person who signs in sees "Your access to <business> has ended", never business
+  setup, which is only for people who have never been on a team; the switcher lists only
+  businesses they can use (#583).
+- Accepting an invitation or reactivating someone is checked against the plan's team size under
+  the business's lock: "<Business> has no free seats on its plan. Ask the owner." (#579).
 
 ## Out of scope
 

@@ -27,6 +27,20 @@
 <%# Owners choose here; not while support views as them (OPS-03) or while suspended (OPS-04). %>
 <% choosing = can?(:billing) && !impersonation && !@business.suspended? %>
 <% yearly = @plans.any? { plan_yearly?(_1) } %>
+<% if choosing && (downgrades = team_downgrades(@business, @plans)).any? %>
+  <%# #579: before a smaller plan, who it would deactivate (no grace period: it applies the day the plan changes). %>
+  <div class="banner banner-warning mt-6" id="team-downgrade-warning">
+    <%= icon "alert-triangle" %>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold text-ink">Your team is bigger than some plans include.</p>
+      <ul class="mt-1 list-disc space-y-1 pl-5">
+        <% downgrades.each do |option, outcome| %>
+          <li id="team-downgrade-<%= option.key %>"><%= option.name %> includes <%= pluralize(outcome.limit, "person") %>, <%= pluralize(@entitlements.used(:team_members) - outcome.limit, "person") %> fewer than you have now. <%= team_reduction_sentence(outcome).sub("On that day", "If you move to it,") %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>
 <div class="group/interval">
 <div class="mb-3 mt-8 flex flex-wrap items-center justify-between gap-3">
   <h2 class="section-title">Compare plans</h2>

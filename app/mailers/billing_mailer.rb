@@ -23,4 +23,14 @@ class BillingMailer < ApplicationMailer
     @free = Plan.default!
     mail to: @user.email, subject: "#{@business.name} is now on #{@free.name}"
   end
+
+  # BIL-05 (#579): a smaller plan took effect and the team was brought within it: who was
+  # deactivated (and how many open visits each left unassigned) and which invitations were
+  # withdrawn. Plain values, worked out when it happened.
+  def team_reduced
+    @business, @user, @plan_name, @limit, @deactivated, @withdrawn, @still_over =
+      params.values_at(:business, :user, :plan_name, :limit, :deactivated, :withdrawn, :still_over)
+    subject = @still_over ? "New quotes and visits are on hold for #{@business.name}" : "#{@business.name}'s team now fits your #{@plan_name} plan"
+    mail to: @user.email, subject:
+  end
 end

@@ -207,7 +207,7 @@ class Admin::TeamTest < ActionDispatch::IntegrationTest
     assert_not membership.reload.active?
 
     tech_session.get admin_team_path
-    assert_equal new_admin_business_url, tech_session.response.location
+    assert_equal admin_access_ended_url, tech_session.response.location # #583: not business setup
 
     patch reactivate_admin_member_path(membership)
     assert_equal [ true, "admin" ], [ membership.reload.active?, membership.role ]

@@ -9,7 +9,7 @@ class BillingEvent < ApplicationRecord
     "cancel_withdrawn" => "Cancellation withdrawn", "past_due" => "Renewal payment failing", "ended" => "Subscription ended",
     "payment_succeeded" => "Payment received", "payment_failed" => "Payment failed", "plan_changed" => "Plan changed",
     "trial_started" => "Trial started", "trial_extended" => "Trial changed", "trial_ended_early" => "Trial ended early", "comped" => "Plan comped", "comp_cleared" => "Comp removed",
-    "coupon_applied" => "Coupon applied"
+    "coupon_applied" => "Coupon applied", "team_reduced" => "Team brought within plan"
   }.freeze
 
   validates :kind, inclusion: { in: KINDS.keys }
@@ -42,6 +42,8 @@ class BillingEvent < ApplicationRecord
       [ d["amount_cents"] && Money.new(d["amount_cents"], d["currency"].to_s.upcase.presence || "USD").format, d["invoice"] && "invoice #{d["invoice"]}",
         d["attempt"] && d["attempt"] > 1 ? "attempt #{d["attempt"]}" : nil ].compact.join(" · ")
     when "cancel_scheduled" then d["ends_on"] && "ends #{d["ends_on"]}"
+    when "team_reduced" then [ ("#{d["deactivated"]} deactivated" if d["deactivated"].to_i.positive?), ("#{d["withdrawn"]} invitations withdrawn" if d["withdrawn"].to_i.positive?),
+                               ("still over (owners)" if d["still_over"]) ].compact.join(", ")
     else d["note"]
     end
   end

@@ -3,13 +3,16 @@ title: Invite your team and choose what they can do
 summary: Invite your crew and office, choose each person's role, and take someone's access away when they leave.
 category: settings-team
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: team-page
     path: /admin/team
   - name: roles-page
     path: /admin/roles
     region: "#role-technician"
+  - name: deactivate-member
+    path: /admin/members/:member/deactivation
+    member: tech@example.com
 ---
 
 Everyone on your team signs in as themselves. Their role decides what they can see and do.
@@ -59,7 +62,22 @@ at. Change those on **Settings**, **Locations**.
 ## When someone leaves
 
 Press **Deactivate** beside their name. They lose access straight away, and their name stays on
-the work they did. **Reactivate** gives it back.
+the work they've finished. **Reactivate** gives it back, if your plan has a free place.
+
+If they're on visits that aren't done yet, **Deactivate** first lists those visits and asks what
+happens to them:
+
+![Deactivate: choose who takes over their open visits, or leave them unassigned](deactivate-member)
+
+1. Choose **Give them to someone else** and pick the person under **Who takes them over**, or
+   choose **Leave them unassigned**.
+2. Press **Deactivate** and their first name.
+
+The person who takes them over is notified. A visit nobody else is on shows under **Not
+assigned** on the **Schedule**, for you to give to someone later.
+
+When someone you've deactivated signs in, they see that their access has ended, not a page to
+set up a business.
 
 ## How many people
 
@@ -68,8 +86,11 @@ accepted. **Invite someone** shows how many places you've used, like "7 of 10 pe
 plan (2 invited, not yet joined)", and says when one place is left.
 
 When the plan is full, revoking an invitation that hasn't been accepted frees a place. Owners
-can press **See bigger plans** to add more. Nobody is ever removed automatically. See
-[Your plan and its limits](your-plan).
+can press **See bigger plans** to add more. Someone accepting an invitation when there's no free
+place is told to ask you.
+
+If you move to a plan with fewer places, your team is brought within it on the day the plan
+changes: see [Your plan and its limits](your-plan).
 
 ## If an invitation doesn't arrive
 

@@ -65,7 +65,16 @@ class Location < ApplicationRecord
   def default_tax_rates = own_tax_rates? ? TaxRate.active.where(id: tax_rate_ids).ordered.to_a : TaxRate.default_set.to_a
 
   # Archiving: the primary can't be; a restore is an addition, so it needs the plan feature.
-  def archive! = update!(archived_at: Time.current)
+  # #583 (R3-23): members whose default it was start new documents at the main location instead,
+  # rather than falling back silently. Returns those members (active ones first need naming).
+  def archive!
+    transaction do
+      update!(archived_at: Time.current)
+      moved = business.business_users.where(default_location_id: id).includes(:user).to_a
+      moved.each { _1.update!(default_location: business.primary_location) }
+      moved
+    end
+  end
 
   def restore!
     raise ArgumentError, Location.plan_message unless business.entitlements.feature?(:locations)

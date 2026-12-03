@@ -1,6 +1,8 @@
-<%= render layout: "devise/shared/card", locals: { title: "This invitation isn't valid" } do %>
-  <p class="text-sm text-subtle">
-    <% if @invitation&.status == :expired %>
+<%= render layout: "devise/shared/card", locals: { title: @no_seats ? "No free place on the team" : "This invitation isn't valid" } do %>
+  <p class="text-sm text-subtle" id="invitation-unavailable">
+    <% if @no_seats %><%# #579 %>
+      <%= @no_seats %>
+    <% elsif @invitation&.status == :expired %>
       It expired. Ask the person who invited you to resend it.
     <% elsif @invitation&.status == :accepted %>
       It has already been used. <%= link_to "Sign in", new_user_session_path, class: "font-semibold text-canopy underline" %> to continue.

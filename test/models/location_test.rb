@@ -71,8 +71,10 @@ class LocationTest < ActiveSupport::TestCase
     assert_equal @business.primary_location, member.reload.document_location, "two places and no default: the main one"
     member.update!(default_location: boulder)
     assert_equal boulder, member.reload.document_location
-    as_business(@business) { boulder.archive! }
-    assert_equal denver, member.reload.document_location, "an archived default doesn't count"
+    moved = as_business(@business) { boulder.archive! }
+    assert_equal [ member ], moved
+    assert_equal @business.primary_location, as_business(@business) { member.reload.default_location }, "#583: an archived default moves to the main location"
+    assert_equal @business.primary_location, member.reload.document_location
   end
 
   test "locations belong to one business" do

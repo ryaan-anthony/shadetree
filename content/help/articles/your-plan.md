@@ -40,8 +40,8 @@ what changes on Free, with your own numbers: quotes you've sent this month and p
 team, next to what Free allows.
 
 If you do nothing, you move to Free on the end date by itself. You don't need a card and you
-aren't charged. Nobody is removed from your team and nothing is deleted; features Free doesn't
-include turn off. To keep Pro, choose it before the trial ends.
+aren't charged. Nothing is deleted; features Free doesn't include turn off, and your team is
+brought within Free's size (see below). To keep Pro, choose it before the trial ends.
 
 ## Change your plan
 
@@ -51,6 +51,26 @@ plan. **Monthly** and **Yearly** beside the heading show the price and button fo
 **Manage billing** changes your card or cancels. Only the business owner can change the
 plan and its billing. Moving to a smaller plan turns off features it doesn't include, but
 deletes nothing.
+
+## A plan with fewer places for your team
+
+If your team is bigger than a plan includes, **Plan** says so before you move, and who would lose
+access. On the day the smaller plan starts (a switch, a cancelled plan ending, or the trial
+ending):
+
+1. Invitations that don't fit are withdrawn, newest first. Each person invited gets an email.
+2. If there are still too many people, those who joined most recently are deactivated. The owner
+   never is. Their visits that aren't done are left unassigned, under **Not assigned** on the
+   **Schedule**.
+3. You get a notification and an email listing what changed.
+
+To choose who stays, deactivate others on **Team** before you move. Upgrading again never gives
+anyone their access back by itself: reactivate them on **Team**.
+
+While your team is still bigger than your plan (for example, when you have more owners than it
+includes), new quotes can't be sent and new visits can't be booked. Visits already booked,
+reminders, invoices and payments keep working. A banner on every page says so; deactivate
+someone or upgrade, and everything goes back to normal straight away.
 
 ## Your data
 

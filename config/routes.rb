@@ -129,6 +129,7 @@ Rails.application.routes.draw do
     # #289: one entry point for Settings; each page keeps its own URL (grouped in SettingsHelper).
     get "settings", to: "settings#show", as: :settings
     # Business settings (tabs for profile, documents, branding, request form; hours and taxes have their own)
+    get "access-ended", to: "access_ended#show", as: :access_ended # #583
     resource :business, only: [ :new, :create, :edit, :update ] do
       post :switch, on: :collection
       get :request_form_qr # CLI-03
@@ -161,6 +162,7 @@ Rails.application.routes.draw do
     end
     resources :members, only: :update do
       member do
+        get :deactivation # #583: what happens to their open visits
         patch :deactivate
         patch :reactivate
       end

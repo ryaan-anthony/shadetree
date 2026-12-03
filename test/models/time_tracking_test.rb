@@ -378,4 +378,19 @@ class TimeTrackingTest < ActiveSupport::TestCase
     error = assert_raises(TimeTracking::Refused) { as_business(@business) { waiting.mark_sent!(by: @owner, channel: "link") } && add(@riley, "15:00", "16:00") }
     assert_match "Withdraw it first", error.message, "typed time still waits for it"
   end
+
+  test "deactivating a member stops the timer they left running (#583)" do
+    setup_job
+    travel_to at("09:00", day: 1) do
+      as_business(@business) { TimeTracking.start!(@visit, user: @marcus) }
+      travel 90.minutes
+      membership = as_business(@business) { BusinessUser.find_by!(user: @marcus) }
+      membership.deactivate!(by: @owner)
+      as_business(@business) do
+        entry = TimeEntry.find_by!(user: @marcus)
+        assert_equal at("10:30", day: 1), entry.stopped_at, "stopped when they left, not at the 12-hour limit"
+        assert_equal [ "stopped", @owner.id ], entry.changes_made.order(:id).last.then { [ _1.action, _1.user_id ] }
+      end
+    end
+  end
 end

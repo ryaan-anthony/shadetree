@@ -112,18 +112,21 @@ class Visit < ApplicationRecord
   # visit_scheduled automation fires, and the series tells the crew once per run itself.
   def self.schedule_all!(visits, by:, notify_client: true, series: false)
     job = visits.first.job
-    job.with_lock do
-      raise NotOpen, "#{job.number} is #{job.status_label.downcase}. Reopen it to change its visits." unless job.open?
+    transaction do
+      lock_crew(job.business, visits.flat_map(&:assignee_ids))
+      job.with_lock do
+        raise NotOpen, "#{job.number} is #{job.status_label.downcase}. Reopen it to change its visits." unless job.open?
 
-      visits.each do |visit|
-        visit.save!
-        visit.sync_assignments
-        VisitEvent.record!(visit, :scheduled, by:, to: visit.snapshot, crew: visit.crew_names, crew_ids: visit.assignees.map(&:id))
-        ClientEvent.record!(job.client, :visit_scheduled, subject: visit, by:, when: visit.when_label(with_year: true), **({ series: true } if series).to_h) # CLI-05
+        visits.each do |visit|
+          visit.save!
+          visit.sync_assignments
+          VisitEvent.record!(visit, :scheduled, by:, to: visit.snapshot, crew: visit.crew_names, crew_ids: visit.assignees.map(&:id))
+          ClientEvent.record!(job.client, :visit_scheduled, subject: visit, by:, when: visit.when_label(with_year: true), **({ series: true } if series).to_h) # CLI-05
+        end
+        visits.first.reset_all_visits_done
+        job.refresh_status!
+        visits.first.tell_client(notify_client, visits, by:)
       end
-      visits.first.reset_all_visits_done
-      job.refresh_status!
-      visits.first.tell_client(notify_client, visits, by:)
     end
     return visits if series
 
@@ -158,7 +161,7 @@ class Visit < ApplicationRecord
   # Date, time, duration, crew or instructions changed; records what changed and who changed it.
   # A change to the crew alone still changes the visit's row, so lock_version catches a stale form.
   def reschedule!(attributes, by:, notify_client: true)
-    under_job_lock do
+    under_job_lock(crew: attributes[:assignee_ids] || attributes["assignee_ids"]) do
       lock!
       raise NotOpen, "This visit is #{status_label.downcase}." unless open?
 
@@ -182,9 +185,11 @@ class Visit < ApplicationRecord
       end
       VisitEvent.record!(self, :updated, by:, changed: details, duration_from: before_duration, duration_to: duration_minutes) if details.any?
 
-      notify_crew("visit_assigned", added, "You're on #{job.title} (#{job.number}): #{when_label}", by:)
-      notify_crew("visit_changed", removed, "You're no longer on #{job.title} (#{job.number}) on #{before["when"].sub(/, #{business.today.year} ·/, " ·")}", by:,
+      # #583 (R3-17): who hears about the change of crew, for the page to say so
+      told = notify_crew("visit_assigned", added, "You're on #{job.title} (#{job.number}): #{when_label}", by:)
+      told += notify_crew("visit_changed", removed, "You're no longer on #{job.title} (#{job.number}) on #{before["when"].sub(/, #{business.today.year} ·/, " ·")}", by:,
                   path: Rails.application.routes.url_helpers.admin_my_day_path) # the visit isn't theirs to open any more
+      @crew_told = told.map(&:full_name)
       if moved || details.any?
         what = details.map { { "duration_minutes" => "duration", "instructions" => "instructions" }.fetch(_1) }.to_sentence
         title = moved ? "Moved: #{job.title} (#{job.number}) is now #{when_label}" : "New #{what}: #{job.title} (#{job.number}), #{when_label}"
@@ -283,17 +288,22 @@ class Visit < ApplicationRecord
 
   # NTF-02: tells the people going (not whoever made the change). The notification opens the
   # job for those who can see jobs, and the visit in their day view (JOB-04) for everyone else.
+  # Returns the people it notifies: active members whose role gets the type (as NotificationType's
+  # own recipients), so a page can say who was told.
   def notify_crew(kind, users, title, by:, body: nil, path: nil)
     users = Array(users).reject { _1.id == by&.id }
-    return if users.empty?
+    return [] if users.empty?
 
     body ||= crew_brief if kind == "visit_assigned" # #588: who, where and what to know, with the day in the title
-
+    type = NotificationType.fetch(kind)
+    members = business.business_users.active.where(user: users).select { NotificationType.allowed?(_1, type) }
     paths = Rails.application.routes.url_helpers
-    office = business.business_users.active.where(user: users).select { _1.can?(:office) }.map(&:user_id)
+    office = members.select { _1.can?(:office) }.map(&:user_id)
     users.partition { office.include?(_1.id) }.zip([ paths.admin_job_path(job), path || paths.admin_my_visit_path(self) ]).each do |group, path|
       NotificationType.deliver(kind, business:, subject: self, actor: by, to: group, title:, body:, path:) if group.any?
     end
+    told = members.map(&:user_id)
+    users.select { told.include?(_1.id) }
   end
 
   # #588 (R3-29): what the crew need from an assignment notice: the client, the address and the
@@ -400,6 +410,22 @@ class Visit < ApplicationRecord
 
   def crew_names = assignees.map(&:full_name)
 
+  # After reschedule!: the people added to or taken off the crew who were notified ("Ana and
+  # Ben were notified."), or nil when the crew didn't change.
+  def crew_told_sentence
+    return if @crew_told.blank?
+
+    "#{@crew_told.to_sentence} #{@crew_told.one? ? "was" : "were"} notified."
+  end
+
+  # #583: the memberships of the people being put on visits, share-locked before the job (the order
+  # BusinessUser#deactivate! takes too: its membership, then each visit's job), so someone being
+  # deactivated can't be booked onto a visit that their deactivation then misses.
+  def self.lock_crew(business, ids)
+    ids = Array(ids).compact_blank.map(&:to_i)
+    BusinessUser.where(business_id: business.id, user_id: ids).order(:id).lock("FOR SHARE").pluck(:id) if ids.any?
+  end
+
   # Called by schedule_all! for each visit it saves.
   def sync_assignments
     return if @assignee_ids.nil?
@@ -417,12 +443,15 @@ class Visit < ApplicationRecord
   # Every change takes the job's lock, then the visit's (the order Job#complete! uses, so the two
   # can't deadlock), checks the job is still open, and saves the change, its history and the
   # job's status together.
-  def under_job_lock
-    job.with_lock do
-      raise NotOpen, "#{job.number} is #{job.status_label.downcase}. Reopen it to change its visits." unless job.open?
+  def under_job_lock(crew: nil)
+    self.class.transaction do
+      self.class.lock_crew(business, crew)
+      job.with_lock do
+        raise NotOpen, "#{job.number} is #{job.status_label.downcase}. Reopen it to change its visits." unless job.open?
 
-      yield
-      job.refresh_status!
+        yield
+        job.refresh_status!
+      end
     end
     self
   end

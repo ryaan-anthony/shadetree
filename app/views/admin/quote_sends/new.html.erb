@@ -22,8 +22,12 @@
   <% end %>
 <% else %>
 <% counts = @quote.counts_toward_usage? %>
-<% blocked = counts && !current_business.entitlements.can_send_new_quote? %>
+<% team_over = counts && current_business.entitlements.over_team_limit? %><%# #579 %>
+<% blocked = counts && (!current_business.entitlements.can_send_new_quote? || team_over) %>
 <%= render "admin/usage/limit_notice" if counts %>
+<% if team_over %>
+  <div class="banner banner-danger mb-4" role="note" id="team-over-notice"><%= icon "danger" %><p class="flex-1"><%= TeamLimit.frozen_message(current_business) %></p></div>
+<% end %>
 <%= render "admin/sends/zero_total", document: @quote, noun: "quote", edit_path: edit_admin_quote_path(@quote),
            confirm_path: new_admin_quote_send_path(@quote, zero_total: ZeroTotalGuard::CONFIRMED, from: ("setup" if from_setup?)) unless blocked %>
 <% unless current_user.can_send_to_clients? %>

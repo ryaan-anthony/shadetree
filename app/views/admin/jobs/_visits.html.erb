@@ -5,6 +5,9 @@
 <% tick = can_schedule && visits.count(&:open?) > 1 %><%# #518: tick several open visits, then Mark done once %>
 <%= card title: "Visits", flush: true, id: "visits",
          actions: (link_to(new_admin_job_visit_path(job), class: button_classes(:secondary, :sm)) { icon("plus") + " Schedule visit" } if can_schedule && job.open?) do %>
+  <% if can_schedule && job.open? && current_business.entitlements.over_team_limit? %><%# #579: why booking waits, e.g. for a quote approved during the freeze %>
+    <p class="border-b border-line px-5 py-3 text-sm2 text-danger" id="visits-held"><%= TeamLimit.frozen_message(current_business) %></p>
+  <% end %>
   <% if visits.empty? %>
     <p class="px-5 py-4 text-sm2 text-muted"><%= job.open? ? "Nothing booked yet. Schedule a visit to put this job on the calendar." : "No visits." %></p>
   <% else %>

@@ -16,7 +16,7 @@
         </button>
         <div class="menu left-0 right-0 top-full mt-1 w-auto" id="business-menu" data-menu-target="menu" hidden>
           <p class="menu-label">Switch business</p>
-          <% current_user.businesses.order(:name).with_attached_logo.each do |business| %>
+          <% current_user.businesses.merge(BusinessUser.active).order(:name).with_attached_logo.each do |business| %><%# #583: not those that deactivated you %>
             <%= button_to switch_admin_business_path, params: { business: business.uid }, class: "menu-item",
                           "aria-current": (business == current_business).to_s, form: { class: "contents" } do %>
               <%= business_mark(business, class: "size-6 rounded-md text-sm2") %>
@@ -69,6 +69,8 @@
         <%= side_link "Services & prices", admin_catalog_items_path, icon: "package", active: controller_name == "catalog_items" %>
         <%= side_link "Settings", edit_admin_business_path, icon: "settings", active: settings_page?, tour: "settings" %><%# #289: every settings page %>
       <% end %>
+    <% elsif controller_name == "access_ended" %>
+      <%= side_link "Access ended", admin_access_ended_path, icon: "lock", active: true %><%# #583: setup is only for people never on a team %>
     <% else %>
       <%= side_link "Set up your business", new_admin_business_path, icon: "briefcase", active: true %>
     <% end %>

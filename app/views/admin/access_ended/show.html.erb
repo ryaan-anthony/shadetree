@@ -1,0 +1,19 @@
+<%# #583: everyone who deactivated this person; never business setup. %>
+<% names = @ended.map(&:name) %>
+<% content_for :title, "Access ended" %>
+<div class="form-split" id="access-ended">
+  <%= card do %>
+    <%= empty_state level: 1, icon: "lock", title: names.one? ? "Your access to #{names.first} has ended" : "Your access to #{names.to_sentence} has ended",
+                    text: "#{names.one? ? "Someone there" : "Someone at each"} deactivated your account on the team. If you think that's a mistake, ask them to reactivate you." do %>
+      <% if @other_businesses.any? %>
+        <p class="mb-3 text-sm text-subtle">You can still use:</p>
+        <div class="flex flex-col items-center gap-2" id="other-businesses">
+          <% @other_businesses.each do |business| %>
+            <%= link_to "Open #{business.name}", admin_root_path, class: button_classes(:primary) %>
+          <% end %>
+        </div>
+      <% end %>
+      <%= button_to "Sign out", destroy_user_session_path, method: :delete, class: "#{button_classes(@other_businesses.any? ? :tertiary : :secondary)} mt-3" %>
+    <% end %>
+  <% end %>
+</div>

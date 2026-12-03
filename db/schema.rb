@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_235000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -264,6 +264,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_230000) do
     t.string "time_over_estimate", default: "cap", null: false
     t.datetime "send_review_requested_at"
     t.string "send_review_previous_name"
+    t.datetime "team_over_limit_since"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -273,6 +274,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_230000) do
     t.index ["owner_id"], name: "index_businesses_on_owner_id"
     t.index ["plan_id"], name: "index_businesses_on_plan_id"
     t.index ["stripe_customer_id"], name: "index_businesses_on_stripe_customer_id", unique: true, where: "(stripe_customer_id IS NOT NULL)"
+    t.index ["team_over_limit_since"], name: "index_businesses_on_team_over_limit_since", where: "(team_over_limit_since IS NOT NULL)"
     t.index ["uid"], name: "index_businesses_on_uid", unique: true
     t.check_constraint "time_over_estimate::text = ANY (ARRAY['cap'::character varying, 'bill_actual'::character varying]::text[])", name: "businesses_time_over_estimate"
     t.check_constraint "time_rounding_minutes = ANY (ARRAY[1, 5, 6, 10, 15, 30])", name: "businesses_time_rounding"

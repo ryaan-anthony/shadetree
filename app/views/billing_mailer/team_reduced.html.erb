@@ -1,0 +1,20 @@
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Hi <%= @user.first_name.presence || "there" %>,</p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;"><%= @business.name %> is now on <%= @plan_name %>, which includes <%= pluralize(@limit, "person") %>, counting you and invitations not yet accepted.<% if @deactivated.any? || @withdrawn.any? %> To fit, Shadetree made these changes, starting with the people who joined most recently.<% end %> Owners are never deactivated.</p>
+<% if @deactivated.any? %>
+  <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#0f172a;">Deactivated</p>
+  <ul style="margin:0 0 12px;padding-left:20px;font-size:14px;color:#334155;">
+    <% @deactivated.each do |person| %><li><%= person["name"] %><%= " (taken off #{pluralize(person["visits"], "open visit")})" if person["visits"].to_i.positive? %></li><% end %>
+  </ul>
+<% end %>
+<% if @withdrawn.any? %>
+  <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#0f172a;">Invitations withdrawn</p>
+  <ul style="margin:0 0 12px;padding-left:20px;font-size:14px;color:#334155;">
+    <% @withdrawn.each do |email| %><li><%= email %></li><% end %>
+  </ul>
+  <p style="margin:0 0 12px;font-size:14px;color:#334155;">Each person invited was told by email.</p>
+<% end %>
+<% if @still_over %>
+  <p style="margin:0 0 12px;font-size:14px;color:#334155;">Your owners alone are more than your plan includes, so sending new quotes and booking new visits wait until you upgrade or make someone no longer an owner.</p>
+<% end %>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Visits nobody else was on show under Not assigned on the schedule. Nothing has been deleted, and you can reactivate someone from the Team page when you have a free place.</p>
+<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_team_url %>" style="color:#047857;font-weight:600;">Open Team</a> · <a href="<%= admin_plan_url %>" style="color:#047857;font-weight:600;">See plans</a></p>

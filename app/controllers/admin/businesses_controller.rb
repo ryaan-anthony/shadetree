@@ -7,6 +7,7 @@ class Admin::BusinessesController < Admin::BaseController
   allow_any_member only: :switch
   requires_permission :business_settings, only: %i[edit update request_form_qr]
   before_action :refuse_while_suspended, only: %i[new create]
+  before_action(only: %i[new create]) { redirect_to admin_access_ended_path if access_ended? } # #583
 
   # First business after sign-up, or another one from the switcher. Only name and industry.
   def new

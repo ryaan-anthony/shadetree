@@ -7,7 +7,8 @@
 #    business that has one, Ops::BillingController).
 # 2. A plan an operator comped (OPS-04), until its end date if it has one.
 # 3. The business's own trial (BIL-05), until it ends.
-# 4. Otherwise the default plan (Free). Nothing is deleted; BIL-03's downgrade rules apply.
+# 4. Otherwise the default plan (Free). Nothing is deleted; BIL-03's downgrade rules apply, and a
+#    smaller team size is applied at once (TeamLimit, #579).
 #
 # It also keeps businesses.billing_status (for the operator directory) and billing_check_at
 # (when this must run again because time alone changes the answer: a trial, comp, grace period
@@ -52,7 +53,12 @@ class Billing::PlanResolver
       if result.plan.default && !from.free? && result.reason
         BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, reason: result.reason)
       end
+      # #579: a smaller team size applies now (no grace period): invitations that don't fit are
+      # withdrawn and the most recently joined members deactivated. Only when the plan's own team
+      # size went down (never on an upgrade, nor when an operator's override sets it either way).
+      TeamLimit.new(@business).enforce! if TeamLimit.reduced?(@business, from:, to: result.plan)
     end
+    TeamLimit.sync!(@business)
     result.plan
   end
 
