@@ -1,0 +1,14 @@
+<% content_for :title, "Change time" %>
+<%= page_header "Change time", lede: safe_join([ "#{@job.number} #{@job.title}. ", learn_more(:time_tracking) ]) %>
+<div class="form-split space-y-4">
+  <%= render "form", entry: @entry, job: @job, date: @date, url: admin_time_entry_path(@entry), method: :patch %>
+  <% if @entry.changes_made.any? %>
+    <%= card title: "History", id: "time-entry-history" do %>
+      <ul class="space-y-1 text-sm2 text-muted"><% @entry.changes_made.includes(:user).each do |change| %><li><%= time_entry_change_line(change, @entry) %></li><% end %></ul>
+    <% end %>
+  <% end %>
+  <div class="flex justify-end">
+    <%= button_to "Remove this time", admin_time_entry_path(@entry, back: params[:back]), method: :delete, class: button_classes(:destructive),
+                  form: { data: { turbo_confirm: "Remove this time? It stays in the history.", turbo_confirm_button: "Remove", turbo_confirm_variant: "destructive" } } %>
+  </div>
+</div>
