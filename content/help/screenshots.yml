@@ -3,7 +3,7 @@ add-a-service:
   digest: cfc3226d6a428ffb0024eb25b48c8ab3ac1bd4a454e0cf74b8408aa9431a6e90
   captured_on: '2026-12-03'
 add-client-form:
-  digest: 0adcdad7a2a304cf144b01a7e3470e657476533b4cb949646b3d2dcefba31736
+  digest: 4ed4ba8774d7996369d923cb5642c825d1523e0feeeb79471d51aec373d98c32
   captured_on: '2026-12-03'
 ask-for-help-form:
   digest: e5cfe1fdb56ee5a76a207c8b0d55f8cb6ecca85f8ddab027e901dd071ea2eb45
@@ -18,7 +18,7 @@ branding:
   digest: 6a07aa14e55f5a6d09ea2262cb1bf7f4a4dacc7e302ffe0bcdca5e83b17ecf77
   captured_on: '2026-12-02'
 business-details:
-  digest: 276fe4e666cd86657749daba6b1cfd8327c3799ee5f3a9bfb3893d4dfb1baf0f
+  digest: 505b8d982921c95f524581b7c15ec551797bb8d62a290f7587d1d01558ad9dd9
   captured_on: '2026-12-03'
 change-order-builder:
   digest: b5094edb5f56852ec2aedfb52ccfe9f5ee85f882af32f7a9a255a4f4fbbeebce

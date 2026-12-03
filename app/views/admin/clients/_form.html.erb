@@ -20,12 +20,12 @@
         <div class="field" data-controller="name-case">
           <%= f.field :display_name, autofocus: @client.new_record?, placeholder: "Maria Lopez", required: false,
                       help: (inline ? "Or just a company." : "A person or a business. With only a company, leave this empty."),
-                      "aria-describedby": "client-name-case", data: { name_case_target: "input", action: "blur->name-case#check" } %>
+                      "aria-describedby": "client-name-case", data: { name_case_target: "input", action: "blur->name-case#check input->name-case#recheck" } %>
           <%= render "shared/name_case_hint", id: "client-name-case" %>
         </div>
         <div class="field" data-controller="name-case">
           <%= f.field :company_name, optional: true,
-                      "aria-describedby": "client-company-case", data: { name_case_target: "input", action: "blur->name-case#check" } %>
+                      "aria-describedby": "client-company-case", data: { name_case_target: "input", action: "blur->name-case#check input->name-case#recheck" } %>
           <%= render "shared/name_case_hint", id: "client-company-case" %>
         </div>
       </div>

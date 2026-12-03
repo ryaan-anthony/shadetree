@@ -3,7 +3,8 @@ import { Controller } from "@hotwired/stimulus"
 // #486: a gentle note when a business or client name is typed in ALL CAPS or all lowercase
 // ("MARGE HILL", "greenline lawn"). Names stay exactly as typed (it's the owner's brand, and
 // some are meant that way), so this only says clients will see it like this. Shown when the
-// field is left; "OK" hides it, and it stays hidden for that field until the page reloads.
+// field is left, and hidden again as soon as the name is fixed; "OK" hides it, and it stays
+// hidden for that field until the page reloads.
 export default class extends Controller {
   static targets = ["input", "box", "message"]
 
@@ -19,6 +20,11 @@ export default class extends Controller {
     } else {
       this.boxTarget.hidden = true
     }
+  }
+
+  // While typing, only a note already showing is updated (or hidden once the name is fixed).
+  recheck() {
+    if (!this.boxTarget.hidden) this.check()
   }
 
   dismiss() {

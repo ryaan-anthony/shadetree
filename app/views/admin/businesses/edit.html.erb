@@ -83,7 +83,7 @@
       <%= card title: "Business profile", subtitle: "Shown on quotes, invoices and emails." do %>
         <div class="field" data-controller="name-case">
           <%= f.field :name, label: "Business name", placeholder: "e.g. Rivera Home Services",
-                      "aria-describedby": "business-name-case", data: { name_case_target: "input", action: "blur->name-case#check" } %>
+                      "aria-describedby": "business-name-case", data: { name_case_target: "input", action: "blur->name-case#check input->name-case#recheck" } %>
           <%= render "shared/name_case_hint", id: "business-name-case" %>
         </div>
         <%= f.field :industry, as: :select, optional: true, include_blank: "Choose an industry", choices: Industry.options %>

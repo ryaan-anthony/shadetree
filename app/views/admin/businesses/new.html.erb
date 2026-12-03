@@ -17,7 +17,7 @@
       <div class="field" data-controller="name-case">
         <%= f.field :name, label: "Business name", autofocus: true, required: true,
                     placeholder: "e.g. Rivera Home Services", help: "Clients see this on quotes and invoices.",
-                    "aria-describedby": "business-name-case", data: { name_case_target: "input", action: "blur->name-case#check" } %>
+                    "aria-describedby": "business-name-case", data: { name_case_target: "input", action: "blur->name-case#check input->name-case#recheck" } %>
         <%= render "shared/name_case_hint", id: "business-name-case" %>
       </div>
       <%= f.field :industry, as: :select, label: "What kind of work do you do?", required: true,
