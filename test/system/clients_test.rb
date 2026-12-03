@@ -29,6 +29,7 @@ class ClientsSystemTest < ApplicationSystemTestCase
     assert_selector "#client-name-case", text: "This name is all in small letters."
     within("#client-name-case") { click_on "OK" }
     assert_no_selector "#client-name-case"
+    first("input[type=email]").fill_in(with: "marge@example.com")
     fill_in "Street address", with: "1 Main St"
     click_on "Add client"
     assert_text "marge hill"
