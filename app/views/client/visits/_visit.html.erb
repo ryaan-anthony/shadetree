@@ -34,6 +34,10 @@
   <dl class="mt-5 space-y-3 text-sm">
     <div><dt class="text-sm2 text-muted">For</dt><dd class="text-ink"><%= job.title %></dd></div>
     <% if job.property %><div><dt class="text-sm2 text-muted">Where</dt><dd class="text-ink"><%= job.property.one_line %></dd></div><% end %>
+    <%# #590 (R3-17): who's coming, first names only, while the business shows team profiles (ACC-09). %>
+    <% if visit.status.in?(%w[scheduled in_progress]) && !visit.on_the_way? && (team = visit.client_team).any? %>
+      <div id="visit-team"><dt class="text-sm2 text-muted">Who's coming</dt><dd class="text-ink"><%= team.map(&:client_first_name).to_sentence %></dd></div>
+    <% end %>
     <% if visit.client_note.present? && visit.status != "cancelled" %>
       <div><dt class="text-sm2 text-muted">A note from <%= @business.name %></dt><dd class="whitespace-pre-line wrap-anywhere text-ink"><%= visit.client_note %></dd></div>
     <% end %>
