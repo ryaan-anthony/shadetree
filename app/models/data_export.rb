@@ -220,6 +220,22 @@ class DataExport < ApplicationRecord
       column("Logged by") { name_of.(_1.recorded_by) }
       column("Logged at", &:created_at)
     end,
+    # JOB-11: every time entry, kept ones and removed ones, with how many changes it had.
+    Table.new("time_entries", "Time tracked", "Each stretch of time someone tracked or typed on a visit; removed ones are kept and marked.",
+              scope: -> { TimeEntry.includes(:job, :job_line_item, :visit, :user, :changes_made) }) do
+      column("Job number") { _1.job.number }
+      column("Visit ID") { _1.visit.uid }
+      column("Person") { name_of.(_1.user) }
+      column("Item") { _1.job_line_item&.name }
+      column("Started", &:started_at)
+      column("Stopped", &:stopped_at)
+      column("Minutes", number: true) { (_1.seconds / 60) if _1.stopped_at }
+      column("Source", &:source)
+      column("Check this time", &:check_time)
+      column("Recorded offline", &:offline)
+      column("Removed", &:removed_at)
+      column("Changes", number: true) { _1.changes_made.size }
+    end,
     Table.new("visits", "Visits", "Each scheduled visit, by date, with who was on it.", scope: -> { Visit.includes(:assignees, job: :client) }, cursor: %i[scheduled_on id]) do
       column("Visit ID", &:uid)
       column("Job number") { _1.job.number }

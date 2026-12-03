@@ -2,6 +2,7 @@
 <%# JOB-09: completing confirms what was done on each line, starting at what the crew logged (else
     what was booked). It's final: a shortfall isn't freed, and the lines can't change after. %>
 <% done = job.done_so_far %>
+<% quote_lines = job.quote ? job.quote.line_items.index_by(&:id) : {} %><%# JOB-11: each hourly line's estimate, read without locks %>
 <div class="contents" data-controller="modal">
   <button type="button" class="<%= button_classes(rank, *size) %>" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog"><%= icon "check" %> Complete</button>
   <%= modal id: "job-complete", title: "Complete #{job.number}?",
@@ -11,10 +12,25 @@
         <ul class="space-y-3" aria-label="What was done">
           <% job.line_items.each do |line| %>
             <li class="flex items-center gap-3">
-              <label class="min-w-0 flex-1 text-sm text-ink" for="done_<%= line.id %>"><%= line.name %>
-                <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %></span></label>
-              <%= number_field_tag "done[#{line.id}]", QuoteWork.number(done.fetch(line.id, line.quantity)), min: 0, step: "any", inputmode: "decimal",
-                                   class: "input w-24 text-right", id: "done_#{line.id}" %>
+              <% if TimeTracking.time_driven?(line) %><%# JOB-11: hours come from tracked time; change the time to change them %>
+                <% tracked = TimeTracking.tracked_hours(line) %>
+                <% over = tracked - TimeTracking.estimate(line, quote_lines) %>
+                <p class="min-w-0 flex-1 text-sm text-ink"><%= line.name %>
+                  <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %> · from tracked time</span>
+                  <% if over.positive? %>
+                    <span class="block text-sm2 text-muted" id="done_over_<%= line.id %>"><%= TimeTracking.hours_label(over) %> past the estimate:
+                      <%= if current_business.time_over_estimate == "bill_actual" then "billed as extra hours"
+                          elsif line.claim then "offered to the client on a change order"
+                          else "won't be billed (not from a quote, so there's no change order)"
+                          end %>.</span>
+                  <% end %></p>
+                <p class="w-24 text-right text-sm font-medium tabular-nums text-ink" id="done_<%= line.id %>"><%= TimeTracking.hours_label(tracked) %></p>
+              <% else %>
+                <label class="min-w-0 flex-1 text-sm text-ink" for="done_<%= line.id %>"><%= line.name %>
+                  <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %></span></label>
+                <%= number_field_tag "done[#{line.id}]", QuoteWork.number(done.fetch(line.id, line.quantity)), min: 0, step: "any", inputmode: "decimal",
+                                     class: "input w-24 text-right", id: "done_#{line.id}" %>
+              <% end %>
             </li>
           <% end %>
         </ul>
