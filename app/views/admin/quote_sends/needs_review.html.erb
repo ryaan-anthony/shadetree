@@ -4,7 +4,7 @@
 <div class="form-split">
   <%= page_header "Send quote #{@quote.number}" %>
   <%= card do %>
-    <div class="banner banner-warning mb-4" role="alert" id="role-cant-send"><%= icon "lock" %>
+    <div class="banner banner-warning mb-4" id="role-cant-send"><%= icon "lock" %>
       <div><p class="font-semibold"><%= role_needs_review %></p>
         <p class="mt-1">This quote needs it: <span class="font-medium"><%= @review_reason %></span>. Mark it ready for review and the office will check it and send it.</p></div>
     </div>

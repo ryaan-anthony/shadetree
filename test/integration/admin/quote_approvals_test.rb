@@ -98,9 +98,10 @@ class Admin::QuoteApprovalsTest < ActionDispatch::IntegrationTest
     sign_in_owner
     mark_approved
     get edit_admin_quote_path(@quote)
-    assert_redirected_to admin_quotes_path
+    assert_redirected_to admin_quote_path(@quote) # #590: its page, which points to Duplicate
+    assert_match "Use Duplicate", flash[:alert]
     patch admin_quote_path(@quote), params: { quote: { title: "Changed" } }
-    assert_redirected_to admin_quotes_path
+    assert_redirected_to admin_quote_path(@quote)
     assert_nil as_business(@business) { @quote.reload.title }
   end
 
