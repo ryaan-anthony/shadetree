@@ -59,7 +59,10 @@ class SpanishMarketingTest < ApplicationSystemTestCase
     assert_field "Correo electrónico del trabajo", with: "ana@gmail.com"
   end
 
-  test "the Spanish pages pass axe" do
-    assert_accessible "/es", "/es/features", "/es/pricing", "/es/about", "/es/contact", "/es/users/sign_up"
+  test "the Spanish pages pass axe, wide and on a phone" do
+    pages = [ "/es", "/es/features", "/es/pricing", "/es/about", "/es/contact", "/es/users/sign_up" ]
+    assert_accessible(*pages)
+    page.current_window.resize_to(360, 740)
+    assert_accessible(*pages, "/pricing")
   end
 end
