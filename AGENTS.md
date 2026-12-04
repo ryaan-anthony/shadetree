@@ -46,6 +46,14 @@ See `docs/plans/00-vision.md` → Cross-cutting requirements.
 - **Secrets and data:** no secrets, client personal data or production data in code, logs,
   fixtures, screenshots or PRs.
 - **CI:** lint, security scans, unit/integration and system tests must be green.
+- **Migrations:** CI loads `db/schema.rb`, so only deploys run the migrations, against real data.
+  Schema migrations use plain SQL or migration helpers, never application models. A data
+  migration that has to call application code (a backfill through a model) must be the newest
+  migration when it lands and skip an empty database, and once it has run on staging and
+  production a later PR empties it (the work is done; a database that falls behind would otherwise
+  run it against newer code). Prefer a rake task the release's PR asks to run when that's enough. Don't call models from an older migration
+  later: today's code may read tables a later migration creates (staging failed every deploy from
+  2026-12-02 to 2026-12-04 because of this; see `docs/runbooks/operations.md`).
 
 ## Sending to clients
 

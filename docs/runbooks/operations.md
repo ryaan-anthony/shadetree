@@ -271,6 +271,14 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - Migrations run while the old release serves, so it briefly runs against the new schema. Keep
   them backward-compatible with the previous release (add, backfill, then remove in a later
   release); rollback relies on the same rule.
+- **A release that never becomes healthy** usually failed a migration: the new container's log
+  (in the Deploy run's "Deploy with Kamal" step) shows the error, and the old release keeps serving.
+  CI never runs migrations (it loads the schema), so a migration that only fails against real rows
+  shows up here first. Fix it in a new PR (a follow-up migration, or emptying the failing one if it
+  only moves data); nothing on the VM needs undoing: migrations before the failing one stay applied,
+  each in its own transaction, and the old container is untouched. Example:
+  `20261202100000` called today's `Job` code before `job_series` existed (moved to
+  `20261204010000`).
 - **After a release that changes how client search text is built** (#494, accent-blind search, is
   one), rebuild it once the deploy has finished: `docker exec <container> bin/rails
   clients:reindex_search` (the running `shadetree-web-<env>-…` container). The migration rebuilds it

@@ -259,6 +259,10 @@ jobs:
           expect "the deploy fails" 1 "$([ "$rc" -ne 0 ] && echo 1 || echo 0)"
           expect "the old container is untouched" "$id true" "$(docker inspect -f '{{.Id}} {{.State.Running}}' "$old")"
           expect "and serving" 200 "$(up)"
+          # The failed container can still be shutting down (or restarting under its restart policy) for a
+          # moment after Kamal gives up, so wait for it to be gone before comparing (a flake on f593516).
+          for _ in $(seq 1 30); do [ -z "$(docker ps -q --filter "name=-$GITHUB_SHA-bad\$")" ] && break; sleep 1; done
+          expect "the failed release is no longer running" "" "$(docker ps -q --filter "name=-$GITHUB_SHA-bad\$")"
           expect "the failed release is not the one serving" "$old" "$(container)"
 
           echo "== a deploy over a running release: no request fails"
