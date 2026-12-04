@@ -47,7 +47,7 @@ class SendWithoutReviewTest < ActiveSupport::TestCase
 
   test "each thing the office needs to see is a reason, the first named first" do
     lines(row(@gutters, unit_price: "140"), { "key" => "c", "name" => "Haul away", "unit_price" => "20", "quantity" => "1" }, row(@design))
-    assert_equal [ "Gutter clean: price changed", "Haul away: custom line", "Garden design: not one you can send without review" ], reasons
+    assert_equal [ "Gutter clean: price changed", "Haul away: not from your services", "Garden design: not one you can send without review" ], reasons
 
     lines(row(@gutters, unit: "hour"))
     assert_equal [ "Gutter clean: unit changed" ], reasons

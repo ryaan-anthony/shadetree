@@ -39,7 +39,7 @@ class Admin::CatalogPresetsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Deep clean", "Inside fridge", "Standard clean" ], as_business(@business) { CatalogItem.order(:name).pluck(:name) }
 
     post admin_catalog_presets_path, params: { industry: "cleaning", names: [ "Standard clean" ] }
-    assert_equal "Nothing new to add: those services are already in your catalog.", flash[:notice]
+    assert_equal "Nothing new to add: those services are already in Services & prices.", flash[:notice]
   end
 
   test "another industry's preset can be previewed" do

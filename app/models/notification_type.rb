@@ -48,7 +48,7 @@ class NotificationType
     Definition.new(kind: "email_not_delivered", label: "Client email not delivered", hint: "A quote, invoice or other email to a client is refused or can't be sent.",
                    permission: :office, email_by_default: true, icon: "alert-triangle", danger: true),
     # #582: a teammate adds a catalog service at its price from a visit; it changes what's billed.
-    Definition.new(kind: "site_line_priced", label: "Priced work added on site", hint: "A teammate adds a service at its catalog price from a visit.",
+    Definition.new(kind: "site_line_priced", label: "Priced work added on site", hint: "A teammate adds a service from a visit, at its price in Services & prices.",
                    permission: :office, email_by_default: false, icon: "plus-circle"),
     Definition.new(kind: "invoice_viewed", label: "Invoice opened", hint: "The first time a client opens an invoice.",
                    permission: :office, email_by_default: false, icon: "eye"),

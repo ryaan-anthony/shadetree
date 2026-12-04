@@ -41,7 +41,7 @@
         <%= f.check :auto_create_jobs, label: "Make a job when a quote is approved",
                     hint: "The job takes all the work on the quote, with its client, property, notes and files. When this is off, make the job from the quote's page." %>
         <div class="mt-4"><%= f.check :technicians_see_prices, label: "Technicians see prices",
-                    hint: "On the visits they're sent to; otherwise they see what to do and how much, without prices. Technicians drafting a quote see the catalog prices." %></div>
+                    hint: "On the visits they're sent to; otherwise they see what to do and how much, without prices. Technicians drafting a quote see the prices from Services & prices." %></div>
         <%# JOB-11 (owner, 2026-11-22): for time saved from now on. %>
         <div class="mt-6 border-t border-line pt-4" id="time-tracking-settings">
           <h3 class="section-title">Time tracking</h3>
@@ -81,7 +81,11 @@
       <%= render "request_form_tab", f: %>
     <% else %>
       <%= card title: "Business profile", subtitle: "Shown on quotes, invoices and emails." do %>
-        <%= f.field :name, label: "Business name", placeholder: "e.g. Rivera Home Services" %>
+        <div class="field" data-controller="name-case">
+          <%= f.field :name, label: "Business name", placeholder: "e.g. Rivera Home Services",
+                      data: { name_case_target: "input", action: "blur->name-case#check input->name-case#recheck" } %>
+          <%= render "shared/name_case_hint", id: "business-name-case" %>
+        </div>
         <%= f.field :industry, as: :select, optional: true, include_blank: "Choose an industry", choices: Industry.options %>
         <%= f.field :description, as: :textarea, optional: true, rows: 3,
                     help: "A sentence or two about what you do. Shown on your public pages." %>

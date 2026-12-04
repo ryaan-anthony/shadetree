@@ -22,7 +22,7 @@
                   end %>
   <div class="banner banner-info mb-4" role="status" id="staff-viewer-banner">
     <%= icon "eye" %>
-    <p class="flex-1"><span class="font-semibold">You're signed in to <%= @business.name %>.</span> This is what your client sees.
+    <p class="flex-1"><span class="font-semibold">You're signed in to <%= sentence_end(@business.name) %></span> This is what your client sees.
       Opening it here isn't counted as a view<%= ", and you can't answer for your client here" if @document.is_a?(Quote) %>.
       <%# PAY-02: Pay stays on for staff, so a card can be taken for the client over the phone. %>
       <% if @document.is_a?(Invoice) && @document.online_payable? %>Pay works here if you're taking a card for your client.<% end %>

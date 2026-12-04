@@ -19,7 +19,8 @@ Your clients see your business details on every quote, invoice and email, so sta
 2. Under **Business profile**, check your **Business name** and choose your **Industry**. Names
    can't include the name of a payment app, a bank or a card company. If you rename the business
    after sending quotes or invoices, your next emails to clients wait for a quick check by
-   Shadetree, usually a few hours.
+   Shadetree, usually a few hours. Your name is kept exactly as you type it: if it's all in
+   capitals or all in small letters, a note reminds you that clients will see it like that.
 3. Under **Contact details**, add your **Business email**, **Phone** and **Website**. Clients use
    these to reach you. You need a phone number or an email (or both) before you send quotes.
 4. Under **Address**, add where clients and documents can reach you.

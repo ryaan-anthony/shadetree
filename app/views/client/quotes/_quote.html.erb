@@ -40,15 +40,15 @@
         <% end %>
       <% else %>
       <%# #582: an approval the business recorded (a phone call, #495) doesn't thank the client as if they'd clicked. %>
-      <p class="font-semibold"><%= approval&.signer_name && !approval.on_behalf? ? "Thanks, #{approval.signer_name}. You're all set." : "This quote is approved." %></p>
+      <p class="font-semibold"><%= approval&.signer_name && !approval.on_behalf? ? "Thanks, #{sentence_end(approval.signer_name)} You're all set." : "This quote is approved." %></p>
       <p class="mt-1"><%= details.business.quote_next_steps %></p>
       <% end %>
-      <p class="mt-1">Need to change something? Contact <%= details.contact_name %><%= " below" if details.contact_reachable? %>.</p><%# #519: the owner records the change %>
+      <p class="mt-1">Need to change something? Contact <%= details.contact_reachable? ? "#{details.contact_name} below." : sentence_end(details.contact_name) %></p><%# #519: the owner records the change %>
       <% if approval %>
         <% if approval.on_behalf? %>
           <p class="mt-1 text-sm2" id="approval-recorded">Approved by <%= approval.signer_name %>, recorded by <%= details.business.name %> on <%= local_date(approval.created_at.in_time_zone(@business.time_zone).to_date) %>.</p>
         <% else %>
-          <p class="mt-1 text-sm2">Approved <%= local_time(approval.created_at, zone: @business.time_zone) %><%= " by #{approval.signer_name}" if approval.signer_name %>.</p>
+          <p class="mt-1 text-sm2">Approved <%= local_time(approval.created_at, zone: @business.time_zone) %><%= approval.signer_name ? " by #{sentence_end(approval.signer_name)}" : "." %></p>
         <% end %>
       <% end %>
     </div>
@@ -66,7 +66,7 @@
       <% end %>
       <%# #590 (R3-72): no withdraw (#490: no new states), so say plainly how to go back on it. %>
       <p class="mt-2"><%= details.business.name %> will send you an updated quote at this same link.</p>
-      <p class="mt-1" id="change-request-next">Changed your mind, or want to add something? <%= details.contact_reachable? ? "Call or message #{details.contact_name} below." : "Get in touch with #{details.business.name}." %></p>
+      <p class="mt-1" id="change-request-next">Changed your mind, or want to add something? <%= details.contact_reachable? ? "Call or message #{details.contact_name} below." : "Get in touch with #{sentence_end(details.business.name)}" %></p>
     </div>
   </div>
 <% elsif state == :expired %>

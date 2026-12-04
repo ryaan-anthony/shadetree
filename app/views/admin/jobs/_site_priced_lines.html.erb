@@ -8,7 +8,7 @@
 <% if lines.any? %>
   <div class="banner banner-info mb-4" id="job-site-priced-lines"><%= icon "plus-circle" %>
     <div class="min-w-0 flex-1">
-      <p class="font-semibold">Added on site at the catalog price</p>
+      <p class="font-semibold">Added on site at the price in Services &amp; prices</p>
       <ul class="mt-1 list-disc pl-5">
         <% lines.each do |line| %>
           <li><%= line.name %>: <%= number_with_precision(line.quantity, precision: 4, strip_insignificant_zeros: true) %> × <span class="money"><%= money(Money.new(line.unit_price_cents, job.currency)) %></span>,

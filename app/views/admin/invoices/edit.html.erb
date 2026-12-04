@@ -5,7 +5,7 @@
 <%# The quote builder's form, partials and script, for an invoice (scope "invoice"). %>
 <div data-controller="quote-builder" data-quote-builder-scope-value="invoice"
      data-quote-builder-property-url-value="<%= property_options_admin_quotes_path(name: "invoice[property]") %>">
-<% lede = @invoice.revising? ? "Revision #{@invoice.revision} for #{@invoice.client.display_name}. Changes save as you go." : "Draft for #{@invoice.client.display_name}. Changes save as you go." %>
+<% lede = @invoice.revising? ? "Revision #{@invoice.revision} for #{sentence_end(@invoice.client.display_name)} Changes save as you go." : "Draft for #{sentence_end(@invoice.client.display_name)} Changes save as you go." %>
 <%= page_header "#{@invoice.kind_label} #{@invoice.number}", lede: do %>
   <%# A sent invoice being revised can still be voided instead of re-sent. %>
   <%= render "void", invoice: @invoice if @invoice.voidable? %>
@@ -82,7 +82,7 @@
         <% end %>
       </div>
       <p class="px-5 py-6 text-center text-sm text-muted" data-quote-builder-target="empty" <%= "hidden" if lines.any? %>>
-        <%= @invoice.progress? ? "No items left. A progress invoice only bills the work." : "No items yet. Add one of your services or type a custom line." %>
+        <%= @invoice.progress? ? "No items left. A progress invoice only bills the work." : "No items yet. Add one of your services, or press Add a line to type your own." %>
       </p>
       <% if @invoice.deposit_kind? %>
         <%# PAY-07: one untaxed line, its amount: change the price; nothing else is added. %>
@@ -97,7 +97,7 @@
       <% else %>
         <div class="flex flex-wrap items-end gap-2 border-t border-line px-5 py-4">
           <div class="min-w-0 flex-1 basis-64"><%= render "admin/catalog_items/picker", label: "Add a service", location: @invoice.location %></div>
-          <button type="button" class="<%= button_classes(:secondary) %>" data-action="quote-builder#addCustom"><%= icon "plus" %> Custom line</button>
+          <button type="button" class="<%= button_classes(:secondary) %>" data-action="quote-builder#addCustom"><%= icon "plus" %> Add a line</button>
         </div>
       <% end %>
       <template data-quote-builder-target="template">

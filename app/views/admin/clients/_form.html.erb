@@ -17,9 +17,17 @@
     <%= tag.div(class: ("card-body space-y-4" unless inline)) do %>
       <div class="grid gap-4 sm:grid-cols-2">
         <%# #590: a company alone is enough, so no browser "required" bubble here; the model fills the name from the company. %>
-        <%= f.field :display_name, autofocus: @client.new_record?, placeholder: "Maria Lopez", required: false,
-                    help: (inline ? "Or just a company." : "A person or a business. With only a company, leave this empty.") %>
-        <%= f.field :company_name, optional: true %>
+        <div class="field" data-controller="name-case">
+          <%= f.field :display_name, autofocus: @client.new_record?, placeholder: "Maria Lopez", required: false,
+                      help: (inline ? "Or just a company." : "A person or a business. With only a company, leave this empty."),
+                      data: { name_case_target: "input", action: "blur->name-case#check input->name-case#recheck" } %>
+          <%= render "shared/name_case_hint", id: "client-name-case" %>
+        </div>
+        <div class="field" data-controller="name-case">
+          <%= f.field :company_name, optional: true,
+                      data: { name_case_target: "input", action: "blur->name-case#check input->name-case#recheck" } %>
+          <%= render "shared/name_case_hint", id: "client-company-case" %>
+        </div>
       </div>
 
       <div class="space-y-3" data-controller="nested-fields">
@@ -62,7 +70,7 @@
   <% unless inline %>
     <%= card title: "Details" do %>
       <div class="space-y-4">
-        <%= f.field :tag_list, optional: true, placeholder: "commercial, weekly", help: "Separate tags with commas." %>
+        <%= f.field :tag_list, optional: true, placeholder: "commercial, weekly", help: "Short words to group clients and find them later in the list. Separate them with commas. Only your team sees them." %>
         <%= f.field :notes, as: :textarea, optional: true, rows: 3, help: "Only your team sees notes." %>
         <%= f.check :tax_exempt, label: "Tax exempt", hint: "No tax is added to their quotes and invoices." %>
       </div>

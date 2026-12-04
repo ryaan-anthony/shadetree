@@ -61,7 +61,7 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_select "#quote-progress-invoice-deposit-note", 0, "no deposit paid, no hint"
     pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
     get admin_quote_path(@quote)
-    assert_select "#quote-progress-invoice-deposit-note", "Deposits paid: $300.00. Bill at most $800.00 (still expected less deposits paid) or the rest of the deposit will be refunded."
+    assert_select "#quote-progress-invoice-deposit-note", "Deposits paid: $300.00. Bill at most $800.00 (what's still expected, minus deposits not yet taken off an invoice) or the rest of the deposit will be refunded."
     get admin_job_path(job)
     assert_select "#job-progress-invoice-deposit-note", /Bill at most \$800\.00/
     pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "800", by: @owner) }))
@@ -163,7 +163,7 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
 
     post admin_quote_deposits_path(@quote), params: { amount: "800", deposit_kind: "amount" }
     assert_redirected_to admin_quote_path(@quote)
-    assert_equal "Couldn't take a deposit: A deposit on #{@quote.number} can be at most $770.00: what's still expected, less deposits not yet applied.", flash[:alert]
+    assert_equal "Couldn't take a deposit: A deposit on #{@quote.number} can be at most $770.00: what's still expected, minus deposits not yet taken off an invoice.", flash[:alert]
     follow_redirect!
     assert_select "[data-controller=modal][data-modal-open-value=true] #quote-take-deposit-dialog" do
       assert_select "input#deposit-amount[value=?]", "800"

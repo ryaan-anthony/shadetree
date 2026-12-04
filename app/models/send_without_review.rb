@@ -59,7 +59,7 @@ class SendWithoutReview
   def line_reason(line)
     item = line.catalog_item
     name = line.name.presence || item&.name || "A line"
-    return "#{name}: custom line" unless item
+    return "#{name}: not from your services" unless item
     return "#{name}: service archived" if item.archived?
     return "#{name}: not one you can send without review" unless item.send_without_review
     return "#{name}: unit changed" if line.unit.to_s != item.unit_label

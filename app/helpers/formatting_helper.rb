@@ -153,6 +153,22 @@ module FormattingHelper
     "#{chars.first(head).join}…#{tail}"
   end
 
+  # A name that ends a sentence, with one full stop (#486): a business called "Greenline Lawn Co."
+  # reads "Welcome to Greenline Lawn Co.", never "Co..". Also for names ending in "!", "?" or
+  # "…"; trailing spaces (a non-breaking one too) are dropped first, and no name gives "".
+  #   sentence_end("Greenline Lawn Co.") # => "Greenline Lawn Co."
+  #   sentence_end("Marge Hill")         # => "Marge Hill."
+  def sentence_end(name) = FormattingHelper.sentence_end(name)
+  def self.sentence_end(name)
+    name = name.to_s.sub(/[[:space:]]+\z/, "")
+    return "" if name.empty?
+
+    ends_sentence?(name) ? name : "#{name}."
+  end
+
+  # Whether text already ends a sentence, so a full stop after it would double up.
+  def self.ends_sentence?(text) = text.to_s.match?(/[.!?…]\z/)
+
   # A link to a staff-side file, its long name shortened (#289).
   def attachment_link(file, **options)
     name = file.filename.to_s

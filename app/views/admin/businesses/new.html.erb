@@ -14,8 +14,12 @@
             <ul class="mt-1 list-disc pl-5"><% @business.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div>
         </div>
       <% end %>
-      <%= f.field :name, label: "Business name", autofocus: true, required: true,
-                  placeholder: "e.g. Rivera Home Services", help: "Clients see this on quotes and invoices." %>
+      <div class="field" data-controller="name-case">
+        <%= f.field :name, label: "Business name", autofocus: true, required: true,
+                    placeholder: "e.g. Rivera Home Services", help: "Clients see this on quotes and invoices.",
+                    data: { name_case_target: "input", action: "blur->name-case#check input->name-case#recheck" } %>
+        <%= render "shared/name_case_hint", id: "business-name-case" %>
+      </div>
       <%= f.field :industry, as: :select, label: "What kind of work do you do?", required: true,
                   include_blank: "Choose one", choices: Industry.options,
                   help: "Used to suggest services and wording. You can change it later." %>

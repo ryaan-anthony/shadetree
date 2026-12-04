@@ -18,7 +18,7 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
   test "a new business sees the checklist, ticking from real data" do
     post admin_business_path, params: { business: { name: "Fresh Start Lawns", industry: "landscaping" } }
     follow_redirect!
-    assert_select "h2", /Get set up/
+    assert_select "h2", /Set up your business/
     assert_select ".card", /0 of 3 done/
     assert_select "#setup-checklist[data-tour=checklist] progress[max='3'][value='0']" # ACC-08's tour points here
     assert_equal %w[setup-services setup-client setup-quote setup-payments setup-requests setup-hours], css_select("#setup-checklist li[id^=setup-]").map { _1["id"] }
@@ -65,7 +65,7 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     end
     assert_in_delta 2.hours.to_i, @business.reload.seconds_to_first_quote, 1
     get admin_root_path
-    assert_select "h2", { text: /Get set up/, count: 0 }, "getting paid online, requests and hours are optional (#482)"
+    assert_select "h2", { text: /Set up your business/, count: 0 }, "getting paid online, requests and hours are optional (#482)"
     # The optional steps stay, on their own, until they're done too.
     assert_select "#setup-checklist h2", "You're set up"
     assert_select "#setup-checklist", /A few more things, when you're ready/
@@ -80,7 +80,7 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert @business.reload.onboarded_at
     @business.update!(phone: nil, weekly_hours: nil)
     get admin_root_path
-    assert_select "h2", { text: /Get set up/, count: 0 }
+    assert_select "h2", { text: /Set up your business/, count: 0 }
   end
 
   test "starter services come without prices, so the step asks for them next" do
@@ -115,20 +115,20 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     patch admin_dismiss_setup_path
     assert_redirected_to admin_root_path
     follow_redirect!
-    assert_select "h2", { text: /Get set up/, count: 0 }
+    assert_select "h2", { text: /Set up your business/, count: 0 }
     assert_nil @business.reload.onboarded_at
 
     admin = member_with_role(:admin)
     sign_in admin
     post switch_admin_business_path, params: { business: @business.uid }
     get admin_root_path
-    assert_select "h2", /Get set up/
+    assert_select "h2", /Set up your business/
 
     sign_in users(:one)
     post switch_admin_business_path, params: { business: @business.uid }
     patch admin_show_setup_path
     follow_redirect!
-    assert_select "h2", /Get set up/
+    assert_select "h2", /Set up your business/
   end
 
   test "/admin/setup, an address people guess, opens the checklist on Home" do
@@ -258,7 +258,7 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     get admin_root_path
     assert_redirected_to admin_my_day_path
     follow_redirect!
-    assert_select "h2", { text: /Get set up/, count: 0 }
+    assert_select "h2", { text: /Set up your business/, count: 0 }
     assert_select "h2", /Welcome to #{@business.name}/
     patch admin_dismiss_welcome_path
     get admin_my_day_path

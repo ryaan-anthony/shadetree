@@ -82,7 +82,7 @@ class Admin::BusinessesController < Admin::BaseController
     if membership
       switch_business_to(membership.business)
       respond_to do |format|
-        format.html { redirect_to admin_root_path, notice: "Switched to #{membership.business.name}." }
+        format.html { redirect_to admin_root_path, notice: "Switched to #{helpers.sentence_end(membership.business.name)}" }
         format.json { render json: { success: true, business: { id: membership.business.uid, name: membership.business.name } } }
       end
     else

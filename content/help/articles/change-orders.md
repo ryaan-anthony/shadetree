@@ -31,7 +31,7 @@ paint than you thought. You don't need a new quote for that: change the one they
 ## Change the quote
 
 1. Open the approved quote and press **Change quote**.
-2. Change quantities, prices or discounts, or add a service or a custom line. The changes save as
+2. Change quantities, prices or discounts, or add a service or press **Add a line**. The changes save as
    you go, and **What changes** on the right sums them up.
 
 ![Change quote: the quote's items, ready to change, with what changes and the new total on the right](change-order-builder)

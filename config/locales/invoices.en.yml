@@ -6,7 +6,7 @@ en:
         due_on: "Due date"
         payment_terms: "Payment terms"
       payment:
-        payment_method: "Method"
+        payment_method: "How they paid"
     errors:
       models:
         payment:

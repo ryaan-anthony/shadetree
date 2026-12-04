@@ -110,7 +110,7 @@ class DepositsTest < ActiveSupport::TestCase
   test "the cap: still expected less deposits not yet applied, checked when taken, saved and sent" do
     approved_quote(tax: nil) # $1,700
     error = assert_raises(QuoteDeposits::Refused) { deposit!("1700.01") }
-    assert_equal "A deposit on #{@quote.number} can be at most $1,700.00: what's still expected, less deposits not yet applied.", error.message
+    assert_equal "A deposit on #{@quote.number} can be at most $1,700.00: what's still expected, minus deposits not yet taken off an invoice.", error.message
     first = deposit!("1000")
     assert_raises(QuoteDeposits::Refused) { deposit!("701") }
     second = deposit!("700")

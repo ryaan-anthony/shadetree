@@ -23,7 +23,7 @@ what you're paid.
 
 1. Open the finished job and press **Create invoice**. It bills what was done: the amounts you
    confirmed when you completed the job, and anything added on site. If a teammate added a service
-   on site at its usual price, the job lists it under **Added on site at the catalog price**, so
+   on site at its usual price, the job lists it under **Added on site at the price in Services & prices**, so
    check it first. (Or press **New invoice**
    on **Invoices**, or on the client's page, to start one from scratch.)
    On an approved quote, **Create invoice** bills the unbilled work of every finished job in one
@@ -67,12 +67,12 @@ When you're paid by cash, check or bank transfer:
 
 1. Open the invoice and press **Record payment**.
 2. Enter the **Amount** and the **Date received**.
-3. Choose the **Method**: **Cash**, **Check**, **Bank transfer** or **Other**.
+3. Choose **How they paid**: **Cash**, **Check**, **Bank transfer** or **Other**.
 4. Add a **Reference**, like the check number, if you like.
 5. Leave **Email a receipt** ticked to send your client what was received and what's left to pay.
 6. Press **Record payment**.
 
-![Record a payment: enter the amount, date received and method, keep Email a receipt ticked, then press Record payment](record-a-payment)
+![Record a payment: enter the amount, date received and how they paid, keep Email a receipt ticked, then press Record payment](record-a-payment)
 
 The invoice's **Balance** goes down. When it reaches zero, the invoice is **Paid**.
 

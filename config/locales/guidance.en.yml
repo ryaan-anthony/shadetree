@@ -6,7 +6,7 @@ en:
     tour:
       offer:
         title: "New here? Take a quick look around"
-        text: "Two minutes, six stops, pointing at the real screens. You can stop whenever you like."
+        text: "A short tour of the main screens. Stop whenever you like."
         start: "Take a 2-minute tour"
         skip: "Skip"
         start_field: "Show me around"

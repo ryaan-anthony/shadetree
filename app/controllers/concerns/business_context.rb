@@ -52,7 +52,7 @@ module BusinessContext
   # The business this session was using is gone (membership removed or deactivated).
   def note_lost_access(fallback)
     flash.now[:alert] = if fallback
-      "You no longer have access to the business you were using, so you're now in #{fallback.business.name}."
+      "You no longer have access to the business you were using, so you're now in #{FormattingHelper.sentence_end(fallback.business.name)}"
     else
       "You no longer have access to the business you were using."
     end

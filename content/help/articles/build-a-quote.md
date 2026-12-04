@@ -33,7 +33,7 @@ until then, so take your time.
 3. Under **Items**, use **Add a service** to pick from your
    [services and prices](add-services-and-prices). The name, description and price come across,
    and you can change any of them on this quote.
-4. For something you don't keep as a service, press **Custom line** and type it in
+4. For something you don't keep as a service, press **Add a line** and type it in
    **Item or service**. Every line needs a name before the quote can be sent.
 5. Set **Qty**, **Unit** and **Price** for each line. Use **Discount** on a line for money off
    that line, as a percent or an amount.

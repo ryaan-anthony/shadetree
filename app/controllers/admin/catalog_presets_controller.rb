@@ -19,7 +19,7 @@ class Admin::CatalogPresetsController < Admin::BaseController
 
     added = preset.add_to_catalog!(names)
     if added.none?
-      return redirect_after_setup_step admin_catalog_items_path, notice: "Nothing new to add: those services are already in your catalog."
+      return redirect_after_setup_step admin_catalog_items_path, notice: "Nothing new to add: those services are already in Services & prices."
     end
 
     # #483: they come without prices, so price them all on one page next (the checklist's

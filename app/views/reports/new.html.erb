@@ -11,7 +11,7 @@
     <%= f.field :note, as: :textarea, label: "What looks wrong?", rows: 5, maxlength: AbuseReport::NOTE_MAX, required: true,
                 placeholder: "For example: the email says it's from my bank and asks me to pay by a link." %>
     <%= f.field :reporter_email, as: :email, label: "Your email", optional: true, autocomplete: "email", maxlength: 254,
-                help: "Only if you'd like us to be able to reply. We don't share it with #{@report.shown_business_name}." %>
+                help: "Only if you'd like us to be able to reply. We don't share it with #{sentence_end(@report.shown_business_name)}" %>
     <%= f.submit_button "Send report", size: :lg, class: "w-full" %>
     <p class="text-center text-sm2 text-muted">Don't click links or pay anything you're unsure about. See our <%= link_to "privacy policy", privacy_path, class: "underline" %>.</p>
   <% end %>

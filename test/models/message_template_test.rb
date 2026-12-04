@@ -10,6 +10,14 @@ class MessageTemplateTest < ActiveSupport::TestCase
     assert_equal "Hi Maria, Q-1 !", MessageTemplate.render("Hi {{ client_first_name }}, {{quote_number}} {{missing}}!", { "client_first_name" => "Maria", "quote_number" => "Q-1" })
   end
 
+  test "a name ending in a full stop doesn't get a second one; an ellipsis stays (#486)" do
+    values = { "business_name" => "Greenline Lawn Co.", "client_first_name" => "Marge" }
+    assert_equal "Thanks for choosing Greenline Lawn Co. See you, Marge.",
+                 MessageTemplate.render("Thanks for choosing {{business_name}}. See you, {{client_first_name}}.", values)
+    assert_equal "Greenline Lawn Co....", MessageTemplate.render("{{business_name}}...", values), "an ellipsis is the owner's own words"
+    assert_equal "Thanks for choosing Yard Pros!", MessageTemplate.render("Thanks for choosing {{business_name}}.", { "business_name" => "Yard Pros!" })
+  end
+
   test "a document's own note goes above the wording, once; no note leaves the wording as is (#488)" do
     assert_equal "See you Tuesday.\nBring the dog in.\n\nHi Maria", MessageTemplate.with_note(" See you Tuesday.\r\nBring the dog in.\n", "Hi Maria")
     assert_equal "Hi Maria", MessageTemplate.with_note(nil, "Hi Maria")

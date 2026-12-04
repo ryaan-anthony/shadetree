@@ -251,7 +251,7 @@ class Admin::SendWithoutReviewTest < ActionDispatch::IntegrationTest
   test "another business's service, even one marked to send without review, is only a custom line here" do
     theirs = as_business(businesses(:two)) { CatalogItem.create!(name: "Gutter clean", unit: "visit", unit_price: "150", send_without_review: true) }
     autosave(catalog_item: theirs.uid)
-    assert_select "turbo-stream[target=without-review] template", html: /Gutter clean: custom line/
+    assert_select "turbo-stream[target=without-review] template", html: /Gutter clean: not from your services/
     post admin_quote_send_path(@quote), params: { channel: "link" }
     assert_equal "draft", status
   end

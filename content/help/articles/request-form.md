@@ -3,7 +3,7 @@ title: Take requests online with your request form
 summary: Turn on your own request page, share its link or QR code, and see what clients fill in.
 category: clients-requests
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-03
 screenshots:
   - name: request-form-settings
     path: /admin/business/edit?tab=request_form
@@ -18,7 +18,7 @@ when, and photos. Their request lands in **Requests**, and everyone with office 
 ## Turn it on
 
 Your form is off until you turn it on. On a new business, **Turn it on** under **Take requests
-online** in **Get set up** on **Home** does it in one press. Or:
+online** in **Set up your business** on **Home** does it in one press. Or:
 
 1. Open **Settings**, then **Request form**.
 2. Tick **Take requests online**. When it's off, the page shows your phone and email instead.

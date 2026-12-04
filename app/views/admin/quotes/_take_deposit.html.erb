@@ -19,7 +19,7 @@
                          id: "deposit-kind", class: "select w-auto" %>
         </div>
         <% if refused %><p class="error-text" role="alert"><%= icon "alert-circle" %><%= refused["message"] %></p><% end %>
-        <p class="help" id="deposit-amount-hint"><%= quote.recurring? ? "Each visit is" : "The quote's total is" %> <%= money(quote.totals.total) %>. At most <%= money(Money.new(room, currency)) %>: what's still expected, less deposits not yet applied. It isn't taxed: tax is charged on the work's invoices.</p>
+        <p class="help" id="deposit-amount-hint"><%= quote.recurring? ? "Each visit is" : "The quote's total is" %> <%= money(quote.totals.total) %>. At most <%= money(Money.new(room, currency)) %>: what's still expected, minus deposits not yet taken off an invoice. No tax is added to a deposit: tax goes on the invoices for the work.</p>
       </div>
       <div class="flex flex-wrap justify-end gap-2">
         <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Cancel</button>

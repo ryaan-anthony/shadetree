@@ -493,7 +493,7 @@ class Job < ApplicationRecord
   def notify_priced_site_line(line, by:)
     NotificationType.deliver("site_line_priced", business:, subject: self, actor: by,
                              title: "#{by&.full_name || "A teammate"} added #{line.name} to #{number} on site",
-                             body: "#{line.quantity.to_d.to_s("F").delete_suffix(".0")} × #{Money.new(line.unit_price_cents, currency).format} at the catalog price",
+                             body: "#{line.quantity.to_d.to_s("F").delete_suffix(".0")} × #{Money.new(line.unit_price_cents, currency).format} at its price in Services & prices",
                              path: Rails.application.routes.url_helpers.admin_job_path(self))
   end
 

@@ -4,9 +4,9 @@
 <%# The controller wraps the header too, so its save status and Preview are in scope. %>
 <div data-controller="quote-builder" data-quote-builder-property-url-value="<%= property_options_admin_quotes_path %>">
 <% lede = if @quote.revising?
-     "Revision #{@quote.revision} for #{@quote.client.display_name}. Changes save as you go; your client sees it's being updated until you send it."
+     "Revision #{@quote.revision} for #{sentence_end(@quote.client.display_name)} Changes save as you go; your client sees it's being updated until you send it."
    else
-     "Draft for #{@quote.client.display_name}. Changes save as you go."
+     "Draft for #{sentence_end(@quote.client.display_name)} Changes save as you go."
    end %>
 <%= page_header "Quote #{@quote.number}", lede: do %>
   <span class="save-status" id="save_status" role="status" data-quote-builder-target="status">Saved</span>
@@ -100,11 +100,11 @@
         <% end %>
       </div>
       <p class="px-5 py-6 text-center text-sm text-muted" data-quote-builder-target="empty" <%= "hidden" if lines.any? %>>
-        No items yet. Add one of your services or type a custom line.
+        No items yet. Add one of your services, or press Add a line to type your own.
       </p>
       <div class="flex flex-wrap items-end gap-2 border-t border-line px-5 py-4">
         <div class="min-w-0 flex-1 basis-64"><%= render "admin/catalog_items/picker", label: "Add a service", location: @quote.location %></div>
-        <button type="button" class="<%= button_classes(:secondary) %>" data-action="quote-builder#addCustom"><%= icon "plus" %> Custom line</button>
+        <button type="button" class="<%= button_classes(:secondary) %>" data-action="quote-builder#addCustom"><%= icon "plus" %> Add a line</button>
       </div>
       <template data-quote-builder-target="template">
         <%= render "line", line: QuoteLineItem.new(quote: @quote, key: "NEW_KEY", quantity: 1, taxable: true), index: "NEW_INDEX" %>
