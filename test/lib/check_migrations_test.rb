@@ -5,7 +5,8 @@ require "open3"
 class CheckMigrationsTest < ActiveSupport::TestCase
   SCRIPT = Rails.root.join("script/check_migrations").to_s
 
-  def check(*files) = Open3.capture2e(RbConfig.ruby, SCRIPT, *files)
+  # Plain output (in Actions it prints ::error annotations instead).
+  def check(*files) = Open3.capture2e({ "GITHUB_ACTIONS" => nil }, RbConfig.ruby, SCRIPT, *files)
 
   def migration(source)
     file = Tempfile.new([ "20990101000000_example", ".rb" ])
