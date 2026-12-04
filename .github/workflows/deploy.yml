@@ -22,12 +22,6 @@
 # keeps the last containers on the VM). The backup lock is held around the deploy (ops/deploy/hold.sh),
 # and the nightly backup is installed on the VM first (ops/backup/install.sh). Jobs run inside Puma.
 #
-# Migrations run as the new container boots (db:prepare), with the old release still serving; they
-# change the schema only. Once the new release serves, `bin/rails deploy_tasks:run` runs the pending
-# after-deploy tasks (db/tasks: data changes through application code, ADR 0033) in it, under the
-# backup lock again. A failed task fails the run but the new release keeps serving: the runbook says
-# how to see and retry it (docs/runbooks/operations.md, After-deploy tasks).
-#
 # This runs on a self-hosted runner, so it never runs for pull requests: only for pushes to main
 # (through CI's and Deploy CI's completed runs, checked to be pushes to this repository), tags and
 # manual runs. Deploy CI fails if any workflow a pull request triggers uses a self-hosted runner.
@@ -213,8 +207,7 @@ jobs:
     concurrency:
       group: deploy-${{ needs.gate.outputs.environment }}
       cancel-in-progress: false
-    # Above hold.sh's 20-minute wait for a running backup plus the deploy, then (rarely) a second wait
-    # before the after-deploy tasks, plus the tasks.
+    # Above hold.sh's 20-minute wait for a running backup plus the deploy.
     timeout-minutes: 60
     env:
       ENVIRONMENT: ${{ needs.gate.outputs.environment }}
@@ -512,51 +505,7 @@ jobs:
             ssh -F "$SSH_CONFIG" server "docker rm '$retired' > /dev/null 2>&1 || true; rm -f '$DEPLOY_DIR/shadetree-$ENVIRONMENT.env'"
           fi
 
-      - name: Run the after-deploy tasks, holding the backup lock
-        id: tasks
-        # ADR 0033: one-off data changes through application code (db/tasks), run once the new release
-        # is serving, never in a migration. A failed task fails this run, visibly, but the new release
-        # stays serving (it was already healthy); the task is recorded as failed, reported to Sentry,
-        # and the tasks after it wait. See docs/runbooks/operations.md, After-deploy tasks.
-        env:
-          # Kamal reads its whole configuration, secrets included, for any command.
-          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
-          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-          STRIPE_CONNECT_WEBHOOK_SECRET: ${{ secrets.STRIPE_CONNECT_WEBHOOK_SECRET }}
-          INBOUND_EMAIL_SECRET: ${{ secrets.INBOUND_EMAIL_SECRET }}
-          EMAIL_EVENTS_SECRET: ${{ secrets.EMAIL_EVENTS_SECRET }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: |
-          # The same lock as the deploy (hold.sh): no task runs during a restore or beside a backup. No
-          # free-disk check this time (MIN_FREE_MB=0): the new image has just taken some, and the lock is
-          # all the tasks need.
-          coproc LOCK { ssh -F "$SSH_CONFIG" server "MIN_FREE_MB=0 bash '$DEPLOY_DIR/ops-$DEPLOY_SHA/ops/deploy/hold.sh' '$ENVIRONMENT' '$DEPLOY_SHA' '$DB_NETWORK'" 2>&1; }
-          lock_out="${LOCK[0]}" lock_in="${LOCK[1]}" locked=no
-          while IFS= read -r -u "$lock_out" line; do
-            echo "$line"
-            if [ "$line" = locked ]; then locked=yes; break; fi
-          done
-          [ "$locked" = yes ] || { echo "::error::the after-deploy tasks could not take the backup lock (above): the new release is serving, but its tasks have not run. Run them when the lock is free (docs/runbooks/operations.md, After-deploy tasks)"; exit 1; }
-          release() { eval "exec ${lock_in}>&-"; wait "$LOCK_PID" 2> /dev/null || true; }
-          trap release EXIT
-
-          # In this run's release, which is serving now (--reuse: its container, no new one; --version:
-          # fails if it isn't running), on one container (--primary). Kamal shows the output once the
-          # tasks have finished. If this run is cancelled or times out, the tasks go on in the container
-          # (holding their own lock, no longer the backup lock): check deploy_tasks:status before a restore.
-          if ! kamal app exec -d "$ENVIRONMENT" --reuse --version "$DEPLOY_SHA" --primary "bin/rails deploy_tasks:run"; then
-            echo "::error::an after-deploy task failed (above). The new release is serving; the task is recorded as failed and reported to Sentry, and the tasks after it have not run. See its error with kamal app exec -d $ENVIRONMENT --reuse \"bin/rails deploy_tasks:status\", then fix the task in a new release, or fix the data (or wait out a passing problem) and re-run this Deploy run's failed jobs (docs/runbooks/operations.md, After-deploy tasks)"
-            exit 1
-          fi
-          echo "After-deploy tasks: done" >> "$GITHUB_STEP_SUMMARY"
-
       - name: Take the first backup
-        # Also when a task failed: the new release is serving either way.
-        if: ${{ !cancelled() && (steps.tasks.outcome == 'success' || steps.tasks.outcome == 'failure') }}
         run: |
           # Only when the backup location holds no set at all, in the background.
           ssh -F "$SSH_CONFIG" server "bash ~/.local/share/shadetree-$ENVIRONMENT/backup/docker.sh '$ENVIRONMENT' first-backup" \

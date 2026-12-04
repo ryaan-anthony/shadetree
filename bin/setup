@@ -26,10 +26,6 @@ FileUtils.chdir APP_ROOT do
     DATABASE_URL (or PGHOST/PGUSER/PGPASSWORD) at a server you can use. See README.md.
   MSG
 
-  # Data changes the deploys run after migrating (db/tasks, ADR 0033); nothing to do on a new database.
-  puts "\n== Running after-deploy tasks =="
-  system! "bin/rails deploy_tasks:run"
-
   puts "\n== Loading demo data =="
   system! "bin/rails db:seed"
 

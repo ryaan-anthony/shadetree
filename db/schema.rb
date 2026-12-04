@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -525,17 +525,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_020000) do
     t.index ["business_id"], name: "index_data_exports_on_business_id"
     t.index ["requested_by_id"], name: "index_data_exports_on_requested_by_id"
     t.index ["uid"], name: "index_data_exports_on_uid", unique: true
-  end
-
-  create_table "deploy_tasks", force: :cascade do |t|
-    t.string "version", null: false
-    t.string "name", null: false
-    t.datetime "ran_at"
-    t.integer "duration_ms"
-    t.text "error"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["version"], name: "index_deploy_tasks_on_version", unique: true
   end
 
   create_table "document_sequences", force: :cascade do |t|

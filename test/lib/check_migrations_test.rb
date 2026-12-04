@@ -1,7 +1,7 @@
 require "test_helper"
 require "open3"
 
-# ADR 0033: CI's Lint job fails a migration that uses application code (script/check_migrations).
+# AGENTS.md, Migrations: CI's Lint job fails a migration that uses application code (script/check_migrations).
 class CheckMigrationsTest < ActiveSupport::TestCase
   SCRIPT = Rails.root.join("script/check_migrations").to_s
 

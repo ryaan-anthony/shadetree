@@ -48,12 +48,12 @@ See `docs/plans/00-vision.md` → Cross-cutting requirements.
 - **CI:** lint, security scans, unit/integration and system tests must be green.
 - **Migrations change the schema only,** with migration helpers and plain SQL: never application
   models, services, constants, callbacks or `Rails.application` (a throwaway model defined inside
-  the migration is allowed, SQL is better). A data change that needs application code (a backfill
-  through a model) is an **after-deploy task**: `db/tasks/<timestamp>_<name>.rb` defining
-  `Tasks::<Name>#call`, idempotent and a no-op on an empty database; deploys run it once after the
-  release is serving (`bin/rails deploy_tasks:run`). `script/check_migrations` (CI's Lint job) and
-  CI's upgrade jobs (from production's and staging's releases) enforce this ([ADR 0033](docs/adr/0033-after-deploy-tasks.md),
-  `docs/runbooks/operations.md`). Keep migrations backward-compatible with the previous release.
+  the migration is allowed, SQL is better). A migration runs today's code against the schema as it
+  was when it was written, so app code in one breaks once that code reads a newer table (staging
+  could not deploy from 2026-12-02 to 2026-12-04 because of this). A data change that needs
+  application code is a rake task, idempotent, that the PR asks to run after deploy (like
+  `clients:reindex_search`). `script/check_migrations` (CI's Lint job) enforces this; automated
+  after-deploy tasks and an upgrade check in CI are #608, before launch.
 
 ## Sending to clients
 
@@ -96,7 +96,7 @@ retake every picture with `bin/help-screenshots --all`.
 | Tests | `bin/rails test`, `bin/rails test:system` |
 | Lint | `bin/rubocop` (`-a` to auto-fix) |
 | Security | `bin/brakeman`, `bin/bundler-audit`, `bin/importmap audit` |
-| After-deploy tasks | `bin/rails deploy_tasks:status`, `deploy_tasks:run`; `script/check_migrations` |
+| Migration lint | `script/check_migrations` |
 | Plan docs | `script/plan/lint`; `script/plan/sync_issues --dry-run` after editing specs |
 | Help screenshots | `bin/help-screenshots` (capture changed and new), `--check` (what CI runs); [runbook](docs/runbooks/help-screenshots.md) |
 
