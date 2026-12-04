@@ -11,11 +11,11 @@
     <a href="#main" class="<%= button_classes(:secondary, extra: "sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[200]") %>"><%= t(".skip_link") %></a><%# first, above the banner %>
     <%= render "layouts/impersonation_banner" %>
     <%= render "shared/marketing/navigation" %>
-    <%= render "shared/marketing/language_hint" if I18n.locale == I18n.default_locale && localized_page? %>
     <main id="main">
       <%= yield %>
     </main>
     <%= render "shared/marketing/footer" %>
+    <%= render "shared/marketing/language_hint" if I18n.locale == I18n.default_locale && localized_page? %>
     <%= flash_toasts %>
     <%= render "components/confirm_dialog" %>
     <%= inline_styles_tag %>

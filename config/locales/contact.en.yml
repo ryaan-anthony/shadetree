@@ -2,10 +2,7 @@
 en:
   contact:
     create:
-      # The form guard's answers (AbuseProtection::PROBLEMS), and too many messages from one network.
-      expired: "This page was open for a while. Check your details and send it again."
-      too_fast: "Check your details, then send it again."
-      reused: "Check your details, then send it again."
+      # Too many messages from one network (the form guard's own answers are in forms.en.yml).
       too_many: "We've had a lot of messages from your network. Try again in a few minutes."
   activerecord:
     attributes:

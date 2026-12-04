@@ -7,12 +7,10 @@ es:
         lede: "Empieza gratis. Sin tarjeta."
         have_account: "¿Ya tienes una cuenta?"
         sign_in: "Inicia sesión"
-        email: "Correo electrónico del trabajo"
+        email: "Correo electrónico de tu negocio"
         email_help: "Te enviaremos un enlace para confirmarlo. Lo necesitarás antes de enviar algo a tus clientes o a tu equipo."
-        did_you_mean_before: "¿Quisiste decir"
-        did_you_mean_after: "?"
+        suggestion_html: "¿Quisiste decir %{suggestion}? %{use_it} o %{keep_mine}"
         use_it: "Usarlo"
-        or: "o"
         keep_mine: "dejar el mío"
         did_you_mean: "¿Quisiste decir %{email}?"
         use_suggestion: "Usar %{email}"
@@ -31,7 +29,9 @@ es:
           ok: "Aceptable"
           good: "Buena"
           strong: "Segura"
-        more_to_go: "Faltan %{count}"
+        more_to_go:
+          one: "Falta %{count} carácter"
+          other: "Faltan %{count} caracteres"
         long_enough: "La contraseña ya es lo bastante larga."
       error_messages:
         things_to_fix:
@@ -50,7 +50,7 @@ es:
         last_name: "Apellido"
         email: "Correo electrónico"
         password: "Contraseña"
-        terms_of_service: "Términos del servicio"
+        terms_of_service: "Términos de servicio"
     errors:
       models:
         user:

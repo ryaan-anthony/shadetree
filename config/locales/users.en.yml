@@ -11,11 +11,9 @@ en:
         sign_in: "Sign in"
         email: "Work email"
         email_help: "We'll email you a link to confirm it. You'll need it before anything goes to clients or teammates."
-        # #485: "Did you mean ana@gmail.com? Use it or keep mine"
-        did_you_mean_before: "Did you mean"
-        did_you_mean_after: "?"
+        # #485: "Did you mean ana@gmail.com? Use it or keep mine" (the address and the two buttons go in)
+        suggestion_html: "Did you mean %{suggestion}? %{use_it} or %{keep_mine}"
         use_it: "Use it"
-        or: "or"
         keep_mine: "keep mine"
         # Said by screen readers and on the buttons, with the address in %{email}.
         did_you_mean: "Did you mean %{email}?"
@@ -35,7 +33,9 @@ en:
           ok: "OK"
           good: "Good"
           strong: "Strong"
-        more_to_go: "%{count} more to go"
+        more_to_go:
+          one: "%{count} more to go"
+          other: "%{count} more to go"
         long_enough: "Password is long enough."
       error_messages:
         things_to_fix:

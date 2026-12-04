@@ -14,6 +14,11 @@ module LocaleHelper
   # What each language is called in itself, for the switch.
   NAMES = { en: "English", es: "Español" }.freeze
 
+  # Open Graph's names for them (Facebook's list: es_LA is Latin American Spanish).
+  OG_LOCALES = { en: "en_US", es: "es_LA" }.freeze
+
+  def og_locale(locale = I18n.locale) = OG_LOCALES.fetch(locale.to_sym)
+
   def localized_page? = PAGES.key?("#{controller_path}##{action_name}")
 
   # The address of this page in another language, or that language's home page.
@@ -26,8 +31,9 @@ module LocaleHelper
   end
 
   # <link rel="alternate" hreflang> for every language, plus x-default (English).
+  # Only on pages search engines may index (not the contact form's "sent" page).
   def hreflang_links
-    return unless localized_page?
+    return unless localized_page? && meta_index?
 
     links = I18n.available_locales.map { |locale| tag.link(rel: "alternate", hreflang: locale, href: "#{public_base_url}#{page_in(locale)}") }
     links << tag.link(rel: "alternate", hreflang: "x-default", href: "#{public_base_url}#{page_in(I18n.default_locale)}")

@@ -41,10 +41,10 @@ module MarketingHelper
   end
 
   # PLT-24: words whose English lives in data rather than a locale file (plans, industries).
-  # English shows the data as it is; another language uses its locale file (marketing_data.es.yml)
-  # and fails loudly in tests when a key is missing there.
+  # English shows the data as it is; another language uses its locale file (marketing_data.es.yml),
+  # falling back to the English rather than failing the page (the key test catches the gap).
   def in_language(english, key)
-    I18n.locale == I18n.default_locale ? english : I18n.t(key, raise: true)
+    I18n.locale == I18n.default_locale ? english : I18n.t(key, default: english)
   end
 
   # A plan's description is operators' text (BIL-01): a plan added later without a translation

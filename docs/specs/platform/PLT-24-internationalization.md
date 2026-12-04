@@ -27,14 +27,15 @@ listed under Out of scope and will get its own criteria.
       `/es` plus the English path (`/es/pricing`, `/es/users/sign_up`). English stays unprefixed and
       renders as before; nothing redirects by browser language, and `?locale=` is ignored.
 - [x] Each of those pages says `lang="es"` or `lang="en"` and links `hreflang` en, es and
-      x-default (English); titles, descriptions and link previews are in the page's language; the
-      sitemap lists the Spanish pages.
-- [x] A switch, "English | Español", is in sight in the header of every marketing page, on a 360 px
+      x-default (English) where indexed; titles, descriptions and link previews (with `og:locale`)
+      are in the page's language; the sitemap lists the Spanish pages.
+- [x] A switch, a globe and "English | Español", is in sight in the header of every marketing page, on a 360 px
       phone (its own row above the header) and on a desktop (in the header's row). The current
       language is marked, and the other goes to the same page in that language (to its home page
       where a page is only in English).
-- [x] English pages offer "Ver en español" when the browser's first language is Spanish. It can be
-      dismissed, and the browser remembers.
+- [x] English pages offer "Ver en español", floating at the bottom, when the browser's first
+      language is Spanish. It can be dismissed, and the browser remembers. The English sign-in page
+      links to the Spanish sign-up.
 - [x] On Spanish pages, links stay in Spanish; pages only in English so far say so ("Términos
       (en inglés)"): legal pages until #274's English is final, and help until phase 2.
 - [x] Signing up from `/es` saves Spanish as the person's language and as the language of the
@@ -79,7 +80,10 @@ listed under Out of scope and will get its own criteria.
   both checked against en and es. The staff app ignores them until phase 2, and Devise's
   "Welcome!" after sign-up is English because the next page is.
 - Plan names (Free, Starter, Pro, Business) stay as they are in Spanish: they're product names in
-  billing and the app (coordinator; needs owner confirmation).
+  billing and the app (coordinator; needs owner confirmation). Review of #609 agrees, and asks
+  that prose always say "el plan Free" / "el plan Starter"; "Gratis" can be weighed in phase 2.
+- "Tú" on the marketing site (review of #609 agrees); "usted" on quotes, invoices and other
+  documents clients receive is a phase 2 question.
 - A page only in English (sign in, help, legal) shows the switch, whose "Español" goes to `/es`
   (coordinator; needs owner confirmation).
 - "Iniciar sesión" leads to the English sign-in page without "(en inglés)" (coordinator; needs

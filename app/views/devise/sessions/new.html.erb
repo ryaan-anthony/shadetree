@@ -1,6 +1,8 @@
 <%= render layout: "devise/shared/card", locals: {
       title: "Sign in to Shadetree",
-      footer: safe_join([ "New here? ", link_to("Create an account", new_registration_path(resource_name), class: "font-semibold text-canopy hover:underline") ]) } do %>
+      footer: safe_join([ "New here? ", link_to("Create an account", new_registration_path(resource_name), class: "font-semibold text-canopy hover:underline"),
+                          # PLT-24: sign-in is only in English, so Spanish sign-up stays one tap away.
+                          tag.p(link_to(t("shared.marketing.language_hint.sign_up", locale: :es), new_user_registration_path(locale: :es), lang: "es", hreflang: "es", class: "hover:underline"), class: "mt-2 text-sm2") ]) } do %>
   <%= form_for(resource, as: resource_name, url: session_path(resource_name), data: { turbo: false }) do |f| %><%# a new session means a new CSP nonce: load the next page in full (PLT-13) %>
     <%= f.field :email, as: :email, autofocus: resource.email.blank?, autocomplete: "email", required: true %><%# filled in after confirming: the password is next %>
     <div class="field">

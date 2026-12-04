@@ -18,9 +18,10 @@
                   help: t("devise.registrations.new.email_help"),
                   "aria-describedby": "email-suggestion", data: { email_suggestion_target: "input", action: "blur->email-suggestion#check" } %>
       <p class="help text-ink" id="email-suggestion" data-email-suggestion-target="box" hidden><%# #485 %>
-        <%= t("devise.registrations.new.did_you_mean_before") %> <span class="font-semibold" data-email-suggestion-target="suggestion"></span><%= t("devise.registrations.new.did_you_mean_after") %>
-        <button type="button" class="font-semibold text-canopy underline underline-offset-2" data-email-suggestion-target="accept" data-action="email-suggestion#accept"><%= t("devise.registrations.new.use_it") %></button>
-        <%= t("devise.registrations.new.or") %> <button type="button" class="font-semibold text-canopy underline underline-offset-2" data-email-suggestion-target="keep" data-action="email-suggestion#keep"><%= t("devise.registrations.new.keep_mine") %></button>
+        <%= t("devise.registrations.new.suggestion_html",
+              suggestion: tag.span(class: "font-semibold", data: { email_suggestion_target: "suggestion" }),
+              use_it: tag.button(t("devise.registrations.new.use_it"), type: "button", class: "font-semibold text-canopy underline underline-offset-2", data: { email_suggestion_target: "accept", action: "email-suggestion#accept" }),
+              keep_mine: tag.button(t("devise.registrations.new.keep_mine"), type: "button", class: "font-semibold text-canopy underline underline-offset-2", data: { email_suggestion_target: "keep", action: "email-suggestion#keep" })) %>
       </p>
     </div>
     <%= render "devise/shared/password_field", form: f %>

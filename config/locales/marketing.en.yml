@@ -28,6 +28,9 @@ en:
         text: "Prefer English?"
         link: "View this page in English"
         dismiss: "Dismiss"
+        region: "Language suggestion"
+        # On the English sign-in page, for someone who came from the other language's site.
+        sign_up: "New here? Create your account in English"
       footer:
         home: "Shadetree home"
         tagline: "Quotes, scheduling and payments for small service businesses."

@@ -14,13 +14,13 @@ class SpanishMarketingTest < ApplicationSystemTestCase
     click_on "Español"
     assert_current_path "/es/pricing"
     assert_selector "h1", text: "Gratis hasta que se pague solo."
-    assert_selector "a[aria-current=true]", text: "Español", visible: true
+    assert_selector "a[aria-current=page]", text: "Español", visible: true
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("window.innerWidth"), "nothing spills past the screen"
 
     page.current_window.resize_to(1400, 1400)
     within("header") { click_on "English" }
     assert_current_path "/pricing"
-    assert_selector "header a[aria-current=true]", text: "English"
+    assert_selector "header a[aria-current=page]", text: "English"
   end
 
   test "Spanish browsers are offered the Spanish page, never sent there, and a dismissal is remembered" do
@@ -49,14 +49,16 @@ class SpanishMarketingTest < ApplicationSystemTestCase
   test "the Spanish sign-up page's live help is in Spanish" do
     visit "/es/users/sign_up"
     fill_in "Contraseña", with: "corta"
-    assert_text "Faltan 5"
+    assert_text "Faltan 5 caracteres"
+    fill_in "Contraseña", with: "casi larg"
+    assert_text "Falta 1 carácter"
     fill_in "Contraseña", with: "una frase bastante larga"
     assert_selector "[data-password-strength-target=status]", text: "La contraseña ya es lo bastante larga.", visible: :all
-    fill_in "Correo electrónico del trabajo", with: "ana@gmial.com"
+    fill_in "Correo electrónico de tu negocio", with: "ana@gmial.com"
     find_field("Nombre").click
     assert_selector "#email-suggestion", text: "¿Quisiste decir ana@gmail.com?"
     click_on "Usar ana@gmail.com"
-    assert_field "Correo electrónico del trabajo", with: "ana@gmail.com"
+    assert_field "Correo electrónico de tu negocio", with: "ana@gmail.com"
   end
 
   test "the Spanish pages pass axe, wide and on a phone" do

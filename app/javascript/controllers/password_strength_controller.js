@@ -5,7 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["input", "bar", "label", "status"]
   // PLT-24: the words, in the page's language (devise/shared/_password_field)
-  static values = { words: { type: Object, default: { ok: "OK", good: "Good", strong: "Strong", more: "%{count} more to go", long_enough: "Password is long enough." } } }
+  static values = { words: { type: Object, default: { ok: "OK", good: "Good", strong: "Strong", more: { one: "%{count} more to go", other: "%{count} more to go" }, long_enough: "Password is long enough." } } }
 
   connect() {
     this.update()
@@ -24,11 +24,17 @@ export default class extends Controller {
     })
     // #485: too short says how many more characters it needs
     const missing = min - value.length
-    this.labelTarget.textContent = score === 1 ? words.more.replace("%{count}", missing) : labels[score]
+    this.labelTarget.textContent = score === 1 ? this.more(words.more, missing) : labels[score]
     // Screen readers hear it once, on reaching the minimum, not a count on every key.
     const longEnough = score >= 2
     if (this.hasStatusTarget && longEnough !== this.wasLongEnough) this.statusTarget.textContent = longEnough ? words.long_enough : ""
     this.wasLongEnough = longEnough
+  }
+
+  // "Falta 1 carácter" / "Faltan 5 caracteres": the page language's plural rule picks the form.
+  more(forms, count) {
+    const rule = new Intl.PluralRules(document.documentElement.lang || "en").select(count)
+    return (forms[rule] || forms.other).replace("%{count}", count)
   }
 
   score(value, min) {

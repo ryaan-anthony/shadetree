@@ -16,14 +16,17 @@ files still have the same keys.
 
 ## Choices that apply everywhere
 
-- **"Tú", not "usted".** Friendly and short, like the English. If the reviewer prefers "usted"
-  for business owners, every page changes, so decide this first.
+- **"Tú", not "usted".** Friendly and short, like the English; the #609 review agreed for the
+  marketing site. Whether quotes, invoices and other documents clients receive use "usted" is a
+  phase 2 question.
 - **Neutral Latin American words.** "Celular" (not "móvil"), "computadora", "agendar/programar".
   Some words are Mexican-leaning ("alberca", "plomería"); see the table.
 - **Numbers and money** are written as in Mexico and the US: $1,333.12 (not 1.333,12). Prices
   are in US dollars.
 - **Plan names stay in English** (Free, Starter, Pro, Business): they're names in billing and in
-  the app. "Powered by Shadetree" stays in English too: it's the exact text clients see.
+  the app. In sentences they always read "el plan Free", "Todo lo del plan Starter", never a bare
+  "Free" (review of #609). Calling the free plan "Gratis" can be weighed in phase 2.
+  "Powered by Shadetree" stays in English too: it's the exact text clients see.
 - **The app is still English.** After signing up, a Spanish-speaking owner lands in the English
   app until phase 2. Settings names in the copy ("Configuración → Plan") are already the planned
   Spanish ones, so they won't match the English app until then.
@@ -48,11 +51,21 @@ files still have the same keys.
 | change order | orden de cambio | solicitud de cambio | Construction standard. Not on the site yet. |
 | recurring work | trabajos recurrentes | trabajos periódicos | Not on the site yet. |
 | line item | concepto | partida, renglón | What Mexican invoices call each line. |
-| arrival window | franja de llegada | ventana de llegada, horario de llegada | "Ventana" is a direct copy of the English. |
+| arrival window | horario de llegada | franja de llegada, ventana de llegada | Review of #609: "franja" is less familiar; "ventana" copies the English. Also in the table below. |
 | request page | página de solicitudes | formulario de solicitudes | — |
 | sign in / sign up | iniciar sesión / crear cuenta | entrar / registrarse | Standard web wording. |
 | Start free | Empieza gratis | Comienza gratis, Prueba gratis | "Prueba" suggests a trial, and the Free plan isn't one. |
+| setup fee | costo de activación | costo de instalación, cargo inicial | "Instalación" suggests installing something (review of #609). |
+| typed signature | firma escribiendo su nombre | firma escrita, firma digital | "Firma escrita" reads as handwritten (review of #609). |
 | industry | tipo de negocio | industria, rubro, giro | "Industria" means manufacturing to many readers; "giro" is Mexican. |
+
+## Left for phase 2
+
+- The share image (`marketing/share.jpg`, used for link previews) has English text; `/es` uses it too.
+- Times in `formats.es.yml` come out as "3:04 pm"; the site's copy writes "a. m." / "p. m.". Pick one
+  when the app's dates are translated.
+- The contact confirmation and Devise emails are English ("Te enviamos un correo de confirmación
+  (en inglés)").
 
 ## Low-confidence strings (check these first)
 
@@ -86,6 +99,13 @@ files still have the same keys.
 | I'm handy and fix most things around the house myself | Soy hábil con las manos y arreglo casi todo en casa yo mismo | Soy bueno para los arreglos de la casa | Ryan's own voice; keep it personal. |
 | Transparency is a first principle for me | La transparencia es un principio fundamental para mí | …es lo primero para mí | "First principle" is a concept, not a ranking. |
 | (en inglés) after Terms, Help | Términos (en inglés) | Términos (solo en inglés) | Label for pages not yet translated. |
+| Work email | Correo electrónico de tu negocio | Correo del trabajo, Correo de tu empresa | Review of #609 changed it from "del trabajo"; "de tu negocio" assumes they have one. |
+| arrival windows / an arrival window | horarios de llegada / un horario de llegada | franjas de llegada, ventanas de llegada | Review of #609; "horario" can also mean opening hours. |
+| Built for small businesses, and fair to them. | Hecho para pequeños negocios, con reglas justas. | …y justo con ellos / …y con trato justo | Review of #609; the English plays on "fair". |
+| I spent my twenties in home services | Entre mis 20 y mis 30 años trabajé en servicios para el hogar | Pasé mis veintes… / De joven trabajé… | Review of #609; "mis veintes" is an anglicism. |
+| No setup fees | Sin costos de activación | Sin cargos iniciales, Sin costo de alta | Review of #609. |
+| typed signature | firma escribiendo su nombre / firmando con su nombre escrito | firma escrita, firma digital | Review of #609; a little long. |
+| 1 more to go / 5 more to go (password) | Falta 1 carácter / Faltan 5 caracteres | Te falta 1 carácter | The browser's plural rules pick the form. |
 | (new, Spanish only) Prefer Spanish? View in Spanish | ¿Prefieres español? Ver en español | ¿Hablas español? Ver esta página en español | Shown to Spanish browsers on English pages. |
 
-29 strings in this table.
+36 strings in this table.

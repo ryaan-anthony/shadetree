@@ -1,5 +1,9 @@
 # PLT-24 (#604): Spanish for forms.en.yml. Keep the keys the same as there.
 es:
+  abuse_protection:
+    expired: "Esta página estuvo abierta un buen rato. Revisa tus datos y vuelve a enviarla."
+    too_fast: "Revisa tus datos y vuelve a enviarla."
+    reused: "Revisa tus datos y vuelve a enviarla."
   forms:
     required_legend_html: "Los campos marcados con %{mark} son obligatorios."
   components:

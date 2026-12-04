@@ -20,7 +20,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_select "link[rel=alternate][hreflang=en][href=?]", "http://example.com#{english}"
       assert_select "link[rel=alternate][hreflang=es][href=?]", "http://example.com#{spanish}"
       assert_select "link[rel=alternate][hreflang=x-default][href=?]", "http://example.com#{english}"
-      assert_select "[role=group][aria-label=Idioma] a[aria-current=true][href=?]", spanish, text: "Español", minimum: 1
+      assert_select "[role=group][aria-label=Idioma] a[aria-current=page][href=?]", spanish, text: "Español", minimum: 1
       assert_select "[role=group][aria-label=Idioma] a[lang=en][href=?]", english, text: "English", minimum: 1
       assert_select "[data-controller=language-hint]", false, "Spanish pages don't offer Spanish"
       assert_no_match(/translation[ _-]missing/i, response.body)
@@ -33,7 +33,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       get english
       assert_select "html[lang=en]"
       assert_select "link[rel=alternate][hreflang=es][href=?]", "http://example.com#{spanish}"
-      assert_select "[role=group][aria-label=Language] a[aria-current=true][href=?]", english, text: "English", minimum: 1
+      assert_select "[role=group][aria-label=Language] a[aria-current=page][href=?]", english, text: "English", minimum: 1
       assert_select "[role=group][aria-label=Language] a[lang=es][href=?]", spanish, text: "Español", minimum: 1
       assert_select "[data-controller=language-hint][hidden] a[href=?]", spanish, text: "Ver en español"
     end
@@ -113,6 +113,39 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     business.locale = "fr"
     assert_not business.valid?
     assert_raises(ActiveRecord::StatementInvalid) { business.update_column(:locale, "fr") }
+  end
+
+  test "link previews name their language, and the other one on translated pages" do
+    get "/es/pricing"
+    assert_select "meta[property='og:locale'][content=es_LA]"
+    assert_select "meta[property='og:locale:alternate'][content=en_US]"
+    get "/pricing"
+    assert_select "meta[property='og:locale'][content=en_US]"
+    assert_select "meta[property='og:locale:alternate'][content=es_LA]"
+    get help_path
+    assert_select "meta[property='og:locale:alternate']", false
+  end
+
+  test "pages kept out of search engines get no hreflang, but keep the switch" do
+    get "/es/contact/sent"
+    assert_select "html[lang=es]"
+    assert_select "link[rel=alternate][hreflang]", false
+    assert_select "[role=group][aria-label=Idioma] a[lang=en][href='/contact/sent']", minimum: 1
+  end
+
+  test "the English sign-in page keeps Spanish sign-up one tap away" do
+    get new_user_session_path
+    assert_select "a[lang=es][href='/es/users/sign_up']", "¿Nuevo? Crea tu cuenta en español"
+  end
+
+  test "words from data fall back to English rather than failing a Spanish page" do
+    I18n.backend.store_translations(:es, industries: { landscaping: nil })
+    I18n.with_locale(:es) do
+      helper = Object.new.extend(MarketingHelper)
+      assert_equal "Landscaping & lawn care", helper.industry_name(Industry.find("landscaping"))
+    end
+  ensure
+    I18n.reload!
   end
 
   test "the sitemap lists the Spanish pages" do
