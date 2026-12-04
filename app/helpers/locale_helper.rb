@@ -1,0 +1,36 @@
+# PLT-24 (#604): the marketing site's languages. A page in PAGES exists in every language
+# (English at /pricing, Spanish at /es/pricing); it gets hreflang links, and the header's language
+# switch goes to the same page in the other language. On any other page that uses the marketing
+# layout (sign in, help, legal) the switch's other language goes to that language's home page.
+module LocaleHelper
+  # "controller#action" => the action whose address it has in the other language (a form
+  # shown again after a failed send is the form's own page).
+  PAGES = {
+    "home#index" => "index", "features#index" => "index", "pricing#index" => "index", "about#index" => "index",
+    "contact#index" => "index", "contact#create" => "index", "contact#sent" => "sent",
+    "users/registrations#new" => "new", "users/registrations#create" => "new"
+  }.freeze
+
+  # What each language is called in itself, for the switch.
+  NAMES = { en: "English", es: "Español" }.freeze
+
+  def localized_page? = PAGES.key?("#{controller_path}##{action_name}")
+
+  # The address of this page in another language, or that language's home page.
+  def page_in(locale)
+    locale = locale.to_sym
+    segment = locale == I18n.default_locale ? nil : locale
+    return root_path(locale: segment) unless localized_page?
+
+    url_for(controller: "/#{controller_path}", action: PAGES.fetch("#{controller_path}##{action_name}"), locale: segment, only_path: true)
+  end
+
+  # <link rel="alternate" hreflang> for every language, plus x-default (English).
+  def hreflang_links
+    return unless localized_page?
+
+    links = I18n.available_locales.map { |locale| tag.link(rel: "alternate", hreflang: locale, href: "#{public_base_url}#{page_in(locale)}") }
+    links << tag.link(rel: "alternate", hreflang: "x-default", href: "#{public_base_url}#{page_in(I18n.default_locale)}")
+    safe_join(links, "\n")
+  end
+end

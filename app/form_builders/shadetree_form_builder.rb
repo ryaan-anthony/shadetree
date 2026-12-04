@@ -44,7 +44,7 @@ class ShadetreeFormBuilder < ActionView::Helpers::FormBuilder
   def required_legend
     @mark_required = true
     @template.tag.p(class: "help mt-0") do
-      @template.safe_join([ "Fields marked ", @template.tag.span("*", class: "label-required"), " are required." ])
+      @template.t("forms.required_legend_html", mark: @template.tag.span("*", class: "label-required")) # PLT-24
     end
   end
 

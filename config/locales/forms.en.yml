@@ -1,0 +1,13 @@
+# PLT-24 (#604): words the shared kit adds around a page's own (ShadetreeFormBuilder, the field and
+# confirm dialog components), so a translated page reads in one language.
+en:
+  forms:
+    required_legend_html: "Fields marked %{mark} are required."
+  components:
+    # The dialog behind data-turbo-confirm, in every layout.
+    confirm_dialog:
+      title: "Are you sure?"
+      cancel: "Cancel"
+      confirm: "Confirm"
+    field:
+      optional: "(optional)"

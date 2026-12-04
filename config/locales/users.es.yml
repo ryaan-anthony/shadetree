@@ -1,0 +1,62 @@
+# PLT-24 (#604): Spanish for users.en.yml. Keep the keys the same as there.
+es:
+  devise:
+    registrations:
+      new:
+        title: "Crea tu cuenta"
+        lede: "Empieza gratis. Sin tarjeta."
+        have_account: "¿Ya tienes una cuenta?"
+        sign_in: "Inicia sesión"
+        email: "Correo electrónico del trabajo"
+        email_help: "Te enviaremos un enlace para confirmarlo. Lo necesitarás antes de enviar algo a tus clientes o a tu equipo."
+        did_you_mean_before: "¿Quisiste decir"
+        did_you_mean_after: "?"
+        use_it: "Usarlo"
+        or: "o"
+        keep_mine: "dejar el mío"
+        did_you_mean: "¿Quisiste decir %{email}?"
+        use_suggestion: "Usar %{email}"
+        keep_typed: "Dejar %{email}"
+        agree_html: "Acepto los %{terms} y la %{privacy} (en inglés)"
+        terms: "términos"
+        privacy: "política de privacidad"
+        create_account: "Crear cuenta"
+    shared:
+      password_field:
+        label: "Contraseña"
+        help:
+          one: "Al menos %{count} carácter. Unas cuantas palabras sin relación entre sí funcionan bien."
+          other: "Al menos %{count} caracteres. Unas cuantas palabras sin relación entre sí funcionan bien."
+        strength:
+          ok: "Aceptable"
+          good: "Buena"
+          strong: "Segura"
+        more_to_go: "Faltan %{count}"
+        long_enough: "La contraseña ya es lo bastante larga."
+      error_messages:
+        things_to_fix:
+          one: "Hay una cosa que corregir antes de continuar. Está marcada abajo."
+          other: "Hay %{count} cosas que corregir antes de continuar. Cada una está marcada abajo."
+  users:
+    registrations:
+      create:
+        expired: "Esta página estuvo abierta un buen rato. Vuelve a escribir tu contraseña y crea tu cuenta."
+        try_again: "Vuelve a escribir tu contraseña y crea tu cuenta."
+        too_many: "Ha habido muchos registros desde tu red. Inténtalo de nuevo en unos minutos."
+  activerecord:
+    attributes:
+      user:
+        first_name: "Nombre"
+        last_name: "Apellido"
+        email: "Correo electrónico"
+        password: "Contraseña"
+        terms_of_service: "Términos del servicio"
+    errors:
+      models:
+        user:
+          attributes:
+            password:
+              too_short: "necesita al menos %{count} caracteres"
+            terms_of_service:
+              format: "%{message}"
+              accept_to_sign_up: "Acepta los términos y la política de privacidad para crear tu cuenta"

@@ -1,0 +1,10 @@
+<%# PLT-24 (#604): for English visitors whose browser prefers Spanish, a quiet offer of the Spanish
+    page, written in Spanish. Hidden until language-hint finds Spanish first in the browser's
+    languages; dismissing it is remembered in this browser. Nothing redirects. %>
+<% offer = :es %>
+<div class="border-b border-line bg-canvas" lang="<%= offer %>" data-controller="language-hint" data-language-hint-language-value="<%= offer %>" hidden>
+  <div class="mx-auto flex max-w-6xl items-center gap-3 px-5 py-2 text-sm sm:px-8">
+    <p class="flex-1 text-subtle"><%= t(".text", locale: offer) %> <%= link_to t(".link", locale: offer), page_in(offer), hreflang: offer, class: "font-semibold text-canopy hover:underline" %></p>
+    <button type="button" class="<%= button_classes(:tertiary, :icon) %>" aria-label="<%= t(".dismiss", locale: offer) %>" data-action="language-hint#dismiss"><%= icon "x" %></button>
+  </div>
+</div>

@@ -21,6 +21,9 @@ gem "stimulus-rails"
 # Authentication
 gem "devise"
 
+# Spanish (and later languages) defaults for dates, numbers and validation messages (PLT-24, #604)
+gem "rails-i18n", "~> 8.1"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 

@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
 
   include AbuseProtection
   include ImpersonationSupport # OPS-03
+  include LocaleFromPath # PLT-24
 
   helper_method :feature?, :current_user_session, :staff_viewer?, :staff_viewer_office?
 

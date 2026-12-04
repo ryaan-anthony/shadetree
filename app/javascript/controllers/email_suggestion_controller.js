@@ -17,6 +17,9 @@ const SHORT = ["aol.com", "live.com", "msn.com", "me.com", "mac.com", "att.net",
 
 export default class extends Controller {
   static targets = ["input", "box", "suggestion", "accept", "keep"]
+  // PLT-24: the words, in the page's language (devise/registrations/new)
+  static values = { use: { type: String, default: "Use %{email}" }, keep: { type: String, default: "Keep %{email}" },
+                    question: { type: String, default: "Did you mean %{email}?" } }
 
   check() {
     const suggestion = this.suggestionFor(this.inputTarget.value)
@@ -24,10 +27,10 @@ export default class extends Controller {
     const show = Boolean(suggestion) && suggestion !== this.kept
     if (show && (this.boxTarget.hidden || this.suggestionTarget.textContent !== suggestion)) {
       this.suggestionTarget.textContent = suggestion
-      this.acceptTarget.setAttribute("aria-label", `Use ${suggestion}`)
-      this.keepTarget.setAttribute("aria-label", `Keep ${this.inputTarget.value.trim()}`)
+      this.acceptTarget.setAttribute("aria-label", this.useValue.replace("%{email}", suggestion))
+      this.keepTarget.setAttribute("aria-label", this.keepValue.replace("%{email}", this.inputTarget.value.trim()))
       this.boxTarget.hidden = false
-      this.announce(`Did you mean ${suggestion}?`)
+      this.announce(this.questionValue.replace("%{email}", suggestion))
     } else if (!show) {
       this.boxTarget.hidden = true
     }

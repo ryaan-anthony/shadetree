@@ -1,0 +1,12 @@
+# PLT-24 (#604): Spanish for forms.en.yml. Keep the keys the same as there.
+es:
+  forms:
+    required_legend_html: "Los campos marcados con %{mark} son obligatorios."
+  components:
+    # The dialog behind data-turbo-confirm, in every layout.
+    confirm_dialog:
+      title: "¿Estás seguro?"
+      cancel: "Cancelar"
+      confirm: "Confirmar"
+    field:
+      optional: "(opcional)"

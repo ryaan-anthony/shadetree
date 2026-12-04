@@ -1,0 +1,24 @@
+# PLT-24 (#604): Spanish for contact.en.yml. Keep the keys the same as there.
+es:
+  contact:
+    create:
+      expired: "Esta página estuvo abierta un buen rato. Revisa tus datos y vuelve a enviarla."
+      too_fast: "Revisa tus datos y vuelve a enviarla."
+      reused: "Revisa tus datos y vuelve a enviarla."
+      too_many: "Hemos recibido muchos mensajes desde tu red. Inténtalo de nuevo en unos minutos."
+  activerecord:
+    attributes:
+      contact_message:
+        name: "Tu nombre"
+        email: "Correo electrónico"
+        business_name: "Nombre del negocio"
+        industry: "Tipo de negocio"
+        body: "Mensaje"
+    errors:
+      models:
+        contact_message:
+          attributes:
+            name: { format: "%{message}", blank: "Escribe tu nombre." }
+            email: { format: "%{message}", blank: "Escribe el correo al que debemos responder.", invalid: "Ese correo no parece correcto." }
+            industry: { format: "%{message}", inclusion: "Elige un tipo de negocio de la lista." }
+            body: { format: "%{message}", blank: "Escribe tu mensaje.", too_long: "Tu mensaje debe tener menos de %{count} caracteres." }

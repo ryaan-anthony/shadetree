@@ -1,20 +1,25 @@
 <%# MKT-01: one navigation for the public site. On small screens the links fold into a menu (no script needed). %>
-<% links = [ [ "How it works", root_path(anchor: "how-it-works") ], [ "Features", features_path ], [ "Pricing", pricing_path ], [ "About", about_path ] ] %>
+<%# PLT-24: Spanish words are longer, so the links fold into the menu below lg rather than md. Below lg the
+    language switch has its own row above the header, so the header's row is as it was; from lg it sits in that row. %>
+<% wide = I18n.locale == I18n.default_locale ? { links: "hidden items-center gap-7 md:flex", menu: "relative md:hidden" } : { links: "hidden items-center gap-7 lg:flex", menu: "relative lg:hidden" } %>
+<% links = [ [ t(".how_it_works"), root_path(anchor: "how-it-works") ], [ t(".features"), features_path ], [ t(".pricing"), pricing_path ], [ t(".about"), about_path ] ] %>
+<div class="flex h-9 items-center justify-end border-b border-line bg-surface px-5 sm:px-8 lg:hidden"><%= render "shared/marketing/language_switch" %></div>
 <header class="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
-  <nav class="mx-auto flex h-16 max-w-6xl items-center gap-8 px-5 sm:px-8" aria-label="Main">
-    <%= brand_logo(href: root_path, "aria-label": "Shadetree home") %>
-    <ul class="hidden items-center gap-7 md:flex">
+  <nav class="mx-auto flex h-16 max-w-6xl items-center gap-8 px-5 sm:px-8" aria-label="<%= t(".main") %>">
+    <%= brand_logo(href: root_path, "aria-label": t(".home")) %>
+    <ul class="<%= wide[:links] %>">
       <% links.each do |label, path| %>
         <li><%= link_to label, path, class: "text-sm font-medium #{current_page?(path) ? "text-ink" : "text-subtle hover:text-ink"}", "aria-current": ("page" if current_page?(path)) %></li>
       <% end %>
     </ul>
     <div class="ml-auto flex items-center gap-3">
-      <%= link_to "Sign in", new_user_session_path, class: "hidden text-sm font-medium text-subtle hover:text-ink sm:inline" %>
-      <%= link_to "Start free", new_user_registration_path, class: button_classes(:primary) %>
-      <details class="relative md:hidden">
-        <summary class="<%= button_classes(:tertiary, :icon) %> list-none" aria-label="Menu"><%= icon "menu" %></summary>
+      <div class="hidden lg:block"><%= render "shared/marketing/language_switch" %></div>
+      <%= link_to t(".sign_in"), new_user_session_path, class: "hidden text-sm font-medium text-subtle hover:text-ink sm:inline" %>
+      <%= link_to t(".start_free"), new_user_registration_path, class: button_classes(:primary) %>
+      <details class="<%= wide[:menu] %>">
+        <summary class="<%= button_classes(:tertiary, :icon) %> list-none" aria-label="<%= t(".menu") %>"><%= icon "menu" %></summary>
         <ul class="absolute right-0 top-full mt-2 w-56 rounded-card border border-line bg-surface p-2 shadow-pop">
-          <% (links + [ [ "Sign in", new_user_session_path ] ]).each do |label, path| %>
+          <% (links + [ [ t(".sign_in"), new_user_session_path ] ]).each do |label, path| %>
             <li><%= link_to label, path, class: "block rounded-control px-3 py-2.5 text-[0.9375rem] font-medium text-ink hover:bg-sunken" %></li>
           <% end %>
         </ul>

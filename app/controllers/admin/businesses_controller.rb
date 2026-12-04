@@ -18,6 +18,7 @@ class Admin::BusinessesController < Admin::BaseController
   def create
     @business = current_user.owned_businesses.build(params.require(:business).permit(:name, :industry, :timezone))
     @business.owner = current_user
+    @business.locale = current_user.locale || I18n.default_locale.to_s # PLT-24: a sign-up from /es makes a Spanish business
     @business.timezone = nil unless ActiveSupport::TimeZone[@business.timezone.to_s] # browser guess only
 
     if Business.transaction { @business.save(context: %i[setup create]) }

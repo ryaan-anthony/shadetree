@@ -1,15 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= I18n.locale %>">
   <head>
-    <% content_for(:title, "Quotes, scheduling and payments for small service crews") unless content_for?(:title) %>
+    <% content_for(:title, t(".default_title")) unless content_for?(:title) %>
     <%= render "layouts/head" %>
     <%= render "layouts/marketing_meta" %>
+    <%= hreflang_links %><%# PLT-24 %>
     <%= tag.script(defer: true, src: Analytics.script_url, data: { domain: Analytics.domain }) if Analytics.script_url && content_for?(:analytics) %><%# MKT-04 %>
   </head>
   <body class="bg-surface text-body">
-    <a href="#main" class="<%= button_classes(:secondary, extra: "sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[200]") %>">Skip to content</a><%# first, above the banner %>
+    <a href="#main" class="<%= button_classes(:secondary, extra: "sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[200]") %>"><%= t(".skip_link") %></a><%# first, above the banner %>
     <%= render "layouts/impersonation_banner" %>
     <%= render "shared/marketing/navigation" %>
+    <%= render "shared/marketing/language_hint" if I18n.locale == I18n.default_locale && localized_page? %>
     <main id="main">
       <%= yield %>
     </main>
