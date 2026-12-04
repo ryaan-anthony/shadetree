@@ -43,6 +43,9 @@ jobs:
           bundler-cache: true
       - name: RuboCop
         run: bin/rubocop -f github
+      # Migrations change the schema only, never through application code (AGENTS.md, Migrations).
+      - name: Migrations use no application code
+        run: script/check_migrations
       - name: Ruby version has one source of truth
         run: |
           want="$(cat .ruby-version)"

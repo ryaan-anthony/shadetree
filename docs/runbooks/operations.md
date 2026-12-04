@@ -277,8 +277,13 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   shows up here first. Fix it in a new PR (a follow-up migration, or emptying the failing one if it
   only moves data); nothing on the VM needs undoing: migrations before the failing one stay applied,
   each in its own transaction, and the old container is untouched. Example:
-  `20261202100000` called today's `Job` code before `job_series` existed (moved to
-  `20261204010000`).
+  `20261202100000` called today's `Job` code before `job_series` existed. Migrations now change the
+  schema only, and `script/check_migrations` (CI's Lint job) fails one that uses application code.
+- **Data changes that need application code** are rake tasks, not migrations: the release's PR says
+  which to run once its deploy has finished, with `docker exec <container> bin/rails <task>` (the
+  running `shadetree-web-<env>-…` container), as below for client search. Each is idempotent, so
+  running one twice is harmless. Running them automatically after a deploy, and checking upgrades
+  from what the servers run in CI, is #608 (before launch).
 - **After a release that changes how client search text is built** (#494, accent-blind search, is
   one), rebuild it once the deploy has finished: `docker exec <container> bin/rails
   clients:reindex_search` (the running `shadetree-web-<env>-…` container). The migration rebuilds it
