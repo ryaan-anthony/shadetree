@@ -1,0 +1,12 @@
+<%# PLT-24 (#604): the language switch, in the header of every marketing page at every width. Each
+    language is named in itself; the current one is marked. It goes to the same page in the other
+    language (or that language's home page, for a page that's only in English so far). %>
+<div class="flex items-center gap-1 text-sm font-medium text-ink" role="group" aria-label="<%= t(".label") %>">
+  <%= icon "globe", class: "size-4 shrink-0 text-muted" %>
+  <% I18n.available_locales.each_with_index do |locale, index| %>
+    <% if index.positive? %><span class="text-faint" aria-hidden="true">|</span><% end %>
+    <% current = locale == I18n.locale %>
+    <%= link_to page_in(locale), lang: locale, hreflang: locale, "aria-current": ("page" if current),
+                                 class: "rounded-control px-1.5 py-2 #{current ? "font-bold underline decoration-2 underline-offset-4" : "hover:underline hover:underline-offset-4"}" do %><%= LocaleHelper::NAMES.fetch(locale) %><% end %>
+  <% end %>
+</div>

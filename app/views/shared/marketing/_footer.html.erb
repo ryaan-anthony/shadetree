@@ -1,17 +1,19 @@
-<%# MKT-01: the public footer; its Legal column links MKT-03's pages. %>
+<%# MKT-01: the public footer; its Legal column links MKT-03's pages. PLT-24: pages only in English so far
+    (help, legal) say so on a Spanish page ("Términos (en inglés)"). %>
 <footer class="bg-side text-side-text">
   <div class="mx-auto max-w-6xl px-5 py-14 sm:px-8">
     <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
       <div>
-        <%= brand_logo(on: :dark, href: root_path, "aria-label": "Shadetree home") %>
-        <p class="mt-4 max-w-xs text-sm">Quotes, scheduling and payments for small service businesses.</p>
+        <%= brand_logo(on: :dark, href: root_path, "aria-label": t(".home")) %>
+        <p class="mt-4 max-w-xs text-sm"><%= t(".tagline") %></p>
       </div>
-      <% { "Product" => [ [ "How it works", root_path(anchor: "how-it-works") ], [ "Features", features_path ], [ "Pricing", pricing_path ], [ "Sign in", new_user_session_path ] ],
-           "Company" => [ [ "About", about_path ], [ "Help", help_path ], [ "Contact", contact_path ] ],
-           "Legal" => [ [ "Terms", terms_path ], [ "Privacy", privacy_path ], [ "Security", legal_document_path("security") ], [ "All legal documents", legal_path ] ] }.each do |heading, items| %>
+      <% english = ->(key) { t(".english_only", label: t(".#{key}")) } %>
+      <% { t(".product") => [ [ t(".how_it_works"), root_path(anchor: "how-it-works") ], [ t(".features"), features_path ], [ t(".pricing"), pricing_path ], [ t(".sign_in"), new_user_session_path ] ],
+           t(".company") => [ [ t(".about"), about_path ], [ english.(:help), help_path ], [ t(".contact"), contact_path ] ],
+           t(".legal") => [ [ english.(:terms), terms_path ], [ english.(:privacy), privacy_path ], [ english.(:security), legal_document_path("security") ], [ english.(:all_legal), legal_path ] ] }.each_with_index do |(heading, items), index| %>
         <div>
           <h2 class="text-sm font-semibold text-white"><%= heading %></h2>
-          <ul class="mt-4 space-y-3 text-sm" <%= "id=legal-links" if heading == "Legal" %>>
+          <ul class="mt-4 space-y-3 text-sm" <%= "id=legal-links" if index == 2 %>>
             <% items.each do |label, path| %><li><%= link_to label, path, class: "hover:text-white" %></li><% end %>
           </ul>
         </div>
@@ -19,7 +21,7 @@
     </div>
     <div class="mt-12 flex flex-col gap-2 border-t border-side-line pt-6 text-sm2 sm:flex-row sm:justify-between">
       <p>© <%= Date.current.year %> Shadetree</p>
-      <p>Made for the people who keep neighborhoods running.</p>
+      <p><%= t(".made_for") %></p>
     </div>
   </div>
 </footer>

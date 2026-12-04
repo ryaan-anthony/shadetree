@@ -1,10 +1,12 @@
 <% content_for :analytics, "on" %><%# MKT-04: "Sign-up started" %>
 <%= render layout: "devise/shared/card", locals: {
-      title: "Create your account",
-      lede: "Free to start. No card needed.",
-      footer: safe_join([ "Already have an account? ", link_to("Sign in", new_session_path(resource_name), class: "font-semibold text-canopy hover:underline") ]) } do %>
+      title: t(".title"),
+      lede: t(".lede"),
+      footer: safe_join([ t(".have_account"), " ", link_to(t(".sign_in"), new_session_path(resource_name), class: "font-semibold text-canopy hover:underline") ]) } do %>
+  <%# PLT-24: inside the card's block a lazy t(".key") would look under the card's path, so keys are written in full here. %>
   <%= form_for(resource, as: resource_name, url: registration_path(resource_name),
-               data: { turbo: false, controller: "email-suggestion", action: "submit->email-suggestion#guard input->email-suggestion#forget" }) do |f| %><%# signs in: see sessions/new (PLT-13) %>
+               data: { turbo: false, controller: "email-suggestion", action: "submit->email-suggestion#guard input->email-suggestion#forget",
+                       email_suggestion_use_value: t("devise.registrations.new.use_suggestion"), email_suggestion_keep_value: t("devise.registrations.new.keep_typed"), email_suggestion_question_value: t("devise.registrations.new.did_you_mean") }) do |f| %><%# signs in: see sessions/new (PLT-13) %>
     <%= render "devise/shared/error_messages", resource: resource %>
     <%= render "shared/form_guard", purpose: "sign-up" %>
     <div class="grid gap-4 sm:grid-cols-2">
@@ -12,23 +14,24 @@
       <%= f.field :last_name, autocomplete: "family-name", optional: true, maxlength: 100 %>
     </div>
     <div class="field">
-      <%= f.field :email, as: :email, autocomplete: "email", label: "Work email",
-                  help: "We'll email you a link to confirm it. You'll need it before anything goes to clients or teammates.",
+      <%= f.field :email, as: :email, autocomplete: "email", label: t("devise.registrations.new.email"),
+                  help: t("devise.registrations.new.email_help"),
                   "aria-describedby": "email-suggestion", data: { email_suggestion_target: "input", action: "blur->email-suggestion#check" } %>
       <p class="help text-ink" id="email-suggestion" data-email-suggestion-target="box" hidden><%# #485 %>
-        Did you mean <span class="font-semibold" data-email-suggestion-target="suggestion"></span>?
-        <button type="button" class="font-semibold text-canopy underline underline-offset-2" data-email-suggestion-target="accept" data-action="email-suggestion#accept">Use it</button>
-        or <button type="button" class="font-semibold text-canopy underline underline-offset-2" data-email-suggestion-target="keep" data-action="email-suggestion#keep">keep mine</button>
+        <%= t("devise.registrations.new.suggestion_html",
+              suggestion: tag.span(class: "font-semibold", data: { email_suggestion_target: "suggestion" }),
+              use_it: tag.button(t("devise.registrations.new.use_it"), type: "button", class: "font-semibold text-canopy underline underline-offset-2", data: { email_suggestion_target: "accept", action: "email-suggestion#accept" }),
+              keep_mine: tag.button(t("devise.registrations.new.keep_mine"), type: "button", class: "font-semibold text-canopy underline underline-offset-2", data: { email_suggestion_target: "keep", action: "email-suggestion#keep" })) %>
       </p>
     </div>
     <%= render "devise/shared/password_field", form: f %>
     <div class="field">
       <%= f.check :terms_of_service, required: true,
-                  label: safe_join([ "I agree to the ", link_to("terms", terms_path, class: "underline", target: "_blank"), " and ", link_to("privacy policy", privacy_path, class: "underline", target: "_blank") ]) %>
+                  label: t("devise.registrations.new.agree_html", terms: link_to(t("devise.registrations.new.terms"), terms_path, class: "underline", target: "_blank"), privacy: link_to(t("devise.registrations.new.privacy"), privacy_path, class: "underline", target: "_blank")) %>
       <% if resource.errors[:terms_of_service].any? %>
         <p class="error-text"><%= icon "alert-circle" %><%= resource.errors.full_messages_for(:terms_of_service).to_sentence %></p>
       <% end %>
     </div>
-    <%= f.submit_button "Create account", size: :lg, class: "mt-5 w-full", data: { action: "pointerdown->email-suggestion#press" } %>
+    <%= f.submit_button t("devise.registrations.new.create_account"), size: :lg, class: "mt-5 w-full", data: { action: "pointerdown->email-suggestion#press" } %>
   <% end %>
 <% end %>

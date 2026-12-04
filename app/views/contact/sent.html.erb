@@ -1,7 +1,8 @@
-<%= render layout: "devise/shared/card", locals: { title: "Message sent" } do %>
+<%= render layout: "devise/shared/card", locals: { title: t(".title") } do %>
+  <%# PLT-24: inside the card's block a lazy t(".key") would look under the card's path, so keys are written in full here. %>
   <div class="text-center">
     <span class="empty-icon bg-success-50 text-success"><%= icon "check" %></span>
-    <p class="mx-auto max-w-sm text-sm text-subtle" role="status">Thanks for writing. We'll reply to the address you gave.<%= " We've emailed you a confirmation." if flash[:emailed] %></p>
-    <%= link_to "Back to the home page", root_path, class: "#{button_classes(:secondary)} mt-5" %>
+    <p class="mx-auto max-w-sm text-sm text-subtle" role="status"><%= t("contact.sent.thanks") %><%= t("contact.sent.emailed") if flash[:emailed] %></p>
+    <%= link_to t("contact.sent.back"), root_path, class: "#{button_classes(:secondary)} mt-5" %>
   </div>
 <% end %>

@@ -14,7 +14,7 @@
                                           srcset: { small => "#{phone ? 400 : 800}w", image => "#{width}w" },
                                           sizes: phone ? "19rem" : "(min-width: 1152px) 612px, (min-width: 1024px) 50vw, calc(100vw - 2.5rem)",
                                           class: "h-auto w-full #{phone ? "rounded-[1.5rem]" : ""}"),
-                         image_path(image), target: "_blank", rel: "noopener", title: "Open full size" %>
+                         image_path(image), target: "_blank", rel: "noopener", title: t(".open_full_size") %>
     </figure>
   </div>
 </section>

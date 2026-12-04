@@ -84,6 +84,9 @@ class Business < ApplicationRecord
   validates :industry, presence: { message: "helps us set things up. Pick the closest one" }, on: :setup
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :owner_id, presence: true
+  # PLT-24 (#604): the business's language, for its business activity. Team members and clients
+  # without their own follow it (looked up, not copied). Phase 1 saves it; phase 2 uses it.
+  validates :locale, inclusion: { in: ->(_) { I18n.available_locales.map(&:to_s) } }
   validates :brand_color, format: { with: /\A#[0-9A-Fa-f]{6}\z/, message: "should be a color like #047857" }, allow_blank: true
   normalizes :brand_color, with: ->(color) { color.to_s.strip.downcase.sub(/\A(?=\h{6}\z)/, "#").presence }
 
