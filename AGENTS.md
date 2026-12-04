@@ -52,7 +52,7 @@ See `docs/plans/00-vision.md` → Cross-cutting requirements.
   through a model) is an **after-deploy task**: `db/tasks/<timestamp>_<name>.rb` defining
   `Tasks::<Name>#call`, idempotent and a no-op on an empty database; deploys run it once after the
   release is serving (`bin/rails deploy_tasks:run`). `script/check_migrations` (CI's Lint job) and
-  CI's "Upgrade from the previous release" job enforce this ([ADR 0033](docs/adr/0033-after-deploy-tasks.md),
+  CI's upgrade jobs (from production's and staging's releases) enforce this ([ADR 0033](docs/adr/0033-after-deploy-tasks.md),
   `docs/runbooks/operations.md`). Keep migrations backward-compatible with the previous release.
 
 ## Sending to clients

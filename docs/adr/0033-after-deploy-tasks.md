@@ -34,14 +34,20 @@ application code is an after-deploy task: `db/tasks/<timestamp>_<name>.rb` defin
 `Tasks::<Name>#call`, idempotent and a no-op on an empty database. `bin/rails deploy_tasks:run`
 runs the pending ones in version order, each in its own transaction unless it opts out, and
 records each in `deploy_tasks`; a failure is recorded, reported to Sentry, stops the run and exits
-non-zero. The Deploy workflow runs it in the serving release after `kamal deploy`, under the backup
-lock. A failed task fails the run, but the release keeps serving.
+non-zero. The Deploy workflow runs it in the release it just deployed (`kamal app exec --reuse
+--version <sha> --primary`) once that release serves, under the backup lock. A failed task fails the
+run, but the release keeps serving; re-running the run retries it.
 
-Two checks keep it that way: `script/check_migrations` in CI's Lint job fails a migration that
-refers to a constant from `app/`, `lib/` or `db/tasks`, or uses `.constantize` or
-`Rails.application`; and CI's "Upgrade from the previous release" job builds a database with the
-base commit's code and demo seeds, then migrates it and runs the tasks with the new code, and reads
-every model back. Run on 063915b → e8f95bc, that job fails with the Dec 2 error.
+Two checks keep it that way. `script/check_migrations` in CI's Lint job fails a migration that
+refers to a constant from `app/`, `lib/` or `db/tasks` (`::Name` always counts as the app's), or uses
+`.constantize`, `.const_get`, `.descendants` or `Rails.application`; this is what would have stopped
+Dec 2's migration. CI's upgrade jobs then test the jumps the servers really make: each builds a
+database with demo seeds using the code production runs (the newest `v*` tag) or staging runs (its
+last successful deploy), migrates it and runs the tasks with the new code, and reads every model
+back. An upgrade only from the PR's base would test that one PR's migrations: the base's
+`db:schema:load` marks every earlier migration as run, so Dec 2's bug, which needed two PRs to
+appear, would have passed. Run as staging's jump was (063915b to e8f95bc), the check fails with
+Dec 2's error; v0.1.0 and 063915b to this change both pass.
 
 ## Consequences
 
@@ -57,4 +63,9 @@ every model back. Run on 063915b → e8f95bc, that job fails with the Dec 2 erro
 - `20261202100000` and `20261204010000` are empty; their refresh is the task
   `20261204030000_refresh_quote_job_values`. `20261203210000` keeps its schema change; its backfill
   is `20261204030100_backfill_template_offsite_links`. Production runs both after its next tag.
-- **Cost:** none; one more CI job (a few minutes).
+- Tasks run as a second Rails process inside the serving container, within its memory limit beside
+  Puma and the jobs. Tasks work in batches; one too heavy for that could run in a fresh container
+  (`kamal app exec --version <sha>` without `--reuse`).
+- The upgrade jobs use demo data, not real rows, so they make a failing deploy less likely, not
+  impossible.
+- **Cost:** none; two more CI jobs (a few minutes each).

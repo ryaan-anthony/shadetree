@@ -1,17 +1,17 @@
-# Deploy CI (PLT-09, ADR 0029): checks the production image the way .github/workflows/deploy.yml runs
-# it, on a GitHub-hosted runner (never the self-hosted one). Builds the image and has Kamal start it
-# (and run the after-deploy tasks in it, as the workflow does) through SSH on this runner, standing in for a VM: kamal-proxy with a throwaway certificate authority
-# standing in for Cloudflare's Origin CA, beside a throwaway PostgreSQL 17 set up as on the VMs (the
-# role shadetree, with CREATEDB, owning four databases, on the kamal Docker network). Checks HTTPS,
-# the host rules, the visitor's address through the proxy, security headers, the container's
-# hardening (read-only, memory and log caps), PDFs, the body limit, quiet health checks, jobs and the
-# mail sandbox; that a release that doesn't boot never receives traffic and the old one keeps
-# serving; and that a deploy over a running release drops no request. Then sets up backups as the
-# deploy does (the runner user stands in for the deploy user), takes the first backup through the
-# systemd user unit, runs the restore drill, checks the backup lock, and recovers a lost server in
-# the runbook's order. Also lints the workflows (actionlint) and the ops scripts (shellcheck), fails
-# if a workflow a pull request triggers uses a self-hosted runner, and checks ops/deploy/check.sh's
-# refusals.
+# Deploy CI (PLT-09, ADR 0029): checks the production image the way .github/workflows/deploy.yml
+# runs it, on a GitHub-hosted runner (never the self-hosted one). Builds the image and has Kamal
+# start it (and run the after-deploy tasks in it, as the workflow does) through SSH on this runner,
+# standing in for a VM: kamal-proxy with a throwaway certificate authority standing in for
+# Cloudflare's Origin CA, beside a throwaway PostgreSQL 17 set up as on the VMs (the role shadetree,
+# with CREATEDB, owning four databases, on the kamal Docker network). Checks HTTPS, the host rules,
+# the visitor's address through the proxy, security headers, the container's hardening (read-only,
+# memory and log caps), PDFs, the body limit, quiet health checks, jobs and the mail sandbox; that a
+# release that doesn't boot never receives traffic and the old one keeps serving; and that a deploy
+# over a running release drops no request. Then sets up backups as the deploy does (the runner user
+# stands in for the deploy user), takes the first backup through the systemd user unit, runs the
+# restore drill, checks the backup lock, and recovers a lost server in the runbook's order. Also
+# lints the workflows (actionlint) and the ops scripts (shellcheck), fails if a workflow a pull
+# request triggers uses a self-hosted runner, and checks ops/deploy/check.sh's refusals.
 #
 # Branch protection may require the "Image check" job: it always runs, and passes at once when only
 # documentation changed.
@@ -168,8 +168,8 @@ jobs:
           kamal deploy -d staging --skip-push --version "$GITHUB_SHA"
           kamal app details -d staging --version "$GITHUB_SHA"
           # As the workflow does next (ADR 0033): the after-deploy tasks, in the serving container.
-          kamal app exec -d staging --reuse "bin/rails deploy_tasks:run"
-          kamal app exec -d staging --reuse "bin/rails deploy_tasks:status" | tee "$RUNNER_TEMP/tasks"
+          kamal app exec -d staging --reuse --version "$GITHUB_SHA" --primary "bin/rails deploy_tasks:run"
+          kamal app exec -d staging --reuse --version "$GITHUB_SHA" --primary "bin/rails deploy_tasks:status" | tee "$RUNNER_TEMP/tasks"
           if grep -Eq ' (pending|FAILED)' "$RUNNER_TEMP/tasks"; then echo "FAIL the after-deploy tasks did not all run"; exit 1; fi
 
       - name: Check HTTPS, hosts, visitor addresses, headers, hardening, jobs and the mail sandbox

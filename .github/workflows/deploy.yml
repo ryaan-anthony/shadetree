@@ -213,7 +213,8 @@ jobs:
     concurrency:
       group: deploy-${{ needs.gate.outputs.environment }}
       cancel-in-progress: false
-    # Above hold.sh's 20-minute wait for a running backup plus the deploy.
+    # Above hold.sh's 20-minute wait for a running backup plus the deploy, then (rarely) a second wait
+    # before the after-deploy tasks, plus the tasks.
     timeout-minutes: 60
     env:
       ENVIRONMENT: ${{ needs.gate.outputs.environment }}
@@ -530,8 +531,10 @@ jobs:
           EMAIL_EVENTS_SECRET: ${{ secrets.EMAIL_EVENTS_SECRET }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
-          # The same lock as the deploy (hold.sh): no task runs during a restore or beside a backup.
-          coproc LOCK { ssh -F "$SSH_CONFIG" server "MIN_FREE_MB='$MIN_FREE_MB' bash '$DEPLOY_DIR/ops-$DEPLOY_SHA/ops/deploy/hold.sh' '$ENVIRONMENT' '$DEPLOY_SHA' '$DB_NETWORK'" 2>&1; }
+          # The same lock as the deploy (hold.sh): no task runs during a restore or beside a backup. No
+          # free-disk check this time (MIN_FREE_MB=0): the new image has just taken some, and the lock is
+          # all the tasks need.
+          coproc LOCK { ssh -F "$SSH_CONFIG" server "MIN_FREE_MB=0 bash '$DEPLOY_DIR/ops-$DEPLOY_SHA/ops/deploy/hold.sh' '$ENVIRONMENT' '$DEPLOY_SHA' '$DB_NETWORK'" 2>&1; }
           lock_out="${LOCK[0]}" lock_in="${LOCK[1]}" locked=no
           while IFS= read -r -u "$lock_out" line; do
             echo "$line"
@@ -541,9 +544,12 @@ jobs:
           release() { eval "exec ${lock_in}>&-"; wait "$LOCK_PID" 2> /dev/null || true; }
           trap release EXIT
 
-          # In the release that is serving now (--reuse: no new container).
-          if ! kamal app exec -d "$ENVIRONMENT" --reuse "bin/rails deploy_tasks:run"; then
-            echo "::error::an after-deploy task failed (above). The new release is serving; the task is recorded as failed and reported to Sentry, and the tasks after it have not run. See its error with kamal app exec -d $ENVIRONMENT --reuse \"bin/rails deploy_tasks:status\", fix the task in a new release (or the data), then deploy or run bin/rails deploy_tasks:run the same way (docs/runbooks/operations.md, After-deploy tasks)"
+          # In this run's release, which is serving now (--reuse: its container, no new one; --version:
+          # fails if it isn't running), on one container (--primary). Kamal shows the output once the
+          # tasks have finished. If this run is cancelled or times out, the tasks go on in the container
+          # (holding their own lock, no longer the backup lock): check deploy_tasks:status before a restore.
+          if ! kamal app exec -d "$ENVIRONMENT" --reuse --version "$DEPLOY_SHA" --primary "bin/rails deploy_tasks:run"; then
+            echo "::error::an after-deploy task failed (above). The new release is serving; the task is recorded as failed and reported to Sentry, and the tasks after it have not run. See its error with kamal app exec -d $ENVIRONMENT --reuse \"bin/rails deploy_tasks:status\", then fix the task in a new release, or fix the data (or wait out a passing problem) and re-run this Deploy run's failed jobs (docs/runbooks/operations.md, After-deploy tasks)"
             exit 1
           fi
           echo "After-deploy tasks: done" >> "$GITHUB_STEP_SUMMARY"

@@ -42,6 +42,46 @@ class CheckMigrationsTest < ActiveSupport::TestCase
     assert_no_match ":4:", out
   end
 
+  test "::Name beside a local class of that name, const_get and descendants fail" do
+    file = migration(<<~RUBY)
+      class Sneaky < ActiveRecord::Migration[8.1]
+        class Job < ActiveRecord::Base
+          self.table_name = "jobs"
+        end
+
+        def up
+          ::Job.refresh_all_values!
+          Object.const_get(:Job)
+          ActiveRecord::Base.descendants.each(&:reset_column_information)
+          execute <<~SQL
+            UPDATE jobs SET total_cents = \#{Quote.count}
+          SQL
+        end
+      end
+    RUBY
+    out, status = check(file.path)
+    assert_not status.success?
+    assert_match ":7: Job is application code", out
+    assert_match ":8: .const_get", out
+    assert_match ":9: .descendants", out
+    assert_match ":11: Quote is application code", out, "interpolation inside heredoc SQL is code"
+  end
+
+  test "constants the migration assigns itself pass, even when the app has one of that name" do
+    file = migration(<<~RUBY)
+      class Batches < ActiveRecord::Migration[8.1]
+        Plan = "plans".freeze
+        BATCH = 1_000
+
+        def up
+          execute "UPDATE \#{Plan} SET name = name WHERE id < \#{BATCH}"
+        end
+      end
+    RUBY
+    out, status = check(file.path)
+    assert status.success?, out
+  end
+
   test "comments, migration helpers, SQL and a throwaway model of the migration's own pass" do
     file = migration(<<~RUBY)
       # Job and MessageTemplate are named in this comment only.

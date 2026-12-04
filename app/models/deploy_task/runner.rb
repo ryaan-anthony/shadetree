@@ -4,7 +4,9 @@
 # recorded with its error, reported to the error tracker, and stops the run (Failed): later tasks
 # may depend on it. Fix the task in a new release, and the next run picks it up again.
 #
-# One run at a time per database (a PostgreSQL advisory lock): a second one stops at once.
+# One run at a time per database (a PostgreSQL advisory lock): a second one stops at once. The lock
+# belongs to the database session, so it goes when the process ends, however it ends. Output is
+# printed as it happens, but `kamal app exec` shows it only once the command has finished.
 class DeployTask::Runner
   Failed = Class.new(StandardError)
   LOCK_ID = 7_339_211_604 # any fixed number, only for this lock
@@ -43,13 +45,18 @@ class DeployTask::Runner
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     out.puts "Running #{definition.label}..."
     task = definition.build
-    if !task.respond_to?(:transaction?) || task.transaction?
-      DeployTask.transaction(requires_new: true) { task.call }
-    else
+    duration_ms = nil
+    done = proc do
       task.call
+      duration_ms = elapsed_ms(started)
+      record(definition, ran_at: Time.current, duration_ms:, error: nil)
     end
-    duration_ms = elapsed_ms(started)
-    record(definition, ran_at: Time.current, duration_ms:, error: nil)
+    # In a transaction, the record commits with the task's changes: "ran" is exact.
+    if !task.respond_to?(:transaction?) || task.transaction?
+      DeployTask.transaction(requires_new: true, &done)
+    else
+      done.call
+    end
     out.puts "Ran #{definition.label} in #{duration_ms} ms."
   rescue StandardError, ScriptError => e
     record(definition, ran_at: nil, duration_ms: elapsed_ms(started), error: "#{e.class}: #{e.message}".truncate(4000))

@@ -275,8 +275,10 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   release); rollback relies on the same rule.
 - **A release that never becomes healthy** usually failed a migration: the new container's log
   (in the Deploy run's "Deploy with Kamal" step) shows the error, and the old release keeps serving.
-  CI's "Upgrade from the previous release" job migrates a database the previous release built with
-  demo data, so most such failures are caught before merge; real rows can still differ. Fix it in a
+  CI's upgrade jobs ("Upgrade from production" and "Upgrade from staging") build a database with
+  demo data using the code each server runs now (the newest `v*` tag, staging's last successful
+  deploy), then migrate it with the PR's code, so a jump like Dec 2's fails before merge. Demo data
+  is not real data, so a migration can still fail here on rows the seeds don't have. Fix it in a
   new PR (a follow-up migration, or emptying the failing one if it only moves data); nothing on the
   VM needs undoing: migrations before the failing one stay applied, each in its own transaction, and
   the old container is untouched. Example: `20261202100000` called today's `Job` code before
@@ -314,18 +316,33 @@ empty database, so a new environment or a database loaded from `db/schema.rb` ne
 - **A failed task fails the Deploy run** (the "Run the after-deploy tasks" step), but the new
   release keeps serving: it was healthy before the tasks started. The task is recorded as failed
   with its error and reported to Sentry, and the tasks after it don't run until it succeeds.
-- **See them:** `kamal app exec -d <env> --reuse "bin/rails deploy_tasks:status"` (from a machine
-  with the deploy's settings, as the runner has), or `docker exec <container> bin/rails
+- **See them:** `kamal app exec -d <env> --reuse --primary "bin/rails deploy_tasks:status"` (from
+  a machine with the deploy's settings, as the runner has), or `docker exec <container> bin/rails
   deploy_tasks:status` on the VM. Each line says done (when, how long), FAILED (the error) or
-  pending.
-- **Retry:** fix the task (or the data it tripped on) in a new release and deploy it: the run picks
-  up the failed task and the ones after it. When only the data needed fixing, run
-  `kamal app exec -d <env> --reuse "bin/rails deploy_tasks:run"` (or `docker exec <container>
-  bin/rails deploy_tasks:run`). A second run at the same time stops at once.
-- A task runs in one transaction unless it defines `transaction?` as `false` (one that commits in
-  batches itself), so a failure usually leaves nothing half done.
+  pending. Kamal shows a command's output only once it has finished, so a long task looks quiet
+  until then.
+- **Retry:** if the task itself was wrong, fix it in a new PR and let that release deploy: its run
+  picks up the failed task and the ones after it. If the data or a passing problem (the database
+  was busy) was at fault, fix that and **re-run the failed Deploy run** (Actions → Deploy → the run →
+  Re-run failed jobs). That redeploys the same image, takes the backup lock, runs the tasks and
+  turns the run green, which production's promotion gate needs before that commit can be tagged.
+- **By hand, as a fallback:** `kamal app exec -d <env> --reuse --primary "bin/rails
+  deploy_tasks:run"` (or `docker exec <container> bin/rails deploy_tasks:run` on the VM). It does not
+  take the backup lock, so first make sure no backup or restore is running, and it does not make
+  the failed Deploy run green: staging's commit stays unpromotable until a Deploy run of it
+  succeeds. A second run at the same time stops at once.
+- **A cancelled or timed-out Deploy run** stops only the runner's `kamal` command: the tasks go on
+  in the container, holding their own lock (released when they end, however they end) but no longer
+  the backup lock. Before a restore, check `deploy_tasks:status`; a retry says "in progress" until
+  they have finished.
+- A task runs in one transaction, recorded as done in the same transaction, unless it defines
+  `transaction?` as `false` (one that commits in batches itself), so a failure usually leaves
+  nothing half done.
+- Tasks run as a second Rails process in the serving container, within its memory (`APP_MEMORY`)
+  beside Puma and the jobs: work through big tables in batches (`find_each`, `in_batches`), so a
+  heavy task can't push the container over its limit.
 - A release whose tasks never ran (the step was cancelled, the lock was busy) runs them on the next
-  deploy, or by hand as above.
+  deploy, or on a re-run, as above.
 - Developers: `bin/setup` runs them; `bin/rails deploy_tasks:run` after pulling does the same.
 
 ## Roll back
