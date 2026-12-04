@@ -1,0 +1,36 @@
+#!/usr/bin/env ruby
+# CI's "Upgrade from the previous release" job (ADR 0033): the schema the migrations made from the
+# previous release's database must match db/schema.rb. Ignores what doesn't change the database:
+# comments, blank lines, the order of a table's lines, and how PostgreSQL versions print casts in
+# check constraints and partial indexes.
+#   script/ci/compare_schema <expected schema.rb> <dumped schema.rb>
+abort "usage: compare_schema <expected> <actual>" unless ARGV.size == 2
+
+def lines(path)
+  table = nil
+  File.readlines(path, chomp: true, encoding: "UTF-8").filter_map do |line|
+    line = line.strip
+    next if line.empty? || line.start_with?("#")
+    next if line.start_with?("ActiveRecord::Schema") # the version: the newest migration, either way
+
+    table = line[/\Acreate_table "([^"]+)"/, 1] || table
+    if line.include?("::") # SQL in a check constraint or a partial index's where
+      line = line.gsub(/::[a-z ]+(\[\])?/, "").gsub(/ARRAY\[|\]|[()\s]/, "")
+    end
+    "#{table}: #{line}"
+  end.tally
+end
+
+expected = lines(ARGV[0])
+actual = lines(ARGV[1])
+missing = expected.keys.reject { actual[_1] == expected[_1] }
+extra = actual.keys.reject { expected[_1] == actual[_1] }
+if missing.empty? && extra.empty?
+  puts "The migrated schema matches db/schema.rb."
+  exit
+end
+
+puts "The schema the migrations made differs from db/schema.rb:"
+missing.each { puts "  only in db/schema.rb:  #{_1}" }
+extra.each { puts "  only after migrating:  #{_1}" }
+exit 1

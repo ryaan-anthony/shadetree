@@ -55,3 +55,4 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0030](0030-admin-restyle-scoped-to-the-staff-app.md) | Scope the admin restyle to the staff app | Accepted |
 | [0031](0031-job-values-share-the-quote.md) | A quote's jobs are valued together, sharing its discounts (amended: prices kept through change orders, QTE-10) | Accepted |
 | [0032](0032-recurring-quotes-make-jobs-ahead.md) | A recurring quote's series makes a job per occurrence ahead of time, each billed alone | Accepted |
+| [0033](0033-after-deploy-tasks.md) | Data changes through application code are after-deploy tasks (db/tasks), never migrations | Accepted |

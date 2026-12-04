@@ -264,7 +264,9 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   starts the new container (its entrypoint runs `db:prepare`, so the **migrations** run there, with
   the old release still serving), waits for `/up`, points kamal-proxy at it, drains the old one for
   30 seconds and stops it. A release that doesn't boot, migrate or answer within five minutes never
-  gets traffic, and the old release keeps serving: the run fails and says why.
+  gets traffic, and the old release keeps serving: the run fails and says why. Once the new release
+  is serving, the runner takes the backup lock again and runs the **after-deploy tasks** in it
+  (`bin/rails deploy_tasks:run`, below).
 - **No downtime:** requests are handed to the new container once it answers, and requests in flight
   on the old one finish first. Deploy CI polls the site through a deploy and fails if one request
   is dropped. A migration that locks a table for long can still make requests wait.
@@ -273,18 +275,20 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   release); rollback relies on the same rule.
 - **A release that never becomes healthy** usually failed a migration: the new container's log
   (in the Deploy run's "Deploy with Kamal" step) shows the error, and the old release keeps serving.
-  CI never runs migrations (it loads the schema), so a migration that only fails against real rows
-  shows up here first. Fix it in a new PR (a follow-up migration, or emptying the failing one if it
-  only moves data); nothing on the VM needs undoing: migrations before the failing one stay applied,
-  each in its own transaction, and the old container is untouched. Example:
-  `20261202100000` called today's `Job` code before `job_series` existed (moved to
-  `20261204010000`).
+  CI's "Upgrade from the previous release" job migrates a database the previous release built with
+  demo data, so most such failures are caught before merge; real rows can still differ. Fix it in a
+  new PR (a follow-up migration, or emptying the failing one if it only moves data); nothing on the
+  VM needs undoing: migrations before the failing one stay applied, each in its own transaction, and
+  the old container is untouched. Example: `20261202100000` called today's `Job` code before
+  `job_series` existed, which stopped staging's deploys from 2026-12-02 to 2026-12-04. Migrations
+  now change the schema only (ADR 0033; `script/check_migrations` in CI's Lint job).
 - **After a release that changes how client search text is built** (#494, accent-blind search, is
   one), rebuild it once the deploy has finished: `docker exec <container> bin/rails
   clients:reindex_search` (the running `shadetree-web-<env>-…` container). The migration rebuilds it
   too, but clients saved by the old release while the new one was starting keep the old form and
-  aren't found by some searches until then. There is no post-deploy hook; the release's PR says
-  when this is needed. Safe to run any time; it takes seconds for thousands of clients.
+  aren't found by some searches until then. The release's PR says when this is needed (a later one
+  would make it an after-deploy task instead). Safe to run any time; it takes seconds for thousands
+  of clients.
 - **The first Kamal deploy of an environment** replaces the container the earlier deploy script
   ran (`shadetree-<env>`, which holds port 443), so it stops it, with a short outage, once. Its
   storage volume `shadetree-<env>_storage` carries over. Before it: create the `kamal` network and
@@ -298,6 +302,31 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   bodies over 26 MiB. **Its request log** (`docker logs kamal-proxy`) holds request paths, which
   include client-link tokens (ADR 0016) that the app redacts in its own log; it rotates at 10 MB
   and holds the last few days at most. Treat it as sensitive, and don't ship it anywhere.
+
+### After-deploy tasks
+
+One-off data changes that go through application code (a backfill through a model, working cached
+values out again) are **after-deploy tasks** in `db/tasks/<timestamp>_<name>.rb`, never migrations
+(ADR 0033). Each runs once per environment, oldest first, in the release that is serving, after
+its migrations; the `deploy_tasks` table records what ran. Each is idempotent and does nothing on an
+empty database, so a new environment or a database loaded from `db/schema.rb` needs nothing special.
+
+- **A failed task fails the Deploy run** (the "Run the after-deploy tasks" step), but the new
+  release keeps serving: it was healthy before the tasks started. The task is recorded as failed
+  with its error and reported to Sentry, and the tasks after it don't run until it succeeds.
+- **See them:** `kamal app exec -d <env> --reuse "bin/rails deploy_tasks:status"` (from a machine
+  with the deploy's settings, as the runner has), or `docker exec <container> bin/rails
+  deploy_tasks:status` on the VM. Each line says done (when, how long), FAILED (the error) or
+  pending.
+- **Retry:** fix the task (or the data it tripped on) in a new release and deploy it: the run picks
+  up the failed task and the ones after it. When only the data needed fixing, run
+  `kamal app exec -d <env> --reuse "bin/rails deploy_tasks:run"` (or `docker exec <container>
+  bin/rails deploy_tasks:run`). A second run at the same time stops at once.
+- A task runs in one transaction unless it defines `transaction?` as `false` (one that commits in
+  batches itself), so a failure usually leaves nothing half done.
+- A release whose tasks never ran (the step was cancelled, the lock was busy) runs them on the next
+  deploy, or by hand as above.
+- Developers: `bin/setup` runs them; `bin/rails deploy_tasks:run` after pulling does the same.
 
 ## Roll back
 

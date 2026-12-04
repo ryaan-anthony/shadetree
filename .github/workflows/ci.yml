@@ -43,6 +43,9 @@ jobs:
           bundler-cache: true
       - name: RuboCop
         run: bin/rubocop -f github
+      # ADR 0033: migrations change the schema only; data changes through app code go in db/tasks.
+      - name: Migrations use no application code
+        run: script/check_migrations
       - name: Ruby version has one source of truth
         run: |
           want="$(cat .ruby-version)"
@@ -195,3 +198,94 @@ jobs:
           path: tmp/screenshots
           if-no-files-found: ignore
           retention-days: 14
+
+  upgrade:
+    # ADR 0033: what a deploy does to a database that already holds data. The previous release's code
+    # builds a database with its demo data; this code then migrates it and runs the after-deploy tasks,
+    # as staging and production do, and reads it back. The other jobs load db/schema.rb, and Deploy CI
+    # migrates an empty database, so neither catches a migration that breaks on existing data (staging
+    # could not deploy from 2026-12-02 for that reason).
+    name: Upgrade from the previous release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: [ "5432:5432" ]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Development: the demo seeds (db/seeds/development.rb) only load there.
+      RAILS_ENV: development
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/shadetree_upgrade
+      # db:create in development also creates the test database, which DATABASE_URL doesn't name.
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      COVERAGE: "false"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # HEAD^, the previous commit of a push without a "before"
+          persist-credentials: false
+      - name: Pick the previous release's commit
+        id: base
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A pull request: its base. A push: the commit main was on before it. Otherwise the parent.
+          sha="${PR_BASE:-$BEFORE}"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ || "$sha" =~ ^0+$ ]]; then sha="$(git rev-parse HEAD^)"; fi
+          echo "Upgrading from $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: previous
+          persist-credentials: false
+      # libvips (the demo seeds make photos), from cached packages as in the test job.
+      - name: libvips cache key
+        id: image
+        run: echo "version=$(. /etc/os-release && echo "$VERSION_CODENAME")-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Restore libvips packages
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/debs
+          key: libvips-debs-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ github.run_id }}-${{ github.job }}
+          restore-keys: libvips-debs-${{ runner.os }}-${{ steps.image.outputs.version }}-
+      - name: Install libvips (image processing, ADR 0008)
+        id: libvips
+        run: script/ci/install-libvips
+      - name: Save libvips packages
+        if: steps.libvips.outputs.refreshed == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/debs
+          key: libvips-debs-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ github.run_id }}-${{ github.job }}
+      # The previous release's Ruby and gems (cached on its Gemfile.lock), then this commit's.
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: previous
+          ruby-version: .ruby-version
+          bundler-cache: true
+      - name: The previous release builds its database, with demo data
+        working-directory: previous
+        run: |
+          bin/rails db:create db:schema:load db:seed > "$RUNNER_TEMP/seed.log" 2>&1 || { cat "$RUNNER_TEMP/seed.log"; exit 1; }
+          tail -n 3 "$RUNNER_TEMP/seed.log"
+          # As on the servers, where the previous release's own after-deploy tasks have run.
+          if [ -f lib/tasks/deploy_tasks.rake ]; then bin/rails deploy_tasks:run; fi
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+      - name: This commit migrates it and runs the after-deploy tasks, as a deploy does
+        # The schema the migrations make goes beside db/schema.rb, to compare.
+        run: SCHEMA="$RUNNER_TEMP/migrated_schema.rb" bin/rails db:migrate deploy_tasks:run
+      - name: Today's code reads every model, and the schema matches db/schema.rb
+        run: |
+          bin/rails runner script/ci/upgrade_smoke.rb
+          script/ci/compare_schema db/schema.rb "$RUNNER_TEMP/migrated_schema.rb"

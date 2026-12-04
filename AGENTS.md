@@ -46,14 +46,14 @@ See `docs/plans/00-vision.md` → Cross-cutting requirements.
 - **Secrets and data:** no secrets, client personal data or production data in code, logs,
   fixtures, screenshots or PRs.
 - **CI:** lint, security scans, unit/integration and system tests must be green.
-- **Migrations:** CI loads `db/schema.rb`, so only deploys run the migrations, against real data.
-  Schema migrations use plain SQL or migration helpers, never application models. A data
-  migration that has to call application code (a backfill through a model) must be the newest
-  migration when it lands and skip an empty database, and once it has run on staging and
-  production a later PR empties it (the work is done; a database that falls behind would otherwise
-  run it against newer code). Prefer a rake task the release's PR asks to run when that's enough. Don't call models from an older migration
-  later: today's code may read tables a later migration creates (staging failed every deploy from
-  2026-12-02 to 2026-12-04 because of this; see `docs/runbooks/operations.md`).
+- **Migrations change the schema only,** with migration helpers and plain SQL: never application
+  models, services, constants, callbacks or `Rails.application` (a throwaway model defined inside
+  the migration is allowed, SQL is better). A data change that needs application code (a backfill
+  through a model) is an **after-deploy task**: `db/tasks/<timestamp>_<name>.rb` defining
+  `Tasks::<Name>#call`, idempotent and a no-op on an empty database; deploys run it once after the
+  release is serving (`bin/rails deploy_tasks:run`). `script/check_migrations` (CI's Lint job) and
+  CI's "Upgrade from the previous release" job enforce this ([ADR 0033](docs/adr/0033-after-deploy-tasks.md),
+  `docs/runbooks/operations.md`). Keep migrations backward-compatible with the previous release.
 
 ## Sending to clients
 
@@ -96,6 +96,7 @@ retake every picture with `bin/help-screenshots --all`.
 | Tests | `bin/rails test`, `bin/rails test:system` |
 | Lint | `bin/rubocop` (`-a` to auto-fix) |
 | Security | `bin/brakeman`, `bin/bundler-audit`, `bin/importmap audit` |
+| After-deploy tasks | `bin/rails deploy_tasks:status`, `deploy_tasks:run`; `script/check_migrations` |
 | Plan docs | `script/plan/lint`; `script/plan/sync_issues --dry-run` after editing specs |
 | Help screenshots | `bin/help-screenshots` (capture changed and new), `--check` (what CI runs); [runbook](docs/runbooks/help-screenshots.md) |
 

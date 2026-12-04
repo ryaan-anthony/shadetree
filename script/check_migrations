@@ -1,0 +1,88 @@
+#!/usr/bin/env ruby
+# Migrations change the schema with SQL and migration helpers only (AGENTS.md, Migrations; ADR 0033).
+# A migration that calls application code runs today's code against the schema as it was when the
+# migration was written, and fails once that code reads a table a later migration creates (staging
+# could not deploy from 2026-12-02 because of this). Data changes through application code are
+# after-deploy tasks in db/tasks.
+#
+#   script/check_migrations                  # every file in db/migrate (CI's Lint job)
+#   script/check_migrations path/to/file.rb  # just these
+#
+# Fails when a migration, outside comments and strings, refers to a constant defined under app/,
+# lib/ or db/tasks (a model, a service, a constant), or calls .constantize / .safe_constantize or
+# Rails.application. Constants the migration defines itself are allowed, such as a throwaway
+# `class Template < ActiveRecord::Base` with its table_name, though plain SQL is better.
+require "ripper"
+
+ROOT = File.expand_path("..", __dir__)
+
+def camelize(segment) = segment.split("_").map(&:capitalize).join
+
+# The top-level constants app/, lib/ and db/tasks define: Zeitwerk's names for app/ (app/models/
+# foo_bar.rb, app/controllers/admin/...: FooBar, Admin) plus every class or module opened at the top
+# of a file there.
+def app_constants
+  names = Set.new
+  Dir.glob("app/*/**/*.rb", base: ROOT).each do |path|
+    parts = path.split("/").drop(2)
+    parts.shift if parts.first == "concerns" && parts.size > 1
+    names << camelize(File.basename(parts.first, ".rb"))
+  end
+  Dir.glob("{app,lib,db/tasks}/**/*.{rb,rake}", base: ROOT).each do |path|
+    File.foreach(File.join(ROOT, path), encoding: "UTF-8") do |line|
+      names << Regexp.last_match(1) if line =~ /\A(?:class|module)\s+(?:::)?([A-Z]\w*)/
+      names << Regexp.last_match(1) if line =~ /\A([A-Z][A-Z0-9_]*)\s*=[^=~]/
+    end
+  end
+  names
+end
+
+# Whether `::` right after this token scopes it (A::B, foo(x)::B), rather than starting a top-level ::B.
+def scoped?(before, colons)
+  before[0] == colons[0] && before[3] + before[2].length == colons[3] &&
+    (%i[on_const on_ident].include?(before[1]) || before[2] == ")")
+end
+
+# [[line, message], ...] for one migration.
+def problems(source, constants)
+  tokens = Ripper.lex(source).map { |(line, column), type, text| [ line, type, text, column ] }
+  code = tokens.reject { |_, type, _| %i[on_sp on_nl on_ignored_nl on_comment on_embdoc_beg on_embdoc on_embdoc_end].include?(type) }
+  defined_here = code.each_cons(2).filter_map { |(_, t1, x1, _), (_, t2, x2, _)| x2 if t1 == :on_kw && %w[class module].include?(x1) && t2 == :on_const }
+  found = []
+  code.each_with_index do |(line, type, text, _column), i|
+    previous = i.positive? ? code[i - 1] : nil
+    following = code[i + 1]
+    if type == :on_const
+      # The B of A::B belongs to A; a leading ::B is still a top-level constant.
+      next if previous&.at(2) == "::" && i >= 2 && scoped?(code[i - 2], previous)
+      next if previous && previous[1] == :on_period # a method call such as foo.Bar
+
+      if text == "Rails" && following&.at(1) == :on_period && code[i + 2]&.at(2) == "application"
+        found << [ line, "Rails.application (application configuration)" ]
+      elsif constants.include?(text) && !defined_here.include?(text)
+        found << [ line, "#{text} is application code (app/, lib/ or db/tasks)" ]
+      end
+    elsif type == :on_ident && %w[constantize safe_constantize].include?(text) && previous&.at(1) == :on_period
+      found << [ line, ".#{text} loads application code by name" ]
+    end
+  end
+  found
+end
+
+files = ARGV.empty? ? Dir.glob("db/migrate/*.rb", base: ROOT).sort.map { File.join(ROOT, _1) } : ARGV
+constants = app_constants
+failures = 0
+files.each do |file|
+  problems(File.read(file, encoding: "UTF-8"), constants).each do |line, message|
+    failures += 1
+    relative = file.delete_prefix("#{ROOT}/")
+    puts(ENV["GITHUB_ACTIONS"] ? "::error file=#{relative},line=#{line}::#{message}" : "#{relative}:#{line}: #{message}")
+  end
+end
+
+if failures.positive?
+  warn "\n#{failures} #{failures == 1 ? "problem" : "problems"}: migrations change the schema with SQL and migration helpers only. " \
+       "Move data changes that need application code to an after-deploy task in db/tasks (AGENTS.md, Migrations; ADR 0033)."
+  exit 1
+end
+puts "#{files.size} migrations checked: none uses application code."
