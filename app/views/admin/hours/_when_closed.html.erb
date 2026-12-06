@@ -20,7 +20,7 @@
           <div class="flex shrink-0 gap-2">
             <%= link_to "Move", edit_admin_job_visit_path(job, visit), class: button_classes(:tertiary, :sm), "aria-label": "Move the visit on #{visit.when_label}" %>
             <% if job.client.primary_email %>
-              <%= button_to admin_job_visit_reschedule_request_path(job, visit), class: button_classes(:secondary, :sm), "aria-label": "Ask #{job.client.display_name} to reschedule",
+              <%= button_to admin_job_visit_reschedule_request_path(job, visit), class: button_classes(:secondary, :sm), "aria-label": "Ask to reschedule: #{job.client.display_name}, #{visit.when_label}",
                             form: { class: "contents", data: { turbo_confirm: "Email #{job.client.display_name} asking them to pick a new time for #{visit.when_label}?", turbo_confirm_button: "Send email" } } do %>
                 <%= icon "mail" %> Ask to reschedule
               <% end %>

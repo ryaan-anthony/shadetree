@@ -1,4 +1,4 @@
-<p style="margin:0;"><strong><%= @business.name %></strong> just signed up.</p>
+<p style="margin:0;"><strong><%= @business.name %></strong> was just set up on Shadetree.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.6;">
   <tr><td style="padding-right:12px;color:#64748b;">Owner</td><td><%= @owner.full_name %> (<%= @owner.email %>)</td></tr>
   <tr><td style="padding-right:12px;color:#64748b;">Industry</td><td><%= @business.industry_name.presence || "Not set" %></td></tr>
@@ -9,5 +9,5 @@
 <% if @other_businesses.positive? %>
   <p style="margin:0;">This owner has <%= pluralize(@other_businesses, "other business", plural: "other businesses") %>.</p>
 <% end %>
-<p style="margin:0;font-size:13px;color:#64748b;">Businesses on Shadetree now: <%= @total %></p>
+<p style="margin:0;font-size:13px;color:#64748b;"><% if @total %>Businesses on Shadetree now: <%= @total %><% end %></p>
 <%= render "shared/mailer/button", label: "Open it in the console", url: @url %>

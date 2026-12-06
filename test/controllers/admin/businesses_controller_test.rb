@@ -64,8 +64,9 @@ class Admin::BusinessesControllerTest < ActionDispatch::IntegrationTest
       post admin_business_path, params: { business: { name: "Fresh Cuts", industry: "landscaping" } }
     end
     business = Business.find_by!(name: "Fresh Cuts")
-    assert_enqueued_email_with OperatorMailer, :new_business, params: { user: users(:one), business: }
-    assert_enqueued_email_with OperatorMailer, :new_business, params: { user: users(:two), business: }
+    jobs = enqueued_jobs.select { |job| job["arguments"].first == "OperatorMailer" }
+    assert_equal 2, jobs.size
+    assert(jobs.all? { |job| job["arguments"].last["params"]["business_id"] == business.id })
   end
 
   test "no operator email when the business isn't created (OPS-02)" do

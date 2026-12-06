@@ -1,4 +1,4 @@
-<%= @business.name %> just signed up.
+<%= @business.name %> was just set up on Shadetree.
 
 Owner: <%= @owner.full_name %> (<%= @owner.email %>)
 Industry: <%= @business.industry_name.presence || "Not set" %>
@@ -8,6 +8,6 @@ Signed up: <%= @business.created_at.utc.strftime("%b %-d, %Y at %-I:%M %p UTC") 
 <% if @other_businesses.positive? %>
 This owner has <%= pluralize(@other_businesses, "other business", plural: "other businesses") %>.
 <% end %>
-Businesses on Shadetree now: <%= @total %>
+<% if @total %>Businesses on Shadetree now: <%= @total %><% end %>
 
 Open it in the console: <%= @url %>
