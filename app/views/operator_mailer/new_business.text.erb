@@ -1,0 +1,13 @@
+<%= @business.name %> just signed up.
+
+Owner: <%= @owner.full_name %> (<%= @owner.email %>)
+Industry: <%= @business.industry_name.presence || "Not set" %>
+Time zone: <%= @business.timezone.presence || "Not set" %>
+Plan: <%= @business.plan.name %><% if @business.trial_ends_at %> (trying <%= @business.trial_plan&.name || "a paid plan" %> until <%= @business.trial_ends_at.to_date.to_fs(:long) %>)<% end %>
+Signed up: <%= @business.created_at.utc.strftime("%b %-d, %Y at %-I:%M %p UTC") %>
+<% if @other_businesses.positive? %>
+This owner has <%= pluralize(@other_businesses, "other business", plural: "other businesses") %>.
+<% end %>
+Businesses on Shadetree now: <%= @total %>
+
+Open it in the console: <%= @url %>

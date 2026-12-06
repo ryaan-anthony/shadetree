@@ -1,0 +1,13 @@
+<p style="margin:0;"><strong><%= @business.name %></strong> just signed up.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.6;">
+  <tr><td style="padding-right:12px;color:#64748b;">Owner</td><td><%= @owner.full_name %> (<%= @owner.email %>)</td></tr>
+  <tr><td style="padding-right:12px;color:#64748b;">Industry</td><td><%= @business.industry_name.presence || "Not set" %></td></tr>
+  <tr><td style="padding-right:12px;color:#64748b;">Time zone</td><td><%= @business.timezone.presence || "Not set" %></td></tr>
+  <tr><td style="padding-right:12px;color:#64748b;">Plan</td><td><%= @business.plan.name %><% if @business.trial_ends_at %> (trying <%= @business.trial_plan&.name || "a paid plan" %> until <%= @business.trial_ends_at.to_date.to_fs(:long) %>)<% end %></td></tr>
+  <tr><td style="padding-right:12px;color:#64748b;">Signed up</td><td><%= @business.created_at.utc.strftime("%b %-d, %Y at %-I:%M %p UTC") %></td></tr>
+</table>
+<% if @other_businesses.positive? %>
+  <p style="margin:0;">This owner has <%= pluralize(@other_businesses, "other business", plural: "other businesses") %>.</p>
+<% end %>
+<p style="margin:0;font-size:13px;color:#64748b;">Businesses on Shadetree now: <%= @total %></p>
+<%= render "shared/mailer/button", label: "Open it in the console", url: @url %>

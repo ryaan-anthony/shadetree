@@ -20,6 +20,8 @@ support — before helping or making decisions.
 - As an operator answering a support email, I want to find the sender's business by email in
   seconds.
 - As the founder, I want to see which new businesses are active and which stalled at setup.
+- As the platform owner, I want an email when a new business signs up, so I notice new
+  customers (and anything odd about them) without checking the console.
 
 ## Acceptance criteria
 
@@ -36,6 +38,11 @@ support — before helping or making decisions.
 - [x] Viewing a business page is recorded in the audit log.
 - [x] The directory shows no client personal data (business-level aggregates only).
 - [x] Tests cover search, access control and audit entries.
+- [x] Every active operator gets an email when a new business is created: the business name,
+      owner name and email, industry, time zone, plan (and trial), signup time, the owner's other
+      businesses and the total count, with a link to the business page. Business-level details
+      only, no client data. Staging's subject starts "[Staging]". Revoked operators get nothing,
+      and nothing is sent when setup fails. (Owner request, 2026-12-06.)
 
 ## Out of scope
 

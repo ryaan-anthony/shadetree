@@ -15,6 +15,7 @@ class Admin::BusinessesControllerTest < ActionDispatch::IntegrationTest
   end
 
   teardown do
+    Operator.delete_all
     Business.destroy_all
     User.destroy_all
   end
@@ -51,6 +52,27 @@ class Admin::BusinessesControllerTest < ActionDispatch::IntegrationTest
     assert_equal @user.id, business.owner_id
     assert_redirected_to admin_root_path
     assert_equal "Test Business is ready.", flash[:notice]
+  end
+
+  test "every active operator is emailed about a new business (OPS-02)" do
+    Operator.grant!(users(:one))
+    Operator.grant!(users(:two))
+    revoked = User.create!(email: "former-op@example.com", password: "password123", confirmed_at: Time.current)
+    Operator.grant!(revoked).revoke!(by: users(:one))
+
+    assert_enqueued_emails(2) do
+      post admin_business_path, params: { business: { name: "Fresh Cuts", industry: "landscaping" } }
+    end
+    business = Business.find_by!(name: "Fresh Cuts")
+    assert_enqueued_email_with OperatorMailer, :new_business, params: { user: users(:one), business: }
+    assert_enqueued_email_with OperatorMailer, :new_business, params: { user: users(:two), business: }
+  end
+
+  test "no operator email when the business isn't created (OPS-02)" do
+    Operator.grant!(users(:one))
+    assert_no_enqueued_emails do
+      post admin_business_path, params: { business: { name: "Minimal Business" } }
+    end
   end
 
   test "should require an industry at setup (ACC-02)" do
