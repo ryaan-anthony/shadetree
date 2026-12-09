@@ -1,0 +1,6 @@
+Closing deletes everything in it for good: all its clients, quotes, jobs, invoices, payments, photos and files. Your own sign-in stays, for any other business you belong to.
+
+To keep it, sign in and open <%= @business.name %>. That's all: anyone on the team using it keeps it open.
+
+Sign in to keep it: <%= admin_open_business_url(@business.uid) %>
+Export your data: <%= admin_open_business_url(@business.uid, to: "data") %>

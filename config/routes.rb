@@ -94,6 +94,7 @@ Rails.application.routes.draw do
     resources :contact_messages, only: %i[index show update destroy], path: "messages" do # MKT-02
       delete :erase, on: :member
     end
+    resources :inactive_closures, only: %i[index update destroy], path: "closures" # BIL-07: inactive Free businesses
     resources :send_reviews, only: %i[index update], path: "trust" do # #580: held sends, reports, template links
       patch :handle_report, on: :collection
       patch :review_template, on: :collection
@@ -143,6 +144,7 @@ Rails.application.routes.draw do
     get "settings", to: "settings#show", as: :settings
     # Business settings (tabs for profile, documents, branding, request form; hours and taxes have their own)
     get "access-ended", to: "access_ended#show", as: :access_ended # #583
+    get "open/:business", to: "open_businesses#show", as: :open_business # BIL-07: the links in a closure notice
     resource :business, only: [ :new, :create, :edit, :update ] do
       post :switch, on: :collection
       get :request_form_qr # CLI-03

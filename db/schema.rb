@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -265,11 +265,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.datetime "send_review_requested_at"
     t.string "send_review_previous_name"
     t.datetime "team_over_limit_since"
+    t.datetime "inactivity_counted_from"
+    t.datetime "inactivity_notice_at"
+    t.datetime "inactivity_closes_at"
+    t.integer "inactivity_reminded_days"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
     t.index ["deletion_due_at"], name: "index_businesses_on_deletion_due_at", where: "(deletion_due_at IS NOT NULL)"
     t.index ["handle"], name: "index_businesses_on_handle", unique: true
+    t.index ["inactivity_closes_at"], name: "index_businesses_on_inactivity_closes_at", where: "(inactivity_closes_at IS NOT NULL)"
     t.index ["industry"], name: "index_businesses_on_industry"
     t.index ["owner_id"], name: "index_businesses_on_owner_id"
     t.index ["plan_id"], name: "index_businesses_on_plan_id"

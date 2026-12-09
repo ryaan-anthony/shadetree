@@ -1,0 +1,4 @@
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Hi <%= @user.first_name.presence || "there" %>,</p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Good news: <%= @business.name %> stays open. It won't be closed, and nothing in it will be deleted.</p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Free businesses are closed only after 6 months without anyone signing in or a client paying, and you'd be emailed 30 days before.</p>
+<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_open_business_url(@business.uid) %>" style="color:#047857;font-weight:600;">Open <%= @business.name %></a></p>
