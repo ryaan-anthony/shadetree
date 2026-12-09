@@ -9,20 +9,22 @@
 #   docker.sh <environment> first-backup        start the timer's backup in the background if the
 #                                               location holds no set yet (the deploy runs this)
 #   docker.sh <environment> restore-drill [SET] restore the newest set (or SET) into scratch
-#                                               databases and a scratch volume, and check it
+#                                               databases, and check it
 #   docker.sh <environment> restore SET [--force]
 #                                               recover a lost server: SET into the app's databases
-#                                               and storage volume (the app must be stopped)
+#                                               (the app must be stopped)
 #   docker.sh <environment> list                the sets, their sizes and counts
 #   docker.sh <environment> delete SET          delete one set (never the newest)
 #   docker.sh <environment> pull                pull the PostgreSQL client image
+#   docker.sh <environment> status-volume       make the status files' volume (install.sh runs this)
 #
 # <environment> is staging or production. The PostgreSQL tools run in a throwaway container of
 # BACKUP_PG_IMAGE (default postgres:17) on the database's Docker network, as uid 1000 with no
-# capabilities, so the database needs no published port and the VM no PostgreSQL client. A backup
-# mounts the app's storage volume read-only. After a backup, and after a drill that passed, a status
-# file /up/backup reads (storage/backup/last_success, last_drill) is touched by the app's own image,
-# in a container with no network.
+# capabilities, so the database needs no published port and the VM no PostgreSQL client. Backups
+# hold the database only: stored files are in Cloudflare R2 (ADR 0033). After a backup, and after a
+# drill that passed, a status file /up/backup reads (storage/backup/last_success, last_drill) is
+# touched by the app's own image, in a container with no network, in the volume
+# shadetree-<environment>_backup_status that the app mounts read-only at /rails/storage/backup.
 #
 # No secret is stored for the backup: the database host, name, user and password are read when it
 # runs from the app container's settings (docker inspect works on a stopped container too) and
@@ -44,7 +46,9 @@ environment="${1:-}"
 shift
 ops="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 app="shadetree-$environment"
-volume="${app}_storage"
+status_volume="${app}_backup_status"
+# Before ADR 0033 the status files were in the app's storage volume, with the uploaded files.
+old_volume="${app}_storage"
 unit="shadetree-backup@$environment.service"
 config="${SHADETREE_BACKUP_ENV:-$HOME/.config/$app/backup.env}"
 # shellcheck source=ops/backup/lock.sh
@@ -89,7 +93,7 @@ check_backup_dir() {
 }
 
 # Free space where a backup or drill writes (the backup location; Docker's disk for the scratch
-# databases and volume): a full disk on a small VM would fail half-way, or stop PostgreSQL itself.
+# databases): a full disk on a small VM would fail half-way, or stop PostgreSQL itself.
 check_free_space() {
   local path free
   for path in "$@"; do
@@ -161,19 +165,40 @@ set_counts() { pg_run -v "$BACKUP_DIR:/backups:ro" --entrypoint cat "$image" "/b
 do_backup() { # $1: 1 to force
   check_backup_dir
   check_free_space "$BACKUP_DIR" "$(docker info -f '{{.DockerRootDir}}')"
-  docker volume inspect "$volume" > /dev/null 2>&1 || die "the volume $volume does not exist: deploy the app first"
   log "backing up $db with $image on the Docker network $DB_NETWORK"
-  pg_run --name "$app-backup" -v "$BACKUP_DIR:/backups" -v "$volume:/storage:ro" \
-    -e BACKUP_DIR=/backups -e STORAGE_DIR=/storage -e SET_PREFIX="$app" -e BACKUP_DB_NAME="$db" \
+  pg_run --name "$app-backup" -v "$BACKUP_DIR:/backups" \
+    -e BACKUP_DIR=/backups -e SET_PREFIX="$app" -e BACKUP_DB_NAME="$db" \
     -e BACKUP_FORCE="$1" -e BACKUP_RETENTION_DAYS -e BACKUP_KEEP_MONTHLY --entrypoint bash "$image" /ops/backup.sh
   touch_status last_success # only now, after the set is complete
 }
 
 # The status files /up/backup reads (BackupStatus). They hold no data.
 touch_status() {
+  ensure_status_volume
   docker run --rm --network none --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges \
-    -v "$volume:/rails/storage" --entrypoint sh "$app_image" -c 'mkdir -p storage/backup && touch "storage/backup/$1"' sh "$1"
+    -v "$status_volume:/rails/storage/backup" --entrypoint sh "$app_image" -c 'touch "storage/backup/$1"' sh "$1"
   log "status file $1 updated"
+}
+
+ensure_status_volume() {
+  docker volume create "$status_volume" > /dev/null
+  own_volume "$status_volume"
+}
+
+# ADR 0033: the status files' own volume, made before the first deploy that mounts it. The files
+# are carried over from the old storage volume once, with their times, so /up/backup stays as it
+# was. The old volume is left as it is (its files are no longer used; the runbook says when to
+# remove it).
+cmd_status_volume() {
+  wait_for_docker
+  ensure_status_volume
+  docker volume inspect "$old_volume" > /dev/null 2>&1 || return 0
+  # shellcheck disable=SC2016 # expanded by the container's shell
+  docker run --rm --network none --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges \
+    -v "$old_volume:/old:ro" -v "$status_volume:/new" --entrypoint sh "$image" -c \
+    'for name in last_success last_drill; do
+       if [ ! -e "/new/$name" ] && [ -e "/old/backup/$name" ]; then cp --preserve=timestamps "/old/backup/$name" "/new/$name" && echo "carried over $name"; fi
+     done'
 }
 
 cmd_backup() {
@@ -218,23 +243,20 @@ cmd_restore_drill() {
   [ -n "${BACKUP_DRILL_PGHOST:-}" ] || check_free_space "$(docker info -f '{{.DockerRootDir}}')"
   stamp="$(date -u +%Y%m%d%H%M%S)"
   scratch="shadetree_restore_drill_${stamp}_$$"
-  drill_volume="$app-drill-$stamp-$$"
   tmp="$(mktemp -d)"
   trap drill_cleanup EXIT
-  docker volume create "$drill_volume" > /dev/null
-  own_volume "$drill_volume"
   log "restore drill: restoring into the scratch databases $scratch and ${scratch}_queue on $drill_host"
-  PGHOST="$drill_host" pg_run -v "$BACKUP_DIR:/backups:ro" -v "$drill_volume:/drill" --entrypoint bash "$image" \
-    /ops/restore.sh "/backups/$set" "$scratch" /drill
+  PGHOST="$drill_host" pg_run -v "$BACKUP_DIR:/backups:ro" --entrypoint bash "$image" \
+    /ops/restore.sh "/backups/$set" "$scratch"
   # The app's settings, read from its container into a mode-0600 file removed on exit, pointed at
-  # the scratch databases (DATABASE_NAME: all four names follow it) and the scratch volume. It only
-  # reads, enqueues nothing and opens no cable.
+  # the scratch databases (DATABASE_NAME: all four names follow it). It only reads (asking R2
+  # whether the newest stored files are there), enqueues nothing and opens no cable.
   (umask 077 && docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$(app_container)" \
     | grep -v -E '^(PGHOST|DATABASE_NAME|DATABASE_URL|COUNTS|SOLID_QUEUE_IN_PUMA)=' > "$tmp/app.env")
   log "restore drill: checking the restored data with $app_image"
   docker run --rm --init --network "$DB_NETWORK" --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges \
     --env-file "$tmp/app.env" -e PGHOST="$drill_host" -e DATABASE_NAME="$scratch" -e COUNTS="/backups/$set/counts" \
-    -v "$BACKUP_DIR:/backups:ro" -v "$drill_volume:/rails/storage:ro" --entrypoint /rails/bin/rails "$app_image" backup:verify_restore
+    -v "$BACKUP_DIR:/backups:ro" --entrypoint /rails/bin/rails "$app_image" backup:verify_restore
   touch_status last_drill
 }
 
@@ -244,7 +266,6 @@ drill_cleanup() {
   PGHOST="$drill_host" pg_run -e PGOPTIONS='-c client_min_messages=warning' --entrypoint sh "$image" \
     -c 'for name do dropdb --if-exists "$name" || exit 1; done' sh "$scratch" "${scratch}_queue" \
     || echo "shadetree backup: could not drop the scratch databases $scratch*; drop them by hand" >&2
-  docker volume rm "$drill_volume" > /dev/null 2>&1 || true
 }
 
 cmd_restore() {
@@ -264,15 +285,13 @@ cmd_restore() {
   if [[ "$counts" == *"businesses=0"* ]] && [ "$force" != 1 ]; then
     die "$set holds no business: it is the backup of an empty database. Pick an older set (docker.sh $environment list), or add --force"
   fi
-  docker volume create "$volume" > /dev/null
-  own_volume "$volume"
   mkdir -p "$(dirname "$restore_marker")"
   [ ! -e "$restore_marker" ] || had_marker=1
   if [ "$had_marker" = 0 ]; then
-    printf '%s' "a restore of $set did not finish (started $(date -u +%Y-%m-%dT%H:%M:%SZ)), so the databases and the volume may be half restored. With the app stopped, drop $db and ${db}_queue (docker exec <postgres container> dropdb -U postgres --if-exists <name>), empty the volume (docker run --rm -v $volume:/s --entrypoint sh $image -c 'rm -rf /s/*'), then run docker.sh $environment restore again. Only if you are sure the restore is complete, delete $restore_marker" > "$restore_marker"
+    printf '%s' "a restore of $set did not finish (started $(date -u +%Y-%m-%dT%H:%M:%SZ)), so the databases may be half restored. With the app stopped, drop $db and ${db}_queue (docker exec <postgres container> dropdb -U postgres --if-exists <name>), then run docker.sh $environment restore again. Only if you are sure the restore is complete, delete $restore_marker" > "$restore_marker"
   fi
-  pg_run -v "$BACKUP_DIR:/backups:ro" -v "$volume:/storage" --entrypoint bash "$image" \
-    /ops/restore.sh "/backups/$set" "$db" /storage || rc=$?
+  pg_run -v "$BACKUP_DIR:/backups:ro" --entrypoint bash "$image" \
+    /ops/restore.sh "/backups/$set" "$db" || rc=$?
   case "$rc" in
     0) rm -f "$restore_marker" ;;
     64)
@@ -334,5 +353,6 @@ case "$command" in
   list) cmd_list ;;
   delete) cmd_delete "${1:-}" ;;
   pull) cmd_pull ;;
-  *) die "usage: docker.sh $environment nightly | backup [--force] | first-backup | restore-drill [SET] | restore SET [--force] | list | delete SET | pull" ;;
+  status-volume) cmd_status_volume ;;
+  *) die "usage: docker.sh $environment nightly | backup [--force] | first-backup | restore-drill [SET] | restore SET [--force] | list | delete SET | pull | status-volume" ;;
 esac

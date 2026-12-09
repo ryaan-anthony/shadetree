@@ -369,7 +369,7 @@ class DataExport < ApplicationRecord
   def build!
     base = "#{business.handle.presence || "shadetree"}-everything-#{business.today.iso8601}"
     count = Archive.new(business, heartbeat: -> { touch }).write_parts do |number, io|
-      files.attach(io:, filename: "#{base}-part-#{number}.zip", content_type: "application/zip")
+      files.attach(io:, filename: "#{base}-part-#{number}.zip", content_type: "application/zip", key: StoragePurge.key(:exports))
     end
     update!(status: "ready", rows_count: count, expires_at: LINK_LASTS.from_now, failure_reason: nil)
     notify("Your data export is ready to download, until #{expires_at.in_time_zone(business.time_zone).to_date.to_fs(:long)}.")

@@ -2,7 +2,7 @@ require "test_helper"
 
 # PLT-09: what the restore drill checks in a restored database and storage.
 class RestoreCheckTest < ActiveSupport::TestCase
-  test "passes when the restore holds what the backup counted and every upload" do
+  test "passes when the restore holds what the backup counted and its newest files are in storage" do
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("photo bytes"), filename: "photo.jpg")
     counts = RestoreCheck.counts
 
@@ -22,14 +22,28 @@ class RestoreCheckTest < ActiveSupport::TestCase
     assert_match(/\Abusinesses: \d+ \(the backup counted \d+\)\z/, result.failures.first)
   end
 
-  test "fails when an upload's file is missing or has another size" do
+  test "fails when a file the database names is missing from storage" do
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("photo bytes"), filename: "photo.jpg")
-    File.write(ActiveStorage::Blob.service.path_for(blob.key), "cut")
+    ActiveStorage::Blob.service.delete(blob.key)
 
     result = RestoreCheck.new.call
 
     assert_not result.ok
-    assert(result.failures.any? { _1.start_with?("files:") })
+    assert_includes result.failures, "files: 0 of the newest 1 stored files the database names are in storage"
+    blob.delete
+  end
+
+  test "fails, without stopping, when storage can't be reached" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("photo bytes"), filename: "photo.jpg")
+    service = ActiveStorage::Blob.service
+    service.define_singleton_method(:exist?) { |_key| raise Errno::ECONNREFUSED }
+
+    result = RestoreCheck.new.call
+
+    assert_not result.ok
+    assert_includes result.failures, "files: storage could not be reached (Errno::ECONNREFUSED)"
+  ensure
+    service.singleton_class.remove_method(:exist?)
     blob.purge
   end
 end

@@ -86,6 +86,7 @@ class Admin::MyVisitPhotosTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_my_visit_path(@visit, anchor: "photos")
     perform_enqueued_jobs
     assert_empty photos
+    assert StoredFilePurge.where(blob_id: attachment.blob_id, purge_at: 29.days.from_now..).exists?, "its stored copy waits 30 days (ADR 0033)"
   end
 
   test "a refused file is plain text, so the page can tell it apart from an expired page; a signed-out upload is a 401" do

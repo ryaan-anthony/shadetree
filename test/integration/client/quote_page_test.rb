@@ -176,9 +176,12 @@ class Client::QuotePageTest < ActionDispatch::IntegrationTest
 
     get client_quote_file_path(@link.token, photo)
     assert_response :redirect
-    assert_match %r{/rails/active_storage/disk/}, response.location
+    assert_match %r{/rails/active_storage/blobs/proxy/}, response.location, "through the app, never a link to the bucket (ADR 0033)"
     get client_quote_file_path(@link.token, photo, size: "web")
     assert_response :redirect
+    assert_match %r{/rails/active_storage/representations/proxy/}, response.location
+    get response.location
+    assert_response :success
 
     other = as_business(@business) do
       Quote.start(client: @quote.client).tap { _1.attach_files([ Rack::Test::UploadedFile.new(file_fixture("logo.png"), "image/png") ]); _1.save! }

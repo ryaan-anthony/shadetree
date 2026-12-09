@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One backup set of a Shadetree environment (PLT-09, docs/runbooks/operations.md). Runs inside a
+# One backup set of a Shadetree environment's database (PLT-09, docs/runbooks/operations.md). Runs inside a
 # throwaway postgres container on the database's Docker network, started by docker.sh, which
 # checks the backup location on the VM, holds the backup lock, and touches the status file
 # /up/backup reads once this has succeeded.
@@ -7,18 +7,18 @@
 # Writes <BACKUP_DIR>/<SET_PREFIX>-<UTC time>/ holding:
 #   primary.dump   pg_dump (custom format) of the app's database
 #   queue.dump     the Solid Queue database: scheduled and waiting jobs survive a restore
-#   storage.tar    the uploaded files (Active Storage, the app's storage volume, without backup/)
 #   counts         row counts taken just before the dump, which the restore drill checks
 #   SHA256SUMS     checksums of the files above
 # The cache and cable databases hold only short-lived data and are not dumped; the app recreates
-# their tables when it starts. A set appears whole or not at all, then old sets are pruned.
+# their tables when it starts. Stored files are not in the set: they live in Cloudflare R2 (ADR 0033).
+# Sets from before that also hold storage.tar, the files then on the VM's disk. A set appears whole
+# or not at all, then old sets are pruned.
 #
 # A database with no business where the newest set had some is refused: that is the empty database
 # of a rebuilt server, and its set would become the newest and let retention prune the good ones.
 # BACKUP_FORCE=1 writes it anyway (after a deliberate fresh start).
 #
 #   BACKUP_DIR             required: where the sets go (checked on the VM by docker.sh)
-#   STORAGE_DIR            required: the app's storage volume, mounted read-only
 #   SET_PREFIX             required: shadetree-staging or shadetree-production
 #   BACKUP_DB_NAME         required: the app's database; the queue database is <name>_queue
 #   BACKUP_RETENTION_DAYS  default 30: daily sets older than this are deleted, except the oldest
@@ -32,7 +32,7 @@ umask 077 # the sets hold every business's data
 die() { echo "backup: $*" >&2; exit 1; }
 log() { echo "backup: $*"; }
 
-: "${BACKUP_DIR:?}" "${STORAGE_DIR:?}" "${SET_PREFIX:?}" "${BACKUP_DB_NAME:?}"
+: "${BACKUP_DIR:?}" "${SET_PREFIX:?}" "${BACKUP_DB_NAME:?}"
 db="$BACKUP_DB_NAME"
 retention_days="${BACKUP_RETENTION_DAYS:-30}"
 keep_min=3
@@ -79,8 +79,7 @@ dump() {
 }
 dump "$db" primary.dump
 dump "${db}_queue" queue.dump
-tar -C "$STORAGE_DIR" --exclude=./backup -cf "$work/storage.tar" .
-(cd "$work" && sha256sum primary.dump queue.dump storage.tar counts > SHA256SUMS)
+(cd "$work" && sha256sum primary.dump queue.dump counts > SHA256SUMS)
 mv "$work" "$final"
 trap - EXIT
 log "wrote $final ($(du -sh "$final" | cut -f1))"

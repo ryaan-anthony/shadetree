@@ -17,11 +17,14 @@ module Shadetree
     # Action Mailbox's built-in ingresses, which stay switched off (no config.action_mailbox.ingress).
     # Raw messages go 14 days after processing (PurgeInboundEmailsJob catches any left behind).
     config.action_mailbox.incinerate_after = 14.days
+    # ADR 0033: stored files are always served through the app, on its own host (with its checks
+    # where a page has them), never by a link to the storage bucket.
+    config.active_storage.resolve_model_to_route = :rails_storage_proxy
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks secret_path_logger.rb observability observability.rb forwarded_headers.rb])
+    config.autoload_lib(ignore: %w[assets tasks secret_path_logger.rb observability observability.rb forwarded_headers.rb storage_settings.rb])
 
     # Configuration for the application, engines, and railties goes here.
     #

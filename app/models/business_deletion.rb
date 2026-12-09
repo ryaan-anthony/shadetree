@@ -1,12 +1,14 @@
 # OPS-04: permanently removes a business: every row of its data, and every file attached to it
-# (logo, photos, attachments, PDFs and their variants). A connected Stripe account is
+# (logo, photos, attachments, PDFs and their variants), with the files deleted in the past 30 days
+# that were waiting to be purged (ADR 0033). A connected Stripe account is
 # disconnected first (PAY-03), never deleted. The operator audit log keeps its
 # entries, as written (they have no foreign keys and can't be deleted).
 #
 #   blob_ids = BusinessDeletion.run!(business)  # the rows are gone once this returns
 #   PurgeDeletedFilesJob.perform_later(blob_ids)  # then the files, in the background
 class BusinessDeletion
-  KEPT_TABLES = %w[audit_entries].freeze
+  # stored_file_purges: its rows are kept, cleared of the business and due now (below).
+  KEPT_TABLES = %w[audit_entries stored_file_purges].freeze
 
   def self.run!(business) = new(business).run!
 
@@ -17,10 +19,14 @@ class BusinessDeletion
   def run!
     release_payment_accounts
     attachments = business_attachments
-    blob_ids = (attachments.map(&:blob_id) + pdf_blob_ids).uniq
+    blob_ids = (attachments.map(&:blob_id) + pdf_blob_ids + StoredFilePurge.where(business_id: @business.id).pluck(:blob_id)).uniq
     Tenancy.across_businesses(reason: "deleting a business and all its data (OPS-04)") do
       ApplicationRecord.transaction do
         ActiveStorage::Attachment.where(id: attachments.map(&:id)).delete_all
+        # ADR 0033: every file of the business is due for purging now. PurgeDeletedFilesJob purges
+        # them at once; if one fails (R2 down), the daily PurgeStoredFilesJob tries it again.
+        StoredFilePurge.where(business_id: @business.id).update_all(business_id: nil, client_id: nil, purge_at: Time.current)
+        StoredFilePurge.due_now(blob_ids)
         tables_in_deletion_order.each do |table|
           rows = Arel::Table.new(table)
           connection.delete(Arel::DeleteManager.new.from(rows).where(rows[:business_id].eq(@business.id)))
@@ -32,17 +38,11 @@ class BusinessDeletion
     blob_ids
   end
 
-  # Each file and its variants, unless something else still uses it. A file that can't be
-  # removed is reported and the rest go on.
+  # Each file and its variants, now, unless something else still uses it; logged (StoragePurge).
+  # A file that can't be removed is reported and the rest go on.
   def self.purge_blobs(ids)
     ActiveStorage::Blob.where(id: ids).find_each do |blob|
-      next if blob.attachments.exists?
-
-      ActiveStorage::VariantRecord.where(blob_id: blob.id).find_each do |variant|
-        variant.image.purge if variant.image.attached?
-        variant.delete
-      end
-      blob.purge
+      StoragePurge.purge!(blob, reason: "business deleted")
     rescue StandardError => error
       Rails.error.report(error, context: { blob_id: blob.id })
     end

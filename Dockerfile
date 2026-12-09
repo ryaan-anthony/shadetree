@@ -47,8 +47,8 @@ RUN bundle install && \
 
 # Copy application code
 COPY . .
-# Uploaded files and the backup status file live under storage/, a Docker volume in the deployment
-# (ADR 0023). Created here so a new volume starts owned by the app user.
+# The backup status files live in storage/backup, a Docker volume in the deployment; stored files
+# are in Cloudflare R2 (ADR 0033). Created here so a new volume starts owned by the app user.
 RUN mkdir -p storage/backup
 
 # Precompile bootsnap code for faster boot times
@@ -67,8 +67,8 @@ FROM base
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /rails /rails
 
-# Run as a non-root user that owns only what it writes at runtime: storage/ (the volume), tmp/ and
-# log/. The code and gems belong to root, so a compromised app process can't change what it runs.
+# Run as a non-root user that owns only what it writes at runtime: storage/ (only in development;
+# the deployment mounts storage/backup read-only), tmp/ and log/. The code and gems belong to root, so a compromised app process can't change what it runs.
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /usr/sbin/nologin && \
     chown -R rails:rails log storage tmp && \

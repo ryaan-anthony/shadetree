@@ -3,6 +3,7 @@ require "test_helper"
 # CLI-06: running an import in the background, its summary, report and undo.
 class Admin::ClientImportRunsTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+  include StorageLogHelpers
 
   CSV_TEXT = <<~CSV
     Name,Email,Phone,Notes
@@ -41,7 +42,8 @@ class Admin::ClientImportRunsTest < ActionDispatch::IntegrationTest
     import = as_business(@business) { import.reload }
     assert_equal [ "finished", 2, 2, 1 ], [ import.status, import.created_count, import.skipped_count, import.failed_count ]
     assert_equal [ "Bo Diaz", "Eve" ], as_business(@business) { import.clients.order(:display_name).pluck(:display_name) }
-    assert_not import.file.attached?, "the uploaded file is removed once it's done"
+    assert import.file.attached?, "the uploaded file is kept 7 days, so a problem can be looked into (ADR 0033)"
+    assert import.file.key.start_with?("imports/"), "under the prefix the bucket's lifecycle rule covers"
     assert_equal [ 2, 4, 5 ], import.problems.map { _1["row"] }
     assert_equal [ [], [] ], [ import.preview_rows, import.examples ], "the preview goes once it's done"
     assert_match "matches Maria Lopez", import.problems.first["reason"]
@@ -147,14 +149,39 @@ class Admin::ClientImportRunsTest < ActionDispatch::IntegrationTest
   end
 
   test "abandoned uploads and old reports are pruned; a lost job is started again" do
-    old = as_business(@business) { ClientImport.create!(filename: "old.csv", headers: [ "Name" ], mapping: { "0" => "display_name" }) }
+    old = as_business(@business) do
+      ClientImport.create!(filename: "old.csv", headers: [ "Name" ], mapping: { "0" => "display_name" },
+                           file: { io: StringIO.new("Name\nAna\n"), filename: "clients.csv", content_type: "text/csv" })
+    end
+    old_file = as_business(@business) { old.file.blob }
     old.update_columns(updated_at: 3.days.ago)
     done = as_business(@business) { ClientImport.create!(filename: "done.csv", headers: [ "Name" ], status: "finished", finished_at: 8.days.ago, problems: [ { "row" => 2 } ]) }
     lost = as_business(@business) { ClientImport.create!(filename: "lost.csv", headers: [ "Name" ], status: "importing") }
     lost.update_columns(updated_at: 2.hours.ago)
     assert_enqueued_with(job: ClientImportJob, args: [ lost.id, @business.id ]) { PruneClientImportsJob.perform_now }
     assert_not as_business(@business) { ClientImport.exists?(old.id) }
+    log = capture_storage_log { perform_enqueued_jobs(only: StoragePurgeJob) }
+    assert_match "[storage] purged file #{old_file.id}", log, "an abandoned upload's file goes at once, logged"
+    assert_not ActiveStorage::Blob.exists?(old_file.id)
     assert_empty as_business(@business) { done.reload.problems }
+  end
+
+  test "an import's file is purged 7 days after it finishes, at once and logged (ADR 0033)" do
+    import = start_import
+    perform_enqueued_jobs(only: ClientImportJob)
+    blob = as_business(@business) { import.reload.file.blob }
+    travel(6.days) { PruneClientImportsJob.perform_now }
+    assert as_business(@business) { import.reload.file.attached? }
+
+    travel(8.days) do
+      log = capture_storage_log { perform_enqueued_jobs { PruneClientImportsJob.perform_now } }
+      assert_match "[storage] purged file #{blob.id}", log
+      assert_match "client import file done with", log
+    end
+    assert_not as_business(@business) { import.reload.file.attached? }
+    assert_not ActiveStorage::Blob.exists?(blob.id)
+    assert_not blob.service.exist?(blob.key)
+    assert_not StoredFilePurge.exists?(blob_id: blob.id), "not kept the usual 30 days: it had its own schedule"
   end
 
   test "another business's import isn't found" do

@@ -11,8 +11,9 @@ spec [PLT-09](../specs/platform/PLT-09-environments-deploy.md).
  GitHub ──> GitHub Container Registry <── image                                      kamal-proxy (:80, :443)
     │                                                                                       │ kamal Docker network
     └─> self-hosted runner (LAN) ──SSH: kamal deploy──> VM        shadetree-web-<env>-<sha> container (:3000)
-                                                                     │                       │ volume
-                                                                     postgres container      shadetree-<env>_storage
+                                                                     │                       │ S3 API (files)
+                                                                     postgres container      Cloudflare R2 bucket
+                                                                                             shadetree-<env>-files
 ```
 
 Each environment is one VM with Docker. The Deploy workflow (`.github/workflows/deploy.yml`) builds
@@ -21,8 +22,10 @@ runner on the LAN runs `kamal deploy` over SSH ([`config/deploy.yml`](../../conf
 pulls the image, starts the new container beside the old one on the `kamal` Docker network (where
 the PostgreSQL container also lives), and **kamal-proxy**, which serves the Origin CA certificate
 for the tunnel, switches to it once `/up` answers and drains the old one: no request is dropped.
-Background jobs and recurring tasks run inside Puma (Solid Queue). Every night a systemd timer of
-the deploy user backs up the databases and uploads, then restore-drills that backup.
+Background jobs and recurring tasks run inside Puma (Solid Queue). Stored files (photos,
+attachments, PDFs, logos, exports) are in the environment's own Cloudflare R2 bucket, served through
+the app ([ADR 0033](../adr/0033-file-storage-on-r2.md), "File storage" below). Every night a systemd
+timer of the deploy user backs up the databases, then restore-drills that backup.
 
 ## Environments
 
@@ -32,11 +35,11 @@ the deploy user backs up the databases and uploads, then restore-drills that bac
 | Public hostname (`APP_HOST`) | `staging.getshadetree.com` | `getshadetree.com` |
 | VM, container | `stg-shadetree-vm.hostilecity.net`, `shadetree-web-staging-<sha>` | `shadetree-vm.hostilecity.net`, `shadetree-web-production-<sha>` |
 | Databases | `shadetree_staging` (+ `_cache`, `_queue`, `_cable`) | `shadetree_production` (+ the same three) |
-| Uploads | volume `shadetree-staging_storage` | volume `shadetree-production_storage` |
+| Stored files | R2 bucket `shadetree-staging-files` | R2 bucket `shadetree-production-files` |
 | Email | Real delivery, with its own SMTP credentials; staging only emails known people. Optional sandbox: `MAIL_SANDBOX=true` | Real delivery |
 | Third parties | Test mode only: the deploy refuses live Stripe keys | Live keys |
 | Data | Reference data the app seeds itself, plus accounts you sign up; never production data | Real |
-| Backups | Same as production (the mount may be local: `BACKUP_ALLOW_LOCAL=true`) | Nightly, off-machine |
+| Backups | Same as production (the mount may be local: `BACKUP_ALLOW_LOCAL=true`) | Nightly, off-machine, database only |
 
 ## One-time setup
 
@@ -225,6 +228,9 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `APP_MEMORY` | var, optional | `1g` | `1g` (`1536m` on a 4 GB VM) | The container's memory limit |
 | `MIN_FREE_MB` | var, optional | `3072` | `3072` | Free disk a deploy needs |
 | `RAILS_LOG_LEVEL` | var, optional | `info` | `info` | |
+| `R2_ACCOUNT_ID` | var, **required** | the Cloudflare account ID | the same | Where the bucket is: the app uses `https://<id>.r2.cloudflarestorage.com` (ADR 0033, "File storage") |
+| `R2_BUCKET` | var, **required** | `shadetree-staging-files` | `shadetree-production-files` | The environment's own bucket; the deploy refuses a name without the environment's in it |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secrets, **required** | staging's R2 token | production's R2 token | An R2 API token with Object Read & Write on that bucket only ("File storage") |
 | `BACKUP_DIR` | var, optional | `/var/backups/shadetree-staging` | `/var/backups/shadetree-production` | The backup mount |
 | `BACKUP_ALLOW_LOCAL` | var, optional | `true` if not mounted | `false` | Accept sets on the VM's own disk |
 | `BACKUP_RETENTION_DAYS` | var, optional | `7` | `30` | Daily sets kept |
@@ -234,9 +240,10 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `BACKUP_PG_IMAGE` | var, optional | `postgres:17` | `postgres:17` | Must be the server's major version or newer; may be pinned by digest |
 | `BACKUP_MAX_AGE_HOURS` | var, optional | `26` | `26` | When `/up/backup` turns 503 |
 | `SSH_LOG_LEVEL` | var, optional | `fatal` | `fatal` | `debug` while chasing an SSH or host key error in a deploy (the SSH library's log appears in Kamal's output); delete it afterwards |
-| `EXTRA_SETTINGS` | var, optional | | | Any other non-secret setting, `NAME=value` per line (e.g. `FORMS_LOCKDOWN=true`). It can't set anything above, nor `STRIPE_*`, `PG*`, `DATABASE_*`, `TLS_*`, `SMTP_*`, `MAIL_*`, `SENTRY_*`, `INBOUND_EMAIL_*` or `SECRET_KEY_BASE` |
+| `EXTRA_SETTINGS` | var, optional | | | Any other non-secret setting, `NAME=value` per line (e.g. `FORMS_LOCKDOWN=true`). It can't set anything above, nor `STRIPE_*`, `PG*`, `DATABASE_*`, `TLS_*`, `SMTP_*`, `MAIL_*`, `SENTRY_*`, `INBOUND_EMAIL_*`, `R2_*` or `SECRET_KEY_BASE*` |
 
-The deploy stops with a message when a required value is missing or malformed, when a value that
+The deploy stops with a message when a required value is missing or malformed (the four R2
+settings included: without them the app would refuse to start anyway), when a value that
 must be secret is set as a variable, when staging has a live Stripe key (production with test keys
 only warns), when `TRUSTED_PROXIES` is too broad, or when the certificate isn't Cloudflare's,
 doesn't cover `ORIGIN_HOST`, doesn't match its key or has expired; in each case before anything
@@ -292,8 +299,7 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   aren't found by some searches until then. There is no post-deploy hook; the release's PR says
   when this is needed. Safe to run any time; it takes seconds for thousands of clients.
 - **The first Kamal deploy of an environment** replaces the container the earlier deploy script
-  ran (`shadetree-<env>`, which holds port 443), so it stops it, with a short outage, once. Its
-  storage volume `shadetree-<env>_storage` carries over. Before it: create the `kamal` network and
+  ran (`shadetree-<env>`, which holds port 443), so it stops it, with a short outage, once. Before it: create the `kamal` network and
   join PostgreSQL to it (above), and set `TRUSTED_PROXIES` to its subnet.
 - A Kamal lock on the VM (`kamal lock release -d <env>`) left by a run that was killed makes the
   next deploy say so.
@@ -304,6 +310,94 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   bodies over 26 MiB. **Its request log** (`docker logs kamal-proxy`) holds request paths, which
   include client-link tokens (ADR 0016) that the app redacts in its own log; it rotates at 10 MB
   and holds the last few days at most. Treat it as sensitive, and don't ship it anywhere.
+
+## File storage
+
+Every stored file (logos, request, site and visit photos, job, quote and invoice attachments,
+generated PDFs, team photos, their resized copies, support ticket files and raw support email,
+client import files and data export archives) is in the environment's own private Cloudflare R2
+bucket, reached through R2's S3 API with a token for that bucket alone ([ADR 0033](../adr/0033-file-storage-on-r2.md)).
+The app serves every file itself, on its own host, with its own checks (client links, support
+tickets): no link to the bucket is ever handed out, and responses are marked private so
+Cloudflare's cache never keeps one. Nothing is written to the VM's disk: the release refuses to
+start without the four R2 settings, so Kamal keeps the old one serving. Development and test use
+the local disk.
+
+### Set up (once, before the release that moves to R2 deploys)
+
+Staging won't start without these, so do them **before merging** that release; production before
+its tag.
+
+1. **Buckets:** `terraform -chdir=infra apply` creates `shadetree-staging-files` and
+   `shadetree-production-files` with their lifecycle rules ([infra/README.md](../../infra/README.md),
+   "File storage"). The Terraform token needs Account: Workers R2 Storage Edit.
+2. **Tokens, one per environment** (dashboard): R2 → Manage R2 API Tokens → Create API token.
+   Name `shadetree-<env>-app`, permission **Object Read & Write**, **Apply to specific buckets only**:
+   that environment's bucket; no expiry (rotate it as below) and no IP filter (the VM's address
+   isn't fixed). Copy the **Access Key ID** and **Secret Access Key** (shown once).
+3. **GitHub environment** (`staging`, then `production`): variables `R2_ACCOUNT_ID` (Cloudflare
+   dashboard → the account's home → Account ID) and `R2_BUCKET`; secrets `R2_ACCESS_KEY_ID` and
+   `R2_SECRET_ACCESS_KEY`. Kamal passes them on (`config/deploy.yml`, `.kamal/secrets-common`).
+4. Deploy, then check: upload a photo on a job and open it; open a sent quote's client link and its
+   PDF; `kamal app exec -d <env> --reuse "bin/rails runner 'puts ActiveStorage::Blob.service.bucket.name'"`.
+
+**After staging's first deploy on R2 (once):** staging's older records name files that stayed on
+the old disk volume, so their pages would show broken images. List them, then forget them. Only
+blobs stored on the old disk service (`local`) are forgotten (their rows go; nothing in R2 is
+touched); it refuses outside staging, and refuses outright if any file stored since the move is
+missing from the bucket (a wrong `R2_BUCKET`). The nightly drill only checks files stored on R2,
+so it passes either way:
+
+```sh
+kamal app exec -d staging --reuse "bin/rails storage:forget_missing_files"          # how many
+kamal app exec -d staging --reuse "bin/rails storage:forget_missing_files APPLY=1"  # forget them
+```
+
+The old volume `shadetree-<env>_storage` is no longer mounted. Its status files were copied to
+`shadetree-<env>_backup_status` by the first deploy (`docker.sh status-volume`); once staging runs
+on R2 and the task above has run, remove it on the VM: `docker volume rm shadetree-staging_storage`
+(production never had files: remove it there after its first deploy). **In op-works**, remove any
+backup of the `shadetree-<env>_storage` volume at the same time (#627): nothing writes to it any more.
+
+### Deleted files: kept 30 days
+
+A file someone deletes (a photo, an attachment, a replaced logo or team photo, a deleted record's
+files) disappears from the app at once, but its stored copy stays in the bucket for 30 days, listed
+in `stored_file_purges`, before the daily `PurgeStoredFilesJob` (05:55) purges it. Meanwhile it
+isn't served, even to someone holding an old link to it (`StoragePurge.withheld?`). R2 keeps no old
+versions and backups hold the database only, so this is what makes a mistaken deletion or a bad
+release recoverable. Purged at once instead: a client's erasure (with their records' files deleted
+in the past 30 days), a business's deletion (with all its files waiting here), generated PDFs (made
+again when needed), and files with their own schedule: client import files 7 days after the import,
+data export archives when the export expires, raw support email after 14 days. Each of these also
+leaves a row due at once, so a purge that fails (R2 down) is retried by its job with backoff, then
+by the daily run, until it succeeds. A business deletion keeps its rows (business cleared, due now)
+for the same reason. Erasure finds the client's files by client too, so files of the client's
+deleted drafts go with it. Every purge is
+logged: `docker logs <container> 2>&1 | grep '\[storage\]'` (file ids and sizes, never names).
+
+**Getting a deleted file back** (within 30 days): find it, then attach it again; the daily run
+keeps a file that is attached again.
+
+```sh
+kamal app exec -d production --reuse -i "bin/rails console"
+StoredFilePurge.where(business_id: Business.find_by!(uid: "<uid>").id).order(created_at: :desc).limit(20).map { [ _1.blob_id, _1.record_type, _1.record_id, _1.created_at ] }
+Tenancy.with_business(Business.find_by!(uid: "<uid>")) { Job.find(<record_id>).attachments.attach(ActiveStorage::Blob.find(<blob_id>)) }
+```
+
+### Lifecycle rules
+
+Export archives (`exports/`), client import files (`imports/`) and raw support email
+(`inbound-emails/`) are stored under their own key prefix. A bucket lifecycle rule deletes anything
+under them after 30 days, well after the app does, as a safety net; another aborts incomplete
+uploads after a day (`infra/r2.tf`). Edit the rules in Terraform only: a change made in the
+dashboard isn't noticed by `plan` and is replaced by the next apply.
+
+### Rotating an R2 token
+
+Create a new token for the bucket (as in step 2), set the environment's `R2_ACCESS_KEY_ID` and
+`R2_SECRET_ACCESS_KEY`, re-run its last Deploy, check a photo opens, then delete the old token in
+the dashboard. Do it at once if a token leaks; it can read and change every file in its bucket.
 
 ## Roll back
 
@@ -350,16 +444,19 @@ runs `docker.sh <env> nightly`:
 
 1. **Backup:** one set `shadetree-<env>-<UTC time>/` in `BACKUP_DIR`: `primary.dump` and
    `queue.dump` (`pg_dump`, in a throwaway `postgres` container on the database network),
-   `storage.tar` (the uploads in the volume), `counts` and `SHA256SUMS`. The cache and cable
+   `counts` and `SHA256SUMS`. The database only: stored files are in R2, which the backups don't
+   copy (ADR 0033; deleted files are kept 30 days instead, "File storage"). Sets from before that
+   also hold `storage.tar`; a restore ignores it. The cache and cable
    databases are short-lived data; the app recreates their tables. A database with no business
    where the newest set had some (a rebuilt server's empty database) is refused, so it can't
    become the newest set and push the good ones out.
-2. **Restore drill:** the new set is restored into scratch databases and a scratch volume, and the
-   app's own image checks it (`bin/rails backup:verify_restore`: schema, at least the counted
-   users, businesses, clients and uploads, and the newest 200 files with their sizes). Nothing
-   live is touched; the scratch copies are dropped.
+2. **Restore drill:** the new set is restored into scratch databases, and the app's own image
+   checks it (`bin/rails backup:verify_restore`: schema, at least the counted users, businesses,
+   clients and stored-file records, and that R2 has the newest 20 files the restored database
+   names). Nothing live is touched; the scratch databases are dropped.
 3. `/up/backup` answers `ok`, `stale` (no backup in 26 hours) or `untested` (no passing drill
-   since). The job health check applies the same rule every 10 minutes and alerts through Sentry
+   since). It reads the status files the backup writes to the volume `shadetree-<env>_backup_status`,
+   which the app mounts read-only at `/rails/storage/backup`. The job health check applies the same rule every 10 minutes and alerts through Sentry
    (PLT-10, owner 2026-11-22; "Alerts" under Monitoring).
 
 Retention: sets older than `BACKUP_RETENTION_DAYS` (production 30, staging 7) are pruned, except,
@@ -397,10 +494,13 @@ To recover a lost server or database (production shown; staging is the same with
    fills: `docker exec postgres dropdb -U postgres shadetree_production` and
    `docker exec postgres dropdb -U postgres shadetree_production_queue`.
 4. `$B production list`, then `$B production restore shadetree-production-<time>`. It refuses a
-   running app, databases that hold data, a non-empty volume and a damaged set, before changing
+   running app, databases that hold data and a damaged set, before changing
    anything. A restore that fails part-way leaves a marker that makes backups and deploys refuse;
    its text says what to drop before trying again.
-5. Start the app again (`kamal app start -d production`, or `docker start` the container), check sign-in and a client link, and
+   Stored files are in R2, not on the lost server, so they need no restoring. A set older than 30
+   days can name files purged since (deleted, then purged 30 days later): their pages show a
+   missing image.
+5. Start the app again (`kamal app start -d production`, or `docker start` the container), check sign-in, a client link and a photo, and
    `$B production restore-drill` (or wait for the night): `/up/backup` is `untested` until then.
 6. Record it below.
 
@@ -439,6 +539,7 @@ Special cases:
   revoke the old one. The deploy warns 30 days before expiry; Cloudflare sends no reminder.
 - **`SSH_PRIVATE_KEY`:** add the new public key to the deploy user's `authorized_keys`, update the
   secret, deploy, then remove the old key.
+- **`R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY`:** "Rotating an R2 token" under File storage.
 - **Stripe, SMTP and inbound-email secrets:** roll them in the provider's dashboard (Stripe can
   keep the old webhook secret valid for a while), update, redeploy.
 
@@ -608,6 +709,7 @@ changes.
 | --- | --- |
 | Hosting: the owner's homelab VMs, PostgreSQL, backup storage, runner | $0 (owner's hardware and power) |
 | Cloudflare: DNS, tunnel, Origin CA certificates (free plan) | $0 |
+| Cloudflare R2: stored files, both environments (ADR 0033; the first 10 GB-month, 1M writes and 10M reads free, then $0.015/GB-month; no egress fees) | $0 at launch |
 | Domain `getshadetree.com` (annual ÷ 12) | *tbd* (about $1) |
 | Email: the SMTP provider (staging and production sending) | *tbd* |
 | Stripe | $0 fixed; per-transaction fees |

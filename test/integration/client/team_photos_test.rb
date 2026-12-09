@@ -36,18 +36,18 @@ class Client::TeamPhotosTest < ActionDispatch::IntegrationTest
   def membership(user) = @business.business_users.find_by!(user:)
   def photo(user, token: @token) = get(client_team_photo_path(token, membership(user).uid))
 
-  test "an assigned member's photo redirects to a storage URL that expires in 5 minutes" do
+  test "an assigned member's photo redirects to a file URL on the app that expires in 5 minutes" do
     photo(@marcus)
     assert_response :redirect
     location = response.location
-    assert_match %r{/rails/active_storage/disk/}, location
+    assert_match %r{/rails/active_storage/representations/proxy/}, location, "through the app, never a link to the bucket (ADR 0033)"
     assert_match(/max-age=240, private/, response.headers["Cache-Control"])
     get location
     assert_response :success
     image = Vips::Image.new_from_buffer(response.body, "")
     assert_equal [ 256, 256 ], [ image.width, image.height ], "the square from the middle, not the original"
     travel(6.minutes) { get location }
-    assert_response :not_found, "the storage URL has expired"
+    assert_response :not_found, "the file URL has expired"
   end
 
   test "another member's photo can't be fetched through this visit's link" do
