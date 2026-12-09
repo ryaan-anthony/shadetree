@@ -42,11 +42,11 @@ class Admin::SettingsNavigationTest < ActionDispatch::IntegrationTest
     { edit_admin_business_path(tab: "documents") => [ "Money", "Quotes, jobs & invoices" ], admin_tax_rates_path => [ "Money", "Taxes" ],
       admin_payment_account_path => [ "Money", "Card payments" ], admin_hours_path => [ "Business", "Hours" ],
       edit_admin_business_path(tab: "branding") => [ "Business", "Branding" ], edit_admin_business_path(tab: "request_form") => [ "Business", "Request form" ],
-      admin_message_templates_path => [ "Messages", "Emails to clients" ], admin_automations_path => [ "Workflow", "Automations" ], edit_admin_workflow_path => [ "Workflow", "How you work" ],
+      admin_message_templates_path => [ "Messages", nil ], # one page: the group is the page admin_automations_path => [ "Workflow", "Automations" ], edit_admin_workflow_path => [ "Workflow", "How you work" ],
       admin_plan_path => [ "Plan and data", "Plan" ], admin_data_exports_path => [ "Plan and data", "Your data" ] }.each do |path, (group, page)|
       get path
       assert_response :success, path
-      assert_equal [ [ group ], [ page ] ], [ current_group, current_page ], path
+      assert_equal [ [ group ], [ page ].compact ], [ current_group, current_page ], path
       assert_select "nav[aria-label=Primary] a[aria-current=page]", /Settings/
     end
   end
