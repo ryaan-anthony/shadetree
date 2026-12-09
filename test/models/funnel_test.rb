@@ -106,11 +106,13 @@ class FunnelTest < ActiveSupport::TestCase
   test "the first paid subscription is sent with its plan, cycle and when it came against the trial; later ones aren't" do
     with_analytics do
       @business.update_columns(billing_status: "trialing", trial_plan_id: plans(:business).id, trial_ends_at: 3.days.from_now)
-      assert Funnel.subscribed!(@business, plan: plans(:starter), interval: "monthly")
-      assert_not Funnel.subscribed!(@business, plan: plans(:business), interval: "yearly")
+      assert Funnel.paid!(@business, plan: plans(:starter), interval: "monthly")
+      assert_not Funnel.paid!(@business, plan: plans(:business), interval: "yearly")
       assert_equal [ [ "Plan Subscribed", { "plan" => "starter", "cycle" => "monthly", "trial" => "during" } ] ], events
       assert @business.reload.subscribed_at
     end
+    @business.update_columns(billing_status: "active", trial_ends_at: 2.hours.ago)
+    assert_equal "during", Funnel.trial_phase(@business, Time.current), "Stripe's charge as the trial ends"
     @business.update_columns(billing_status: "free", trial_ends_at: 3.days.ago)
     assert_equal "after", Funnel.trial_phase(@business, Time.current)
     @business.update_columns(trial_ends_at: 30.days.ago)
@@ -119,7 +121,25 @@ class FunnelTest < ActiveSupport::TestCase
     assert_equal "none", Funnel.trial_phase(@business, Time.current)
   end
 
-  test "Stripe's subscription sets subscribed_at; the end of a trial sends Moved to Free with the reason" do
+  test "a card added during the trial isn't paid until Stripe's first charge makes it active" do
+    @business.update_columns(trial_plan_id: plans(:business).id, trial_ends_at: 5.days.from_now)
+    customer = with_stripe_customer(@business)
+    id = stripe.add_subscription(customer:, plan: plans(:starter), status: "trialing")
+    with_analytics do
+      Billing::SubscriptionSync.refresh!(@business, id)
+      assert_nil @business.reload.subscribed_at
+      assert_empty events.select { _1.first == "Plan Subscribed" }
+
+      travel 5.days + 1.hour do
+        stripe.subscriptions[id][:status] = "active"
+        Billing::SubscriptionSync.refresh!(@business, id)
+      end
+      assert @business.reload.subscribed_at
+      assert_equal [ "Plan Subscribed", { "plan" => "starter", "cycle" => "monthly", "trial" => "during" } ], events.last
+    end
+  end
+
+  test "Stripe's active subscription sets subscribed_at; the end of a trial sends Moved to Free with the reason" do
     customer = with_stripe_customer(@business)
     with_analytics do
       Billing::SubscriptionSync.refresh!(@business, stripe.add_subscription(customer:, plan: plans(:starter)))
@@ -156,7 +176,36 @@ class FunnelTest < ActiveSupport::TestCase
     assert_equal 0, Funnel.backfill!.values.sum, "a second run changes nothing"
   end
 
-  test "analytics refuses properties outside its list" do
+  test "the backfill moves a milestone set after the deploy back to when the records show it first happened" do
+    quote = sent_quote
+    travel_to 2.months.ago do
+      as_business(@business) { quote.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Phone") }
+    end
+    approved = @business.reload.first_quote_approved_at
+    @business.update_columns(first_quote_approved_at: 1.hour.ago, first_client_served_at: 1.hour.ago, first_visit_scheduled_at: 1.hour.ago)
+    filled = Funnel.backfill!
+    @business.reload
+    assert_equal [ 1, 1 ], filled.values_at(:first_quote_approved_at, :first_client_served_at)
+    assert_in_delta approved, @business.first_quote_approved_at, 1
+    assert_in_delta approved, @business.first_client_served_at, 1, "activation follows the earlier approval"
+    assert_in_delta 1.hour.ago, @business.first_visit_scheduled_at, 5, "no record shows an earlier visit: kept"
+  end
+
+  test "a subscription's first charge backfills when it was paid" do
+    Tenancy.with_business(@business) { BillingEvent.record!("payment_succeeded", details: { "amount_cents" => 1900 }, at: 3.days.ago) }
+    Funnel.backfill!
+    assert_in_delta 3.days.ago, @business.reload.subscribed_at, 5
+  end
+
+  test "analytics refuses properties and values outside its lists, before anything is saved" do
     assert_raises(ArgumentError) { Analytics.track("Moved to Free", props: { email: "a@example.com" }) }
+    assert_raises(ArgumentError) { Analytics.track("Moved to Free", props: { reason: "Maria Lopez asked" }) }
+    assert_raises(ArgumentError) { Analytics.track("Plan Subscribed", props: { plan: "Maria's plan" }) }
+    assert_equal({ "plan" => "starter", "trial" => "after" }, Analytics.checked_props("Plan Subscribed", plan: "starter", trial: "after"))
+    assert_equal Billing::LAPSES.keys + [ "other" ], Analytics::PROPS.fetch("reason"), "every reason PlanResolver can give"
+    assert_equal Plan::INTERVALS.keys, Analytics::PROPS.fetch("cycle")
+    assert_raises(KeyError) do
+      Business.transaction { Funnel.track_after_commit("Not An Event") }
+    end
   end
 end

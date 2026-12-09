@@ -97,13 +97,14 @@ class Billing::SubscriptionSync
     plan = { "plan" => row.plan&.name, "interval" => row.interval }
     if row.live? && !was_live
       event("subscribed", plan)
-      Funnel.subscribed!(@business, plan: row.plan, interval: row.interval) # #614: the business's first only
     elsif row.live? && (before["plan_id"] != row.plan_id || before["interval"] != row.interval)
       event("switched", plan)
     end
     if row.live? && row.cancel_at_period_end != before["cancel_at_period_end"] && (was_live || row.cancel_at_period_end)
       event(row.cancel_at_period_end ? "cancel_scheduled" : "cancel_withdrawn", "ends_on" => row.current_period_end&.to_date&.iso8601)
     end
+    # #614: paid once Stripe says active (the first charge went through); the business's first only.
+    Funnel.paid!(@business, plan: row.plan, interval: row.interval) if row.status == "active"
     event("past_due", {}) if row.past_due? && before["status"] != "past_due"
     event("ended", "note" => row.status_label) if was_live && !row.live?
   end

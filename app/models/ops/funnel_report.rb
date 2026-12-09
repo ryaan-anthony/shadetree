@@ -3,7 +3,7 @@
 # took on the way, and how their trials ended. Worked out from the businesses' own milestone
 # timestamps (Funnel), never from analytics; business-level counts only.
 #
-#   report = Ops::FunnelReport.new(params)   # from/to: dates (UTC), default the last 30 days
+#   report = Ops::FunnelReport.new(params)   # from/to: dates (UTC), else days: a PERIODS key (default 30)
 #   report.steps    # => [Row(label:, count:, percent:)], percent of businesses created
 class Ops::FunnelReport
   Row = Data.define(:key, :label, :count, :percent)
@@ -15,7 +15,7 @@ class Ops::FunnelReport
     created: "Business created",
     first_client_served_at: "First client served",
     first_payment_recorded_at: "First payment recorded",
-    subscribed_at: "Subscribed to a paid plan"
+    subscribed_at: "Paid" # the subscription's first charge went through, not a card added during the trial
   }.freeze
 
   # How they served their first client; any of these can come first (quotes are optional, #621).
@@ -32,8 +32,8 @@ class Ops::FunnelReport
     @today = today
     @from = parse_date(params[:from])
     @to = parse_date(params[:to])
-    @days = PERIODS.key?(params[:days].to_s) ? params[:days].to_s : nil
-    @days = DEFAULT_DAYS.to_s unless @days || @from || @to
+    # Dates typed in win over the period list (which always has a choice made).
+    @days = (PERIODS.key?(params[:days].to_s) ? params[:days].to_s : DEFAULT_DAYS.to_s) unless @from || @to
     if @days
       @to = today
       @from = today - (@days.to_i - 1)
@@ -54,21 +54,27 @@ class Ops::FunnelReport
 
   def first_steps = rows(FIRST_STEPS)
 
-  # Businesses in the period that started a trial, and how it went: subscribed (whenever,
-  # during the trial or after), still trialing, back on Free with the trial over, or something
-  # else (comped by an operator, or a payment that's failing). Percentages of trials started.
+  # Businesses in the period that started a trial, and how it went: paid (whenever, during the
+  # trial or after), a card added but not charged yet (Stripe charges it when the trial ends),
+  # still trialing, back on Free with the trial over, or something else (comped by an operator,
+  # or a first charge failing). Percentages of trials started.
   def trials
     @trials ||= begin
       started = businesses.where.not(trial_plan_id: nil)
       total = started.count
       unpaid = started.where(subscribed_at: nil)
+      carded = Tenancy.across_businesses(reason: "operator funnel: trials with a card added (#614)") do
+        Subscription.where(status: "trialing").select(:business_id).distinct.pluck(:business_id)
+      end
       counts = {
-        subscribed: started.where.not(subscribed_at: nil).count,
-        trialing: unpaid.where(billing_status: "trialing").count,
+        paid: started.where.not(subscribed_at: nil).count,
+        card_added: unpaid.where(id: carded).count,
+        trialing: unpaid.where.not(id: carded).where(billing_status: "trialing").count,
         free: unpaid.where(billing_status: "free").where(trial_ends_at: ..Time.current).count
       }
       counts[:other] = total - counts.values.sum
-      labels = { subscribed: "Subscribed", trialing: "Still on their trial", free: "Moved to Free", other: "Other (comped, or a payment failing)" }
+      labels = { paid: "Paid", card_added: "Card added, not charged yet", trialing: "Still on their trial", free: "Moved to Free",
+                 other: "Other (comped, or a first charge failing)" }
       { total:, rows: labels.map { |key, label| Row.new(key:, label:, count: counts[key], percent: percent(counts[key], total)) } }
     end
   end
@@ -93,5 +99,9 @@ class Ops::FunnelReport
 
   def percent(count, total) = total.zero? ? nil : (count * 100.0 / total).round
 
-  def parse_date(value) = value.present? ? (Date.iso8601(value.to_s) rescue nil) : nil # rubocop:disable Style/RescueModifier
+  # A date in a sensible range (the database refuses far-off years).
+  def parse_date(value)
+    date = value.present? ? (Date.iso8601(value.to_s) rescue nil) : nil # rubocop:disable Style/RescueModifier
+    date if date && (2000..2200).cover?(date.year)
+  end
 end

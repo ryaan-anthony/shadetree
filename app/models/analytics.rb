@@ -26,8 +26,15 @@ module Analytics
     "Moved to Free" => "/app/moved-to-free"
   }.freeze
 
-  # The only properties an event may carry, each a short word from a fixed list, never personal data.
-  PROPS = %w[via plan cycle trial reason].freeze
+  # The only properties an event may carry, and the values each allows: words from a fixed list
+  # (plan keys are an operator's, so a pattern), never personal data.
+  PROPS = {
+    "via" => %w[quote_approved visit_scheduled invoice_sent],
+    "plan" => /\A[a-z0-9_]{1,40}\z/,
+    "cycle" => %w[monthly yearly],
+    "trial" => %w[during after none],
+    "reason" => %w[trial_ended subscription_ended unpaid comp_ended other]
+  }.freeze
 
   # A full https:// address; anything else leaves analytics off.
   def self.host = ENV["ANALYTICS_HOST"].to_s.chomp("/").presence&.then { _1.match?(%r{\Ahttps://[^/\s]+\z}) ? _1 : nil }
@@ -38,15 +45,24 @@ module Analytics
   # The script tag's source, or nil when analytics is off.
   def self.script_url = enabled? ? "#{host}/js/script.js" : nil
 
+  # The event's properties as strings, after checking the event and each property against
+  # EVENTS and PROPS; raises ArgumentError (or KeyError for an unknown event) otherwise.
+  def self.checked_props(event, props)
+    EVENTS.fetch(event)
+    props.to_h.to_h { [ _1.to_s, _2&.to_s ] }.compact.each do |key, value|
+      allowed = PROPS.fetch(key) { raise ArgumentError, "analytics property not allowed: #{key}" }
+      ok = allowed.is_a?(Regexp) ? allowed.match?(value) : allowed.include?(value)
+      raise ArgumentError, "analytics property #{key} can't be #{value.first(40).inspect}" unless ok
+    end
+  end
+
   def self.track(event, request: nil, props: {})
     path = EVENTS.fetch(event)
-    props = props.to_h.transform_keys(&:to_s).compact
-    unknown = props.keys - PROPS
-    raise ArgumentError, "analytics properties not allowed: #{unknown.join(", ")}" if unknown.any?
+    props = checked_props(event, props)
     return unless enabled?
 
     args = [ event, "https://#{domain}#{path}", request&.user_agent.to_s.first(512), request&.remote_ip.to_s ]
-    args << props.transform_values { _1.to_s.first(40) } if props.any?
+    args << props if props.any?
     AnalyticsEventJob.perform_later(*args)
   end
 end

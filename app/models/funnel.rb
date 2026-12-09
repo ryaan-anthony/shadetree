@@ -3,7 +3,7 @@
 # (Ops::FunnelReport) reads the timestamps, so it never depends on analytics.
 #
 #   Funnel.reached!(business, :quote_approved)       # inside the approval's transaction
-#   Funnel.subscribed!(business, plan:, interval:)   # Billing::SubscriptionSync
+#   Funnel.paid!(business, plan:, interval:)         # Billing::SubscriptionSync, once it's active
 #   Funnel.moved_to_free!(business, reason:)         # Billing::PlanResolver
 #
 # Each timestamp is set with one conditional UPDATE (WHERE it's still empty), so two requests at
@@ -25,7 +25,10 @@ module Funnel
   # The milestones that mean a client was served (activation).
   SERVED_BY = %i[quote_approved visit_scheduled invoice_sent].freeze
 
-  # A subscription that starts within this long after the trial ended still counts as trial-to-paid.
+  # Paid within this long after the trial ended: Stripe charges a card added during the trial
+  # at its end, and the webhook can arrive a little later, so that's still "during".
+  AT_TRIAL_END = 1.day
+  # Paid within this long after the trial ended still counts as trial-to-paid ("after").
   AFTER_TRIAL = 14.days
 
   module_function
@@ -40,10 +43,11 @@ module Funnel
     true
   end
 
-  # A paid subscription went live (BIL-04). Only the business's first counts for the funnel; the
-  # event says whether it came during the trial, soon after it, or without one. Call before the
-  # plan is worked out again, while billing_status still says whether the trial is running.
-  def subscribed!(business, plan:, interval:, at: Time.current)
+  # The business's subscription is paid for the first time (BIL-04: Stripe's status is active, so
+  # the first charge went through; a card added during the trial isn't paid until Stripe charges
+  # it at the trial's end; owner, 2026-12-09). Only the first counts; the event says whether it
+  # came during the trial (or as it ended), soon after it, or without one.
+  def paid!(business, plan:, interval:, at: Time.current)
     return false unless first!(business, :subscribed_at, at)
 
     track_after_commit("Plan Subscribed", plan: plan&.key, cycle: interval, trial: trial_phase(business, at))
@@ -58,38 +62,48 @@ module Funnel
 
   def trial_phase(business, at)
     ends = business.trial_ends_at
-    if business.billing_status == "trialing" then "during"
-    elsif business.trial_plan_id && ends && ends <= at && ends > at - AFTER_TRIAL then "after"
+    return "none" unless business.trial_plan_id && ends
+
+    if at <= ends + AT_TRIAL_END then "during"
+    elsif at <= ends + AFTER_TRIAL then "after"
     else "none"
     end
   end
 
-  # Fills each empty milestone from the records that show it (businesses that reached it before
-  # #614 recorded it). Sends no events; only fills what's empty, so running it again changes
-  # nothing. Raw SQL over every business, for the funnel's counts only (`bin/rails funnel:backfill`).
-  # Returns { column => businesses filled }.
+  # Fills each milestone from the records that show it, for businesses that reached it before #614
+  # recorded it: an empty one, or one set later than the records show (reached again after the
+  # deploy, before this ran). Sends no events; running it again changes nothing. Raw SQL over
+  # every business (`bin/rails funnel:backfill`). Returns { column => businesses changed }.
   FIRSTS = {
     first_quote_approved_at: "SELECT business_id, MIN(created_at) AS at FROM quote_responses WHERE kind = 'approved' AND change_order_id IS NULL GROUP BY business_id",
     first_visit_scheduled_at: "SELECT business_id, MIN(occurred_at) AS at FROM visit_events WHERE kind = 'scheduled' GROUP BY business_id",
     first_invoice_sent_at: "SELECT business_id, MIN(occurred_at) AS at FROM invoice_events WHERE kind = 'sent' GROUP BY business_id",
     first_payment_recorded_at: "SELECT business_id, MIN(created_at) AS at FROM payments GROUP BY business_id",
-    subscribed_at: "SELECT business_id, MIN(occurred_at) AS at FROM billing_events WHERE kind = 'subscribed' GROUP BY business_id"
+    # Paid: the first charge on Shadetree's subscription (only charges over zero are recorded).
+    subscribed_at: "SELECT business_id, MIN(occurred_at) AS at FROM billing_events WHERE kind = 'payment_succeeded' GROUP BY business_id"
   }.freeze
+  SERVED = "LEAST(first_client_served_at, first_quote_approved_at, first_visit_scheduled_at, first_invoice_sent_at)".freeze
   # Fixed statements (no input reaches them), client served last: the first of the three.
   BACKFILL = FIRSTS.to_h { |column, firsts|
-    [ column, "UPDATE businesses SET #{column} = firsts.at FROM (#{firsts}) firsts WHERE firsts.business_id = businesses.id AND businesses.#{column} IS NULL" ]
-  }.merge(first_client_served_at: "UPDATE businesses SET first_client_served_at = LEAST(first_quote_approved_at, first_visit_scheduled_at, first_invoice_sent_at) " \
-                                  "WHERE first_client_served_at IS NULL AND COALESCE(first_quote_approved_at, first_visit_scheduled_at, first_invoice_sent_at) IS NOT NULL").freeze
+    [ column, "UPDATE businesses SET #{column} = firsts.at FROM (#{firsts}) firsts WHERE firsts.business_id = businesses.id " \
+                "AND (businesses.#{column} IS NULL OR firsts.at < businesses.#{column})" ]
+  }.merge(first_client_served_at: "UPDATE businesses SET first_client_served_at = #{SERVED} " \
+                                  "WHERE #{SERVED} IS DISTINCT FROM first_client_served_at").freeze
 
   def backfill!
-    BACKFILL.transform_values { Business.connection.exec_update(_1) }
+    Tenancy.across_businesses(reason: "funnel backfill from every business's records (#614)") do
+      BACKFILL.transform_values { Business.connection.exec_update(_1) }
+    end
   end
 
   def first!(business, column, at)
     Business.where(id: business.id, column => nil).update_all(column => at) == 1
   end
 
+  # The event and its properties are checked now, so a mistake fails here, before the change is
+  # saved, rather than in a callback after it was.
   def track_after_commit(event, **props)
+    props = Analytics.checked_props(event, props)
     ActiveRecord.after_all_transactions_commit { Analytics.track(event, props:) }
   end
 end

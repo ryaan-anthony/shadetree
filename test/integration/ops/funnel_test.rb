@@ -38,7 +38,8 @@ class Ops::FunnelTest < ActionDispatch::IntegrationTest
     assert_equal "1", cell("funnel-first-steps", "first-quote-sent", 1)
     assert_equal "1", cell("funnel-first-steps", "first-visit-scheduled", 1)
     assert_equal "0", cell("funnel-first-steps", "first-invoice-sent", 1)
-    assert_equal [ "1", "50%" ], [ cell("funnel-trials", "subscribed", 1), cell("funnel-trials", "subscribed", 2) ]
+    assert_equal [ "1", "50%" ], [ cell("funnel-trials", "paid", 1), cell("funnel-trials", "paid", 2) ]
+    assert_select "#funnel-steps-subscribed td", text: "Paid"
     assert_equal [ "1", "50%" ], [ cell("funnel-trials", "free", 1), cell("funnel-trials", "free", 2) ]
     assert_equal "0", cell("funnel-trials", "trialing", 1)
 
@@ -46,14 +47,30 @@ class Ops::FunnelTest < ActionDispatch::IntegrationTest
     assert_select "#funnel-summary", /1 business created/
     assert_equal "100%", cell("funnel-steps", "subscribed", 2)
 
-    get ops_funnel_path(days: "", from: 12.days.ago.to_date.iso8601, to: 8.days.ago.to_date.iso8601)
+    get ops_funnel_path(days: "30", from: 12.days.ago.to_date.iso8601, to: 8.days.ago.to_date.iso8601) # typed dates win
     assert_select "#funnel-summary", /1 business created/
     assert_equal "0", cell("funnel-steps", "subscribed", 1)
     assert_equal "1", cell("funnel-trials", "free", 1)
     assert_select "#from[value=?]", 12.days.ago.to_date.iso8601
 
+    assert_select "#days option[selected]", false
+
     get ops_funnel_path(days: "", from: 2.days.from_now.to_date.iso8601)
     assert_select "#funnel-summary", /0 businesses created/
     assert_equal "–", cell("funnel-steps", "created", 2)
+
+    get ops_funnel_path(days: "", from: "+300000-01-01")
+    assert_response :success, "a far-off year is ignored, not an error"
+    assert_select "#funnel-summary", /2 businesses created, .* to /, "the last 30 days instead"
+  end
+
+  test "a trial with a card added but not yet charged isn't counted as paid" do
+    business = businesses(:one)
+    business.update_columns(created_at: 2.days.ago, trial_plan_id: plans(:business).id, trial_ends_at: 5.days.from_now, billing_status: "active")
+    as_business(business) { Subscription.create!(stripe_subscription_id: "sub_trial", status: "trialing", plan: plans(:starter), interval: "monthly") }
+    sign_in_operator
+    get ops_funnel_path
+    assert_equal [ "1", "0", "0" ], %w[card-added paid trialing].map { cell("funnel-trials", _1, 1) }
+    assert_equal "0", cell("funnel-steps", "subscribed", 1)
   end
 end

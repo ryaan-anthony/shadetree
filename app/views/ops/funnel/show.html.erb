@@ -3,14 +3,15 @@
 <%= page_header "Funnel", lede: "What the businesses that signed up in a period went on to do. Counts from the database, not from analytics; no business is named." %>
 <%= form_with url: ops_funnel_path, method: :get, class: "mt-4 grid gap-3 sm:grid-cols-4 sm:items-end", id: "funnel-period" do %>
   <div class="field"><label class="label" for="days">Signed up</label><%= select_tag :days, options_for_select(Ops::FunnelReport::PERIODS.invert, @report.days), include_blank: "Between these dates", class: "select", id: "days" %></div>
-  <div class="field"><label class="label" for="from">From</label><%= date_field_tag :from, (@report.from unless @report.days), class: "input", id: "from" %></div>
-  <div class="field"><label class="label" for="to">to (UTC)</label><%= date_field_tag :to, (@report.to unless @report.days), class: "input", id: "to" %></div>
+  <div class="field"><label class="label" for="from">From (UTC)</label><%= date_field_tag :from, (@report.from unless @report.days), class: "input", id: "from" %></div>
+  <div class="field"><label class="label" for="to">To (UTC)</label><%= date_field_tag :to, (@report.to unless @report.days), class: "input", id: "to" %></div>
   <div class="flex gap-2"><%= submit_tag "Show", class: button_classes(:secondary), name: nil %></div>
+  <p class="text-sm2 text-muted sm:col-span-4">Dates, when you fill them in, are used instead of the period.</p>
 <% end %>
 <p class="mt-4 text-sm2 text-muted" id="funnel-summary" role="status"><%= pluralize(@report.created, "business") %> created, <%= @report.period_label %>.</p>
 
 <div class="mt-2 grid gap-4 md:grid-cols-2">
-  <%= card title: "Sign-up to paid", subtitle: "Activation is the first client served: a quote approved, a visit scheduled or an invoice sent, whichever came first.", flush: true do %>
+  <%= card title: "Sign-up to paid", subtitle: "Activation is the first client served: a quote approved, a visit scheduled or an invoice sent, whichever came first. Paid means the subscription's first charge went through.", flush: true do %>
     <%= render "rows", rows: @report.steps, id: "funnel-steps", heading: "Step", of: "Of created" %>
   <% end %>
   <%= card title: "First steps", subtitle: "Each counted on its own: a business can serve its first client without a quote.", flush: true do %>
