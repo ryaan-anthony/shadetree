@@ -32,6 +32,10 @@ class Ops::BaseController < ApplicationController
   end
 
   def require_operator
+    # warden.user alone skips "Keep me signed in", so a remembered operator opening the console
+    # first would get "not found". Authenticate as Devise's current_user does, and keep a refused
+    # remember-me (a browser signed out elsewhere) a plain "not found" too.
+    catch(:warden) { warden.authenticate(scope: :user) }
     @current_operator = Operator.for(current_user) if user_signed_in?
     raise ActionController::RoutingError, "Not Found" unless @current_operator
   end

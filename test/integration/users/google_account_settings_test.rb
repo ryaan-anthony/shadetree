@@ -201,10 +201,7 @@ class Users::GoogleAccountSettingsTest < ActionDispatch::IntegrationTest
       mock_google(email: @user.email, uid: "g-op")
       continue_with_google(remember_me: "1")
       cookies.delete("_shadetree_session") # the browser closed; only the remember cookie is left
-      get admin_root_path # remember-me brings the same browser session back
-      assert_response :success
-
-      get ops_root_path
+      get ops_root_path # straight to the console: remember-me brings the same browser session back
       assert_redirected_to new_ops_two_factor_verification_path
       follow_redirect!
       assert_select "input[name=password]"
