@@ -14,7 +14,7 @@ depends_on: [ACC-01, ACC-03, ACC-06, MKT-03]
 People can sign up, sign in and accept a team invitation with their Google account instead of a
 password. Most small service businesses already run on a Google address, so this saves a
 password and, because Google vouches for the address, the email confirmation step (#516).
-Email and password keep working for everyone; the operator console doesn't change.
+Email and password keep working for everyone; the operator console still needs the password.
 
 ## User stories
 
@@ -24,45 +24,59 @@ Email and password keep working for everyone; the operator console doesn't chang
 
 ## Acceptance criteria
 
-- [ ] "Continue with Google" on sign-in, sign-up and invitation acceptance. Shadetree asks Google
-      for name and email only. Off (no button) unless the Google sign-in settings are present.
-- [ ] A new person signing up this way gets an account with Google's name and email, already
-      confirmed (no confirmation email or banner), and goes on to create their business (ACC-01).
-- [ ] Google must report the email as verified; otherwise sign-in is refused with a plain message
-      and nothing is created or linked.
-- [ ] Auto-link (owner, 2026-12-09): signing in with Google for an email that already has an
-      account links Google to it and signs in. The person gets an email saying Google sign-in
-      was added, with how to remove it. If that account was never confirmed, its password and
-      sessions are cleared first, so whoever created it can't keep a way in (pre-hijacking).
-- [ ] Once linked, the account follows the Google account, not the address: changing the email
-      in Shadetree (ACC-06) or in Google doesn't break or move the link.
-- [ ] Invitations (ACC-03): accepting with Google works only when the Google email matches the
-      invited address (ignoring letter case); otherwise the page says which address the
-      invitation is for and nothing is accepted.
-- [ ] Account settings show "Google sign-in: on" with Remove, and a "Set a password" option for
-      accounts without one. Remove is refused until a password is set, so nobody is locked out.
-      Password reset by email also works for a Google-only account (it sets a password).
-- [ ] Deleting a Google-only account (ACC-06) confirms by signing in with Google again instead
-      of the password.
-- [ ] Google sign-ins are sessions like any other: "remember me", the sessions list and "sign
-      out everywhere" (R4) apply; a lockout from failed passwords doesn't block Google sign-in.
-- [ ] The privacy policy gets a new version and the sub-processors page lists Google (sign-in:
-      name and email), through MKT-03's versioning.
+- [ ] "Continue with Google" on sign-in, sign-up and invitation acceptance; Shadetree asks Google
+      for name and email only. No button unless the Google sign-in settings are present.
+- [ ] Someone new (from either page) gets an account with Google's name and email, already
+      confirmed, after accepting the terms and privacy policy as on sign-up (the versions are
+      recorded, ACC-01 and MKT-03); then they create their business.
+- [ ] Google must report the email as verified, or sign-in is refused and nothing is created.
+- [ ] Auto-link (owner, 2026-12-09), where Google is the authority for the address: a Gmail
+      address, or a work Google account on that address's own domain. Signing in with Google for
+      such an address that already has an account links Google to it and signs in; the person is
+      emailed that Google sign-in was added and how to remove it. For any other address, Google's
+      "verified" can be stale (the mailbox may have changed hands), so the page asks for the
+      account's password, or offers an emailed link, once before linking.
+- [ ] Linking to a never-confirmed account first clears its password and sessions (so whoever
+      created it keeps no way in) and confirms it; anything already set up in it stays.
+- [ ] Only the account's confirmed email is matched (not a pending change), exactly, ignoring
+      letter case only (dots and "+" are different addresses). One Google account per Shadetree
+      account and the other way round. Once linked, the account follows the Google account:
+      changing the email in Shadetree (ACC-06) or in Google doesn't break or move the link.
+- [ ] Invitations (ACC-03): Google acceptance works only when its email matches the invited
+      address, as the password route already requires; otherwise the page says which address the
+      invitation is for.
+- [ ] Account settings show "Google sign-in: on" with Remove, and "Set a password" for accounts
+      without one. Remove is refused until a password is set. Password reset by email works for
+      a Google-only account (it sets a password). Set a password, changing the email, Remove and
+      deletion need a recent sign-in (Google again for Google-only accounts).
+- [ ] Deleting an account (ACC-06) removes its Google link, so that Google account can't sign
+      back in to it.
+- [ ] If the Google account is deleted or the domain leaves Google, the person signs in with
+      their password or sets one by reset; the link just stops working.
+- [ ] Google sign-ins are sessions like any other: "remember me", the sessions list and "sign out
+      everywhere" (R4) apply. A lockout from failed passwords doesn't block Google sign-in.
+- [ ] The operator console still needs the password and the second-factor code (OPS-01): a Google
+      sign-in doesn't open it, and an operator is asked for their password before the code.
+- [ ] A new privacy policy version and a sub-processors line (Google: sign-in, name and email),
+      through MKT-03's versioning. ACC-01's out-of-scope line is updated.
 - [ ] The button follows Google's branding rules, works at 360 px and with a keyboard, and its
       errors are announced; axe passes on sign-in, sign-up and the invitation page.
-- [ ] Tests cover new accounts, auto-linking (confirmed and unconfirmed), unverified emails,
-      invitation matching, email changes, Remove and Set a password, deletion, a refused or
-      cancelled Google consent, and the button being off without settings.
+- [ ] Tests cover new accounts and terms, auto-link and password-first linking, unverified and
+      unconfirmed accounts, exact matching, invitations, Remove and Set a password, recent
+      sign-in, deletion, the operator console, a cancelled consent, and no settings.
 
 ## Out of scope
 
-- The operator console (password and two-factor stay, OPS-01) and client links (no accounts).
+- Client links (no accounts). Operators keep the password and code (OPS-01, above).
 - Other providers (Microsoft, Apple): backlog. Two-factor for owners: backlog.
 
 ## Decisions
 
 - Auto-link existing accounts by verified email; invitations need a matching email; Google-only
   accounts can set a password; operators unchanged; legal pages updated (owner, 2026-12-09).
+- Auto-link only where Google is the authority for the address (Gmail, or a work account on the
+  address's domain), otherwise password or emailed link first (review of #613: a stale
+  "verified" would let a mailbox's former owner in).
 
 ## Open questions
 

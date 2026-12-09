@@ -29,7 +29,7 @@ Owner, Admin, Technician (see vision glossary). Operators are covered in `10-ope
   account (blocked while they are the sole owner of a business with data).
 - **R4** Sessions can be revoked ("sign out everywhere").
 - **R17** Sign up, sign in and accept invitations with a Google account as well as a password;
-  an existing account with the same verified email is linked automatically (ACC-10).
+  an existing account with the same verified email is linked (ACC-10).
 
 ### Businesses
 - **R5** After sign-up, the user creates a business (name and industry are the only required
@@ -90,7 +90,7 @@ table is the source of truth: change both together.
 | D3 | Plan/tier belongs to the business, not the user. | A user may be in several businesses on different plans. |
 | D4 | Keep email + password at launch; passwordless is backlog. | Already built; magic links add email deliverability dependency on sign-in. |
 | D5 | Technicians are not counted as paid seats by default. | Pricing is usage-based (see 09-billing). |
-| D6 | Sign in with Google (ACC-10): existing accounts link automatically by Google's verified email; invitations need a matching email; Google-only accounts can set a password; the operator console keeps password and two-factor (owner, 2026-12-09). | Most customers already use a Google address; Google vouches for the email, so it skips confirmation. Apple and Microsoft wait for demand. |
+| D6 | Sign in with Google (ACC-10): existing accounts link automatically by Google's verified email where Google is the authority for the address (otherwise password first); invitations need a matching email; Google-only accounts can set a password; the operator console still needs the password and code (owner, 2026-12-09). | Most customers already use a Google address; Google vouches for the email, so it skips confirmation. Apple and Microsoft wait for demand. |
 
 ## Specifications
 
