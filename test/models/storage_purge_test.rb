@@ -134,14 +134,54 @@ class StoragePurgeTest < ActiveSupport::TestCase
     end
     as_business(businesses(:two)) { other.purge_later }
 
+    attached = as_business(@business) { Job.create!(client: @client, title: "Gate").tap { _1.attachments.attach(png) }.attachments.first.blob }
+
     blob_ids = BusinessDeletion.run!(@business)
     assert_includes blob_ids, attachment.blob_id
+    assert_includes blob_ids, attached.id
     assert_not_includes blob_ids, other.blob_id, "another business's files are untouched"
+    [ attachment.blob_id, attached.id ].each do |id|
+      pending = StoredFilePurge.find_by!(blob_id: id)
+      assert_nil pending.business_id
+      assert pending.purge_at <= Time.current, "due now: the daily run is the safety net"
+    end
     BusinessDeletion.purge_blobs(blob_ids)
 
     assert_not stored?(attachment.blob)
+    assert_not stored?(attached)
     assert stored?(other.blob)
-    assert StoredFilePurge.exists?(blob_id: other.blob_id)
+    assert_equal businesses(:two).id, StoredFilePurge.find_by!(blob_id: other.blob_id).business_id
+  end
+
+  test "a business deletion's purge that fails is tried again by the daily run" do
+    attached = as_business(@business) { Job.create!(client: @client, title: "Gate").tap { _1.attachments.attach(png) }.attachments.first.blob }
+    blob_ids = BusinessDeletion.run!(@business)
+    StoragePurge.singleton_class.alias_method(:original_purge!, :purge!)
+    StoragePurge.define_singleton_method(:purge!) { |*, **| raise "storage down" }
+    BusinessDeletion.purge_blobs(blob_ids)
+    StoragePurge.singleton_class.alias_method(:purge!, :original_purge!)
+    assert stored?(attached), "R2 was down"
+
+    PurgeStoredFilesJob.perform_now
+
+    assert_not stored?(attached)
+    assert_empty StoredFilePurge.where(blob_id: attached.id)
+  ensure
+    StoragePurge.singleton_class.alias_method(:purge!, :original_purge!) if StoragePurge.respond_to?(:original_purge!)
+  end
+
+  test "a purge done at once leaves a due row, and its job tries again while R2 can't be reached" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "x.txt")
+    StoragePurge.immediately(reason: "client erased") { blob.purge_later }
+    assert StoredFilePurge.where(blob_id: blob.id, purge_at: ..Time.current).exists?, "the daily run is the safety net"
+
+    StoragePurge.singleton_class.alias_method(:original_purge!, :purge!)
+    StoragePurge.define_singleton_method(:purge!) { |*, **| raise Seahorse::Client::NetworkingError.new(StandardError.new("R2 down")) }
+    clear_enqueued_jobs
+    StoragePurgeJob.perform_now(blob, "client erased")
+    assert_enqueued_with(job: StoragePurgeJob, args: [ blob, "client erased" ]) # a retry, with backoff
+  ensure
+    StoragePurge.singleton_class.alias_method(:purge!, :original_purge!) if StoragePurge.respond_to?(:original_purge!)
   end
 
   test "Active Storage's own purge job is never used: every purge goes through StoragePurge" do

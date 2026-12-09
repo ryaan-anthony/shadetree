@@ -28,8 +28,9 @@ Lifecycle rules, set through Cloudflare's API (provider 4.x has no resource for 
 `cloudflare_r2_bucket_lifecycle` replaces the `terraform_data` resource when the provider is
 upgraded): anything under `exports/`, `imports/` or `inbound-emails/` is deleted after 30 days, a
 safety net well behind the app's own deletion of those files; incomplete multipart uploads are
-aborted after a day. Applying replaces each bucket's whole rule set, so rules added in the dashboard
-are lost: add them here. The run needs `curl`, and the API token needs **Account: Workers R2
+aborted after a day. **Edit lifecycle rules in `r2.tf`, never in the dashboard:** drift isn't
+detected (a dashboard change doesn't show in `plan`), and the next apply replaces the bucket's
+whole rule set. The token reaches curl on its standard input, never its command line. The run needs `curl`, and the API token needs **Account: Workers R2
 Storage Edit**.
 
 ```

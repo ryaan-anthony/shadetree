@@ -7,7 +7,8 @@
 #   blob_ids = BusinessDeletion.run!(business)  # the rows are gone once this returns
 #   PurgeDeletedFilesJob.perform_later(blob_ids)  # then the files, in the background
 class BusinessDeletion
-  KEPT_TABLES = %w[audit_entries].freeze
+  # stored_file_purges: its rows are kept, cleared of the business and due now (below).
+  KEPT_TABLES = %w[audit_entries stored_file_purges].freeze
 
   def self.run!(business) = new(business).run!
 
@@ -22,6 +23,10 @@ class BusinessDeletion
     Tenancy.across_businesses(reason: "deleting a business and all its data (OPS-04)") do
       ApplicationRecord.transaction do
         ActiveStorage::Attachment.where(id: attachments.map(&:id)).delete_all
+        # ADR 0033: every file of the business is due for purging now. PurgeDeletedFilesJob purges
+        # them at once; if one fails (R2 down), the daily PurgeStoredFilesJob tries it again.
+        StoredFilePurge.where(business_id: @business.id).update_all(business_id: nil, client_id: nil, purge_at: Time.current)
+        StoredFilePurge.due_now(blob_ids)
         tables_in_deletion_order.each do |table|
           rows = Arel::Table.new(table)
           connection.delete(Arel::DeleteManager.new.from(rows).where(rows[:business_id].eq(@business.id)))

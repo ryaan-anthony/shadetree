@@ -20,6 +20,21 @@ class StoredFilesTest < ActionDispatch::IntegrationTest
     assert_match(/\bprivate\b/, response.headers["Cache-Control"])
   end
 
+  test "a deleted file waiting its 30 days isn't served, even by an old link; attached again, it is" do
+    path = rails_blob_path(@blob, disposition: "inline")
+    variant_path = rails_representation_path(@blob.variant(resize_to_limit: [ 10, 10 ]))
+    StoredFilePurge.schedule(@blob)
+
+    get path
+    assert_response :not_found
+    get variant_path
+    assert_response :not_found
+
+    as_business(businesses(:one)) { businesses(:one).sent_logos.attach(@blob) }
+    get path
+    assert_response :success
+  end
+
   test "the routes that would redirect to the bucket answer 404" do
     get rails_blob_path(@blob).sub("/proxy/", "/redirect/")
     assert_response :not_found

@@ -53,19 +53,34 @@ module StoragePurge
     return unless blob.persisted?
 
     if (reason = context[:immediate])
+      # Due at once too, so the daily run tries again if this purge fails (R2 down, say).
+      StoredFilePurge.schedule(blob, purge_at: Time.current)
       StoragePurgeJob.perform_later(blob, reason)
     else
-      StoredFilePurge.schedule(blob, business_id: context[:business_id] || Current.business&.id, record: context[:record])
+      StoredFilePurge.schedule(blob, business_id: context[:business_id] || Current.business&.id, client_id: context[:client_id],
+                                     record: context[:record])
     end
   end
 
-  # An attachment being let go of (Attachment#purge_later, or its record deleted): which business
-  # and record it was on, and whether its file goes now.
+  # An attachment being let go of (Attachment#purge_later, or its record deleted): which business,
+  # client and record it was on, and whether its file goes now.
   def self.letting_go(attachment, &)
-    record = attachment.association(:record).target if attachment.association(:record).loaded?
+    record = record_of(attachment)
     business_id = record.is_a?(Business) ? record.id : record.try(:business_id)
-    with(immediate: IMMEDIATE[attachment.record_type], business_id:, record: [ attachment.record_type, attachment.record_id ], &)
+    client_id = record.try(:client_id) || record.try(:job).try(:client_id) # a visit's client is its job's
+    with(immediate: IMMEDIATE[attachment.record_type], business_id:, client_id:, record: [ attachment.record_type, attachment.record_id ], &)
   end
+
+  # The record, if it can be read here (outside a business, a business-owned one can't).
+  def self.record_of(attachment)
+    attachment.record
+  rescue Tenancy::NoBusinessError
+    nil
+  end
+
+  # A file that's been deleted (waiting to be purged, attached nowhere) isn't served, even to
+  # someone holding an old link to it. Attaching it again serves it again.
+  def self.withheld?(blob) = blob.present? && StoredFilePurge.exists?(blob_id: blob.id) && !blob.attachments.exists?
 
   # Purges the file and its resized copies now, unless something holds it again. Returns whether
   # it was purged.

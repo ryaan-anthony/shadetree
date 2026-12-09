@@ -68,15 +68,17 @@ asks R2 whether the newest 20 files the restored database names are there.
 - Files survive a lost VM, and storage grows with the bucket, not the disk. A restore brings
   back the database; files are already in R2. A set older than 30 days can name files purged since.
 - Files deleted by mistake can be attached again for 30 days (runbook, "Getting a deleted file
-  back"). Until then they stay in R2 but no longer count toward the business's storage (#625 counts attachments).
-  An old proxy URL (they don't expire) still fetches such a file for those 30 days, as it did
-  before for the life of the file; erasure and business deletion don't wait.
-- Files a person deleted before a client's erasure are purged with it only if they were on the
-  client's quotes, invoices, jobs, visits or requests that still exist.
+  back"). Until then they stay in R2 but no longer count toward the business's storage (#625
+  counts attachments), and they aren't served, even by an old proxy URL (those don't expire).
+- Each pending purge records its business and client, so a client's erasure also purges files
+  deleted from their records in the past 30 days, deleted drafts included, and a business
+  deletion purges all of its files. Purges done at once leave a row due now, so a purge that fails
+  (R2 down) is retried by its job, then by the daily run, until it succeeds.
 - Every download passes through Puma, so a large export or many photos use the app's
   connections; the 26 MiB body cap and the 1 GB memory cap are unchanged (downloads stream).
 - Staging's records from before the move name files that stayed on the old volume: the one-off
-  `bin/rails storage:forget_missing_files APPLY=1` (staging only) forgets them.
+  `bin/rails storage:forget_missing_files APPLY=1` (staging only) forgets the blobs on the old disk
+  service, and refuses if any file stored since the move is missing (a wrong bucket).
 - R2 tokens are made by hand in the dashboard (provider 4.x can't scope one to a bucket); the
   runbook covers creating and rotating them. Lifecycle rules are set through Cloudflare's API from
   Terraform until the provider moves to 5.x.

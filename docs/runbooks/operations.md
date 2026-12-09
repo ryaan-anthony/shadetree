@@ -342,8 +342,11 @@ its tag.
    PDF; `kamal app exec -d <env> --reuse "bin/rails runner 'puts ActiveStorage::Blob.service.bucket.name'"`.
 
 **After staging's first deploy on R2 (once):** staging's older records name files that stayed on
-the old disk volume, so their pages would show broken images. List them, then forget them (their
-rows go; nothing in R2 is touched; refused outside staging):
+the old disk volume, so their pages would show broken images. List them, then forget them. Only
+blobs stored on the old disk service (`local`) are forgotten (their rows go; nothing in R2 is
+touched); it refuses outside staging, and refuses outright if any file stored since the move is
+missing from the bucket (a wrong `R2_BUCKET`). The nightly drill only checks files stored on R2,
+so it passes either way:
 
 ```sh
 kamal app exec -d staging --reuse "bin/rails storage:forget_missing_files"          # how many
@@ -353,18 +356,24 @@ kamal app exec -d staging --reuse "bin/rails storage:forget_missing_files APPLY=
 The old volume `shadetree-<env>_storage` is no longer mounted. Its status files were copied to
 `shadetree-<env>_backup_status` by the first deploy (`docker.sh status-volume`); once staging runs
 on R2 and the task above has run, remove it on the VM: `docker volume rm shadetree-staging_storage`
-(production never had files: remove it there after its first deploy).
+(production never had files: remove it there after its first deploy). **In op-works**, remove any
+backup of the `shadetree-<env>_storage` volume at the same time (#627): nothing writes to it any more.
 
 ### Deleted files: kept 30 days
 
 A file someone deletes (a photo, an attachment, a replaced logo or team photo, a deleted record's
 files) disappears from the app at once, but its stored copy stays in the bucket for 30 days, listed
-in `stored_file_purges`, before the daily `PurgeStoredFilesJob` (05:55) purges it. R2 keeps no old
+in `stored_file_purges`, before the daily `PurgeStoredFilesJob` (05:55) purges it. Meanwhile it
+isn't served, even to someone holding an old link to it (`StoragePurge.withheld?`). R2 keeps no old
 versions and backups hold the database only, so this is what makes a mistaken deletion or a bad
 release recoverable. Purged at once instead: a client's erasure (with their records' files deleted
 in the past 30 days), a business's deletion (with all its files waiting here), generated PDFs (made
 again when needed), and files with their own schedule: client import files 7 days after the import,
-data export archives when the export expires, raw support email after 14 days. Every purge is
+data export archives when the export expires, raw support email after 14 days. Each of these also
+leaves a row due at once, so a purge that fails (R2 down) is retried by its job with backoff, then
+by the daily run, until it succeeds. A business deletion keeps its rows (business cleared, due now)
+for the same reason. Erasure finds the client's files by client too, so files of the client's
+deleted drafts go with it. Every purge is
 logged: `docker logs <container> 2>&1 | grep '\[storage\]'` (file ids and sizes, never names).
 
 **Getting a deleted file back** (within 30 days): find it, then attach it again; the daily run
@@ -381,7 +390,8 @@ Tenancy.with_business(Business.find_by!(uid: "<uid>")) { Job.find(<record_id>).a
 Export archives (`exports/`), client import files (`imports/`) and raw support email
 (`inbound-emails/`) are stored under their own key prefix. A bucket lifecycle rule deletes anything
 under them after 30 days, well after the app does, as a safety net; another aborts incomplete
-uploads after a day (`infra/r2.tf`).
+uploads after a day (`infra/r2.tf`). Edit the rules in Terraform only: a change made in the
+dashboard isn't noticed by `plan` and is replaced by the next apply.
 
 ### Rotating an R2 token
 

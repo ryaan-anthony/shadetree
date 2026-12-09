@@ -149,13 +149,20 @@ class Admin::ClientImportRunsTest < ActionDispatch::IntegrationTest
   end
 
   test "abandoned uploads and old reports are pruned; a lost job is started again" do
-    old = as_business(@business) { ClientImport.create!(filename: "old.csv", headers: [ "Name" ], mapping: { "0" => "display_name" }) }
+    old = as_business(@business) do
+      ClientImport.create!(filename: "old.csv", headers: [ "Name" ], mapping: { "0" => "display_name" },
+                           file: { io: StringIO.new("Name\nAna\n"), filename: "clients.csv", content_type: "text/csv" })
+    end
+    old_file = as_business(@business) { old.file.blob }
     old.update_columns(updated_at: 3.days.ago)
     done = as_business(@business) { ClientImport.create!(filename: "done.csv", headers: [ "Name" ], status: "finished", finished_at: 8.days.ago, problems: [ { "row" => 2 } ]) }
     lost = as_business(@business) { ClientImport.create!(filename: "lost.csv", headers: [ "Name" ], status: "importing") }
     lost.update_columns(updated_at: 2.hours.ago)
     assert_enqueued_with(job: ClientImportJob, args: [ lost.id, @business.id ]) { PruneClientImportsJob.perform_now }
     assert_not as_business(@business) { ClientImport.exists?(old.id) }
+    log = capture_storage_log { perform_enqueued_jobs(only: StoragePurgeJob) }
+    assert_match "[storage] purged file #{old_file.id}", log, "an abandoned upload's file goes at once, logged"
+    assert_not ActiveStorage::Blob.exists?(old_file.id)
     assert_empty as_business(@business) { done.reload.problems }
   end
 

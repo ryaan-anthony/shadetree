@@ -53,6 +53,7 @@ class ClientErasure
       erase_mentions
       erase_contact
       @blob_ids.concat(StoredFilePurge.blob_ids_for(@pending_files_on))
+      @blob_ids.concat(StoredFilePurge.where(client_id: @client.id).pluck(:blob_id)) # incl. deleted drafts' files
       DataExport.where(kind: "full", status: "ready").find_each(&:expire!)
       DataExport.create!(kind: "client_erased", requested_by: @by, requested_by_email: @by.email)
     end

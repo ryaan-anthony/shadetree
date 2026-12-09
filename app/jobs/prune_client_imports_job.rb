@@ -10,13 +10,11 @@ class PruneClientImportsJob < ApplicationJob
   def perform
     Tenancy.across_businesses(reason: "pruning abandoned client imports") do
       ClientImport.where(status: "mapping", updated_at: ...ABANDONED_AFTER.ago).find_each do |import|
-        import.file.purge
-        import.destroy!
+        import.destroy! # its file goes at once, logged (StoragePurge)
       end
       ClientImport.where(status: %w[finished failed undone], finished_at: ...ClientImport::UNDO_WINDOW.ago).where.not(problems: []).update_all(problems: [])
-      ClientImport.where(status: %w[finished failed undone], finished_at: ...ClientImport::FILE_KEPT_FOR.ago).with_attached_file.find_each do |import|
-        import.file.purge_later if import.file.attached? # at once (StoragePurge), logged
-      end
+      ClientImport.where(status: %w[finished failed undone], finished_at: ...ClientImport::FILE_KEPT_FOR.ago).joins(:file_attachment)
+                  .find_each { _1.file.purge_later } # at once (StoragePurge), logged
       # Running with no progress for an hour: its job was lost. Both jobs carry on where they stopped.
       ClientImport.where(status: %w[queued importing], updated_at: ...1.hour.ago).find_each { ClientImportJob.perform_later(_1.id, _1.business_id) }
       ClientImport.where(status: "undoing", updated_at: ...1.hour.ago).find_each { ClientImportUndoJob.perform_later(_1.id, _1.business_id) }

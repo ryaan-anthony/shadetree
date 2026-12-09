@@ -135,7 +135,14 @@ class Admin::ClientErasuresTest < ActionDispatch::IntegrationTest
       photo.blob
     end
     assert StoredFilePurge.exists?(blob_id: deleted.id), "a deleted photo waits 30 days"
-    blobs = as_business(@business) { [ @quote.attachments.first.blob, @visit.reload.photos.first.blob ] }
+    assert_equal @client.id, StoredFilePurge.find_by!(blob_id: deleted.id).client_id, "a visit's client is its job's"
+    draft_file = as_business(@business) do
+      draft = Quote.create!(client: @client, property: @client.properties.first, created_by: @owner, title: "Draft")
+      draft.attachments.attach(io: StringIO.new("%PDF-1.4 y\n%%EOF\n"), filename: "draft.pdf", content_type: "application/pdf")
+      draft.attachments.first.blob.tap { Quote.find(draft.id).destroy! }
+    end
+    assert_equal @client.id, StoredFilePurge.find_by!(blob_id: draft_file.id).client_id, "a deleted draft's file remembers its client"
+    blobs = as_business(@business) { [ @quote.attachments.first.blob, @visit.reload.photos.first.blob, draft_file ] }
 
     perform_enqueued_jobs(only: StoragePurgeJob) { as_business(@business) { ClientErasure.new(@client, by: @owner).erase! } }
 

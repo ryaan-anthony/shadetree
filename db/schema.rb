@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_210100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -373,6 +373,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
     t.datetime "updated_at", null: false
     t.index ["business_id"], name: "index_client_imports_on_business_id"
     t.index ["created_by_id"], name: "index_client_imports_on_created_by_id"
+    t.index ["finished_at"], name: "index_client_imports_on_finished_at", where: "(finished_at IS NOT NULL)"
     t.index ["uid"], name: "index_client_imports_on_uid", unique: true
   end
 
@@ -1609,6 +1610,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
   create_table "stored_file_purges", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.bigint "business_id"
+    t.bigint "client_id"
     t.string "record_type"
     t.bigint "record_id"
     t.datetime "purge_at", null: false
@@ -1616,6 +1618,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
     t.datetime "updated_at", null: false
     t.index ["blob_id"], name: "index_stored_file_purges_on_blob_id", unique: true
     t.index ["business_id"], name: "index_stored_file_purges_on_business_id"
+    t.index ["client_id"], name: "index_stored_file_purges_on_client_id"
     t.index ["purge_at"], name: "index_stored_file_purges_on_purge_at"
     t.index ["record_type", "record_id"], name: "index_stored_file_purges_on_record_type_and_record_id"
   end
@@ -2122,7 +2125,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
   add_foreign_key "service_requests", "properties", on_delete: :nullify
   add_foreign_key "service_requests", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "stored_file_purges", "active_storage_blobs", column: "blob_id", on_delete: :cascade
-  add_foreign_key "stored_file_purges", "businesses", on_delete: :cascade
+  add_foreign_key "stored_file_purges", "businesses", on_delete: :nullify
+  add_foreign_key "stored_file_purges", "clients", on_delete: :nullify
   add_foreign_key "subscriptions", "businesses"
   add_foreign_key "subscriptions", "plans"
   add_foreign_key "support_messages", "businesses", on_delete: :cascade

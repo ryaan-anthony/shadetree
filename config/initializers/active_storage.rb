@@ -16,7 +16,11 @@ Rails.application.config.to_prepare do
   [ ActiveStorage::Blobs::RedirectController, ActiveStorage::Representations::RedirectController ].each do |controller|
     controller.before_action { head :not_found }
   end
-  [ ActiveStorage::Blobs::ProxyController, ActiveStorage::Representations::ProxyController ].each { _1.prepend(PrivateFileCaching) }
+  [ ActiveStorage::Blobs::ProxyController, ActiveStorage::Representations::ProxyController ].each do |controller|
+    controller.prepend(PrivateFileCaching)
+    # A deleted file waiting its 30 days isn't served, even by an old link (StoragePurge.withheld?).
+    controller.before_action { head :not_found if StoragePurge.withheld?(@blob) }
+  end
   # ADR 0033: a deleted file's stored copy is purged 30 days later, some at once (StoragePurge).
   ActiveStorage::Blob.prepend(StoragePurge::BlobHooks)
   ActiveStorage::Attachment.prepend(StoragePurge::AttachmentHooks)

@@ -48,15 +48,19 @@ resource "cloudflare_r2_bucket" "shadetree_files" {
 }
 
 # Provider 4.x has no resource for a bucket's lifecycle rules (5.x adds cloudflare_r2_bucket_lifecycle:
-# move this there when upgrading), so they're set through Cloudflare's API, again whenever they change.
+# move this there when upgrading), so they're set through Cloudflare's API, again whenever they change
+# here. Drift is not detected: a rule changed in the dashboard doesn't show in `plan`, and the next
+# change here replaces it. Edit lifecycle rules here, never in the dashboard.
 resource "terraform_data" "shadetree_files_lifecycle" {
   for_each         = cloudflare_r2_bucket.shadetree_files
   triggers_replace = [each.value.name, jsonencode(local.shadetree_file_lifecycle)]
 
   provisioner "local-exec" {
     command = <<-EOT
-      curl -fsS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/r2/buckets/$BUCKET/lifecycle" \
-        -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "$RULES" > /dev/null
+      # The token goes to curl on its standard input (-H @-), never on its command line.
+      printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
+        curl -fsS -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/r2/buckets/$BUCKET/lifecycle" \
+          -H @- -H "Content-Type: application/json" --data "$RULES" > /dev/null
     EOT
     environment = {
       ACCOUNT_ID           = var.cloudflare_account_id
