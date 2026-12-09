@@ -24,16 +24,24 @@
                       end %>
       <%= f.field :email, as: :email, autocomplete: "email", help: email_help %>
     <% end %>
-    <%= card title: "Password", subtitle: "Leave blank to keep your current password." do %>
-      <%= render "devise/shared/password_field", form: f, label: "New password" %>
-      <%= f.field :password_confirmation, as: :password, label: "Confirm new password", autocomplete: "new-password", optional: true %>
+    <% if resource.password_set? %>
+      <%= card title: "Password", subtitle: "Leave blank to keep your current password." do %>
+        <%= render "devise/shared/password_field", form: f, label: "New password" %>
+        <%= f.field :password_confirmation, as: :password, label: "Confirm new password", autocomplete: "new-password", optional: true %>
+      <% end %>
     <% end %>
     <%= card do %>
-      <%= f.field :current_password, as: :password, autocomplete: "current-password", required: true,
-                  help: "Needed to save any change here." %>
+      <% if resource.password_set? %>
+        <%= f.field :current_password, as: :password, autocomplete: "current-password", required: true,
+                    help: "Needed to save any change here." %>
+      <% else %><%# ACC-10: a Google-only account confirms with Google instead %>
+        <p class="text-sm text-subtle"><%= recent_sign_in? ? "You've confirmed it's you, so you can save changes for the next few minutes." : "Saving a new email asks you to confirm it's you with Google first." %></p>
+      <% end %>
       <div class="mt-5 flex justify-end"><%= f.submit_button "Save changes" %></div>
     <% end %>
   <% end %>
+
+  <%= render "users/shared/google_card" %><%# ACC-10 %>
 
   <% if current_user.has_business? %>
     <%= card title: "Email notifications", class: "mt-4" do %>
@@ -102,10 +110,14 @@
       </ul>
       <%= form_with url: user_registration_path, method: :delete, class: "mt-4 flex flex-wrap items-end gap-3",
                     data: { turbo_confirm: "Delete your Shadetree account? This can't be undone.", turbo_confirm_button: "Delete account", turbo_confirm_variant: "destructive" } do %>
-        <div class="field min-w-56 flex-1">
-          <label class="label" for="delete_current_password">Your password</label>
-          <%= password_field_tag :current_password, nil, id: "delete_current_password", class: "input", autocomplete: "current-password", required: true %>
-        </div>
+        <% if current_user.password_set? %>
+          <div class="field min-w-56 flex-1">
+            <label class="label" for="delete_current_password">Your password</label>
+            <%= password_field_tag :current_password, nil, id: "delete_current_password", class: "input", autocomplete: "current-password", required: true %>
+          </div>
+        <% else %><%# ACC-10 %>
+          <p class="min-w-56 flex-1 text-sm text-subtle"><%= recent_sign_in? ? "You've confirmed it's you." : "You'll confirm it's you with Google first." %></p>
+        <% end %>
         <%= submit_tag "Delete my account", class: button_classes(:destructive), name: nil %>
       <% end %>
     <% end %>

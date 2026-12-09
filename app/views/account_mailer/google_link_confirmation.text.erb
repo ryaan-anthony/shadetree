@@ -1,0 +1,7 @@
+Hi<%= " #{@user.first_name}" if @user.first_name.present? %>,
+
+Someone asked to add Google sign-in to your Shadetree account (<%= @user.email %>). If it was you, open this link in the same browser within 30 minutes:
+
+<%= @url %>
+
+If it wasn't you, ignore this email: nothing changes.

@@ -33,13 +33,17 @@ class LegalDocument
   # placeholder terms, and is taken to have accepted this (their version is blank).
   FIRST = { version: "2026-11-18", effective_on: Date.new(2026, 11, 18), summary: "First version.", draft: true }.freeze
   ACCEPTED = %w[terms privacy].freeze
+  # ACC-10: Sign in with Google. Not material (an option people choose; MKT-03 open question).
+  GOOGLE_SIGN_IN = { version: "2026-12-09", effective_on: Date.new(2026, 12, 9), draft: true,
+                     summary: "Adds Sign in with Google: if you choose it, Google shares your name and email with us." }.freeze
 
   ALL = [
     new("terms", "Terms of Service", "The agreement between your business and Shadetree.", [ FIRST ]),
-    new("privacy", "Privacy Policy", "What we collect about you, why, and your choices.", [ FIRST ]),
+    new("privacy", "Privacy Policy", "What we collect about you, why, and your choices.", [ FIRST, GOOGLE_SIGN_IN ]),
     new("acceptable-use", "Acceptable Use Policy", "What Shadetree can't be used for.", [ FIRST ]),
     new("data-processing", "Data Processing Summary", "How we handle your clients' data on your behalf.", [ FIRST ]),
-    new("subprocessors", "Sub-processors", "The companies that help us run Shadetree.", [ FIRST ]),
+    new("subprocessors", "Sub-processors", "The companies that help us run Shadetree.",
+        [ FIRST, GOOGLE_SIGN_IN.merge(summary: "Adds Google, for people who choose Sign in with Google.") ]),
     new("security", "Security & Trust", "How we protect your data.", [ FIRST ])
   ].index_by(&:slug).freeze
 

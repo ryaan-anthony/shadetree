@@ -206,6 +206,7 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `STRIPE_PUBLISHABLE_KEY` | var | `pk_test_…` (enforced) | `pk_live_…` | |
 | `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET` | secrets | test-mode endpoints' | live endpoints' | Signing secrets of the two webhook endpoints |
 | `STRIPE_CONNECT_CLIENT_ID` | var | test-mode client id | live client id | Stripe Connect onboarding (PAY-03) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | var, secret (both or neither) | staging's OAuth client | production's OAuth client | Sign in with Google (ACC-10); unset hides the button. In Google Cloud: a "Web application" OAuth client with the redirect address `https://<APP_HOST>/users/auth/google_oauth2/callback`, and a consent screen asking for email and profile only |
 | `INBOUND_EMAIL_SECRET` | secret | its own value | its own value | Signs inbound support email; same value as that environment's entry in `shadetree_inbound_email_secrets` in `infra/terraform.tfvars` (OPS-05, [inbound-email.md](inbound-email.md)) |
 | `EMAIL_EVENTS_SECRET` | secret | its own value | its own value | Signs late bounce and complaint reports to `/inbound/email_events`, at least 32 characters; unset turns the endpoint off (NTF-05, [email-events.md](email-events.md)) |
 | `INBOUND_EMAIL_ENABLED` | var, optional | | | `true` turns inbound support email on once tested (OPS-05, [inbound-email.md](inbound-email.md)) |

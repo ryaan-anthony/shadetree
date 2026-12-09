@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1805,8 +1805,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_010000) do
     t.string "terms_version"
     t.string "privacy_version"
     t.boolean "tips_off", default: false, null: false
+    t.string "google_uid"
+    t.datetime "google_linked_at"
+    t.boolean "password_set", default: true, null: false
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.index ["google_uid"], name: "index_users_on_google_uid", unique: true, where: "(google_uid IS NOT NULL)"
     t.index ["last_business_id"], name: "index_users_on_last_business_id"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
