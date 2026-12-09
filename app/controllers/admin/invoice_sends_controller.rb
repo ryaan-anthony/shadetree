@@ -71,12 +71,12 @@ class Admin::InvoiceSendsController < Admin::BaseController
   def first_send? = @invoice.sent_at.nil?
 
   def require_client_allowance
-    refuse_new_client(new_admin_invoice_send_path(@invoice)) if first_send? && !client_allowed?(@invoice.client)
+    refuse_new_client(new_admin_invoice_send_path(@invoice)) if first_send? && !client_allowed?(@invoice)
   end
 
   def send_link
     Invoice.transaction do
-      claim_client_allowance!(@invoice.client) if first_send?
+      claim_client_allowance!(@invoice) if first_send?
       @invoice.mark_sent!(by: current_user, channel: "link")
       @invoice.client_link!
     end
@@ -93,7 +93,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
     # One transaction: the send and the email record commit together, and the email job is
     # enqueued only after commit, so an invoice is never "sent" without its email.
     Invoice.transaction do
-      claim_client_allowance!(@invoice.client) if first_send?
+      claim_client_allowance!(@invoice) if first_send?
       invoice_send = @invoice.mark_sent!(by: current_user, channel: "email", recipient: @form.to, cc: @form.cc_header)
       link = @invoice.client_link!
       email = InvoiceMailer.send_later(:sent, business: current_business, to: @form.to, kind: "invoice_sent", related: @invoice,

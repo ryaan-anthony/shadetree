@@ -27,7 +27,7 @@ class Admin::InvoicePaymentsController < Admin::BaseController
 
   def create
     @payment = Invoice.transaction do
-      claim_client_allowance!(@invoice.client) if paid_on_the_spot?
+      claim_client_allowance!(@invoice) if paid_on_the_spot?
       @invoice.record_payment!(by: current_user, **payment_params)
     end
     return render(:new, status: :unprocessable_content) if @payment.errors.any?
@@ -75,7 +75,7 @@ class Admin::InvoicePaymentsController < Admin::BaseController
   def paid_on_the_spot? = @invoice.draft? && @invoice.sent_at.nil?
 
   def require_client_allowance
-    refuse_new_client(helpers.staff_invoice_path(@invoice)) if paid_on_the_spot? && !client_allowed?(@invoice.client)
+    refuse_new_client(helpers.staff_invoice_path(@invoice)) if paid_on_the_spot? && !client_allowed?(@invoice)
   end
 
   def set_invoice = @invoice = Invoice.find_by_param!(params[:invoice_id])

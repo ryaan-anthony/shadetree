@@ -1,10 +1,11 @@
-<%# locals: (entitlements: current_business.entitlements, client: nil) -%>
+<%# locals: (entitlements: current_business.entitlements, work: nil) -%>
 <%# BIL-03, #615: where the business stands on clients served this period: approaching the limit
-    (with how many are left), or at or over it (new clients wait; no grace). With a client, a
-    page about one already served this period says nothing: their work never waits. The plan
+    (with how many are left), or at or over it (new clients wait; no grace). With `work` (a quote,
+    job or invoice), a page about follow-on work or a client already served says nothing: it never
+    waits (owner, 2026-12-09). The plan
     link is for people who can manage billing; others are told to ask the owner. %>
 <% state = entitlements.client_serving %>
-<% unless state == :ok || (client && entitlements.period.served?(client)) %>
+<% unless state == :ok || (work && (!Entitlements.new_work?(work) || entitlements.period.served?(work.client))) %>
   <% used, limit, resets = entitlements.used(:clients_served), entitlements.limit(:clients_served), entitlements.period.resets_on %>
   <% plan = entitlements.plan.name %>
   <%# PLT-21: the banner takes the meter's tone (PLT-17): Nearly used is warning, Limit reached danger. %>
