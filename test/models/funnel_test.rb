@@ -1,0 +1,162 @@
+require "test_helper"
+
+# #614: the funnel's milestones are set once per business, by the code that reaches them, and
+# each sends its analytics event once, after commit, with no ids or personal data.
+class FunnelTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
+  setup do
+    @business = businesses(:one)
+    @owner = users(:one)
+    @client = as_business(@business) { Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ]) }
+  end
+
+  def with_analytics
+    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com" }
+    env.each { ENV[_1] = _2 }
+    Rails.configuration.x.analytics = true
+    yield
+  ensure
+    env.each_key { ENV.delete(_1) }
+    Rails.configuration.x.analytics = false
+  end
+
+  def events = enqueued_jobs.select { _1["job_class"] == "AnalyticsEventJob" }.map { |job| job["arguments"].then { [ _1[0], _1[4]&.except("_aj_ruby2_keywords", "_aj_symbol_keys") ].compact } }
+
+  def sent_quote
+    as_business(@business) do
+      Quote.start(client: @client).tap do
+        _1.sync_line_items([ { "key" => "a", "name" => "Mowing", "quantity" => "1", "unit_price" => "40" } ])
+        _1.save!
+        _1.mark_sent!(by: @owner, channel: "link")
+      end
+    end
+  end
+
+  def invoice
+    as_business(@business) do
+      Invoice.start(client: @client).tap do
+        _1.sync_line_items([ { "key" => "a", "name" => "Work", "quantity" => "1", "unit_price" => "100" } ])
+        _1.save!
+      end
+    end
+  end
+
+  test "the first approved quote sets the approval and activation once, and sends both events once" do
+    quote = sent_quote
+    second = sent_quote
+    with_analytics do
+      as_business(@business) { quote.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Phone") }
+      @business.reload
+      assert @business.first_quote_approved_at
+      assert_equal @business.first_quote_approved_at, @business.first_client_served_at
+      assert_equal [ [ "First Quote Approved" ], [ "First Client Served", { "via" => "quote_approved" } ] ], events
+
+      approved = @business.first_quote_approved_at
+      travel 1.hour do
+        as_business(@business) { second.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Phone") }
+      end
+      assert_equal approved, @business.reload.first_quote_approved_at, "set once"
+      assert_equal 2, events.size, "no second event"
+    end
+  end
+
+  test "a scheduled visit, a sent invoice and a payment each set their own first, and the first of them is activation" do
+    with_analytics do
+      job = as_business(@business) { Job.create!(client: @client, title: "Spring cleanup") }
+      as_business(@business) { job.visits.new(scheduled_on: @business.today + 1, timing: "anytime", duration_minutes: 60).schedule!(by: @owner) }
+      @business.reload
+      assert @business.first_visit_scheduled_at
+      assert_equal @business.first_visit_scheduled_at, @business.first_client_served_at
+      assert_equal [ [ "First Job Scheduled" ], [ "First Client Served", { "via" => "visit_scheduled" } ] ], events
+
+      served = @business.first_client_served_at
+      bill = invoice
+      travel 1.minute do
+        as_business(@business) { bill.mark_sent!(by: @owner, channel: "link") }
+      end
+      @business.reload
+      assert @business.first_invoice_sent_at
+      assert_equal served, @business.first_client_served_at, "activation keeps the first"
+      assert_equal 2, events.size, "an invoice sent has no event of its own"
+
+      as_business(@business) { bill.record_payment!(by: @owner, amount: "100", payment_method: "cash", received_on: @business.today) }
+      assert @business.reload.first_payment_recorded_at
+      assert_equal [ "First Payment Recorded" ], events.last
+    end
+  end
+
+  test "a payment recorded on a draft invoice marks it sent too, so the client counts as served" do
+    as_business(@business) { invoice.record_payment!(by: @owner, amount: "100", payment_method: "cash", received_on: @business.today) }
+    @business.reload
+    assert_equal [ true, true, true ], [ @business.first_invoice_sent_at, @business.first_payment_recorded_at, @business.first_client_served_at ].map(&:present?)
+  end
+
+  test "a change that's rolled back sets nothing and sends nothing" do
+    with_analytics do
+      Business.transaction do
+        Funnel.reached!(@business, :payment_recorded)
+        raise ActiveRecord::Rollback
+      end
+      assert_nil @business.reload.first_payment_recorded_at
+      assert_empty events
+    end
+  end
+
+  test "the first paid subscription is sent with its plan, cycle and when it came against the trial; later ones aren't" do
+    with_analytics do
+      @business.update_columns(billing_status: "trialing", trial_plan_id: plans(:business).id, trial_ends_at: 3.days.from_now)
+      assert Funnel.subscribed!(@business, plan: plans(:starter), interval: "monthly")
+      assert_not Funnel.subscribed!(@business, plan: plans(:business), interval: "yearly")
+      assert_equal [ [ "Plan Subscribed", { "plan" => "starter", "cycle" => "monthly", "trial" => "during" } ] ], events
+      assert @business.reload.subscribed_at
+    end
+    @business.update_columns(billing_status: "free", trial_ends_at: 3.days.ago)
+    assert_equal "after", Funnel.trial_phase(@business, Time.current)
+    @business.update_columns(trial_ends_at: 30.days.ago)
+    assert_equal "none", Funnel.trial_phase(@business, Time.current)
+    @business.update_columns(trial_plan_id: nil, trial_ends_at: nil)
+    assert_equal "none", Funnel.trial_phase(@business, Time.current)
+  end
+
+  test "Stripe's subscription sets subscribed_at; the end of a trial sends Moved to Free with the reason" do
+    customer = with_stripe_customer(@business)
+    with_analytics do
+      Billing::SubscriptionSync.refresh!(@business, stripe.add_subscription(customer:, plan: plans(:starter)))
+      assert @business.reload.subscribed_at
+      assert_equal [ "Plan Subscribed", { "plan" => "starter", "cycle" => "monthly", "trial" => "none" } ], events.last
+    end
+
+    business = businesses(:two)
+    business.update_columns(trial_plan_id: plans(:business).id, trial_ends_at: 1.day.from_now)
+    business.with_lock { Billing::PlanResolver.apply!(business) }
+    with_analytics do
+      travel 2.days do
+        business.with_lock { Billing::PlanResolver.apply!(business) }
+      end
+      assert_equal [ "Moved to Free", { "reason" => "trial_ended" } ], events.last
+      assert_nil business.reload.subscribed_at
+    end
+  end
+
+  test "the backfill fills empty milestones from the records, once, and sends nothing" do
+    quote = sent_quote
+    as_business(@business) { quote.record_response!(:approve, by: @owner, signer_name: "Maria Lopez", message: "Phone") }
+    as_business(@business) { invoice.mark_sent!(by: @owner, channel: "link") }
+    @business.update_columns(first_quote_approved_at: nil, first_invoice_sent_at: nil, first_client_served_at: nil)
+    with_analytics do
+      filled = Funnel.backfill!
+      assert_equal 1, filled[:first_quote_approved_at]
+      assert_equal 1, filled[:first_client_served_at]
+      assert_empty events
+    end
+    @business.reload
+    assert_equal @business.first_quote_approved_at, @business.first_client_served_at
+    assert @business.first_invoice_sent_at
+    assert_equal 0, Funnel.backfill!.values.sum, "a second run changes nothing"
+  end
+
+  test "analytics refuses properties outside its list" do
+    assert_raises(ArgumentError) { Analytics.track("Moved to Free", props: { email: "a@example.com" }) }
+  end
+end

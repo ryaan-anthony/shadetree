@@ -599,6 +599,29 @@ staff clear it in the app ("Send to it again" on the client's page), the mail re
 it on its own suppression list and drop the next email: remove the address there too
 ([email-events.md](email-events.md#the-relays-own-suppression-list)).
 
+## The funnel
+
+**Funnel** in the operator console (`/ops/funnel`, #614) shows what the businesses created in a
+period went on to do. Choose **Last 7 days**, **Last 30 days** (the default), **Last 90 days**,
+**Last 12 months**, or **Between these dates** with a from and to date (UTC), then **Show**.
+
+- **Sign-up to paid:** businesses created → first client served (activation: a quote approved,
+  a visit scheduled or an invoice sent, whichever came first) → first payment recorded (the
+  business's own client paid it) → subscribed to a paid plan. Each percentage is of the
+  businesses created; a business can subscribe without recording a payment, so the steps
+  aren't nested.
+- **First steps:** first quote sent, approved, visit scheduled and invoice sent, each on its own.
+- **Trial outcomes:** of the businesses in the period that started a trial: subscribed (during
+  the trial or later), still on their trial, moved to Free (trial over, never subscribed), and
+  other (comped by an operator, or a renewal failing). Trial extensions appear with #617.
+
+Everything is counted from the businesses' own timestamps (set once by `Funnel` when the step
+happens), not from Plausible, so it's exact and covers businesses whose visitors block analytics.
+Counts only: no business is named and nothing is written to the audit log. The steps reached
+by an older business are counted only after `bin/rails funnel:backfill` (run once after the
+deploy that added them; running it again changes nothing). Plausible has the same steps as
+custom events (MKT-04): add a goal for each, and read their total conversions.
+
 ## Monthly cost
 
 Pre-revenue target: under **$50/month** (vision constraint). Update this table when anything

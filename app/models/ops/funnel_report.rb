@@ -1,0 +1,97 @@
+# #614: the operator console's funnel for the businesses created in a period: how many went on to
+# serve a first client (activation), record a first payment and subscribe, the first steps they
+# took on the way, and how their trials ended. Worked out from the businesses' own milestone
+# timestamps (Funnel), never from analytics; business-level counts only.
+#
+#   report = Ops::FunnelReport.new(params)   # from/to: dates (UTC), default the last 30 days
+#   report.steps    # => [Row(label:, count:, percent:)], percent of businesses created
+class Ops::FunnelReport
+  Row = Data.define(:key, :label, :count, :percent)
+
+  PERIODS = { "7" => "Last 7 days", "30" => "Last 30 days", "90" => "Last 90 days", "365" => "Last 12 months" }.freeze
+  DEFAULT_DAYS = 30
+
+  STEPS = {
+    created: "Business created",
+    first_client_served_at: "First client served",
+    first_payment_recorded_at: "First payment recorded",
+    subscribed_at: "Subscribed to a paid plan"
+  }.freeze
+
+  # How they served their first client; any of these can come first (quotes are optional, #621).
+  FIRST_STEPS = {
+    first_quote_sent_at: "First quote sent",
+    first_quote_approved_at: "First quote approved",
+    first_visit_scheduled_at: "First visit scheduled",
+    first_invoice_sent_at: "First invoice sent"
+  }.freeze
+
+  attr_reader :from, :to, :days
+
+  def initialize(params, today: Date.current)
+    @today = today
+    @from = parse_date(params[:from])
+    @to = parse_date(params[:to])
+    @days = PERIODS.key?(params[:days].to_s) ? params[:days].to_s : nil
+    @days = DEFAULT_DAYS.to_s unless @days || @from || @to
+    if @days
+      @to = today
+      @from = today - (@days.to_i - 1)
+    end
+    @from, @to = @to, @from if @from && @to && @from > @to
+  end
+
+  def businesses
+    scope = Business.all
+    scope = scope.where(created_at: from.beginning_of_day..) if from
+    scope = scope.where(created_at: ..to.end_of_day) if to
+    scope
+  end
+
+  def created = @created ||= businesses.count
+
+  def steps = rows(STEPS)
+
+  def first_steps = rows(FIRST_STEPS)
+
+  # Businesses in the period that started a trial, and how it went: subscribed (whenever,
+  # during the trial or after), still trialing, back on Free with the trial over, or something
+  # else (comped by an operator, or a payment that's failing). Percentages of trials started.
+  def trials
+    @trials ||= begin
+      started = businesses.where.not(trial_plan_id: nil)
+      total = started.count
+      unpaid = started.where(subscribed_at: nil)
+      counts = {
+        subscribed: started.where.not(subscribed_at: nil).count,
+        trialing: unpaid.where(billing_status: "trialing").count,
+        free: unpaid.where(billing_status: "free").where(trial_ends_at: ..Time.current).count
+      }
+      counts[:other] = total - counts.values.sum
+      labels = { subscribed: "Subscribed", trialing: "Still on their trial", free: "Moved to Free", other: "Other (comped, or a payment failing)" }
+      { total:, rows: labels.map { |key, label| Row.new(key:, label:, count: counts[key], percent: percent(counts[key], total)) } }
+    end
+  end
+
+  def period_label
+    return "all time" unless from || to
+
+    "#{from ? from.strftime("%b %-d, %Y") : "from the start"} to #{to ? to.strftime("%b %-d, %Y") : "today"}"
+  end
+
+  private
+
+  def rows(labels)
+    # One query: COUNT(column) counts the businesses where it's set (the keys are fixed column names).
+    columns = labels.keys.without(:created)
+    counts = columns.zip(Array(businesses.pick(*columns.map { Arel.sql("COUNT(businesses.#{_1})") }))).to_h
+    labels.map do |key, label|
+      count = key == :created ? created : counts.fetch(key)
+      Row.new(key:, label:, count:, percent: percent(count, created))
+    end
+  end
+
+  def percent(count, total) = total.zero? ? nil : (count * 100.0 / total).round
+
+  def parse_date(value) = value.present? ? (Date.iso8601(value.to_s) rescue nil) : nil # rubocop:disable Style/RescueModifier
+end

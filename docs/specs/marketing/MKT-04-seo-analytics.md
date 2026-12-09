@@ -31,8 +31,12 @@ cookie banner.
       practices and SEO; a CI or scheduled check guards against regressions.
 - [x] Privacy-respecting analytics (no cross-site cookies, no personal data) record page views
       and key events: sign-up started, sign-up completed, business created, first quote sent.
+- [x] Activation and trial-to-paid events, once per business and without personal data:
+      first quote approved, first job scheduled, first client served, first payment recorded,
+      plan subscribed (plan, cycle, trial) and moved to Free (reason). (#614)
 - [x] Analytics are disabled in development/test and never load on client-facing pages.
-- [ ] A simple funnel view (in the analytics tool) shows visit → sign-up → first quote sent.
+- [x] A funnel view (operator console, from the app's data, #614) shows sign-up → first client
+      served → first payment → subscribed; visits and sign-ups started stay Plausible goals.
 - [x] Structured data for the organization/software product is present.
 
 ## Out of scope
@@ -45,6 +49,9 @@ cookie banner.
   data, so no banner.
 - **Business request pages are indexable only by choice**, per business, default off
   (recommendation accepted).
+- **The funnel view is the operator console's**, from the app's own timestamps (#614), as
+  self-hosted Plausible has no funnels. **Activation is "First Client Served"** (owner,
+  2026-12-09): a quote approved, a visit scheduled or an invoice sent, whichever is first.
 
 ## Implementation notes
 
@@ -73,24 +80,21 @@ Part 2 (analytics and speed):
   `AnalyticsEventJob`: "Sign-up Completed", "Business Created" and "First Quote Sent" (the business's
   first), each with a fixed address and no ids, plus the visitor's browser and IP so Plausible
   links them to the same anonymous visitor. A failed send is logged and dropped.
-- In Plausible: add the goals Pageview `/users/sign_up` ("Sign-up started") and the three
-  custom events. Self-hosted Plausible (Community Edition) shows each goal's conversions but
+- In Plausible: add the goals Pageview `/users/sign_up` ("Sign-up started") and the custom
+  events below. Self-hosted Plausible (Community Edition) shows each goal's conversions but
   has no funnel view, and its visitor ID changes daily, so steps on later days aren't linked:
-  the funnel criterion is open (see Open questions).
-- The script loads only on pages that opt in (`content_for :analytics`): the marketing pages
-  and sign-up, never invitation or account pages (tokens and private paths). The CSP (PLT-13,
-  #195) must allow `ANALYTICS_HOST` in `script-src` and `connect-src`; whichever of the two
-  merges second adds it. The privacy policy (MKT-03) describes it.
-- Speed: screenshots come with half-size versions (`srcset`), one low-contrast label is fixed.
-  Measured on a development server (no compression, unminified): 87–89 performance, 100 for
-  accessibility, best practices and SEO; production adds compression (Cloudflare, ADR 0023).
-  `script/lighthouse_check URL` checks the pages (90 or more in every category), and the
-  Lighthouse workflow runs it weekly against `MARKETING_URL` once that variable is set. The
-  criterion is ticked once that run passes against the live site.
+  the funnel lives in the operator console instead (Part 3).
+
+Part 3 (#614): `Funnel` sets each business's milestone timestamp once (a conditional update in
+the transaction that reaches it) and sends its event after commit, once per business: "First
+Quote Approved", "First Job Scheduled" (first visit), "First Client Served" (activation; `via`),
+"First Payment Recorded", "Plan Subscribed" (first paid subscription; `plan`, `cycle`, `trial`:
+during, after (within 14 days of its end) or none) and "Moved to Free" (each move from a paid
+plan; `reason`). They happen away from the visitor's browser, so they're sent with no browser
+or IP: read their total conversions in Plausible. Properties come only from
+`Analytics::PROPS`. "Trial Extended" comes with #617; the setup workflow property with #621.
+Older businesses: `bin/rails funnel:backfill` (idempotent, sends nothing).
 
 ## Open questions
 
-- **The funnel view**: self-hosted Plausible has no funnels. Options: show per-goal
-  conversions only (Community Edition), Plausible Cloud's Business plan (then a sub-processor),
-  a self-hosted tool with funnels (Umami), or a funnel in the operator console from the app's
-  own data (`first_quote_sent_at` and friends).
+None.

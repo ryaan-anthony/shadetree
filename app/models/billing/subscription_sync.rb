@@ -97,6 +97,7 @@ class Billing::SubscriptionSync
     plan = { "plan" => row.plan&.name, "interval" => row.interval }
     if row.live? && !was_live
       event("subscribed", plan)
+      Funnel.subscribed!(@business, plan: row.plan, interval: row.interval) # #614: the business's first only
     elsif row.live? && (before["plan_id"] != row.plan_id || before["interval"] != row.interval)
       event("switched", plan)
     end
