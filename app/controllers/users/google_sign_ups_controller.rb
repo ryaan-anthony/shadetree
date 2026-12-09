@@ -2,6 +2,7 @@
 # Google, editable) and the terms and privacy policy, recorded as on sign-up (MKT-03). The
 # account is confirmed (Google verified the address) and has no password until they set one.
 class Users::GoogleSignUpsController < ApplicationController
+  include RecentSignIn
   public_page!
   impersonation :blocked
   layout "marketing"
@@ -28,7 +29,7 @@ class Users::GoogleSignUpsController < ApplicationController
     session.delete(:google_pending_sign_up)
     @user.remember_me = options["remember_me"] == "1"
     sign_in(:user, @user)
-    warden.session(:user)["via_google"] = true
+    mark_signed_in_with_google!
     Analytics.track("Sign-up Completed", request:) # MKT-04
     token = options["invitation"]
     redirect_to(token.present? ? invitation_path(token) : new_admin_business_path)

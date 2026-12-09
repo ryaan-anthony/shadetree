@@ -7,6 +7,8 @@ class Users::GoogleAccountsController < ApplicationController
   before_action -> { require_recent_sign_in(edit_user_registration_path(anchor: "google")) }
 
   def password
+    return redirect_to(edit_user_registration_path, alert: "Change your password in the Password section.") if current_user.password_set?
+
     if current_user.set_own_password(params[:password].to_s, params[:password_confirmation].to_s)
       current_user.user_sessions.active.where.not(id: current_user_session&.id).update_all(revoked_at: Time.current)
       bypass_sign_in(current_user) # a new password signs out other browsers, not this one

@@ -28,6 +28,10 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
     end
   end
 
+  rescue_from ActiveRecord::RecordNotUnique do
+    refuse("That Google account is already linked to another Shadetree account.")
+  end
+
   # Cancelled on Google's page, or Google refused.
   def failure
     back = user_signed_in? ? edit_user_registration_path : new_user_session_path
@@ -51,6 +55,7 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
       elsif @google.authoritative?
         user.link_google!(@google)
         complete_sign_in(user, notice: "Signed in. Google sign-in is now on for your account.")
+      # (a race with another link of the same Google account is caught below)
       else
         session[:google_pending_link] = @google.to_session
         session[:google_pending_options] = @options.slice("invitation", "remember_me")
@@ -69,12 +74,18 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
     return redirect_to(new_user_session_path) unless user_signed_in?
     return redirect_to(new_recent_sign_in_path) unless recent_sign_in?
 
+    back = edit_user_registration_path(anchor: "google")
+    # Linking here never confirms an account (only Google sign-in on the address itself does).
+    return redirect_to(back, alert: "Confirm your email first, then connect Google.") unless current_user.confirmed?
+    return redirect_to(back, alert: "Remove the Google account that's linked now, then connect another.") if current_user.google_linked? && current_user.google_uid != @google.uid
     if User.where.not(id: current_user.id).exists?(google_uid: @google.uid)
-      return redirect_to(edit_user_registration_path(anchor: "google"), alert: "That Google account is already linked to another Shadetree account.")
+      return redirect_to(back, alert: "That Google account is already linked to another Shadetree account.")
     end
 
     current_user.link_google!(@google)
-    redirect_to edit_user_registration_path(anchor: "google"), notice: "Google sign-in is on. You can sign in with #{@google.email}."
+    redirect_to back, notice: "Google sign-in is on. You can sign in with #{@google.email}."
+  rescue ActiveRecord::RecordNotUnique
+    redirect_to edit_user_registration_path(anchor: "google"), alert: "That Google account is already linked to another Shadetree account."
   end
 
   # Confirming it's you with Google (accounts without a password, or by choice).
@@ -92,7 +103,7 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
     user.unlock_access! if user.access_locked? # failed passwords don't block Google (ACC-10)
     user.remember_me = @options["remember_me"] == "1"
     sign_in(:user, user)
-    warden.session(:user)["via_google"] = true
+    mark_signed_in_with_google!
     if (token = pending_invitation && @options["invitation"])
       redirect_to invitation_path(token), notice: notice
     else

@@ -1777,6 +1777,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.datetime "revoked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "via_google", default: false, null: false
     t.index ["user_id", "browser_id"], name: "index_user_sessions_on_user_id_and_browser_id"
     t.index ["user_id", "revoked_at", "last_active_at"], name: "idx_on_user_id_revoked_at_last_active_at_d9becbce14"
   end

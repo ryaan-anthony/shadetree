@@ -20,8 +20,11 @@ module RecentSignIn
 
   def stamp_recent_sign_in! = warden.session(:user)["recent_at"] = Time.current.to_i
 
-  # Set when this browser signed in with Google (the operator console then asks for the password).
-  def signed_in_with_google? = user_signed_in? && warden.session(:user)["via_google"] == true
+  # This browser's session began with Google (the operator console then asks for the password).
+  # Kept on its UserSession, so it lasts through "Keep me signed in".
+  def signed_in_with_google? = user_signed_in? && current_user_session&.via_google? == true
+
+  def mark_signed_in_with_google! = current_user_session&.update_column(:via_google, true)
 
   # Sends the person to confirm it's them, then back to `return_to` (a path on the account page).
   def require_recent_sign_in(return_to)

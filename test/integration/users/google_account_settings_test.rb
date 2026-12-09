@@ -55,6 +55,43 @@ class Users::GoogleAccountSettingsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an account that hasn't confirmed its email can't connect Google from the account page" do
+    @user.update_columns(confirmed_at: nil)
+    with_google_sign_in do
+      sign_in @user
+      get edit_user_registration_path
+      mock_google(email: "elsewhere@gmail.com", uid: "g-unconfirmed")
+      continue_with_google(intent: "link")
+      assert_match "Confirm your email first", flash[:alert]
+      @user.reload
+      assert_nil @user.google_uid
+      assert_not @user.confirmed?
+      assert @user.valid_password?("password123"), "the password is kept"
+    end
+  end
+
+  test "connecting a second Google account doesn't replace the one that's linked" do
+    @user.update_columns(google_uid: "g-first", google_linked_at: Time.current)
+    with_google_sign_in do
+      sign_in @user
+      get edit_user_registration_path
+      mock_google(email: "second@gmail.com", uid: "g-second")
+      continue_with_google(intent: "link")
+      assert_match "Remove the Google account", flash[:alert]
+      assert_equal "g-first", @user.reload.google_uid
+    end
+  end
+
+  test "an account with a password changes it in the Password section, not with Google" do
+    @user.update_columns(google_uid: "g-pw", google_linked_at: Time.current)
+    with_google_sign_in do
+      sign_in @user
+      patch google_account_password_path, params: { password: "a-new-password", password_confirmation: "a-new-password" }
+      assert_match "Password section", flash[:alert]
+      assert @user.reload.valid_password?("password123")
+    end
+  end
+
   test "a Google-only account sets a password after confirming with Google, and only then can remove Google" do
     google_only!
     with_google_sign_in do
@@ -153,6 +190,28 @@ class Users::GoogleAccountSettingsTest < ActionDispatch::IntegrationTest
 
       post ops_two_factor_verification_path, params: { code: Totp.code(operator.reload.otp_secret, step), password: "password123" } # not used up above
       assert_redirected_to ops_root_path
+    end
+  end
+
+  test "after Keep me signed in brings a Google sign-in back, the operator console still needs the password" do
+    operator = sign_in_operator
+    delete destroy_user_session_path
+    @user.update_columns(google_uid: "g-op")
+    with_google_sign_in do
+      mock_google(email: @user.email, uid: "g-op")
+      continue_with_google(remember_me: "1")
+      cookies.delete("_shadetree_session") # the browser closed; only the remember cookie is left
+      get admin_root_path # remember-me brings the same browser session back
+      assert_response :success
+
+      get ops_root_path
+      assert_redirected_to new_ops_two_factor_verification_path
+      follow_redirect!
+      assert_select "input[name=password]"
+
+      step = [ Time.current.to_i / Totp::STEP, operator.reload.otp_last_step.to_i + 1 ].max
+      post ops_two_factor_verification_path, params: { code: Totp.code(operator.reload.otp_secret, step) }
+      assert_response :unprocessable_content
     end
   end
 end
