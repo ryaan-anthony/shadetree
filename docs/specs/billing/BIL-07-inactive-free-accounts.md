@@ -32,17 +32,19 @@ check without surprising anyone: it is the only way Free data is ever deleted au
 - [x] After 6 months without activity every Owner is emailed: the closing date (30 days on), what
       will be deleted, a link to sign in and keep it, and a link to export the data.
 - [x] Reminders go 7 days and 1 day before; every email goes at a sensible hour in the business's
-      time zone.
-- [x] Any activity calls the closure off; the Owners are emailed that the business stays open.
+      time zone. A business never closes less than a day after its last reminder: a late one moves
+      the date.
+- [x] Any activity calls the closure off; the Owners are emailed that the business stays open,
+      and whoever signed in is told so on screen (signing in is all it takes, even if they stop at
+      new Terms to accept).
 - [x] On the date the business is fully deleted, as an operator's deletion is (payment account
       released, files removed); Owners get a last email; their own accounts stay.
-- [x] While a closure is scheduled, Owners see a banner with the date and how to keep it.
 - [x] The operator console lists scheduled closures with their dates; operators can postpone one
       by 30 days or call it off, with a reason; each step is in the audit log.
 - [x] Help article: "What happens to an inactive free account".
 - [x] Tests cover the activity definition, eligibility, timing in the business's time zone, a
-      sign-in calling it off, postpone and cancel, deletion on the date, the emails and a daily
-      check that can run twice without doing anything twice.
+      sign-in calling it off, postpone and cancel, deletion on the date, the emails, missed checks
+      and an hourly check that can run twice without doing anything twice.
 
 ## Out of scope
 
@@ -62,12 +64,17 @@ check without surprising anyone: it is the only way Free data is ever deleted au
   Postponing moves the date 30 days and sends the reminders again before the new date; it
   doesn't email the Owners by itself.
 - Someone signed in to another business who follows the email's link is asked to open this one
-  (the switch counts as using it).
+  (the switch counts as using it). A link to a business that's gone shows a plain "isn't
+  available" page.
+- No in-app banner: using the app is what keeps the business, so nobody would ever see one; the
+  emails carry the date, and the toast and email confirm it stays (#633 review).
+- If the check doesn't run for a while, the last reminder goes when it next runs and the date
+  moves to 9 am at least a day later; a step is recorded only once its emails are queued.
 
 ## Implementation notes
 
 - `InactiveClosure` (rules, timing, steps), `InactiveBusinessesJob` (hourly, minute 47),
   `InactiveClosureMailer`; columns `businesses.inactivity_*`. A member's request keeps it at once
   (`BusinessContext`); a payment does at the next hourly check. `Ops::InactiveClosuresController`
-  ("Closures" in the console). Tests: `test/models/inactive_closure_test.rb`,
+  ("Inactive closures" in the console). Tests: `test/models/inactive_closure_test.rb`,
   `test/integration/inactive_closures_test.rb`.

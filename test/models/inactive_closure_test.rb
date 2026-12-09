@@ -144,6 +144,9 @@ class InactiveClosureTest < ActiveSupport::TestCase
     closes_at = @business.reload.inactivity_closes_at
     assert_equal 2, mails(:notice)
 
+    run_at(InactiveClosure.reminder_due_at(@business, 1) + 47.minutes)
+    assert_equal 2, mails(:reminder)
+    assert_equal closes_at, @business.reload.inactivity_closes_at, "on time: the date stays"
     clear_enqueued_jobs
     assert_enqueued_email_with InactiveClosureMailer, :closed, params: { email: "user1@example.com", first_name: "John", business_name: "Test Business One" } do
       run_at(closes_at + 1.minute)
@@ -178,7 +181,101 @@ class InactiveClosureTest < ActiveSupport::TestCase
     assert_match "/admin/open/#{@business.uid}?to=data", body
   end
 
+  test "a check that didn't run over the date: the last reminder goes first, and the date moves a full day on" do
+    run_at(local(@business, "2026-07-11 09:05"))
+    closes_at = @business.reload.inactivity_closes_at
+    assert_equal local(@business, "2026-08-10 09:00"), closes_at
+    clear_enqueued_jobs
+    back = closes_at + 10.days + 2.hours # the job was down from before the reminders until well after the date
+    run_at(back)
+    assert Business.exists?(@business.id), "never closed without the last reminder"
+    assert_equal 1, mails(:reminder)
+    @business.reload
+    assert_equal [ 1, back ], [ @business.inactivity_reminded_days, @business.inactivity_reminded_at ]
+    assert_equal local(@business, "2026-08-22 09:00"), @business.inactivity_closes_at # the first 9 am a full day after
+    assert AuditEntry.exists?(action: "business.inactive_closure_postponed", operator_email: "system", business: @business)
+
+    run_at(local(@business, "2026-08-21 09:30"))
+    assert Business.exists?(@business.id)
+    assert_equal 1, mails(:reminder)
+    run_at(local(@business, "2026-08-22 09:10"))
+    assert_not Business.exists?(@business.id)
+  end
+
+  test "a last reminder sent late on the day before moves the date; the reminder says when" do
+    run_at(local(@business, "2026-07-11 09:05"))
+    run_at(local(@business, "2026-08-03 09:47")) # 7 days
+    run_at(local(@business, "2026-08-09 20:00")) # the morning's runs were missed
+    assert_equal local(@business, "2026-08-11 09:00"), @business.reload.inactivity_closes_at
+    run_at(local(@business, "2026-08-10 10:00"))
+    assert Business.exists?(@business.id)
+
+    travel_to(local(@business, "2026-08-10 10:00")) do
+      assert_match "2026, tomorrow, because", reminder_text(Date.new(2026, 8, 11))
+    end
+    travel_to(local(@business, "2026-08-09 20:00")) do
+      assert_match "2026, in 2 days, because", reminder_text(Date.new(2026, 8, 11))
+    end
+    travel_to(local(@business, "2026-08-11 08:00")) do
+      assert_match "2026, today, because", reminder_text(Date.new(2026, 8, 11))
+    end
+  end
+
+  test "a step whose emails can't be queued isn't recorded, and is tried again at the next check" do
+    failing_enqueue { run_at(local(@business, "2026-07-11 09:05")) }
+    @business.reload
+    assert_nil @business.inactivity_closes_at
+    assert_not AuditEntry.exists?(action: "business.inactive_closure_scheduled")
+
+    run_at(local(@business, "2026-07-11 10:05"))
+    assert_equal local(@business, "2026-08-10 09:00"), @business.reload.inactivity_closes_at
+    assert_equal 1, mails(:notice)
+
+    failing_enqueue { run_at(local(@business, "2026-08-03 09:30")) }
+    assert_nil @business.reload.inactivity_reminded_days
+    run_at(local(@business, "2026-08-03 10:30"))
+    assert_equal 7, @business.reload.inactivity_reminded_days
+  end
+
+  test "a closing that started but didn't finish: no one can keep it then, the next check finishes it, unless there was activity" do
+    run_at(local(@business, "2026-07-11 09:05"))
+    @business.reload.update_columns(inactivity_closing_at: Time.current, inactivity_reminded_days: 1, inactivity_reminded_at: 1.week.ago)
+    assert_not InactiveClosure.keep!(@business, user: users(:one))
+    assert_raises(InactiveClosure::NotScheduled) { InactiveClosure.cancel!(@business, operator: users(:two), reason: "x") }
+
+    BusinessUser.where(business: @business).update_all(last_active_at: Time.current) # e.g. before the mark, seen at the last look
+    assert_equal :kept, InactiveClosure.check!(@business)
+    assert_nil @business.reload.inactivity_closing_at
+    assert Business.exists?(@business.id)
+
+    BusinessUser.where(business: @business).update_all(last_active_at: @start)
+    @business.update_columns(inactivity_notice_at: 1.month.ago, inactivity_closes_at: 1.day.ago, inactivity_closing_at: 1.hour.ago,
+                             inactivity_counted_from: nil, inactivity_reminded_days: 1, inactivity_reminded_at: 3.days.ago)
+    assert_equal :closed, InactiveClosure.check!(@business)
+    assert_not Business.exists?(@business.id)
+  end
+
+  test "an overlapping run that finds the business already closed does nothing" do
+    stale = Business.find(@business.id)
+    BusinessDeletion.run!(@business)
+    assert_nil InactiveClosure.check!(stale)
+    assert_not InactiveClosure.keep!(stale, user: users(:one))
+  end
+
   private
+
+  # The queue's database can't be reached: queueing an email raises.
+  def failing_enqueue
+    InactiveClosureMailer.define_singleton_method(:with) { |**| raise ActiveJob::EnqueueError, "queue database unavailable" }
+    yield
+  ensure
+    InactiveClosureMailer.singleton_class.send(:remove_method, :with)
+  end
+
+  def reminder_text(closes_on)
+    @business.reload.update_columns(inactivity_closes_at: @business.local_time(closes_on, "9:00"))
+    InactiveClosureMailer.with(business: @business, user: users(:one), closes_on:).reminder.text_part.body.to_s
+  end
 
   def pay_an_invoice
     as_business(@business) do

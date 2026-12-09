@@ -10,6 +10,8 @@ class InactiveBusinessesJob < ApplicationJob
     InactiveClosure.due_ids.each do |id|
       business = Business.find_by(id:) or next
       InactiveClosure.check!(business)
+    rescue ActiveRecord::RecordNotFound
+      next # closed by an overlapping run
     rescue StandardError => error
       Rails.error.report(error, context: { business_id: id })
     end

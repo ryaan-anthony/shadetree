@@ -28,13 +28,14 @@ Every owner of the business gets each email:
 2. **A reminder** 7 days before that date.
 3. **A last reminder** the day before.
 
-While it's due to close, owners also see a red banner with the date at the top of every page.
+You always get the last reminder at least a day before the business closes. If it's ever late,
+the closing date moves to give you that day.
 
 ## Keep your business
 
 Press **Sign in to keep it** in the email, or sign in as usual and open the business. That's
-all: the closing is called off straight away, and every owner gets an email saying the business
-stays open. If you belong to more than one business, the link asks you to open this one first.
+all: the closing is called off straight away, a message on screen says the business stays open,
+and every owner gets an email saying so. If you belong to more than one business, the link asks you to open this one first.
 
 Anyone on your team can do it, not just an owner.
 

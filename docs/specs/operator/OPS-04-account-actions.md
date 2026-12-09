@@ -80,7 +80,7 @@ feature flags — each one audited and hard to do by accident.
   client email isn't sent; members get a contact-support page (403) and can switch business.
   PAY-04: a suspended business's client links can't start a payment, but Stripe payments
   already under way still settle and are recorded (re-check for BIL-05).
-- BIL-07 (#626): Closures lists Free businesses closing after 6 months unused; postpone (30 days) or call off, with a reason and a recent code, audited.
+- BIL-07 (#626): Inactive closures lists Free businesses closing after 6 months unused; postpone (30 days) or call off, with a reason and a recent code, audited.
 - People: resend confirmation, password reset, unlock. Plans: name, description, listing, order,
   prices, limits, features (not key, default or provider prices). Per-business overrides need a
   reason. Presets: visit length and starter services. Flags: off, on, percentage or business IDs.

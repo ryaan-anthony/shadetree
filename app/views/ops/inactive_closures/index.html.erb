@@ -1,8 +1,9 @@
-<% content_for :title, "Closures" %>
-<%= page_header "Closures", lede: "Free businesses nobody has used for 6 months. Their owners were emailed 30 days before the date, and again 7 days and 1 day before. Anyone on the team using the business calls it off; so does a client's payment." %>
+<% content_for :title, "Inactive closures" %>
+<%= page_header "Inactive closures", lede: "Free businesses nobody has used for 6 months. Their owners were emailed when the closing was scheduled, and are emailed again 7 days and 1 day before the date. Anyone on the team using the business calls it off; so does a client's payment." %>
 
 <%= card title: "Scheduled to close", flush: true, class: "mt-4", id: "inactive-closures" do %>
   <% if @businesses.any? %>
+    <% if @total > @businesses.size %><p class="px-5 py-3 text-sm2 text-muted" id="closures-cut">Showing the <%= @businesses.size %> soonest of <%= @total %>.</p><% end %>
     <ul class="list">
       <% @businesses.each do |business| %>
         <li id="closure-<%= business.uid %>" class="flex-wrap items-start gap-3">
@@ -13,11 +14,14 @@
               notice sent <%= local_date(business.inactivity_notice_at) %> ·
               last activity <%= local_date(@last_activity[business.id]) %></p>
           </div>
+          <% if InactiveClosure.closing?(business) %>
+            <%= badge "Closing now", tone: :warning %>
+          <% else %>
           <div class="flex flex-wrap items-center gap-2">
             <%= form_with url: ops_inactive_closure_path(business.uid), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
               <label class="sr-only" for="postpone-<%= business.uid %>">Reason for postponing</label>
               <%= text_field_tag :reason, nil, id: "postpone-#{business.uid}", placeholder: "Reason", required: true, maxlength: 500, class: "input w-40" %>
-              <%= submit_tag "Postpone #{InactiveClosure::POSTPONE_BY.in_days.to_i} days", class: button_classes(:secondary, :sm), name: nil %>
+              <%= submit_tag "Postpone #{InactiveClosure::POSTPONE_DAYS} days", class: button_classes(:secondary, :sm), name: nil %>
             <% end %>
             <%= form_with url: ops_inactive_closure_path(business.uid), method: :delete, class: "flex flex-wrap items-center gap-2",
                           data: { turbo_confirm: "Keep #{business.name} open? Its owners are emailed, and its 6 months start again today.", turbo_confirm_button: "Keep it open" } do %>
@@ -26,6 +30,7 @@
               <%= submit_tag "Keep open", class: button_classes(:primary, :sm), name: nil %>
             <% end %>
           </div>
+          <% end %>
         </li>
       <% end %>
     </ul>
