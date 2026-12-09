@@ -2,6 +2,7 @@
 # enter the console. Codes are rate limited per user, and MAX_FAILED_ATTEMPTS wrong ones in a
 # row lock code checks for a while (Operator), which is audited.
 class Ops::TwoFactorController < Ops::BaseController
+  include RecentSignIn # ACC-10: signed_in_with_google?
   skip_before_action :require_two_factor, except: :regenerate
   before_action :require_recent_verification, only: :regenerate
 
@@ -40,6 +41,11 @@ class Ops::TwoFactorController < Ops::BaseController
 
   def create
     return redirect_to(ops_two_factor_setup_path) unless current_operator.two_factor?
+    # ACC-10: a Google sign-in doesn't stand in for the password here: the code comes with it.
+    if signed_in_with_google? && !(current_user.password_set? && current_user.valid_password?(params[:password].to_s))
+      flash.now[:alert] = current_user.password_set? ? "That password didn't match your account." : "Set a password on your account page first: the console needs it with the code."
+      return render(:new, status: :unprocessable_content)
+    end
 
     if (kind = current_operator.verify_two_factor(params[:code]))
       first = ops_session["ops_verified_at"].nil?

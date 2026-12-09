@@ -1,0 +1,7 @@
+Hi<%= " #{@user.first_name}" if @user.first_name.present? %>,
+
+Google sign-in was just added to your Shadetree account (<%= @user.email %>). You can now sign in with "Continue with Google".
+
+If that was you, there's nothing to do. To turn it off, go to Your account → Google sign-in: <%= edit_user_registration_url(anchor: "google") %>
+
+If it wasn't you, contact us right away: <%= contact_url %>

@@ -1,0 +1,19 @@
+<%= render layout: "devise/shared/card", locals: { title: "Finish creating your account", lede: "Signed in with Google as #{@user.email}." } do %>
+  <%= form_with model: @user, url: google_sign_up_path, scope: :user, data: { turbo: false } do |f| %><%# signs in: a new CSP nonce (PLT-13) %>
+    <%= render "devise/shared/error_messages", resource: @user %>
+    <%= f.field :email, as: :email, disabled: true, help: "Google confirmed this address." %>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <%= f.field :first_name, autocomplete: "given-name", required: true, maxlength: 100 %>
+      <%= f.field :last_name, autocomplete: "family-name", optional: true, maxlength: 100 %>
+    </div>
+    <div class="field">
+      <%= f.check :terms_of_service, required: true,
+                  label: safe_join([ "I agree to the ", link_to("terms", terms_path, class: "underline", target: "_blank"), " and ", link_to("privacy policy", privacy_path, class: "underline", target: "_blank") ]) %>
+      <% if @user.errors[:terms_of_service].any? %>
+        <p class="error-text"><%= icon "alert-circle" %><%= @user.errors.full_messages_for(:terms_of_service).to_sentence %></p>
+      <% end %>
+    </div>
+    <p class="help mt-2">You'll sign in with Google. You can add a password later on your account page.</p>
+    <%= f.submit_button "Create account", size: :lg, class: "mt-5 w-full" %>
+  <% end %>
+<% end %>

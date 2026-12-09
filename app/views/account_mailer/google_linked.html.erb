@@ -1,0 +1,4 @@
+<p style="margin:0 0 12px;font-size:18px;font-weight:700;color:#0f172a;">Google sign-in was added</p>
+<p style="margin:0 0 12px;">Hi<%= " #{@user.first_name}" if @user.first_name.present? %>, Google sign-in was just added to your Shadetree account (<%= @user.email %>). You can now sign in with "Continue with Google".</p>
+<p style="margin:0 0 12px;">If that was you, there's nothing to do. To turn it off, go to <a href="<%= edit_user_registration_url(anchor: "google") %>">Your account → Google sign-in</a>.</p>
+<p style="margin:0;font-size:13px;color:#64748b;">If it wasn't you, <a href="<%= contact_url %>">contact us</a> right away.</p>

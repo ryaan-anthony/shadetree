@@ -20,6 +20,9 @@ gem "stimulus-rails"
 
 # Authentication
 gem "devise"
+# ACC-10: Sign in with Google (name and email only); POST-only start, with CSRF protection
+gem "omniauth-google-oauth2", "~> 1.2"
+gem "omniauth-rails_csrf_protection", "~> 2.0"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
