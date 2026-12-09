@@ -325,7 +325,7 @@ class Invoice < ApplicationRecord
       if draft?
         issued, due = dates_when_sent
         update!(status: "sent", sent_at: Time.current, sent_by: by, issued_on: issued, due_on: due)
-        UsageEvent.record!("invoice_sent", self, client:, at: sent_at) # #615: counts, but a payment is never blocked
+        UsageEvent.record!("invoice_sent", self, client:, at: sent_at) # #615: counts (InvoicePaymentsController checks the limit first)
         record!(:sent, by:, channel: "payment", revision:)
         ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel: "payment", revision:) # CLI-05
         QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09

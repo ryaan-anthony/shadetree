@@ -15,7 +15,8 @@ class Admin::VisitsController < Admin::BaseController
   before_action(only: %i[new create restore]) { redirect_to admin_job_path(@job), alert: TeamLimit.frozen_message(current_business) if TeamLimit.frozen?(current_business) }
   # #615: booking a visit serves the job's client; at the plan's limit, a client not yet served this
   # period waits (a recurring quote's series still books what the client agreed to).
-  before_action(only: %i[new create]) { refuse_new_client(admin_job_path(@job)) unless client_allowed?(@job.client) }
+  # Putting a cancelled visit back is checked too (review nit): it books work again.
+  before_action :require_client_allowance, only: %i[new create restore]
 
   def new
     on = Visit.parse_date(params[:on]) # from the calendar's "Needs scheduling" (JOB-03); never a past day
@@ -100,6 +101,8 @@ class Admin::VisitsController < Admin::BaseController
   end
 
   private
+
+  def require_client_allowance = (refuse_new_client(admin_job_path(@job)) unless client_allowed?(@job.client))
 
   # Back to the job, or to the schedule for someone who schedules but can't open jobs (ACC-07).
   def after_visit_path(anchor: nil) = can?(:office) ? admin_job_path(@job, anchor:) : admin_schedule_path(date: @visit&.scheduled_on)

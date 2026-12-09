@@ -45,8 +45,9 @@ the number they're charged on.
 
 - The billable metric is clients served (owner, 2026-12-09, #615; it replaced quotes sent,
   because quotes are optional, #621): the distinct clients with a quote sent, a visit scheduled
-  or an invoice sent in the period. Requests and payments never count; an invoice marked sent by
-  recording a payment on it counts (it went to the client) but is never blocked.
+  or an invoice sent in the period. Requests, and payments on invoices already sent, never count;
+  a draft paid on the spot is sent by the payment, so it counts (and waits at the limit, BIL-03).
+  Change orders (QTE-10) never count: they amend work the client already agreed to.
 - Existing data at the change: quote events got their client, and invoices already sent and
   visits already booked were recorded as of when they were sent or booked, so the first period's
   count is right from the deploy.

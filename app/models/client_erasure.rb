@@ -193,7 +193,7 @@ class ClientErasure
       RequestFollowUp.where(service_request_id: request.id).delete_all # CLI-07: off the assignee's day, nobody told
       scrub_events(request.events)
       changes = { contact_name: nil, contact_email: nil, contact_phone: nil, description: nil, address: {} }
-      changes[:status] = "archived" unless request.status == "quoted"
+      changes[:status] = "archived" unless request.status.in?(%w[quoted job_created])
       ServiceRequest.where(id: request.id).update_all(changes)
     end
   end

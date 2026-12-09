@@ -1,5 +1,5 @@
 <%# #498: the form isn't mentioned while it's off %>
-<%= page_header "Requests", lede: current_business.request_form_enabled? ? "New work from your request form and phone calls." : "New work from phone calls, emails and visits you log.", fill: true do %>
+<%= page_header "Requests", lede: current_business.request_form_open? ? "New work from your request form and phone calls." : "New work from phone calls, emails and visits you log.", fill: true do %>
   <%= render "admin/shared/location_filter", path: admin_service_requests_path, keep: { status: @status, assignee: @assignee } %>
   <%# CLI-07: who's following them up. %>
   <%= form_with url: admin_service_requests_path, method: :get, class: "w-full sm:w-56", data: { turbo_action: "advance" } do %>
@@ -10,7 +10,7 @@
                    id: "assignee-filter", class: "select", data: { controller: "submit-form", action: "change->submit-form#submit" } %>
     <noscript><%= submit_tag "Show", class: button_classes(:secondary, :sm), name: nil %></noscript>
   <% end %>
-  <% if current_business.request_form_enabled? %>
+  <% if current_business.request_form_open? %><%# #621: not while Requests are off %>
     <span data-controller="clipboard">
       <input type="hidden" value="<%= public_request_url(current_business.handle) %>" data-clipboard-target="source">
       <button type="button" class="<%= button_classes(:secondary) %>" data-action="clipboard#copy" data-clipboard-target="button"><%= icon "link" %> Copy form link</button>

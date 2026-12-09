@@ -156,7 +156,7 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     assert_select "#automation-runs", /Tell the office.*Notified 1 person/m
   end
 
-  test "on a paid plan without automations, the banner names the plan that has them (#289)" do
+  test "on a paid plan without automations (the retired Starter, still kept by a few), the banner names the plan that has them (#289, #615)" do
     @business.update!(plan: plans(:starter), plan_overrides: {})
     get admin_automations_path
     assert_select ".banner", /View only on Starter\. Automations come with Pro and up\./

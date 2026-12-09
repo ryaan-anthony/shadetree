@@ -5,6 +5,7 @@
 #   bin/rails plans:set PLAN=pro FIELD=monthly_price VALUE=54     # or annual_price, name, public…
 #   bin/rails plans:comp BUSINESS=<uid> LIMIT=clients_served VALUE=50 # one business's override
 #   bin/rails plans:sync                                           # add plans missing from the database
+#   bin/rails plans:over_team PLAN=pro SIZE=5                      # who'd be over a smaller team size (#615)
 # Every db:prepare adds plans missing from the database; existing plans are never overwritten.
 Rake::Task["db:prepare"].enhance { Rake::Task["plans:sync"].invoke } if Rake::Task.task_defined?("db:prepare")
 
@@ -74,5 +75,21 @@ namespace :plans do
     ENV["CLEAR"] == "1" ? overrides[group].delete(key) : overrides[group][key] = PlanTasks.value(ENV["VALUE"])
     business.update!(plan_overrides: overrides)
     puts "#{business.name}: #{overrides.inspect}"
+  end
+
+  # #615: before lowering a plan's team size (Pro from 10 to 5 with OVERWRITE=1 plans:sync), the
+  # businesses on it (trials included) with more people than SIZE, counting active members and
+  # pending invitations as the limit does. Give one a team_members override with plans:comp, or
+  # let #579's freeze apply.
+  desc "List businesses on PLAN (trials included) with more than SIZE people, active plus invited"
+  task over_team: :environment do
+    plan = Plan.find_by!(key: ENV.fetch("PLAN", "pro"))
+    size = Integer(ENV.fetch("SIZE"), 10)
+    over = Business.where(plan:).order(:id).filter_map do |business|
+      used = business.entitlements.used(:team_members)
+      [ business, used ] if used > size
+    end
+    puts "#{over.size} business#{"es" unless over.size == 1} on #{plan.name} with more than #{size} people:"
+    over.each { |business, used| puts "  #{business.uid}  #{business.name}  #{used} people  #{business.billing_status}#{" (override: #{business.plan_overrides.dig("limits", "team_members").inspect})" if business.plan_overrides.dig("limits")&.key?("team_members")}" }
   end
 end

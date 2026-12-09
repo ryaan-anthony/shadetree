@@ -92,7 +92,7 @@ change without a deploy, and give the whole app one way to ask "can this busines
 - Operators: `bin/rails plans:list`, `plans:set PLAN= LIMIT=|FEATURE=|FIELD= VALUE=`,
   `plans:comp BUSINESS= LIMIT=|FEATURE= VALUE=` (or `CLEAR=1`), `plans:sync`.
 - #495, #615: the Plan page says what counts: a client counts once when they get a quote, a visit
-  or an invoice, however many; requests and payments never count. The sidebar meter links here.
+  or an invoice, however many; requests, and payments on invoices already sent, never count. The sidebar meter links here.
 - #615: a migration (plain SQL) dropped the retired `quotes_sent` key from plans and overrides,
   gave Free 10 clients served and hid Starter; `OVERWRITE=1 bin/rails plans:sync` re-applies
   `db/seeds/plans.yml` to an existing environment.

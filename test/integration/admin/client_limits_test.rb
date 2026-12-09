@@ -41,6 +41,17 @@ class Admin::ClientLimitsTest < ActionDispatch::IntegrationTest
 
   def used = as_business(@business) { Entitlements.for(@business).used(:clients_served) }
 
+  # Skips a controller's page check for one block, so the re-check inside the transaction (under
+  # the business lock) is what refuses; the callback chain itself is untouched.
+  def skipping_page_check(controller, name)
+    controller.class_eval { alias_method :"original_#{name}", name; define_method(name) { nil } }
+    yield
+  ensure
+    controller.class_eval { alias_method name, :"original_#{name}"; remove_method :"original_#{name}" }
+  end
+
+  def pay(invoice, amount: "100") = post(admin_invoice_payments_path(invoice), params: { payment: { amount:, received_on: @business.today.iso8601, payment_method: "cash" } })
+
   test "a client counts once in a period, whatever they get: quotes, visits and invoices" do
     2.times { draft.tap { |quote| as_business(@business) { quote.mark_sent!(by: @owner, channel: "link") } } }
     as_business(@business) do
@@ -113,7 +124,7 @@ class Admin::ClientLimitsTest < ActionDispatch::IntegrationTest
     assert_equal "sent", as_business(@business) { blocked.reload.status }, "a bigger plan lifts the limit at once"
   end
 
-  test "at the limit a new client's first visit and first invoice wait; payments never do" do
+  test "at the limit a new client's first visit, first invoice and a draft paid on the spot wait; payments on sent invoices never do" do
     served(10)
     newcomer = client("Ana Diaz")
     job = as_business(@business) { Job.create!(client: newcomer, title: "Mowing") }
@@ -134,11 +145,25 @@ class Admin::ClientLimitsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_admin_invoice_send_path(invoice)
     assert_equal "draft", as_business(@business) { invoice.reload.status }
 
-    # Paid on the spot: recorded and sent, never blocked; the client now counts.
-    as_business(@business) { invoice.reload.record_payment!(by: @owner, amount: "100", received_on: @business.today, payment_method: "cash") }
-    assert_equal "paid", as_business(@business) { invoice.reload.status }
-    assert_equal 11, used, "the real count, over the limit"
+    # Paid on the spot would send the draft and serve the client: it waits too (review MF2).
+    get new_admin_invoice_payment_path(invoice)
+    assert_redirected_to edit_admin_invoice_path(invoice)
+    pay(invoice)
+    assert_match "New clients can wait until", flash[:alert]
+    assert_equal [ "draft", 10 ], [ as_business(@business) { invoice.reload.status }, used ]
 
+    # An invoice already sent (before the limit) always takes payments.
+    sent = draft_invoice(client("Old Client")).tap { |i| as_business(@business) { i.mark_sent!(by: @owner, channel: "link") } }
+    as_business(@business) { UsageEvent.where(subject: sent).update_all(occurred_at: 2.months.ago) } # served last period, not this one
+    pay(sent, amount: "40")
+    assert_equal "partially_paid", as_business(@business) { sent.reload.status }
+
+    # Upgraded mid-period: everything goes; the meter keeps the real count.
+    @business.update!(plan: plans(:pro))
+    pay(invoice)
+    assert_equal "paid", as_business(@business) { invoice.reload.status }
+    @business.update!(plan: plans(:free))
+    assert_equal 11, used, "the real count, over the limit"
     get new_admin_job_visit_path(job)
     assert_response :success, "a client already served books visits again"
   end
@@ -212,6 +237,45 @@ class Admin::ClientLimitsTest < ActionDispatch::IntegrationTest
     end
     assert_match "you've reached it", flash[:alert]
     assert_equal [ "sent", "draft" ], as_business(@business) { [ first.reload.status, second.reload.status ] }
+  end
+
+  test "the re-check under the lock refuses visits, invoice sends and paid-on-the-spot drafts that passed the page's check" do
+    served(9)
+    racer = client("Racer One")
+    post admin_quote_send_path(draft(racer)), params: { channel: "link" } # the 10th place goes
+    late = client("Late Comer")
+    job = as_business(@business) { Job.create!(client: late, title: "Mowing") }
+    skipping_page_check(Admin::VisitsController, :require_client_allowance) do
+      post admin_job_visits_path(job), params: { visit: { scheduled_on: (@business.today + 1).iso8601, timing: "anytime" } }
+    end
+    assert_match "you've reached it", flash[:alert]
+    assert_equal 0, as_business(@business) { job.visits.count }
+
+    invoice = draft_invoice(late)
+    skipping_page_check(Admin::InvoiceSendsController, :require_client_allowance) do
+      post admin_invoice_send_path(invoice), params: { channel: "link" }
+      assert_match "you've reached it", flash[:alert]
+      post admin_invoice_send_path(invoice), params: { invoice_send: { to: "late-comer@example.com", subject: "Your invoice", message: "Thanks" } }
+      assert_match "you've reached it", flash[:alert]
+    end
+    skipping_page_check(Admin::InvoicePaymentsController, :require_client_allowance) { pay(invoice) }
+    assert_match "you've reached it", flash[:alert]
+    assert_equal [ "draft", 10 ], [ as_business(@business) { invoice.reload.status }, used ]
+  end
+
+  test "putting a cancelled visit back for a client not served this period waits at the limit" do
+    newcomer = client("Ana Diaz")
+    job, visit = as_business(@business) do
+      job = Job.create!(client: newcomer, title: "Mowing")
+      [ job, job.visits.build(scheduled_on: @business.today + 1, timing: "anytime").tap { _1.schedule!(by: @owner) } ]
+    end
+    as_business(@business) { visit.reload.cancel!(by: @owner, reason: "Rain", notify_client: false) }
+    travel 1.month # a new period: Ana isn't served in it
+    served(10)
+    patch restore_admin_job_visit_path(job, visit)
+    assert_redirected_to admin_job_path(job)
+    assert_match "New clients can wait until", flash[:alert]
+    assert_equal "cancelled", as_business(@business) { visit.reload.status }
   end
 
   test "the warning from 80% stays; an unlimited plan never sees a notice or a refusal" do

@@ -174,7 +174,7 @@ class Admin::MessageTemplatesTest < ActionDispatch::IntegrationTest
     assert_includes mail.text_part.body.to_s, "Your visits are booked."
   end
 
-  test "on Starter without editing, the banner names the plan that has it (#289)" do
+  test "on a paid plan without editing (the retired Starter, still kept by a few), the banner names the plan that has it (#289, #615)" do
     @business.update!(plan: plans(:starter), plan_overrides: {})
     get admin_message_templates_path
     assert_select ".banner", /View only on Starter\. You can read every email below; changing them comes with Pro and up\./

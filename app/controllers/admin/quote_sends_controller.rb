@@ -78,8 +78,9 @@ class Admin::QuoteSendsController < Admin::BaseController
   def claim_quote_allowance!
     return unless @quote.counts_toward_usage?
 
+    current_business.lock! # #579: the team check below takes the lock an accept or reactivation takes
     claim_client_allowance!(@quote.client)
-    raise TeamOverPlan if Entitlements.for(current_business).over_team_limit? # #579, under the same lock an accept or reactivation takes
+    raise TeamOverPlan if Entitlements.for(current_business).over_team_limit?
   end
 
   def client_limit_message

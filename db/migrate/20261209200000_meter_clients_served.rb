@@ -40,7 +40,17 @@ class MeterClientsServed < ActiveRecord::Migration[8.1]
     SQL
   end
 
+  # Puts back the quote limits the plans had before (Free 5, Starter 30, Pro 150; Business had
+  # none) and lists Starter again, so rolled-back code doesn't treat Free as unlimited. A business's
+  # own quotes_sent override can't be recovered: re-comp it with plans:comp if one mattered.
   def down
+    execute "UPDATE plans SET limits = (limits - 'clients_served' - 'storage_bytes') || jsonb_build_object('quotes_sent', CASE key WHEN 'free' THEN 5 WHEN 'starter' THEN 30 WHEN 'pro' THEN 150 END) WHERE key IN ('free', 'starter', 'pro')"
+    execute "UPDATE plans SET limits = limits - 'clients_served' - 'storage_bytes' WHERE key NOT IN ('free', 'starter', 'pro')"
+    execute "UPDATE plans SET public = TRUE WHERE key = 'starter'"
+    execute <<~SQL
+      UPDATE businesses SET plan_overrides = jsonb_set(plan_overrides, '{limits}', (plan_overrides -> 'limits') - 'clients_served' - 'storage_bytes')
+      WHERE plan_overrides -> 'limits' ?| array['clients_served', 'storage_bytes']
+    SQL
     execute "DELETE FROM usage_events WHERE kind IN ('invoice_sent', 'visit_scheduled')"
     remove_index :usage_events, name: "index_usage_events_on_business_occurred_client"
     remove_column :usage_events, :client_id

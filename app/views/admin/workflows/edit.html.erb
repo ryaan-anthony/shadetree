@@ -39,8 +39,9 @@
       </ol>
       <div class="mt-6 flex flex-wrap items-center justify-end gap-2">
         <% if setup %>
+          <%= hidden_field_tag :confirmed, "1" if @open_quotes %><%# warned once, then it goes ahead %>
           <%= link_to "Skip for now", admin_root_path, class: button_classes(:tertiary), id: "skip-workflow" %>
-          <%= f.submit_button "Continue", size: :lg %>
+          <%= f.submit_button (@open_quotes ? "Turn Quotes off anyway" : "Continue"), size: :lg %>
         <% elsif @open_quotes %>
           <%= hidden_field_tag :confirmed, "1" %>
           <%= link_to "Keep Quotes on", edit_admin_workflow_path, class: button_classes(:tertiary) %>

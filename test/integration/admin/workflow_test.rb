@@ -80,6 +80,71 @@ class Admin::WorkflowTest < ActionDispatch::IntegrationTest
     assert_select "a#new-job[href=?]", new_admin_job_path, "New job"
   end
 
+  test "with Quotes off a request becomes a job: the office's Create job carries the client, services and photos" do
+    @business.update!(quotes_enabled: false)
+    mowing = as_business(@business) { CatalogItem.create!(name: "Weekly mowing", unit_price: "45", unit: "visit") }
+    request = as_business(@business) do
+      ServiceRequest.create!(client: @maria, source: "phone", description: "Front and back lawn",
+                             services: [ { "catalog_item_id" => mowing.id, "name" => "Weekly mowing" } ]).tap do |r|
+        r.photos.attach(io: file_fixture("face.jpg").open, filename: "lawn.jpg", content_type: "image/jpeg")
+      end
+    end
+    get admin_service_request_path(request)
+    assert_select "form[action=?] button", quote_admin_service_request_path(request), 0
+    assert_select "form#create-job[action=?], form[action=?] button#create-job", job_admin_service_request_path(request), job_admin_service_request_path(request)
+    post job_admin_service_request_path(request)
+    job = as_business(@business) { Job.find_by!(service_request: request) }
+    assert_redirected_to admin_job_path(job)
+    as_business(@business) do
+      assert_equal [ @maria, "Weekly mowing", "Front and back lawn" ], [ job.client, job.title, job.internal_notes ]
+      assert_equal [ [ "Weekly mowing", 4500 ] ], job.line_items.map { [ _1.name, _1.unit_price_cents ] }
+      assert_equal 1, job.attachments.count, "the request's photos"
+      assert_equal "job_created", request.reload.status
+    end
+    post job_admin_service_request_path(request)
+    assert_equal 1, as_business(@business) { Job.where(service_request: request).count }, "a second press opens the same job"
+    get admin_service_request_path(request)
+    assert_select "a#request-job[href=?]", admin_job_path(job)
+    assert_select ".badge", /Job made/
+    assert_not_found_across_businesses { post job_admin_service_request_path(in_other_business(businesses(:two)) { ServiceRequest.create!(client: Client.create!(display_name: "Theirs", contact_methods_attributes: [ { kind: "phone", value: "5550100999" } ]), source: "phone", description: "x") }) }
+  end
+
+  test "with Quotes off a technician's follow-up ends in Create job, and the office schedules it" do
+    @business.update!(quotes_enabled: false)
+    tech = member_with_role(:technician)
+    request = as_business(@business) do
+      ServiceRequest.create!(client: @maria, source: "phone", description: "Ants in the kitchen").tap do |r|
+        RequestFollowUp.assign!(r, { user: tech, scheduled_on: @business.today }, by: @owner).done!(by: tech)
+      end
+    end
+    sign_out :user
+    sign_in tech
+    post switch_admin_business_path, params: { business: @business.uid }
+    get admin_my_request_path(request)
+    assert_select "#create-job", /Create job/
+    assert_select "form[action=?]", quote_admin_my_request_path(request), 0
+    post job_admin_my_request_path(request)
+    assert_redirected_to admin_my_day_path
+    assert_match(/Job J-\d+ is made from the request. The office will schedule it./, flash[:notice])
+    assert_equal "job_created", as_business(@business) { request.reload.status }
+  end
+
+  test "Home keeps answers to quotes sent before Quotes went off" do
+    quote = as_business(@business) do
+      Quote.start(client: @maria).tap do |q|
+        q.sync_line_items([ { "key" => "a", "name" => "Work", "quantity" => "1", "unit_price" => "100" } ]) && q.save!
+        q.mark_sent!(by: @owner, channel: "link")
+        q.update_columns(status: "changes_requested")
+      end
+    end
+    @business.update!(quotes_enabled: false)
+    get admin_root_path
+    assert_select "#group-changes_requested", /#{quote.client.display_name}/
+    as_business(@business) { quote.update_columns(status: "declined") }
+    get admin_root_path
+    assert_select "#group-changes_requested", 0, "gone once there's nothing in it"
+  end
+
   test "with Requests off the public request form is off and leaves the sitemap; switching back restores it" do
     @business.update!(request_form_enabled: true, request_form_indexable: true, requests_enabled: false)
     sign_out :user
@@ -94,6 +159,17 @@ class Admin::WorkflowTest < ActionDispatch::IntegrationTest
     @business.update!(requests_enabled: true)
     get public_request_path(@business.handle)
     assert_select "form"
+  end
+
+  test "at setup, the quotes warning has its own way on, so Continue doesn't loop" do
+    as_business(@business) { Quote.start(client: @maria) }
+    patch admin_workflow_path(from: "setup"), params: { business: { requests_enabled: "1", quotes_enabled: "0" } }
+    assert_response :unprocessable_content
+    assert_select "#quotes-off-warning"
+    assert_select "input[type=hidden][name=confirmed][value='1']"
+    assert_select "#workflow-form [type=submit][value=?]", "Turn Quotes off anyway"
+    patch admin_workflow_path(from: "setup"), params: { confirmed: "1", business: { requests_enabled: "1", quotes_enabled: "0" } }
+    assert_redirected_to admin_root_path
   end
 
   test "turning Quotes off with quotes waiting warns with the counts, and doesn't block" do

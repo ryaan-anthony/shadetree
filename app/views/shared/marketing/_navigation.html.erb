@@ -12,7 +12,7 @@
       <%= link_to "Sign in", new_user_session_path, class: "hidden text-sm font-medium text-subtle hover:text-ink sm:inline" %>
       <%# #615: the full wording doesn't fit beside the logo on a phone; "Try Pro free" there. %>
       <% if Billing.trial_plan %>
-        <%= link_to new_user_registration_path, class: button_classes(:primary), "aria-label": trial_cta do %><span class="sm:hidden"><%= trial_cta_short %></span><span class="hidden sm:inline"><%= trial_cta %></span><% end %>
+        <%= link_to new_user_registration_path, class: button_classes(:primary) do %><span class="sm:hidden"><%= trial_cta_short %></span><span class="hidden sm:inline"><%= trial_cta %></span><% end %>
       <% else %>
         <%= link_to trial_cta, new_user_registration_path, class: button_classes(:primary) %>
       <% end %>

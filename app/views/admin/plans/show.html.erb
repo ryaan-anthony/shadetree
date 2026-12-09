@@ -14,7 +14,7 @@
         <% if key == "team_members" %><dd class="figure-note">Counting you and pending invitations</dd><% end %>
         <%# #495: what counts, so archiving one to "get it back" isn't tried. %>
         <% if key == "clients_served" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.
-          A client counts once when they get a quote, a visit or an invoice, however many they get. Requests and payments never count.</dd><% end %></div>
+          A client counts once when they get a quote, a visit or an invoice, however many they get. Requests, and payments on invoices you've already sent, never count.</dd><% end %></div>
     <% end %>
   </dl>
   <%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>

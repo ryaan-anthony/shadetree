@@ -24,7 +24,8 @@ of each limit and when the count resets; **Compare plans** below it lists what e
 includes.
 
 A client counts once in a period when they get a quote, a visit booked or an invoice from you,
-however many they get. Drafts, requests and payments never count, and you can keep as many
+however many they get. Drafts, requests, and payments on invoices you've already sent never count
+(a payment recorded on a draft sends it, so it counts as an invoice). You can keep as many
 clients on file as you like. Quotes, invoices and receipts (the PDFs Shadetree makes) never count
 toward photos and attachments.
 

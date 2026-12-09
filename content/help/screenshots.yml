@@ -114,7 +114,7 @@ notifications:
   digest: 7611a51da163d31d97dd7302f6ebab611cf8788e972e443beeb78247d56f307a
   captured_on: '2026-12-02'
 plan-page:
-  digest: 38c92aa84375576cf9917907df8d25c0a04f2fb4b7c5c2e66f64bcfbffcd9ccc
+  digest: abeef0a9e3cbf4555122d638dacc46baae4622cc2052586ab84bdd80f81ebfce
   captured_on: '2026-12-09'
 progress-client-summary:
   digest: 6d55c5acc6a73de852e4eb0671fe71ba88e18cc3b1fdf3198859ce5c205d3fc6

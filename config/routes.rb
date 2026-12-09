@@ -212,6 +212,7 @@ Rails.application.routes.draw do
       member do
         patch :status
         post :quote
+        post :job # #621: with Quotes off
       end
       resources :notes, only: :create, controller: "service_request_notes"
       resource :follow_up, path: "follow-up", only: %i[edit update destroy], controller: "request_follow_ups" # CLI-07
@@ -311,6 +312,7 @@ Rails.application.routes.draw do
         patch :done
         patch :pass_back, path: "pass-back"
         post :quote # QTE-07
+        post :job # #621: with Quotes off
       end
       resources :notes, only: :create, controller: "my_request_notes"
       resources :photos, only: %i[create destroy], controller: "my_request_photos"

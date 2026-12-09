@@ -28,10 +28,11 @@ anything, so the app fits the business instead of the other way round.
       Invoices shown as always on. It can be skipped (the defaults apply).
 - [x] Settings has a Workflow group, for Owners and Admins: "How you work" (the same switches,
       any time) and "Automations" (moved from Messages, same address).
-- [x] A stage switched off disappears from the menu, Home (its groups, figures and empty-state
-      action), the setup checklist, the tour and new-item buttons. With Quotes off, "New job" is
-      the main action; with Requests off, the public request form stops taking requests and
-      leaves the sitemap.
+- [x] A stage switched off disappears from the menu, Home (its figures, empty-state action, and
+      groups once empty), the setup checklist, the tour and new-item buttons. With Quotes off,
+      "New job" is the main action and a request's next step is "Create job" (office and
+      technicians), with the client, services and photos; with Requests off, the public request
+      form stops taking requests and leaves the sitemap.
 - [x] Its data is kept; switching it back on restores everything; links to existing records
       still work.
 - [x] Automations that start on a switched-off stage are paused, and the automations page says

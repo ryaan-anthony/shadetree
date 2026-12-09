@@ -29,7 +29,8 @@ now** to keep every step on.
 
 - It's gone from the menu, from Home, from the setup checklist and from the tour.
 - With **Quotes** off, **New job** takes the place of **New quote**, on Home and on each client's
-  page. The setup checklist becomes **Create a job**, **Schedule it**, **Send the invoice** and
+  page, and a request has **Create job** instead of **Create quote**. Home still shows answers
+  to quotes you sent before, until there are none left. The setup checklist becomes **Create a job**, **Schedule it**, **Send the invoice** and
   **Record a payment**.
 - With **Requests** off, your request page stops taking requests and shows your phone and email
   instead.

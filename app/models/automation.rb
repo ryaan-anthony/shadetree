@@ -124,7 +124,7 @@ module Automation
     return "The automation is switched off." unless rule.enabled?
     return "Automations aren't included in the plan any more." unless run.business.entitlements.feature?(:automations)
     return "The automation now starts on something else." if run.trigger != rule.trigger
-    return rule.paused_reason(run.business) if rule.paused_reason(run.business) # #621
+    paused = rule.paused_reason(run.business) and return paused # #621
     return "The record no longer exists." unless run.subject
     return "The client's details were erased." if AutomationActions.client_erased?(run.subject)
     # #495: staff can mark a declined quote approved; a delayed "declined" run no longer applies.

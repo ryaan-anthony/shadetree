@@ -24,6 +24,7 @@ class Job < ApplicationRecord
   belongs_to_business_record :client
   belongs_to_business_record :property, optional: true
   belongs_to_business_record :quote, optional: true
+  belongs_to_business_record :service_request, optional: true # #621: made from a request, with Quotes off
   # JOB-10: occurrence N of a recurring quote's series ("Mow the lawn (3 of 12)").
   belongs_to :series, class_name: "JobSeries", optional: true, inverse_of: :jobs
   belongs_to :created_by, class_name: "User", optional: true

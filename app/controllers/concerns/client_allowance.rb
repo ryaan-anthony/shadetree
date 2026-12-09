@@ -13,6 +13,8 @@ module ClientAllowance
   def client_allowed?(client) = current_business.entitlements.can_serve?(client)
 
   def claim_client_allowance!(client)
+    return if current_business.entitlements.unlimited?(:clients_served) # nothing to race for
+
     current_business.lock!
     raise LimitReached unless Entitlements.for(current_business).can_serve?(client)
   end
