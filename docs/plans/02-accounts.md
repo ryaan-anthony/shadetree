@@ -28,6 +28,8 @@ Owner, Admin, Technician (see vision glossary). Operators are covered in `10-ope
 - **R3** A user can change their name, email (re-confirmed), and password, and delete their
   account (blocked while they are the sole owner of a business with data).
 - **R4** Sessions can be revoked ("sign out everywhere").
+- **R17** Sign up, sign in and accept invitations with a Google account as well as a password;
+  an existing account with the same verified email is linked automatically (ACC-10).
 
 ### Businesses
 - **R5** After sign-up, the user creates a business (name and industry are the only required
@@ -88,6 +90,7 @@ table is the source of truth: change both together.
 | D3 | Plan/tier belongs to the business, not the user. | A user may be in several businesses on different plans. |
 | D4 | Keep email + password at launch; passwordless is backlog. | Already built; magic links add email deliverability dependency on sign-in. |
 | D5 | Technicians are not counted as paid seats by default. | Pricing is usage-based (see 09-billing). |
+| D6 | Sign in with Google (ACC-10): existing accounts link automatically by Google's verified email; invitations need a matching email; Google-only accounts can set a password; the operator console keeps password and two-factor (owner, 2026-12-09). | Most customers already use a Google address; Google vouches for the email, so it skips confirmation. Apple and Microsoft wait for demand. |
 
 ## Specifications
 
@@ -102,11 +105,12 @@ table is the source of truth: change both together.
 | [ACC-07](../specs/accounts/ACC-07-custom-roles.md) | Custom roles | M5 | ACC-04, BIL-01 |
 | [ACC-08](../specs/accounts/ACC-08-guided-tour.md) | Guided tour and first-time tips | M6 | ACC-05, ACC-04 |
 | [ACC-09](../specs/accounts/ACC-09-team-member-profiles.md) | Team member profiles | M6 | ACC-06, ACC-07, JOB-03, JOB-04, OPS-03, INS-02 |
+| [ACC-10](../specs/accounts/ACC-10-sign-in-with-google.md) | Sign in with Google | M6 | ACC-01, ACC-03, ACC-06, MKT-03 |
 
 ## Backlog (M6)
 
 - Passwordless magic-link sign-in.
-- Sign in with Google / Apple.
+- Sign in with Apple or Microsoft (Google is ACC-10).
 - Two-factor authentication for business owners (required for operators already — OPS-01).
 - Ownership transfer UI (R7 is enforced at launch; transfer can be done by operators).
 
