@@ -211,6 +211,10 @@ class Ops::OperatorConsoleTest < ActionDispatch::IntegrationTest
     browser.cookies.delete("_shadetree_session")
     browser.get ops_root_path
     browser.assert_response :not_found
+    assert_no_difference -> { @founder.user_sessions.count } do
+      browser.get admin_root_path
+    end
+    browser.assert_redirected_to new_user_session_path
   end
 
   test "someone else brought back by Keep me signed in still gets not found" do
