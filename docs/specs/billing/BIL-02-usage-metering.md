@@ -38,6 +38,7 @@ the number they're charged on.
 
 ## Out of scope
 
+- Storage use, counted as files come and go rather than per period (BIL-07).
 - Blocking at the limit (BIL-03). Reporting usage to the billing provider for metered charges
   (backlog — only needed if overage pricing is adopted).
 

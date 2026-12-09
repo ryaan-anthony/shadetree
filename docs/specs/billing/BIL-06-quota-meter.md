@@ -67,7 +67,7 @@ served (#615) of the limit and the reset date. The existing notices stay.
 
 ## Out of scope
 
-- Other limits (team size, storage) in the meter; they stay on Settings → Plan.
+- Team size in the meter; it stays on Settings → Plan. Storage joins the meter from 80% (BIL-07).
 - Usage history charts (operators have history, BIL-02).
 - Live updates without a page load.
 

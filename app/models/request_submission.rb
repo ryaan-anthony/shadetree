@@ -65,11 +65,20 @@ class RequestSubmission
       request = ServiceRequest.new(client:, property:, source: "form", location: chosen_location, description:, timing:, address: typed_address,
                                    services: services.map { { "catalog_item_id" => _1.id, "name" => _1.name } },
                                    contact_name: name, contact_email: email, contact_phone: phone, matched_existing_client: matched.present?)
-      @cleaned_photos.each { request.photos.attach(_1) }
+      photos_fit? && @cleaned_photos.each { request.photos.attach(_1) }
       request.save!
       request
     end
   end
+
+  # #625: with the business's storage full the form hides its photos, and the request still goes
+  # through without any sent anyway (an old page, or photos that would go over).
+  def photos_fit?
+    @photos_fit = StorageUsage.room?(business, adding: @cleaned_photos.sum { _1[:io].size }) if @photos_fit.nil?
+    @photos_fit
+  end
+
+  def photos_dropped? = @photos_fit == false && @cleaned_photos.any?
 
   private
 

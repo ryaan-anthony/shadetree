@@ -261,4 +261,20 @@ class PublicRequestsTest < ActionDispatch::IntegrationTest
     get public_request_path("oakline")
     assert_response :not_found
   end
+
+  test "#625: with the business's storage full the photos field is hidden and a request still goes through, without photos" do
+    limit_storage!(@business, 1)
+    Business.where(id: @business.id).update_all(storage_bytes_used: 1)
+    get public_request_path("oakline")
+    assert_select "input[type=file]", 0
+    assert_select "label", { text: /Photos/, count: 0 }
+
+    submit(photos: [ Rack::Test::UploadedFile.new(file_fixture("logo.png"), "image/png", original_filename: "yard.png") ]) # an old page
+    assert_equal 1, requests.size, "the request itself works"
+    assert_equal 0, as_business(@business) { requests.sole.photos.count }
+
+    limit_storage!(@business, nil)
+    get public_request_path("oakline")
+    assert_select "input[type=file][name='request_submission[photos][]']", 1
+  end
 end

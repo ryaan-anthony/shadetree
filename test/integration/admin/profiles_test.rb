@@ -173,4 +173,17 @@ class Admin::ProfilesTest < ActionDispatch::IntegrationTest
     assert_match "can't change this", flash[:alert]
     assert_nil business_users(:two).reload.title
   end
+
+  test "#625: profile photos count toward storage, and one that doesn't fit is refused" do
+    as_member(@owner)
+    @business.update!(plan_overrides: { "limits" => { "team_members" => nil, "storage_bytes" => 100 } })
+    patch admin_profile_path, params: { business_user: { photo: face } }
+    assert_response :unprocessable_content
+    assert_select "#photo-error", /Photo can't be added: your photos and attachments use/
+    assert_not membership(@owner).photo.attached?
+
+    @business.update!(plan_overrides: { "limits" => { "team_members" => nil } })
+    patch admin_profile_path, params: { business_user: { photo: face } }
+    assert_equal membership(@owner).photo.blob.byte_size, @business.reload.storage_bytes_used
+  end
 end

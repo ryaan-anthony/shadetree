@@ -224,4 +224,12 @@ class Admin::MyRequestsTest < ActionDispatch::IntegrationTest
     patch done_admin_my_request_path(@request_record)
     assert follow_up.done?
   end
+
+  test "#625: a site photo that doesn't fit the plan's storage is refused" do
+    limit_storage!(@business, 100)
+    post admin_my_request_photos_path(@request_record), params: { photos: [ Rack::Test::UploadedFile.new(file_fixture("logo.png"), "image/png") ] }
+    assert_redirected_to admin_my_request_path(@request_record, anchor: "photos")
+    assert_match "there isn't room for this", flash[:alert]
+    assert_equal 0, as_business(@business) { @request_record.site_photos.count }
+  end
 end

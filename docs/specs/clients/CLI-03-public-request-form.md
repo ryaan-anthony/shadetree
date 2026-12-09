@@ -46,6 +46,8 @@ threads. Each submission becomes a client (or matches one) and a request in the 
       *#498: off by default; one click turns it on from setup or the empty Requests list.*
 - [x] Settings show the link with copy and a QR code download.
 - [x] #584: an upcoming or current closure is mentioned on the form (CAT-06).
+- [x] #625: while the business's storage is full (BIL-07) the photos field is hidden; the
+      request still goes through, and photos sent anyway are dropped.
 - [x] Spam protection is invisible to normal users; excessive submissions are rate limited.
       *Hidden field, minimum 3 s on the page, 5 per IP per 10 minutes, 60 per business per hour.*
 - [x] The page is fast on mobile (≥ 90 Lighthouse) and accessible. *97–99 and 100 with compression (then Thruster; now Cloudflare, ADR 0023).*
@@ -59,5 +61,5 @@ threads. Each submission becomes a client (or matches one) and a request in the 
 
 - ~~Require email, phone, or either?~~ Either, with email encouraged. Spam protection is a
   hidden field, a minimum time on the page and rate limits, with no third-party CAPTCHA.
-- ~~Should photo limits differ by plan?~~ Owned by BIL-01; a fixed limit (5 photos, 10 MB
-  each) until then.
+- ~~Should photo limits differ by plan?~~ The count stays 5 photos of 10 MB each; their space
+  counts toward the plan's storage (BIL-07, #625).

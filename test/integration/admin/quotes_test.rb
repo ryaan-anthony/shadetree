@@ -324,4 +324,20 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
     post admin_quotes_path, params: { quote: { client: theirs.client.uid } }
     assert_response :unprocessable_content
   end
+
+  test "#625: at the storage cap new files are refused, with the notice and its links" do
+    quote = draft
+    limit_storage!(@business, 100)
+    patch admin_quote_path(quote), params: builder_params(quote, attachments: [ fixture_file_upload("logo.png", "image/png") ])
+    assert_response :unprocessable_content
+    assert_match /there isn(&#39;|')t room for this/, response.body
+    assert_not fresh(quote) { _1.attachments.attached? }
+
+    Business.where(id: @business.id).update_all(storage_bytes_used: 100)
+    get edit_admin_quote_path(quote)
+    assert_select "#storage-full-notice", /full \(100 Bytes of 100 Bytes\)/
+    assert_select "#storage-full-notice a[href=?]", admin_storage_path
+    assert_select "#storage-full-notice a[href=?]", admin_data_exports_path
+    assert_select "#storage-full-notice a[href=?]", admin_plan_path
+  end
 end

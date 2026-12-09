@@ -209,4 +209,12 @@ class Admin::InvoiceListTest < ActionDispatch::IntegrationTest
     patch void_admin_invoice_path(@sent), params: { reason: "Sent in error" }
     assert_equal "void", fresh(@sent, &:status)
   end
+
+  test "#625: an invoice file that doesn't fit the plan's storage is refused" do
+    limit_storage!(@business, 100)
+    patch admin_invoice_path(@draft), params: { invoice: { lock_version: @draft.lock_version, attachments: [ fixture_file_upload("logo.png", "image/png") ] } }
+    assert_response :unprocessable_content
+    assert_match /there isn(&#39;|')t room for this/, response.body
+    assert_not as_business(@business) { @draft.reload.attachments.attached? }
+  end
 end

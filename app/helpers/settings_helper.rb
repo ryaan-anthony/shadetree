@@ -29,7 +29,7 @@ module SettingsHelper
 
   # The controllers behind those pages (and their forms), for the sidebar's Settings highlight.
   SETTINGS_CONTROLLERS = %w[businesses hours locations closures tax_rates message_templates custom_message_templates
-                            automations workflows payment_accounts plans data_exports].freeze
+                            automations workflows payment_accounts plans storage data_exports].freeze
   def settings_page? = controller_name.in?(SETTINGS_CONTROLLERS) && !(controller_name == "businesses" && action_name.in?(%w[new create]))
 
   def settings_groups(current = nil) = SettingsHelper.groups_for(current_business, current_membership, self, current:)
@@ -60,6 +60,7 @@ module SettingsHelper
       ] if settings) ],
       [ "Plan and data", [
         (SettingsPage.new("plan", "Plan", routes.admin_plan_path) if settings),
+        (SettingsPage.new("storage", "Storage", routes.admin_storage_path) if settings), # #625
         (SettingsPage.new("data", "Your data", routes.admin_data_exports_path) if can.(:export_data))
       ] ]
     ].map { |name, pages| [ name, Array(pages).compact ] }.reject { _2.empty? }

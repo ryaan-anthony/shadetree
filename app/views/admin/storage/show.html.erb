@@ -1,0 +1,73 @@
+<%# #625: Settings → Storage: photos and attachments against the plan, where that's heading, the
+    retention policy, export, and "Clean up the oldest 10%". %>
+<% content_for :title, "Storage" %>
+<%= render "admin/businesses/settings_header", current: "storage" %>
+<% limit, used = @entitlements.limit(:storage_bytes), @entitlements.used(:storage_bytes) %>
+<% state = @entitlements.storage_state %>
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="space-y-4">
+    <%= card title: "Photos and attachments", subtitle: "Photos from jobs, visits and requests, files on quotes and invoices, and team profile photos.", id: "storage-use" do %>
+      <p class="text-sm text-ink" id="storage-used">
+        <span class="figure"><%= StorageUsage.size(used) %></span>
+        <% if limit %>of <%= StorageUsage.size(limit) %> used<% else %>used · no limit on <%= @entitlements.plan.name %><% end %>
+      </p>
+      <% if limit&.positive? %>
+        <progress class="meter mt-2" max="<%= limit %>" value="<%= [ used, limit ].min %>" aria-label="Space used" id="storage-meter"><%= used * 100 / limit %>%</progress>
+      <% end %>
+      <p class="mt-3 text-sm2 <%= state == :ok ? "text-subtle" : "font-medium text-ink" %>" id="storage-trend"><%= StorageUsage.trend(@business) %></p>
+      <p class="mt-3 text-sm2 text-muted">Quotes, invoices and receipts (their PDFs), your logo and your exports never count, on any plan.</p>
+      <% if state != :ok && can?(:billing) %>
+        <p class="mt-3"><%= link_to "See bigger plans", admin_plan_path, class: button_classes(:secondary, :sm), id: "storage-upgrade" %></p>
+      <% end %>
+    <% end %>
+
+    <%= card title: "How long to keep photos and attachments", id: "retention" do %>
+      <p class="text-sm2 text-subtle">Older photos and attachments are deleted every day. Quotes, invoices, payments, clients and jobs are never deleted, nor are team profile photos or files on work that's still open (drafts and quotes waiting for an answer, open jobs and visits, unpaid invoices, open requests).</p>
+      <% if @business.file_retention_next_at %>
+        <div class="banner banner-warning mt-3" role="note" id="retention-waiting">
+          <%= icon "alert-triangle" %>
+          <p class="flex-1">From <%= local_date(@business.file_retention_next_at) %>, files older than <%= FileRetention.label(@business.file_retention_next_days) %> will be deleted. Until then, files are kept for <%= FileRetention.label(@business.file_retention_days) %>. To cancel, choose <%= FileRetention.label(@business.file_retention_days) %> again.</p>
+        </div>
+      <% end %>
+      <%= form_with url: admin_storage_path, method: :patch, class: "mt-3 flex flex-wrap items-end gap-3", id: "retention-form" do %>
+        <div class="field min-w-48 flex-1">
+          <label class="label" for="file_retention_days">Keep them for</label>
+          <%= select_tag :file_retention_days, options_for_select(FileRetention::OPTIONS.invert, @business.file_retention_next_days || @business.file_retention_days),
+                         class: "select", id: "file_retention_days" %>
+        </div>
+        <%= submit_tag "Save", class: button_classes(:secondary), name: nil %>
+      <% end %>
+    <% end %>
+
+    <%= card title: "Clean-up history", subtitle: "Files deleted by the policy above or by a clean-up.", flush: true, id: "storage-history" do %>
+      <% if @cleanups.any? %>
+        <ul class="list">
+          <% @cleanups.each do |cleanup| %>
+            <li id="cleanup-<%= cleanup.uid %>">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm text-ink"><%= cleanup.summary %></p>
+                <p class="text-sm2 text-muted"><%= local_time(cleanup.created_at) %><%= " · by #{cleanup.user.full_name}" if cleanup.user %></p>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <%= empty_state title: "Nothing deleted yet", text: "Clean-ups and files the policy deletes are listed here.", icon: "archive", level: 3 %>
+      <% end %>
+    <% end %>
+  </div>
+  <div class="space-y-4">
+    <%= card title: "Free up space", id: "free-up" do %>
+      <p class="text-sm2 text-subtle">Delete the oldest tenth of your photos and attachments by size. You'll see how many files and how much space before anything is deleted.</p>
+      <%= link_to "Clean up the oldest 10%", cleanup_admin_storage_path, class: "#{button_classes(:secondary)} mt-3 w-full", id: "cleanup-link" %>
+      <p class="mt-3 text-sm2 text-subtle">Or delete files you don't need from their quote, invoice or visit.</p>
+    <% end %>
+    <% if can?(:export_data) %>
+      <%= card title: "Keep a copy", id: "storage-export" do %>
+        <p class="text-sm2 text-subtle">Export everything, every file and photo included, before deleting anything.</p>
+        <%= link_to "Export your data", admin_data_exports_path, class: "#{button_classes(:tertiary)} mt-3 w-full" %>
+      <% end %>
+    <% end %>
+    <p class="text-sm2"><%= learn_more(:storage) %></p>
+  </div>
+</div>

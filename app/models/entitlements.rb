@@ -41,13 +41,14 @@ class Entitlements
 
   def unlimited?(key) = limit(key).nil?
 
-  # How much is in use now (team members), or this period (clients served, from BIL-02). Storage
-  # isn't metered yet (#625): nil.
+  # How much is in use now (team members; storage in bytes, #625), or this period (clients served,
+  # from BIL-02).
   def used(key)
     @usage[key.to_s] ||= case key.to_s
     when "team_members" then Tenancy.with_business(business) { business.business_users.active.count + Invitation.pending.count }
     when "clients_served" then period.clients_served
     when "active_automations" then Tenancy.with_business(business) { AutomationRule.where(enabled: true).count }
+    when "storage_bytes" then Business.where(id: business.id).pick(:storage_bytes_used).to_i # StorageUsage keeps it current
     end
   end
 
@@ -57,6 +58,18 @@ class Entitlements
   def within?(key, adding: 1) = unlimited?(key) || used(key) + adding <= limit(key)
 
   def remove_powered_by? = feature?(:remove_powered_by)
+
+  # #625: photos and attachments. :ok, :approaching (from WARN_AT percent) or :full (no room for
+  # more: new uploads are refused, the request form hides its photos).
+  def storage_state
+    return :ok if unlimited?(:storage_bytes)
+
+    used, limit = used(:storage_bytes), limit(:storage_bytes)
+    if used >= limit then :full
+    elsif used * 100 >= limit * WARN_AT then :approaching
+    else :ok
+    end
+  end
 
   # #579: more seats used (active members and pending invitations) than the plan includes, as
   # after a downgrade whose Owners alone are over, or a lower limit Shadetree set. New quotes and

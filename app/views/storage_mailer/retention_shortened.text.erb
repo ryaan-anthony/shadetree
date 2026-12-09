@@ -1,0 +1,12 @@
+Hi <%= @user.first_name.presence || "there" %>,
+
+<%= @by_name.presence || "Someone" %> changed how long <%= @business.name %> keeps photos and attachments to <%= FileRetention.label(@days) %>.
+
+From <%= l(@starts_on, format: "%A, %B %-d") %>, photos and attachments older than that are deleted every day.<% if @files.positive? %> On that day that's about <%= pluralize(@files, "file") %> (<%= StorageUsage.size(@bytes) %>) at today's count.<% end %> Deleted files can't be got back.
+
+Quotes, invoices, payments, clients and jobs are never deleted, nor are team profile photos or files on work that's still open.
+
+To keep a copy, export your data before then. To cancel, choose a longer time on the Storage page.
+
+Open Storage: <%= admin_storage_url %>
+Export your data: <%= admin_data_exports_url %>

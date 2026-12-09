@@ -24,6 +24,7 @@
             <span class="flex flex-wrap items-center gap-2 text-sm2 text-muted sm:justify-end">
               <%= render "status", business: %><%= badge business.plan.name, tone: :info, dot: false %><%= render "payment_account", account: @payment_accounts[business.id] %>
               <span>Signed up <%= local_date(business.created_at) %></span>
+              <span id="storage-<%= business.uid %>">· <%= StorageUsage.size(business.storage_bytes_used) %> stored</span><%# #625 %>
               <span>· <%= business.last_active_at ? "active #{time_ago_in_words(business.last_active_at)} ago" : "never active" %></span>
             </span>
           <% end %>

@@ -40,7 +40,7 @@ limits are part of the brand.
 
 ## Out of scope
 
-- Payment and plan change itself (BIL-04). Overage billing (not planned).
+- Payment and plan change itself (BIL-04). Overage billing (not planned). Storage's cap (BIL-07).
 
 ## Decisions
 

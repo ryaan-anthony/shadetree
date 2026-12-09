@@ -36,6 +36,7 @@ module TeamProfile
     validates :work_phone, length: { maximum: PHONE_MAX }
     validate :work_phone_dialable
     validate { errors.add(:photo, @photo_error) if @photo_error }
+    include StorageUsage::Cap # #625: profile photos count toward the plan's storage
 
     attr_accessor :remove_photo
     before_save { photo.purge_later if removing_photo? && photo.attached? }

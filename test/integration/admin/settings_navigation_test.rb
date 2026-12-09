@@ -43,7 +43,8 @@ class Admin::SettingsNavigationTest < ActionDispatch::IntegrationTest
       admin_payment_account_path => [ "Money", "Card payments" ], admin_hours_path => [ "Business", "Hours" ],
       edit_admin_business_path(tab: "branding") => [ "Business", "Branding" ], edit_admin_business_path(tab: "request_form") => [ "Business", "Request form" ],
       admin_message_templates_path => [ "Messages", nil ], # one page: the group is the page admin_automations_path => [ "Workflow", "Automations" ], edit_admin_workflow_path => [ "Workflow", "How you work" ],
-      admin_plan_path => [ "Plan and data", "Plan" ], admin_data_exports_path => [ "Plan and data", "Your data" ] }.each do |path, (group, page)|
+      admin_plan_path => [ "Plan and data", "Plan" ], admin_storage_path => [ "Plan and data", "Storage" ], # #625
+      admin_data_exports_path => [ "Plan and data", "Your data" ] }.each do |path, (group, page)|
       get path
       assert_response :success, path
       assert_equal [ [ group ], [ page ].compact ], [ current_group, current_page ], path
@@ -76,7 +77,8 @@ class Admin::SettingsNavigationTest < ActionDispatch::IntegrationTest
     sign_in_as(permissions: %w[business_settings])
     get admin_plan_path
     assert_equal [ "Business", "Money", "Workflow", "Messages", "Plan and data" ], groups
-    assert_select "#settings-nav .tabs a[aria-current=page]", "Plan and data"
+    assert_select "#settings-nav .tabs a[aria-current=true]", "Plan and data" # #625: Plan and Storage, so not one page
+    assert_includes css_select("#settings-nav a").map(&:text), "Storage"
     assert_not_includes css_select("#settings-nav a").map(&:text), "Your data"
   end
 

@@ -136,6 +136,7 @@
           <% end %>
         </ul>
       <% end %>
+      <%= render "admin/storage/full_notice", class: "mt-3" %>
       <div class="field">
         <label class="label" for="quote_attachments">Add files</label>
         <%= f.file_field :attachments, multiple: true, accept: Quote::ATTACHMENT_TYPES.join(","), class: "input py-1.5",

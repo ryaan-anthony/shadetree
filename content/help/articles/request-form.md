@@ -45,7 +45,8 @@ Your form, with your logo and color, titled **Request a quote**. They fill in:
 - **What can we help with?**: the services you chose, or **Not sure**;
 - **Tell us about the job**: what needs doing, how big it is;
 - **When would you like it done?**;
-- **Photos**, if they have them;
+- **Photos**, if they have them (the field is hidden while your storage is full, see
+  [Storage and keeping files](storage-and-keeping-files));
 - **Your name**, an **Email** or **Phone**, and the **Service address**;
 - **Which location is nearest?**, if you have more than one.
 

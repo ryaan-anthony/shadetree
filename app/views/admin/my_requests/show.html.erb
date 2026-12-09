@@ -108,6 +108,7 @@
       </ul>
       <ul class="mt-3 space-y-2" data-photo-upload-target="queue"></ul>
       <p class="sr-only" role="status" data-photo-upload-target="announce"></p>
+      <%= render "admin/storage/full_notice", class: "mt-3" %>
       <% if photos.size < Visit::MAX_PHOTOS %>
         <%= form_with url: admin_my_request_photos_path(request_record), multipart: true, class: "mt-3" do %>
           <div class="grid grid-cols-2 gap-2">

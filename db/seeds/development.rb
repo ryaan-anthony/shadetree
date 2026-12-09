@@ -888,3 +888,15 @@ Tenancy.with_business(business) do
     running.changes_made.create!(user: tech, action: "started")
   end
 end
+
+# #625: storage use for the demo businesses (the daily run keeps it current), and a clean-up in the
+# demo business's history.
+Tenancy.across_businesses(reason: "seeds: storage") do
+  StorageUsage.reconcile_all!
+  business = Business.find_by(name: "Oakline Lawn & Landscape")
+  if business && !StorageCleanup.exists?(business:)
+    Tenancy.with_business(business) do
+      StorageCleanup.create!(kind: "retention", files_count: 12, bytes: 38.megabytes, retention_days: 1095, created_at: 3.days.ago)
+    end
+  end
+end
