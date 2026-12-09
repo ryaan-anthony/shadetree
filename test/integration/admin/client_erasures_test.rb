@@ -107,7 +107,7 @@ class Admin::ClientErasuresTest < ActionDispatch::IntegrationTest
     blob_ids = as_business(@business) { [ @quote.reload.pdf_blob_id, *@quote.revisions.map(&:pdf_blob_id) ].compact }
     assert_not_empty blob_ids
 
-    perform_enqueued_jobs(only: ActiveStorage::PurgeJob) { as_business(@business) { ClientErasure.new(@client, by: @owner).erase! } }
+    perform_enqueued_jobs(only: StoragePurgeJob) { as_business(@business) { ClientErasure.new(@client, by: @owner).erase! } } # at once, not after 30 days
 
     as_business(@business) do
       @quote.reload
@@ -127,6 +127,24 @@ class Admin::ClientErasuresTest < ActionDispatch::IntegrationTest
 
   # QA #274: a receipt the mail server refused tells the team, naming the client; erasing them
   # scrubs that notice and the receipt's email record.
+  test "their files go at once, with any of theirs someone deleted in the past 30 days (ADR 0033)" do
+    deleted = as_business(@business) do
+      @visit.photos.attach(io: StringIO.new("older"), filename: "older.jpg", content_type: "image/jpeg")
+      photo = @visit.reload.photos_attachments.detect { _1.blob.filename.to_s == "older.jpg" }
+      photo.purge_later
+      photo.blob
+    end
+    assert StoredFilePurge.exists?(blob_id: deleted.id), "a deleted photo waits 30 days"
+    blobs = as_business(@business) { [ @quote.attachments.first.blob, @visit.reload.photos.first.blob ] }
+
+    perform_enqueued_jobs(only: StoragePurgeJob) { as_business(@business) { ClientErasure.new(@client, by: @owner).erase! } }
+
+    (blobs + [ deleted ]).each do |blob|
+      assert_not ActiveStorage::Blob.exists?(blob.id)
+      assert_not blob.service.exist?(blob.key), "the stored file is gone"
+    end
+  end
+
   test "a failed receipt email's notification and record are scrubbed" do
     email = as_business(@business) do
       @invoice.mark_sent!(by: @owner, channel: "link")

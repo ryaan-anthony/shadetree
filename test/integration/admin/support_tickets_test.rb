@@ -137,7 +137,13 @@ class Admin::SupportTicketsTest < ActionDispatch::IntegrationTest
     assert_no_match "/rails/active_storage/blobs/", response.body
     get path
     assert_response :redirect
-    assert_match "/rails/active_storage/disk/", response.location
+    assert_match "/rails/active_storage/blobs/proxy/", response.location, "through the app, never a link to the bucket (ADR 0033)"
+    location = response.location
+    get location
+    assert_response :success
+    assert_match(/private/, response.headers["Cache-Control"], "no shared cache keeps it")
+    travel(6.minutes) { get location }
+    assert_response :not_found, "the file URL expires"
     note = as_business(@business) { ticket.note!(users(:two), "Internal").tap { _1.files.attach(io: file_fixture("logo.png").open, filename: "x.png") } }
     get admin_support_ticket_file_path(ticket, as_business(@business) { note.files.first })
     assert_response :not_found, "files on internal notes aren't for members"

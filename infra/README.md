@@ -1,6 +1,6 @@
 # Shadetree infrastructure
 
-Shadetree's own cloud config: outgoing email through Amazon SES, incoming support email through Cloudflare Email Routing and the `support-email-worker` Worker, and their getshadetree.com DNS records ([ADR 0027](../docs/adr/0026-cloud-config-in-this-repository.md)). The VMs, the tunnel and PostgreSQL are in the op-works repository; this directory is only what belongs to the app.
+Shadetree's own cloud config: outgoing email through Amazon SES, incoming support email through Cloudflare Email Routing and the `support-email-worker` Worker, the Cloudflare R2 buckets for stored files, and their getshadetree.com DNS records ([ADR 0027](../docs/adr/0026-cloud-config-in-this-repository.md)). The VMs, the tunnel and PostgreSQL are in the op-works repository; this directory is only what belongs to the app.
 
 It is run **by hand** from a laptop. No CI applies it, and no workflow here needs a self-hosted runner.
 
@@ -12,9 +12,39 @@ terraform -chdir=infra plan
 terraform -chdir=infra apply
 ```
 
-`infra/terraform.tfvars` holds the values (never commit it; it is ignored). It needs `cloudflare_api_token`, `cloudflare_account_id`, `getshadetree_zone_id`, `getshadetree_human_inbox`, `getshadetree_spf` and `shadetree_inbound_email_secrets`, and optionally `aws_region` and `ses_sandbox_recipients`.
+`infra/terraform.tfvars` holds the values (never commit it; it is ignored). It needs `cloudflare_api_token`, `cloudflare_account_id`, `getshadetree_zone_id`, `getshadetree_human_inbox`, `getshadetree_spf` and `shadetree_inbound_email_secrets`, and optionally `aws_region`, `ses_sandbox_recipients` and `r2_location`.
 
 State is in the homelab's GCS bucket under the prefix `shadetree/infra`. It holds the SMTP passwords, the inbound-email secrets and the human inbox address: the bucket is encrypted and access-controlled, so keep it that way.
+
+## File storage
+
+`r2.tf` makes one private R2 bucket per environment for the app's stored files
+([ADR 0033](../docs/adr/0033-file-storage-on-r2.md)): `shadetree-production-files` and
+`shadetree-staging-files`, with no public access, custom domain or CORS (the app serves every file
+itself). `prevent_destroy` stops a plan from deleting one. Optional in `infra/terraform.tfvars`:
+`r2_location` (a location hint such as `ENAM`), fixed once a bucket exists.
+
+Lifecycle rules, set through Cloudflare's API (provider 4.x has no resource for them; 5.x's
+`cloudflare_r2_bucket_lifecycle` replaces the `terraform_data` resource when the provider is
+upgraded): anything under `exports/`, `imports/` or `inbound-emails/` is deleted after 30 days, a
+safety net well behind the app's own deletion of those files; incomplete multipart uploads are
+aborted after a day. Applying replaces each bucket's whole rule set, so rules added in the dashboard
+are lost: add them here. The run needs `curl`, and the API token needs **Account: Workers R2
+Storage Edit**.
+
+```
+terraform -chdir=infra plan      # 2 buckets and their lifecycle rules
+terraform -chdir=infra apply
+terraform -chdir=infra output shadetree_file_buckets
+```
+
+**The app's tokens are made by hand** (provider 4.x can't scope an R2 token to one bucket): in the
+dashboard, R2 → Manage R2 API Tokens → Create API token, one per environment, named
+`shadetree-<env>-app`, permission **Object Read & Write**, applied to that environment's bucket
+only. Put its Access Key ID and Secret Access Key in that GitHub environment as the secrets
+`R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, with the variables `R2_ACCOUNT_ID` (the account ID)
+and `R2_BUCKET` (the bucket's name). The app won't start without all four, so set them before the
+release that moves to R2 deploys. Rotating one: [the operations runbook](../docs/runbooks/operations.md#rotating-an-r2-token).
 
 ## Zone settings
 
@@ -52,7 +82,7 @@ The app side is described in [`docs/runbooks/inbound-email.md`](../docs/runbooks
 
 The Cloudflare API token (`cloudflare_api_token`) needs these permissions, for this directory:
 
-- Account: Workers Scripts Edit, Email Routing Addresses Edit
+- Account: Workers Scripts Edit, Email Routing Addresses Edit, Workers R2 Storage Edit (the buckets, "File storage")
 - Zone getshadetree.com: Email Routing Rules Edit, DNS Edit, Zone Settings Edit (for the subaddressing call)
 
 Terraform state holds `shadetree_inbound_email_secrets` and `getshadetree_human_inbox`. The GCS

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1606,6 +1606,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.check_constraint "status::text = ANY (ARRAY['new'::character varying::text, 'in_progress'::character varying::text, 'quoted'::character varying::text, 'archived'::character varying::text])", name: "service_requests_status"
   end
 
+  create_table "stored_file_purges", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.bigint "business_id"
+    t.string "record_type"
+    t.bigint "record_id"
+    t.datetime "purge_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["blob_id"], name: "index_stored_file_purges_on_blob_id", unique: true
+    t.index ["business_id"], name: "index_stored_file_purges_on_business_id"
+    t.index ["purge_at"], name: "index_stored_file_purges_on_purge_at"
+    t.index ["record_type", "record_id"], name: "index_stored_file_purges_on_record_type_and_record_id"
+  end
+
   create_table "stripe_events", force: :cascade do |t|
     t.string "stripe_event_id", null: false
     t.string "event_type", null: false
@@ -2107,6 +2121,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
   add_foreign_key "service_requests", "locations"
   add_foreign_key "service_requests", "properties", on_delete: :nullify
   add_foreign_key "service_requests", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "stored_file_purges", "active_storage_blobs", column: "blob_id", on_delete: :cascade
+  add_foreign_key "stored_file_purges", "businesses", on_delete: :cascade
   add_foreign_key "subscriptions", "businesses"
   add_foreign_key "subscriptions", "plans"
   add_foreign_key "support_messages", "businesses", on_delete: :cascade

@@ -21,9 +21,10 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Uploaded files on local disk: storage/ is a Docker volume on the VM, included in the backups
-  # (ADR 0023, ops/backup).
-  config.active_storage.service = :local
+  # Stored files in the environment's own Cloudflare R2 bucket (ADR 0033, config/storage.yml). Without
+  # its settings the app refuses to start, rather than write files to the container's disk.
+  require Rails.root.join("lib/storage_settings").to_s
+  config.active_storage.service = StorageSettings.service!
 
   # All access comes through the Cloudflare tunnel over HTTPS (ADR 0023).
   config.assume_ssl = true

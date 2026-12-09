@@ -4,9 +4,10 @@ require "test_helper"
 # checked by content and re-encoded without metadata (LogoUpload, DocumentAttachments; their
 # own tests); this covers what happens when a file is fetched.
 class UploadServingTest < ActionDispatch::IntegrationTest
+  # Served by the app itself (ADR 0033), not by a redirect to where the file is stored.
   def fetch(blob, disposition: nil)
     get rails_blob_path(blob, disposition:)
-    follow_redirect!
+    assert_response :success
     response
   end
 
