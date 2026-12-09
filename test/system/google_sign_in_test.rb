@@ -40,7 +40,7 @@ class GoogleSignInSystemTest < ApplicationSystemTestCase
       check "Keep me signed in"
       mock_google(email: users(:one).email, uid: "g-sys")
       click_on "Continue with Google"
-      assert_text "Home"
+      assert_text "Here's where" # the home page (at phone width the menu is folded away)
       assert page.driver.browser.manage.cookie_named(UserSession::REMEMBER_COOKIE.to_s)
     end
   ensure
