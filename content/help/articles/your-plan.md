@@ -35,8 +35,12 @@ From 80% of your clients, Shadetree warns you. When you reach the limit:
 
 - Clients you've already served this period keep working: send them more quotes and invoices,
   and book more visits.
-- The first quote, visit or invoice for a new client waits until the count resets. The page says
-  when, with **See plans** to upgrade.
+- Work you've already agreed with a client keeps going too: booking the job from an approved
+  quote, more visits on a job that's booked, and invoicing a job or a quote. It still counts the
+  client this period.
+- Only starting something new for a client you haven't served this period waits until the count
+  resets: sending them a first quote, booking a new job's first visit, or an invoice that isn't
+  for a job or a quote. The page says when, with **See plans** to upgrade.
 - Drafts still save, so you can keep working.
 - Requests still come in, and clients can still pay.
 

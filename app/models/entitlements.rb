@@ -64,10 +64,10 @@ class Entitlements
   def over_team_limit? = !unlimited?(:team_members) && used(:team_members) > limit(:team_members)
 
   # BIL-03, #615: clients served. A notice from WARN_AT percent of the limit, and always when one
-  # is left (so small limits still get a heads-up before the block). Once the limit is reached, the
-  # first quote sent, visit scheduled or invoice sent for a client not yet served this period waits
-  # until the period resets or the plan changes (no grace: owner, 2026-11-22); clients already
-  # served keep working without limit, and requests and payments are never blocked.
+  # is left (so small limits still get a heads-up before the block). Once the limit is reached, new
+  # work (new_work?) for a client not yet served this period waits until the period resets or the
+  # plan changes (no grace: owner, 2026-11-22); follow-on work and clients already served keep
+  # working without limit, and requests and payments on sent invoices are never blocked.
   WARN_AT = Integer(ENV.fetch("USAGE_WARNING_PERCENT", 80)).clamp(1, 99)
 
   # :ok, :approaching (from WARN_AT, or one left) or :blocked (at or over the limit, including a
@@ -86,6 +86,22 @@ class Entitlements
   # Whether a quote, visit or invoice for this client may go ahead: always for a client already
   # served this period, else while there's room for one more.
   def can_serve?(client) = client_serving != :blocked || period.served?(client)
+
+  # Owner, 2026-12-09 (#615, review SF3): only starting something new for a client can wait at the
+  # limit: a quote's first send, a job's first booking when the job isn't from a quote, or an
+  # invoice tied to no job or quote. Follow-on work (booking an approved quote's job, more visits
+  # on a job already booked, invoicing a job or quote) always goes through, and still counts.
+  def self.new_work?(work)
+    case work
+    when Quote then true
+    when Job then work.quote_id.nil? && !work.visits.exists?
+    when Invoice then work.quote_id.nil? && work.job_id.nil? && !work.invoice_jobs.exists?
+    else raise ArgumentError, "Not work the meter knows: #{work.class}"
+    end
+  end
+
+  # The one check every guard uses (pages, and again under the lock): may this work go ahead now?
+  def allows?(work) = !self.class.new_work?(work) || can_serve?(work.client)
 
   # The usage period (BIL-02): the calendar month on a free plan, the billing cycle on a paid one.
   def period = @period ||= UsagePeriod.for(business)

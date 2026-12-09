@@ -25,9 +25,9 @@ limits are part of the brand.
 
 - [x] At a configurable threshold (default 80%), Owners/Admins see a non-blocking notice with
       usage and reset date.
-- [x] At the limit, a new client's first quote, visit or invoice is replaced by an explanation and
-      upgrade prompt (Owners get a link; Admins are told to ask the Owner); clients already
-      served keep working (#615). Drafts still save; requests and payments are never blocked.
+- [x] At the limit, new work for a client not yet served (see Decisions) is replaced by an
+      explanation and upgrade prompt (Owners get a link; Admins are told to ask the Owner);
+      follow-on work and clients already served keep working (#615). Drafts still save.
 - [x] Client-facing flows always work regardless of plan state: viewing, approving and paying
       previously sent documents; visit pages; the request form (submissions still accepted).
 - [x] Member limit: inviting beyond the plan's member limit shows an upgrade prompt. A downgrade
@@ -44,13 +44,13 @@ limits are part of the brand.
 
 ## Decisions
 
-- No grace at the limit (owner, 2026-11-22): once the plan's limit is used, new work waits for
-  the reset or a bigger plan. This replaces the earlier grace of one extra send.
-- (owner, 2026-12-09, #615) The limit is clients served: at it only the first quote sent, visit
-  booked or invoice sent for an 11th client waits; clients already counted keep working without
-  limit; requests and payments on sent invoices are never blocked. Paying a draft on the spot
-  and putting a cancelled visit back wait like a first send; change orders (QTE-10) never count.
-  Series bookings and automation sends are recorded but never blocked.
+- No grace at the limit (owner, 2026-11-22): new work waits for the reset or a bigger plan.
+- (owner, 2026-12-09, #615) The limit is clients served. At it only starting something new for a
+  client not served that month waits: a quote's first send, a job's first booking when it isn't
+  from a quote, or an invoice tied to no job or quote (sent, or paid on the spot). Follow-on work
+  never waits but still counts (owner, review of #632): an approved quote's job, more visits or a
+  restored one on a booked job, invoicing a job or quote, series and automation sends. Requests,
+  payments on sent invoices and change orders (QTE-10, never counted) are never blocked.
 - Resends and revisions of quotes already sent still go out at or over the limit and never
   count; the owner declined a guard on revisions (2026-11-22).
 - Pending invitations keep counting toward the team size, and the Team page shows it; the

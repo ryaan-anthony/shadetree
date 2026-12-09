@@ -263,19 +263,57 @@ class Admin::ClientLimitsTest < ActionDispatch::IntegrationTest
     assert_equal [ "draft", 10 ], [ as_business(@business) { invoice.reload.status }, used ]
   end
 
-  test "putting a cancelled visit back for a client not served this period waits at the limit" do
-    newcomer = client("Ana Diaz")
-    job, visit = as_business(@business) do
-      job = Job.create!(client: newcomer, title: "Mowing")
-      [ job, job.visits.build(scheduled_on: @business.today + 1, timing: "anytime").tap { _1.schedule!(by: @owner) } ]
+  # Owner, 2026-12-09 (review SF3): follow-on work never waits; it still counts the client.
+  test "follow-on work goes through at the limit for a client not served this month, and counts them" do
+    ana = client("Ana Diaz")
+    quote, booked, visit = as_business(@business) do
+      quote = draft(ana).tap { _1.mark_sent!(by: @owner, channel: "link") }
+      booked = Job.create!(client: ana, title: "Edging")
+      visit = booked.visits.build(scheduled_on: @business.today + 40, timing: "anytime").tap { _1.schedule!(by: @owner) }
+      [ quote, booked, visit ]
     end
     as_business(@business) { visit.reload.cancel!(by: @owner, reason: "Rain", notify_client: false) }
     travel 1.month # a new period: Ana isn't served in it
     served(10)
-    patch restore_admin_job_visit_path(job, visit)
-    assert_redirected_to admin_job_path(job)
-    assert_match "New clients can wait until", flash[:alert]
-    assert_equal "cancelled", as_business(@business) { visit.reload.status }
+    assert_equal :blocked, as_business(@business) { Entitlements.for(@business).client_serving }
+
+    # A job from her approved quote: its booking goes through.
+    from_quote = as_business(@business) { Job.create!(client: ana, title: "Mowing").tap { _1.update_columns(quote_id: quote.id) } }
+    get admin_job_path(from_quote)
+    assert_select "#client-limit-notice", 0
+    post admin_job_visits_path(from_quote), params: { visit: { scheduled_on: (@business.today + 1).iso8601, timing: "anytime" } }
+    assert_equal 1, as_business(@business) { from_quote.visits.count }
+    assert_equal 11, used, "it still counts her this month"
+
+    # More on a job already booked: another visit, or the cancelled one put back.
+    post admin_job_visits_path(booked), params: { visit: { scheduled_on: (@business.today + 2).iso8601, timing: "anytime" } }
+    patch restore_admin_job_visit_path(booked, visit)
+    assert_equal [ 2, "scheduled" ], as_business(@business) { [ booked.visits.where.not(status: "cancelled").count, visit.reload.status ] }
+
+    # Invoicing a job, or a quote: sent, or paid on the spot.
+    ties = { job: ->(i) { i.update_columns(job_id: as_business(@business) { Job.create!(client: i.client, title: "Work").id }) },
+             quote: ->(i) { i.update_columns(quote_id: draft(i.client).id) } }
+    ties.each do |kind, tie|
+      invoice = draft_invoice(client("Ben #{kind}")).tap(&tie)
+      get new_admin_invoice_send_path(invoice)
+      assert_select "#client-limit-notice", 0, kind
+      post admin_invoice_send_path(invoice), params: { channel: "link" }
+      assert_equal "sent", as_business(@business) { invoice.reload.status }, kind
+      paid = draft_invoice(client("Cy #{kind}")).tap(&tie)
+      pay(paid)
+      assert_equal "paid", as_business(@business) { paid.reload.status }, kind
+    end
+  end
+
+  test "new work still waits: a quote's first send, a new job's first booking, an invoice tied to no job or quote" do
+    served(10)
+    dee = client("Dee Lane")
+    assert Entitlements.new_work?(draft(dee))
+    job = as_business(@business) { Job.create!(client: dee, title: "Mowing") }
+    assert as_business(@business) { Entitlements.new_work?(job) }
+    assert as_business(@business) { Entitlements.new_work?(draft_invoice(dee)) }
+    assert_not as_business(@business) { @business.entitlements.allows?(job) }
+    assert_raises(ArgumentError) { Entitlements.new_work?(dee) }
   end
 
   test "the warning from 80% stays; an unlimited plan never sees a notice or a refusal" do

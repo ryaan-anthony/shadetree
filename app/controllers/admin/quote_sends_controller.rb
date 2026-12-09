@@ -57,7 +57,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   # BIL-03, #615: a quote's first send serves its client; at the plan's limit, a quote for a client
   # not yet served this period waits. Resends and revisions of quotes already sent never count.
   def require_quote_allowance
-    return if !@quote.counts_toward_usage? || client_allowed?(@quote.client)
+    return if !@quote.counts_toward_usage? || client_allowed?(@quote)
 
     refuse_new_client(quote_limit_path)
   end
@@ -79,7 +79,7 @@ class Admin::QuoteSendsController < Admin::BaseController
     return unless @quote.counts_toward_usage?
 
     current_business.lock! # #579: the team check below takes the lock an accept or reactivation takes
-    claim_client_allowance!(@quote.client)
+    claim_client_allowance!(@quote)
     raise TeamOverPlan if Entitlements.for(current_business).over_team_limit?
   end
 
