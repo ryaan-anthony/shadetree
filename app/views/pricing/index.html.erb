@@ -1,6 +1,6 @@
 <% content_for :title, "Pricing" %>
 <% content_for :analytics, "on" %>
-<% page_meta description: "Free to start, with the whole workflow. Paid plans by how many quotes you send each month. No contracts, no setup fees." %>
+<% page_meta description: "Free to start, with the whole workflow. Paid plans by how many clients you serve each month. No contracts, no setup fees." %>
 <% yearly = @plans.any? { plan_yearly?(_1) } %>
 <% savings = @plans.select { plan_yearly?(_1) }.map { plan_annual_saving(_1) }.uniq %>
 
@@ -12,7 +12,7 @@
      data-billing-switch-yearly-value="Showing yearly prices: <%= paid.map { "#{_1.name} #{plan_annual_monthly(_1)} a month, #{plan_price(_1.annual_price)} billed yearly" }.join(", ") %>.">
   <section class="mx-auto max-w-6xl px-5 pb-10 pt-14 text-center sm:px-8 sm:pt-20">
     <h1 class="text-4xl font-extrabold tracking-[-0.04em] text-ink sm:text-6xl">Free until it’s paying for itself.</h1>
-    <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-subtle">Every plan has the whole workflow, from request to payment. Paid plans are about how many quotes you send each month and how many people are on your team.</p>
+    <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-subtle">Every plan has the whole workflow, from request to payment. Paid plans are about how many clients you serve each month and how many people are on your team.</p>
     <% if yearly %>
       <fieldset class="mx-auto mt-8 inline-flex rounded-control border border-line bg-sunken p-1 text-sm">
         <legend class="sr-only">Billing</legend>
@@ -24,6 +24,9 @@
         </label>
       </fieldset>
       <p class="sr-only" role="status" data-billing-switch-target="status"></p>
+      <% if (recommended = @plans.find(&:recommended?)) %><%# #615: one plain payback line, no invented numbers %>
+        <p class="mt-3 text-sm2 text-muted" id="payback">One extra job a month covers <%= recommended.name %>.</p>
+      <% end %>
     <% end %>
   </section>
 
@@ -31,8 +34,9 @@
     <ul class="grid gap-4 sm:grid-cols-2 <%= { 1 => "sm:grid-cols-1 lg:grid-cols-1", 2 => "lg:grid-cols-2", 3 => "lg:grid-cols-3" }.fetch(@plans.size, "lg:grid-cols-4") %>">
       <% @plans.each_with_index do |plan, index| %>
         <% previous = index.positive? ? @plans[index - 1] : nil %>
-        <li class="flex flex-col rounded-card border border-line bg-surface p-6" id="plan-<%= plan.key %>">
-          <h2 class="text-lg font-bold text-ink"><%= plan.name %></h2>
+        <%# #615: the recommended plan is badged and stands out; its button is the primary one. %>
+        <li class="relative flex flex-col rounded-card border bg-surface p-6 <%= plan.recommended? ? "border-canopy shadow-card ring-1 ring-canopy" : "border-line" %>" id="plan-<%= plan.key %>">
+          <div class="flex flex-wrap items-center gap-2"><h2 class="text-lg font-bold text-ink"><%= plan.name %></h2><% if plan.recommended? %><span class="badge badge-success" id="recommended-badge">Recommended</span><% end %></div>
           <p class="mt-1 min-h-10 text-sm2 text-subtle"><%= plan.description %></p>
           <p class="mt-6 flex items-baseline gap-1.5">
             <% if plan.free? %>
@@ -56,6 +60,7 @@
           <p class="mt-5 rounded-control bg-sunken px-3.5 py-2.5 text-sm font-semibold text-ink"><%= plan_quota(plan) %></p>
           <ul class="mt-5 flex-1 space-y-2.5 text-sm text-subtle">
             <li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %><%= plan_team(plan) %></li>
+            <% if (storage = plan_storage(plan)) %><li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %><%= storage %></li><% end %>
             <% if previous %><li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %>Everything in <%= previous.name %></li><% end %>
             <% plan_new_features(plan, previous).each do |label, coming_soon| %>
               <li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %>
@@ -65,11 +70,17 @@
               <li class="flex gap-2.5"><%= icon "info", class: "mt-0.5 size-4 shrink-0 text-faint" %>Shows “Powered by Shadetree” on client pages and emails</li>
             <% end %>
           </ul>
-          <%= link_to "Start free", new_user_registration_path, class: "#{button_classes(index.zero? ? :primary : :secondary)} mt-6 w-full" %>
+          <%= link_to trial_cta(plan), new_user_registration_path, class: "#{button_classes(plan.recommended? ? :primary : :secondary)} mt-6 w-full" %><%# #615 %>
         </li>
       <% end %>
     </ul>
-    <p class="mt-4 text-center text-sm2 text-muted"><% if (trial = Billing.trial_plan) %>A new business starts with a <%= Billing.trial_days %>-day <%= trial.name %> trial, no card needed, then moves to Free unless you choose a plan.<% else %>Every account starts on Free.<% end %> Owners choose a paid plan in Settings → Plan and pay by card; switch or cancel any time. Prices in <%= @plans.map(&:currency).uniq.to_sentence %><%= ", plus sales tax where it applies" if Billing.automatic_tax? %>.</p>
+    <div class="mt-8 flex flex-col items-center gap-2 text-center" id="main-cta">
+      <%= link_to trial_cta, new_user_registration_path, class: button_classes(:primary, :lg) %>
+      <p class="text-sm2 text-subtle"><%= trial_cta_note %></p>
+      <p class="text-sm2 text-subtle"><%= MarketingHelper::CTA_PROMISES.join(" · ") %></p>
+    </div>
+    <p class="mt-6 text-center text-sm2 text-muted"><% if (trial = Billing.trial_plan) %>A new business starts with a <%= Billing.trial_days %>-day <%= trial.name %> trial, no card needed, then moves to Free unless you choose a plan.<% else %>Every account starts on Free.<% end %> Owners choose a paid plan in Settings → Plan and pay by card; switch or cancel any time. Prices in <%= @plans.map(&:currency).uniq.to_sentence %><%= ", plus sales tax where it applies" if Billing.automatic_tax? %>.
+      Quotes, invoices and receipts (PDFs) never count toward storage. A Free account with no activity for 6 months is closed after 30 days’ notice by email.</p>
   </section>
 
   <section class="mx-auto max-w-6xl px-5 pt-14 sm:px-8" aria-labelledby="every-plan">
@@ -79,7 +90,7 @@
         <p class="mt-1 text-sm2 text-subtle">Free included.</p>
       </div>
       <ul class="grid gap-x-8 gap-y-2.5 text-sm text-subtle sm:grid-cols-2 lg:grid-cols-3">
-        <% [ "Unlimited clients", "Your own request page", "Online approval with a signature", "Scheduling and calendar",
+        <% [ "Visit reminders and “On my way”", "Your own request page", "Online approval with a signature", "Scheduling and calendar",
              "Technicians’ phone view", "Invoices and recorded payments", "PDFs with your logo", "Starter services for your industry",
              "Export all your data", "Email support" ].each do |item| %>
           <li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %><%= item %></li>
@@ -94,14 +105,16 @@
   <% free = @plans.find(&:free?) %>
   <div class="mt-10 divide-y divide-line border-y border-line">
     <% [
-         [ "What counts as a quote?",
-           "A quote counts once, the first time you send it, by email or by copying its link. Drafts, revisions and sending it again don’t count. Jobs, invoices and requests never count." ],
+         [ "What counts as a client served?",
+           "A client counts once in a month when they get a quote, a visit booked or an invoice from you, however many they get. Drafts, requests and payments never count, and you can keep as many clients on file as you like." ],
          [ "What happens when I reach my limit?",
-           "We let you know as you get close. At the limit you can still create and edit drafts, but new quotes wait until your count resets at the start of your next period: the 1st of the month (in your time zone) on Free, your billing date on a paid plan. Quotes you’ve already sent keep working: clients can still open and approve them, and your request page keeps taking requests." ],
+           "We let you know as you get close. At the limit, clients you’ve already served this month keep working without limit: send them more quotes, book more visits, send more invoices. Only the first quote, visit or invoice for a new client waits until your count resets at the start of your next period: the 1st of the month (in your time zone) on Free, your billing date on a paid plan. Your request page keeps taking requests and clients can always pay." ],
          [ "Do you charge per person?",
            "No. Each plan includes a number of team members#{" (#{plan_team(free).downcase} on #{free.name})" if free}. If you move to a plan with fewer, invitations not yet accepted are withdrawn first, then the people who joined most recently lose access (never the owner). Your plan page tells you who before you switch, so you can choose who stays by deactivating others first. Nothing they did is deleted." ],
          [ "Can I cancel any time?",
            "Yes. There’s no contract and no setup fee. Cancel in Settings → Plan: your plan runs to the end of what you’ve paid for, then you’re on Free, with nothing deleted." ],
+         [ "How much room is there for photos and files?",
+           "Photos and attachments have room on every plan: #{@plans.filter_map { "#{plan_storage(_1)&.delete_suffix(" of photos and attachments")} on #{_1.name}" if plan_storage(_1) }.to_sentence}. Quotes, invoices and receipts (the PDFs Shadetree makes) never count, on any plan." ],
          [ "Can I take my data with me?",
            "Yes, on every plan. Download your clients, quotes, jobs, invoices and payments as spreadsheets, or everything at once with your PDFs and photos." ]
        ].each_with_index do |(question, answer), index| %>

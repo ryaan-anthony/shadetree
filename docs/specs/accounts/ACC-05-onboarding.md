@@ -54,6 +54,8 @@ starter services, optional branding, and their first quote — with every step s
 
 ## Decisions
 
+- #621: setup asks "How do you work?" (ACC-11). With Quotes off the quote step becomes Create a
+  job → Schedule it → Send the invoice → Record a payment; with Requests off, no request step.
 - #289, 2026-11-22: the checklist is four steps on Home: add services and prices, add a client,
   send your first quote, get paid online (Stripe). The business details a quote needs open first
   from the quote step; branding moved out of the checklist (it's in Settings, and ACC-08's tour
@@ -63,8 +65,7 @@ starter services, optional branding, and their first quote — with every step s
   with **Add your phone or email** opening Settings at Contact details. Settings no longer marks
   phone and email "(optional)"; the card says to add one or both so clients can reach you
   (owner, 2026-12-01). The send-time check is QTE-04's (#519).
-- #482: **Get paid online** is optional: it no longer holds setup open for owners paid by check,
-  cash or bank transfer (owner, 2026-12-01).
+- #482: **Get paid online** is optional (owner, 2026-12-01).
 - #498: an optional step **Take requests online**: **Turn it on** switches the request form on in
   one click; once on, it offers **Copy link**. The form stays off by default (owner, 2026-12-01),
   and the Requests list's header line mentions the form only while it's on.
@@ -81,8 +82,7 @@ starter services, optional branding, and their first quote — with every step s
   things, when you're ready.") with **Hide**, and goes when they're all done or hidden, so a new
   owner still hears about the request form once (coordinator, 2026-12-01). `onboarded_at` is now
   stamped when every step is done; businesses stamped earlier keep it and see no card again.
-- #289 D: My day stays out of the menu for office staff; they reach it from Home's "Your day"
-  (JOB-04). Built as is (owner, 2026-11-22).
+- #289 D: My day stays out of the office menu; they reach it from Home (owner, 2026-11-22).
 - #589 (2026-12-02): an account without a business always lands on **Name your business** ("Your
   account is ready"); a setup form that fails (no industry, say) says so at the top, marks the
   field and keeps what was typed. Hours aren't pre-ticked (#502 stands): besides the checklist's

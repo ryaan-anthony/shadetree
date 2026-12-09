@@ -29,10 +29,11 @@ business = Business.find_or_create_by!(name: "Oakline Lawn & Landscape", owner: 
   b.onboarded_at = Time.current
 end
 
-# BIL-01: the demo business is on Starter (three people; "Powered by Shadetree" off). Run
-# `bin/rails plans:comp` or change it in the console to see other plans.
-business.update!(plan: Plan.find_by!(key: "starter"), billing_cycle_anchor: 40.days.ago.change(hour: 15)) if business.plan.key == "free" # BIL-02: a billing cycle
-# #579: the demo crew is bigger than Starter's three people, so Shadetree "comped" room for ten
+# BIL-01: the demo business is on Pro (five people, automations; "Powered by Shadetree" off). Run
+# `bin/rails plans:comp` or change it in the console to see other plans. #615: Starter is
+# retired, so a demo seeded on it before moves to Pro.
+business.update!(plan: Plan.find_by!(key: "pro"), billing_cycle_anchor: business.billing_cycle_anchor || 40.days.ago.change(hour: 15)) if business.plan.key.in?(%w[free starter]) # BIL-02: a billing cycle
+# #579: the demo crew is bigger than Pro's five people, so Shadetree "comped" room for ten
 # (OPS-04's per-business limit); without it new quotes and visits would be on hold.
 business.update!(plan_overrides: business.plan_overrides.merge("limits" => business.plan_overrides.fetch("limits", {}).merge("team_members" => 10)))
 
@@ -565,21 +566,22 @@ Tenancy.with_business(business) do
   end
 end
 
-# BIL-04: the demo business's Starter plan as a mirrored Stripe subscription, with its billing
+# BIL-04: the demo business's Pro plan as a mirrored Stripe subscription, with its billing
 # history (Settings → Plan, and the operator's business page). The ids are made up: they aren't
 # in any Stripe account, so with test keys try Checkout from a new business instead.
 Tenancy.with_business(business) do
+  Subscription.where(plan: Plan.where(key: "starter")).update_all(plan_id: business.plan_id) # #615: Starter retired
   unless Subscription.exists?
     anchor = business.billing_cycle_anchor || 40.days.ago.change(hour: 15)
     business.update_columns(stripe_customer_id: "cus_demo_oakline") if business.stripe_customer_id.nil?
     starts = anchor.advance(months: ((Time.current.year * 12 + Time.current.month) - (anchor.year * 12 + anchor.month)))
     starts = starts.advance(months: -1) if starts > Time.current
-    Subscription.create!(stripe_subscription_id: "sub_demo_oakline", status: "active", plan: Plan.find_by!(key: "starter"), interval: "monthly",
+    Subscription.create!(stripe_subscription_id: "sub_demo_oakline", status: "active", plan: Plan.find_by!(key: "pro"), interval: "monthly",
                          current_period_start: starts, current_period_end: starts.advance(months: 1), billing_cycle_anchor: anchor)
-    BillingEvent.record!("subscribed", details: { "plan" => "Starter", "interval" => "monthly" }, at: anchor)
-    BillingEvent.record!("plan_changed", details: { "from" => "Free", "to" => "Starter" }, at: anchor)
+    BillingEvent.record!("subscribed", details: { "plan" => "Pro", "interval" => "monthly" }, at: anchor)
+    BillingEvent.record!("plan_changed", details: { "from" => "Free", "to" => "Pro" }, at: anchor)
     [ anchor, anchor.advance(months: 1) ].select { _1 <= Time.current }.each_with_index do |paid_at, index|
-      BillingEvent.record!("payment_succeeded", details: { "amount_cents" => 1900, "currency" => "usd", "invoice" => "DEMO-000#{index + 1}" },
+      BillingEvent.record!("payment_succeeded", details: { "amount_cents" => 4900, "currency" => "usd", "invoice" => "DEMO-000#{index + 1}" },
                                                 dedupe_key: "paid:demo#{index}", at: paid_at + 1.minute)
     end
   end

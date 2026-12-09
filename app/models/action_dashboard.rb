@@ -19,10 +19,11 @@ class ActionDashboard
 
   def groups
     @groups ||= [
-      group(:new_requests, "New requests", ServiceRequest.where(status: "new").includes(:client).order(:created_at, :id), [ :admin_service_requests_path, {} ]),
-      group(:changes_requested, "Changes asked for", quotes.where(status: "changes_requested").order(:updated_at, :id), [ :admin_quotes_path, { filter: "changes_requested" } ]),
-      group(:awaiting_answer, "Quotes awaiting an answer", Quote.filtered("awaiting", today:).includes(:client).order(:sent_at, :id), [ :admin_quotes_path, { filter: "awaiting" } ]),
-      group(:work_not_booked, "Work not booked", quotes.with_work_to_do.includes(:line_items).order(:updated_at, :id), [ :admin_quotes_path, { filter: "approved" } ]),
+      # #621: a stage switched off in How you work isn't on Home.
+      (group(:new_requests, "New requests", ServiceRequest.where(status: "new").includes(:client).order(:created_at, :id), [ :admin_service_requests_path, {} ]) if business.requests_on?),
+      (group(:changes_requested, "Changes asked for", quotes.where(status: "changes_requested").order(:updated_at, :id), [ :admin_quotes_path, { filter: "changes_requested" } ]) if business.quotes_on?),
+      (group(:awaiting_answer, "Quotes awaiting an answer", Quote.filtered("awaiting", today:).includes(:client).order(:sent_at, :id), [ :admin_quotes_path, { filter: "awaiting" } ]) if business.quotes_on?),
+      (group(:work_not_booked, "Work not booked", quotes.with_work_to_do.includes(:line_items).order(:updated_at, :id), [ :admin_quotes_path, { filter: "approved" } ]) if business.quotes_on?),
       group(:to_schedule, "Jobs to schedule", Job.where(status: "unscheduled").includes(:client).order(:created_at, :id), [ :admin_jobs_path, { filter: "unscheduled" } ]),
       group(:to_invoice, "Ready to invoice", Job.ready_to_invoice.includes(:client).order(:completed_at, :id), [ :admin_jobs_path, { filter: "to_invoice" } ]),
       group(:overdue, "Overdue invoices", Invoice.where(status: Invoice::OUTSTANDING).where(due_on: ...today).includes(:client).order(:due_on, :id), [ :admin_invoices_path, { filter: "overdue" } ]),
@@ -56,8 +57,8 @@ class ActionDashboard
   def month = today.beginning_of_month..today
 
   # BIL-02: quotes sent in the usage period, and the plan's limit (nil when unlimited).
-  def quotes_sent_this_period = entitlements.used(:quotes_sent)
-  def quote_limit = entitlements.limit(:quotes_sent)
+  def clients_served_this_period = entitlements.used(:clients_served) # #615
+  def client_limit = entitlements.limit(:clients_served)
   def entitlements = @entitlements ||= business.entitlements
 
   # Of the quotes answered this month, the share approved, by each quote's latest answer (one

@@ -64,6 +64,8 @@
     <%= button_to reopen_admin_job_path(job), method: :patch, class: button_classes(:secondary), form: { class: "contents" } do %><%= icon "rotate-ccw" %> Reopen<% end %>
   <% end %>
 <% end %>
+<%# #615: booking this client's first visit waits while the plan has no room for a new client. %>
+<%= render "admin/usage/limit_notice", client: job.client if job.open? && can?(:schedule) %>
 
 <% if visits_done %><%# JOB-04 (#496): the job doesn't complete itself; this is the next step %>
   <div class="banner banner-info mb-6" id="job-visits-done"><%= icon "check-circle" %>

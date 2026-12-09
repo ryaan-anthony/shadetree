@@ -1,9 +1,9 @@
 # Plans (BIL-01). Operators change plans without a deploy (until the operator console, OPS-02):
 #   bin/rails plans:list
-#   bin/rails plans:set PLAN=free LIMIT=quotes_sent VALUE=10      # VALUE=unlimited for no limit
+#   bin/rails plans:set PLAN=free LIMIT=clients_served VALUE=10   # VALUE=unlimited for no limit
 #   bin/rails plans:set PLAN=pro FEATURE=sms VALUE=true
-#   bin/rails plans:set PLAN=starter FIELD=monthly_price VALUE=24 # or annual_price, name, public…
-#   bin/rails plans:comp BUSINESS=<uid> LIMIT=quotes_sent VALUE=50 # one business's override
+#   bin/rails plans:set PLAN=pro FIELD=monthly_price VALUE=54     # or annual_price, name, public…
+#   bin/rails plans:comp BUSINESS=<uid> LIMIT=clients_served VALUE=50 # one business's override
 #   bin/rails plans:sync                                           # add plans missing from the database
 # Every db:prepare adds plans missing from the database; existing plans are never overwritten.
 Rake::Task["db:prepare"].enhance { Rake::Task["plans:sync"].invoke } if Rake::Task.task_defined?("db:prepare")

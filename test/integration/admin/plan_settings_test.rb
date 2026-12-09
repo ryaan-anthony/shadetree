@@ -15,15 +15,18 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#current-plan", /You're on Free/
     assert_select "#limit-team_members", /1 of 2/
-    assert_select "#limit-quotes_sent", /0 of 5/
-    assert_select "#compare-plans th", /Starter.*\$19\.00\/month/m
+    assert_select "#limit-clients_served", /0 of 10/
+    assert_select "#limit-storage_bytes", 0, "storage isn't metered yet (#625): only in Compare plans"
+    assert_select "#compare-plans th", /Pro.*\$49\.00\/month/m
+    assert_select "#compare-plans th", { text: /Starter/, count: 0 }, "retired (#615)"
+    assert_select "#compare-plans tr", /Photos and attachments\s*1 GB\s*50 GB\s*150 GB/
+    assert_select "#compare-plans tr#limit-documents", /Quotes, invoices and receipts \(PDFs\)\s*No limit\s*No limit\s*No limit/
     assert_select "#compare-plans th", /Free \(yours\)/
     assert_select "#compare-plans td", /Unlimited/
     assert_select "#current-plan [id^=feature-], #current-plan #plan-features", 0, "the features are in Compare plans, not repeated in the summary"
-    assert_select "#current-plan #limit-quotes_sent #usage-resets", /resets on/
-    assert_select "#compare-plans #feature-locations th", "More than one location"
+    assert_select "#current-plan #limit-clients_served #usage-resets", /resets on/
+    assert_select "#compare-plans #feature-locations th", "Unlimited locations"
 
-    plans(:starter).update!(public: false)
     @business.update!(plan: plans(:starter))
     get admin_plan_path
     assert_select "#compare-plans th", /Starter \(yours\)/, "a hidden plan the business is on still shows"
@@ -35,15 +38,15 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     @business.update!(plan_overrides: { "features" => { "locations" => true }, "limits" => { "team_members" => 7 } })
     get admin_plan_path
     free = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Free (yours)") }
-    starter = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Starter") }
+    pro = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Pro") }
     cells = ->(row) { css_select("#compare-plans tr#{row} > *").map { _1.text.squish } }
     assert_equal "Included", cells.call("#feature-locations")[free], "the override shows in Free's own column"
-    assert_equal "Not included", cells.call("#feature-locations")[starter]
+    assert_equal "Not included", cells.call("#feature-locations")[pro]
     team_row = css_select("#compare-plans tbody tr").find { _1.at("th").text == "Team members" }
     assert_equal "7", team_row.css("> *")[free].text.squish
-    assert_equal "3", team_row.css("> *")[starter].text.squish
+    assert_equal "5", team_row.css("> *")[pro].text.squish
     assert_select "#current-plan .figures #limit-team_members dd.figure", "1 of 7"
-    assert_select "#current-plan .figures #limit-quotes_sent dd.figure-note#usage-resets", /resets on/
+    assert_select "#current-plan .figures #limit-clients_served dd.figure-note#usage-resets", /resets on/
   end
 
   test "a comp's end date is shown as a date, not as markup" do
@@ -102,7 +105,7 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_raises(ActiveRecord::RecordInvalid) { Business.create!(owner: @owner, name: "Sneaky", industry: "landscaping", timezone: "America/New_York") }
     @owner.owned_businesses.where.not(id: @business.id).first.update!(plan: plans(:starter))
     post admin_business_path, params: { business: { name: "Fourth", industry: "landscaping", timezone: "America/New_York" } }
-    assert_redirected_to admin_root_path
+    assert_redirected_to edit_admin_workflow_path(from: "setup") # #621
   end
 
   test "usage shows on the plan page with the reset date, by the send action, and on the dashboard" do
@@ -116,18 +119,18 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
       as_business(@business) { quote.mark_sent!(by: @owner, channel: "link") }
       draft = as_business(@business) { Quote.start(client: quote.client).tap { _1.sync_line_items([ { "key" => "a", "name" => "Work", "quantity" => "1", "unit_price" => "100" } ]) && _1.save! } }
       get edit_admin_quote_path(draft)
-      assert_select "#quote-usage", /Used 1 of your 5 free quotes this month/ # #289: what the 5 is
+      assert_select "#client-usage", /Served 1 of your 10 free clients this month/ # #289: what the 10 is
       get new_admin_quote_send_path(draft)
-      assert_select "#quote-usage", /Used 1 of your 5 free quotes this month/
+      assert_select "#client-usage", /Served 1 of your 10 free clients this month/
       get admin_root_path
-      assert_select "#quotes-sent-usage", "1"
-      assert_select "#quotes-sent-allowance", /Of your 5 free quotes this month · resets Dec 1, 2026/
+      assert_select "#clients-served-usage", "1"
+      assert_select "#clients-served-allowance", /Of your 10 free clients this month · resets Dec 1, 2026/
       as_business(@business) { quote.reload.revise!(by: @owner) }
       get edit_admin_quote_path(quote)
-      assert_select "#quote-usage", 0, "a revision's send doesn't count"
+      assert_select "#client-usage", 0, "a revision's send doesn't count"
       @business.update!(plan: plans(:business))
       get edit_admin_quote_path(draft)
-      assert_select "#quote-usage", 0, "no limit, no indicator"
+      assert_select "#client-usage", 0, "no limit, no indicator"
     end
   end
 

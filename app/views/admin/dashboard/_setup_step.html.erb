@@ -35,6 +35,18 @@
                 elsif latest_draft then edit_admin_quote_path(latest_draft, from: "setup")
                 else new_admin_quote_path(from: "setup") end %>
       <%= link_to step.action, path, class: button_classes(:secondary, :sm) %>
+    <%# #621: with Quotes off, the first job from creation to payment %>
+    <% when "job" %>
+      <%= link_to step.action, new_admin_job_path, class: button_classes(:secondary, :sm) %>
+    <% when "schedule" %>
+      <% job = checklist.job_to_schedule %>
+      <%= link_to step.action, job ? new_admin_job_visit_path(job) : admin_jobs_path, class: button_classes(:secondary, :sm) %>
+    <% when "invoice" %>
+      <% invoice, job = checklist.invoice_to_send, checklist.job_to_invoice %>
+      <%= link_to step.action, invoice ? new_admin_invoice_send_path(invoice) : (job ? admin_job_path(job) : new_admin_invoice_path), class: button_classes(:secondary, :sm) %>
+    <% when "payment" %>
+      <% invoice = checklist.invoice_to_pay %>
+      <%= link_to step.action, invoice ? admin_invoice_path(invoice) : admin_invoices_path, class: button_classes(:secondary, :sm) %>
     <% when "payments" %>
       <% if can?(:billing) %>
         <%= link_to step.action, admin_payment_account_path, class: button_classes(:secondary, :sm) %>

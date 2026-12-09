@@ -8,7 +8,8 @@
 #   period.range           # => Nov 1 00:00 EST ... Dec 1 00:00 EST
 #   period.resets_on       # => Dec 1 (a date, in the business's zone)
 #   period.billing_cycle?  # => false on a calendar month
-#   period.used            # => 3 quotes sent in it
+#   period.clients_served  # => 3 clients with a quote sent, a visit scheduled or an invoice sent in it (#615)
+#   period.served?(client) # => whether that client already counts in it
 UsagePeriod = Data.define(:business, :starts_at, :ends_at, :billing_cycle) do
   def self.for(business, at: Time.current)
     anchor = business.billing_cycle_anchor&.utc
@@ -30,8 +31,16 @@ UsagePeriod = Data.define(:business, :starts_at, :ends_at, :billing_cycle) do
   def range = starts_at...ends_at
   def resets_on = ends_at.to_date
 
-  # Quotes sent in the period: one indexed count (business, kind, time).
-  def used(kind = "quote_sent") = Tenancy.with_business(business) { UsageEvent.where(kind:, occurred_at: range).count }
+  # Events of one kind in the period: one indexed count (business, kind, time).
+  def used(kind) = Tenancy.with_business(business) { UsageEvent.where(kind:, occurred_at: range).count }
+
+  # #615: the distinct clients served in the period (a quote sent, a visit scheduled or an invoice
+  # sent), however many each got.
+  def clients_served = Tenancy.with_business(business) { events.distinct.count(:client_id) }
+
+  def served?(client) = client.present? && Tenancy.with_business(business) { events.exists?(client_id: client.id) }
+
+  private def events = UsageEvent.where(occurred_at: range).where.not(client_id: nil)
 
   # This period and the ones before it, newest first (for operators). Each is worked out as it
   # was: calendar months before a paid plan's anchor, billing cycles after it.

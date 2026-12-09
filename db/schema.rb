@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_200100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -265,6 +265,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.datetime "send_review_requested_at"
     t.string "send_review_previous_name"
     t.datetime "team_over_limit_since"
+    t.boolean "requests_enabled", default: true, null: false
+    t.boolean "quotes_enabled", default: true, null: false
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -1763,7 +1765,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.datetime "occurred_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "client_id"
     t.index ["business_id", "kind", "occurred_at"], name: "index_usage_events_on_business_id_and_kind_and_occurred_at"
+    t.index ["business_id", "occurred_at", "client_id"], name: "index_usage_events_on_business_occurred_client"
     t.index ["kind", "subject_type", "subject_id"], name: "index_usage_events_on_kind_and_subject_type_and_subject_id", unique: true
   end
 

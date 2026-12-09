@@ -88,8 +88,9 @@
         <div class="flex justify-between gap-3"><dt class="text-subtle">Stripe customer</dt><dd class="break-all text-right" id="stripe-customer"><%= link_to @business.stripe_customer_id, stripe_dashboard_url("customers/#{@business.stripe_customer_id}"), class: "text-ink underline-offset-2 hover:underline", target: "_blank", rel: "noopener" %></dd></div>
       <% end %>
       <% Plan::LIMITS.each do |key, label| %>
-        <% limit = entitlements.limit(key) %>
-        <div class="flex justify-between gap-3" id="usage-<%= key %>"><dt class="text-subtle"><%= label %></dt><dd class="font-semibold text-ink"><%= limit ? "#{entitlements.used(key)} of #{limit}" : "#{entitlements.used(key)}, no limit" %></dd></div>
+        <% limit, used = entitlements.limit(key), entitlements.used(key) %>
+        <%# storage isn't metered yet (#625): its limit alone %>
+        <div class="flex justify-between gap-3" id="usage-<%= key %>"><dt class="text-subtle"><%= label %></dt><dd class="font-semibold text-ink"><%= if used.nil? then plan_limit_label(key, limit) elsif limit then "#{used} of #{limit}" else "#{used}, no limit" end %></dd></div>
       <% end %>
     </dl>
     <% if @business.plan_overrides.present? %>
@@ -141,7 +142,7 @@
     <% else %>
       <p class="px-5 pt-4 text-sm2 text-muted" id="billing-events">No subscription activity yet.</p>
     <% end %>
-    <p class="border-t border-line px-5 pt-4 text-sm2 text-muted">Quotes sent in each usage period:</p>
+    <p class="border-t border-line px-5 pt-4 text-sm2 text-muted">Clients served in each usage period:</p>
     <ul class="list">
       <% @summary.usage_history.each do |period, used| %>
         <li class="text-sm"><span class="flex-1 text-subtle"><%= local_date(period.starts_at) %> – <%= local_date(period.ends_at - 1.second) %></span><span class="tabular font-semibold text-ink"><%= used %></span></li>

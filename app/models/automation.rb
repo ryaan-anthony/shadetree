@@ -26,6 +26,8 @@ module Automation
     return unless business.active? && business.entitlements.feature?(:automations)
 
     Tenancy.with_business(business) do
+      return if AutomationRule.paused_triggers(business).include?(trigger) # #621: its stage is switched off
+
       AutomationRule.active.where(business_id: business.id, trigger:).find_each { start(_1, subject) }
     end
   rescue StandardError => e
@@ -122,6 +124,7 @@ module Automation
     return "The automation is switched off." unless rule.enabled?
     return "Automations aren't included in the plan any more." unless run.business.entitlements.feature?(:automations)
     return "The automation now starts on something else." if run.trigger != rule.trigger
+    return rule.paused_reason(run.business) if rule.paused_reason(run.business) # #621
     return "The record no longer exists." unless run.subject
     return "The client's details were erased." if AutomationActions.client_erased?(run.subject)
     # #495: staff can mark a declined quote approved; a delayed "declined" run no longer applies.

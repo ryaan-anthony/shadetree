@@ -149,6 +149,7 @@ Rails.application.routes.draw do
     end
 
     # Settings → Automations (NTF-04)
+    resource :workflow, only: %i[edit update] # #621: Settings → Workflow → How you work (and setup's "How do you work?")
     resources :automations, only: %i[index new create edit update destroy] do
       post :recipe, on: :collection
       patch :toggle, on: :member

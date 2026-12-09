@@ -5,6 +5,7 @@ class Admin::VisitsController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   requires_permission :schedule
+  include ClientAllowance
   before_action :set_job
   before_action :set_visit, only: %i[edit update cancel restore complete]
   before_action :require_open_job, only: %i[new create]
@@ -12,6 +13,9 @@ class Admin::VisitsController < Admin::BaseController
   # putting a cancelled one back); existing ones still change, and a recurring quote's series keeps
   # booking what the client agreed to.
   before_action(only: %i[new create restore]) { redirect_to admin_job_path(@job), alert: TeamLimit.frozen_message(current_business) if TeamLimit.frozen?(current_business) }
+  # #615: booking a visit serves the job's client; at the plan's limit, a client not yet served this
+  # period waits (a recurring quote's series still books what the client agreed to).
+  before_action(only: %i[new create]) { refuse_new_client(admin_job_path(@job)) unless client_allowed?(@job.client) }
 
   def new
     on = Visit.parse_date(params[:on]) # from the calendar's "Needs scheduling" (JOB-03); never a past day
@@ -40,7 +44,10 @@ class Admin::VisitsController < Admin::BaseController
     end
     return render(:new, status: :unprocessable_content) if warn?(visits) # Turbo only shows a form's non-redirect response with an error status
 
-    Visit.schedule_all!(visits, by: current_user, notify_client: notify_client?)
+    Visit.transaction do
+      claim_client_allowance!(@job.client)
+      Visit.schedule_all!(visits, by: current_user, notify_client: notify_client?)
+    end
     notice = visits.one? ? "Visit scheduled for #{@visit.when_label}." : "#{visits.size} visits scheduled, #{visits.first.scheduled_on.strftime("%b %-d")} to #{visits.last.scheduled_on.strftime("%b %-d")}."
     redirect_to(from_schedule? ? back_to_schedule(date: @visit.scheduled_on, focus: @visit.uid) : after_visit_path, notice:)
   rescue Visit::BadDates => error
@@ -49,6 +56,8 @@ class Admin::VisitsController < Admin::BaseController
   rescue ActiveRecord::RecordInvalid => error
     @visit.errors.add(:base, error.message.delete_prefix("Validation failed: ")) unless error.record == @visit
     render :new, status: :unprocessable_content
+  rescue ClientAllowance::LimitReached
+    refuse_new_client(admin_job_path(@job))
   rescue Visit::NotOpen => error # the job was finished meanwhile
     redirect_to after_visit_path, alert: error.message
   end

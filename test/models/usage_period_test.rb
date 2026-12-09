@@ -57,7 +57,7 @@ class UsagePeriodTest < ActiveSupport::TestCase
     assert_equal anchor, history[3].ends_at
   end
 
-  test "a quote counts once however often it's sent; a plan change keeps the period's usage" do
+  test "a quote (and its client) counts once however often it's sent; a plan change keeps the period's usage" do
     first, second = quote, quote
     Tenancy.with_business(@business) do
       first.mark_sent!(by: @owner, channel: "link")
@@ -66,27 +66,27 @@ class UsagePeriodTest < ActiveSupport::TestCase
       first.mark_sent!(by: @owner, channel: "link")
       second.mark_sent!(by: @owner, channel: "email", recipient: "m@example.com")
     end
-    assert_equal 2, @business.entitlements.used(:quotes_sent)
-    assert_equal 3, @business.entitlements.remaining(:quotes_sent)
+    assert_equal 2, @business.entitlements.used(:clients_served)
+    assert_equal 8, @business.entitlements.remaining(:clients_served)
     @business.update!(plan: plans(:starter))
     entitlements = @business.reload.entitlements
-    assert_equal [ 2, 28 ], [ entitlements.used(:quotes_sent), entitlements.remaining(:quotes_sent) ], "same usage, the new limit"
+    assert_equal [ 2, 28 ], [ entitlements.used(:clients_served), entitlements.remaining(:clients_served) ], "same usage, the new limit"
   end
 
   test "history keeps earlier periods; another business's sends never count; counting is one query" do
     travel_to Time.utc(2026, 9, 10) do
-      Tenancy.with_business(@business) { UsageEvent.record!("quote_sent", quote, at: 3.months.ago) }
+      Tenancy.with_business(@business) { quote.then { UsageEvent.record!("quote_sent", _1, client: _1.client, at: 3.months.ago) } }
       Tenancy.with_business(businesses(:two)) do
         client = Client.create!(display_name: "Theirs", contact_methods_attributes: [ { kind: "phone", value: "5550109999" } ])
-        UsageEvent.record!("quote_sent", Quote.start(client:))
+        UsageEvent.record!("quote_sent", Quote.start(client:), client:)
       end
       history = UsagePeriod.for(@business).history(count: 24)
       assert_equal 24, history.size
-      assert_equal [ 0, 0, 0, 1 ], history.first(4).map(&:used)
+      assert_equal [ 0, 0, 0, 1 ], history.first(4).map(&:clients_served)
       assert_equal Date.new(2026, 6, 1), history[3].starts_at.to_date
       queries = 0
       callback = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
-      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { UsagePeriod.for(@business).used }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { UsagePeriod.for(@business).clients_served }
       assert_equal 1, queries
     end
   end

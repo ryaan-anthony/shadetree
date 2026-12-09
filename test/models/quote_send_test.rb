@@ -34,8 +34,8 @@ class QuoteSendTest < ActiveSupport::TestCase
 
   test "usage is recorded once even if recorded twice" do
     as_business(@business) do
-      assert UsageEvent.record!("quote_sent", @quote)
-      assert_not UsageEvent.record!("quote_sent", @quote)
+      assert UsageEvent.record!("quote_sent", @quote, client: @quote.client)
+      assert_not UsageEvent.record!("quote_sent", @quote, client: @quote.client)
       assert_equal @business.id, UsageEvent.sole.business_id
       assert_raises(ArgumentError) { UsageEvent.record!("quote_viewed", @quote) }
     end

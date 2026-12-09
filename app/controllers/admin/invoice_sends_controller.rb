@@ -7,6 +7,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
   impersonation :allowed
   include ConfirmedSender
   include ZeroTotalGuard
+  include ClientAllowance
 
   requires_permission :office
   # Emails per business per hour (shared with quotes' limit), and per invoice per day.
@@ -19,6 +20,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
   before_action :require_named_lines
   before_action :require_confirmed_sender, only: :create
   before_action -> { require_reachable_business(@invoice, new_admin_invoice_send_path(@invoice)) }, only: :create # #519
+  before_action :require_client_allowance, only: :create # #615
   zero_total_guard :@invoice, path: :new_admin_invoice_send_path
 
   def new
@@ -35,6 +37,8 @@ class Admin::InvoiceSendsController < Admin::BaseController
     return refuse_links_during_review(new_admin_invoice_send_path(@invoice)) if params[:channel] == "link" && links_held?
 
     params[:channel] == "link" ? send_link : send_email
+  rescue ClientAllowance::LimitReached
+    refuse_new_client(new_admin_invoice_send_path(@invoice))
   rescue ActiveRecord::RecordInvalid => error
     problems = error.record.errors.full_messages.to_sentence
     redirect_to helpers.staff_invoice_path(@invoice.reload), alert: "Fix the invoice before sending: #{problems}."
@@ -62,8 +66,17 @@ class Admin::InvoiceSendsController < Admin::BaseController
     redirect_to edit_admin_invoice_path(@invoice), alert: problem, flash: { line_names: true } # #590: an autosave with every line named clears it
   end
 
+  # #615: an invoice's first send serves its client; at the plan's limit, one for a client not yet
+  # served this period waits. Resends and revisions don't count again; payments are never blocked.
+  def first_send? = @invoice.sent_at.nil?
+
+  def require_client_allowance
+    refuse_new_client(new_admin_invoice_send_path(@invoice)) if first_send? && !client_allowed?(@invoice.client)
+  end
+
   def send_link
     Invoice.transaction do
+      claim_client_allowance!(@invoice.client) if first_send?
       @invoice.mark_sent!(by: current_user, channel: "link")
       @invoice.client_link!
     end
@@ -80,6 +93,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
     # One transaction: the send and the email record commit together, and the email job is
     # enqueued only after commit, so an invoice is never "sent" without its email.
     Invoice.transaction do
+      claim_client_allowance!(@invoice.client) if first_send?
       invoice_send = @invoice.mark_sent!(by: current_user, channel: "email", recipient: @form.to, cc: @form.cc_header)
       link = @invoice.client_link!
       email = InvoiceMailer.send_later(:sent, business: current_business, to: @form.to, kind: "invoice_sent", related: @invoice,

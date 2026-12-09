@@ -1,0 +1,58 @@
+<%# #621: the business's workflow. At setup ("How do you work?", from=setup) it's one step with
+    Skip; in Settings it's Workflow → How you work. Requests and Quotes switch; Jobs and Invoices
+    are always on. %>
+<% setup = from_setup? %>
+<% content_for :title, setup ? "How do you work?" : "How you work" %>
+<% if setup %>
+  <%= page_header "How do you work?", lede: "Choose the steps you use. You can change this any time in Settings." %>
+<% else %>
+  <%= render "admin/businesses/settings_header", current: "workflow" %>
+<% end %>
+
+<div class="form-split">
+  <%= form_with model: @business, url: admin_workflow_path(from: ("setup" if setup)), method: :patch, id: "workflow-form" do |f| %>
+    <%= card title: ("How you work" unless setup), subtitle: ("Switch off what you don't use. It's hidden, not deleted: switch it back on and everything is there." unless setup) do %>
+      <% if @open_quotes %><%# warned, not blocked %>
+        <div class="banner banner-warning mb-4" role="note" id="quotes-off-warning"><%= icon "alert-triangle" %>
+          <div class="flex-1">
+            <p class="font-semibold text-ink">You have <%= [ (pluralize(@open_quotes[:drafts], "draft quote") if @open_quotes[:drafts].positive?), (pluralize(@open_quotes[:sent], "sent quote") if @open_quotes[:sent].positive?) ].compact.to_sentence %> waiting.</p>
+            <p>With Quotes off they're hidden from your menu and Home, but kept. Clients can still open and approve quotes you've sent, and links to them keep working.</p>
+          </div>
+        </div>
+      <% end %>
+      <%# The four stages as a simple flow: the two that switch, then the two that are always on. %>
+      <ol class="space-y-3" id="workflow-stages" aria-label="Your workflow">
+        <li class="rounded-control border border-line p-3.5" id="stage-requests">
+          <%= f.check :requests_enabled, label: "Clients ask through a request form", hint: "Requests: new work from your request page and phone calls." %>
+        </li>
+        <li class="rounded-control border border-line p-3.5" id="stage-quotes">
+          <%= f.check :quotes_enabled, label: "I send quotes before the work", hint: "Quotes: clients approve the price online before you book it." %>
+        </li>
+        <li class="flex items-start gap-2.5 rounded-control border border-line bg-sunken p-3.5" id="stage-jobs">
+          <%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %>
+          <span><span class="font-medium text-ink">Jobs and visits</span><span class="check-hint">Always on: the work, and when you do it.</span></span>
+        </li>
+        <li class="flex items-start gap-2.5 rounded-control border border-line bg-sunken p-3.5" id="stage-invoices">
+          <%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %>
+          <span><span class="font-medium text-ink">Invoices and payments</span><span class="check-hint">Always on: getting paid.</span></span>
+        </li>
+      </ol>
+      <div class="mt-6 flex flex-wrap items-center justify-end gap-2">
+        <% if setup %>
+          <%= link_to "Skip for now", admin_root_path, class: button_classes(:tertiary), id: "skip-workflow" %>
+          <%= f.submit_button "Continue", size: :lg %>
+        <% elsif @open_quotes %>
+          <%= hidden_field_tag :confirmed, "1" %>
+          <%= link_to "Keep Quotes on", edit_admin_workflow_path, class: button_classes(:tertiary) %>
+          <%= f.submit_button "Turn Quotes off anyway" %>
+        <% else %>
+          <%= f.submit_button "Save" %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+  <aside class="mt-4 text-sm2 text-muted">
+    <p>Switching a step off hides it from the menu, Home, the setup checklist, the tour and the buttons for new work. Nothing is deleted, and links to existing requests and quotes still work.</p>
+    <% unless setup %><p class="mt-2">With Requests off, your public request page stops taking requests. Automations that start on a switched-off step are paused. <%= learn_more(:workflow) %></p><% end %>
+  </aside>
+</div>

@@ -11,6 +11,17 @@ module BillingHelper
     end
   end
 
+  # #615: a plan's limit in the comparison: "Unlimited", "Not included", "5" or a size ("1 GB").
+  def plan_limit_label(key, limit)
+    return "Unlimited" if limit.nil?
+    return "Not included" if limit.zero?
+
+    Plan::SIZE_LIMITS.include?(key.to_s) ? number_to_human_size(limit, precision: 3, strip_insignificant_zeros: true) : number_with_delimiter(limit)
+  end
+
+  # #615: the row beside storage: generated documents never count toward it.
+  PLAN_DOCUMENTS_LABEL = "Quotes, invoices and receipts (PDFs)"
+
   # The plan a business moves to when nothing else applies (BIL-05), looked up once a request.
   def free_plan = @free_plan ||= Plan.default!
 
@@ -38,10 +49,10 @@ module BillingHelper
     sentence.strip
   end
 
-  # #484: what changes when a trial ends on Free, in the owner's own numbers for quotes and team
-  # (owner, 2026-12-01), and a general sentence for the rest. Free's limits and features with the
-  # business's overrides on top, as Entitlements resolves them. A trial counts quotes by calendar
-  # month, as Free does.
+  # #484: what changes when a trial ends on Free, in the owner's own numbers for clients served
+  # (#615) and team (owner, 2026-12-01), and a general sentence for the rest. Free's limits and
+  # features with the business's overrides on top, as Entitlements resolves them. A trial counts
+  # clients by calendar month, as Free does.
   def trial_free_changes(business)
     free = free_plan
     overrides = business.plan_overrides
@@ -49,12 +60,12 @@ module BillingHelper
     free_feature = ->(key) { overrides.fetch("features", {}).fetch(key) { free.features[key] == true } }
     entitlements = business.entitlements
     lines = []
-    if (limit = free_limit.call("quotes_sent"))
-      sent = entitlements.used(:quotes_sent)
+    if (limit = free_limit.call("clients_served"))
+      served = entitlements.used(:clients_served)
       lines << if entitlements.period.range.cover?(business.trial_ends_at)
-        "Quotes: you've sent #{sent} this month, and #{free.name} allows #{limit} a month.#{" New quotes wait for next month." if sent >= limit}"
+        "Clients: you've served #{served} this month, and #{free.name} allows #{limit} a month.#{" New clients wait for next month; the ones you've served keep working." if served >= limit}"
       else
-        "Quotes: you've sent #{sent} this month. #{free.name} allows #{limit} a month, counted from the 1st."
+        "Clients: you've served #{served} this month. #{free.name} allows #{limit} a month, counted from the 1st."
       end
     end
     if (limit = free_limit.call("team_members"))
@@ -73,38 +84,47 @@ module BillingHelper
     lines << "Your clients, quotes, jobs and invoices all stay. Nothing is deleted."
   end
 
-  # #289: what "1 of 5" means, where it's shown: whose quotes, which period. nil without a limit
-  # (or with none included). count: false leaves the number out, for beside a big figure.
-  #   "Used 1 of your 5 free quotes this month"
-  #   "Used 12 of your 30 Starter quotes this billing period (trial)"
-  #   "You've used all 5 free quotes this month"
-  #   count: false => "Of your 5 free quotes this month" / "All 5 free quotes used this month"
-  def quote_allowance(entitlements, used: entitlements.used(:quotes_sent), count: true)
-    limit = entitlements.limit(:quotes_sent)
+  # #289, #615: what "1 of 10" means, where it's shown: which plan's clients, which period. nil
+  # without a limit (or with none included). count: false leaves the number out, for beside a big
+  # figure.
+  #   "Served 1 of your 10 free clients this month"
+  #   "You've served all 10 free clients this month"
+  #   count: false => "Of your 10 free clients this month" / "All 10 free clients served this month"
+  def client_allowance(entitlements, used: entitlements.used(:clients_served), count: true)
+    limit = entitlements.limit(:clients_served)
     return if limit.nil? || limit.zero?
 
     plan = entitlements.plan
-    quotes = "#{limit} #{plan.free? ? "free" : plan.name} quotes"
-    period = quote_allowance_period(entitlements)
-    trial = quote_allowance_trial(entitlements)
-    text = if used >= limit then count ? "You've used all #{quotes} #{period}" : "All #{quotes} used #{period}"
-    else count ? "Used #{used} of your #{quotes} #{period}" : "Of your #{quotes} #{period}"
+    clients = "#{limit} #{plan.free? ? "free" : plan.name} #{"client".pluralize(limit)}"
+    period = client_allowance_period(entitlements)
+    trial = client_allowance_trial(entitlements)
+    text = if used >= limit then count ? "You've served all #{clients} #{period}" : "All #{clients} served #{period}"
+    else count ? "Served #{used} of your #{clients} #{period}" : "Of your #{clients} #{period}"
     end
     "#{text}#{trial}"
   end
 
-  # BIL-06: what the sidebar's meter counts, in #289's words: "Free quotes sent this month",
-  # "Starter quotes sent this billing period (trial)". #590 (R3-61): "sent", so drafts aren't
-  # taken to count; only a quote's first send does (BIL-02).
-  def quote_allowance_label(entitlements)
+  # BIL-06: what the sidebar's meter counts: "Free clients served this month", "Pro clients served
+  # this billing period (trial)". A client counts once they get a quote, a visit or an invoice.
+  def client_allowance_label(entitlements)
     plan = entitlements.plan
-    "#{plan.free? ? "Free" : plan.name} quotes sent #{quote_allowance_period(entitlements)}#{quote_allowance_trial(entitlements)}"
+    "#{plan.free? ? "Free" : plan.name} clients served #{client_allowance_period(entitlements)}#{client_allowance_trial(entitlements)}"
   end
 
-  def quote_allowance_period(entitlements) = entitlements.period.billing_cycle? ? "this billing period" : "this month"
-  def quote_allowance_trial(entitlements) = (" (trial)" if entitlements.business.billing_status == "trialing")
+  def client_allowance_period(entitlements) = entitlements.period.billing_cycle? ? "this billing period" : "this month"
+  def client_allowance_trial(entitlements) = (" (trial)" if entitlements.business.billing_status == "trialing")
 
-  # #289: the plan that brings a feature, for "View only on Starter. Automations come with Pro
+  # #615: the message when a new client would go over the limit, for the refusal and the send pages.
+  def client_limit_message(entitlements)
+    limit = entitlements.limit(:clients_served)
+    resets = l(entitlements.period.resets_on)
+    return "Your #{entitlements.plan.name} plan doesn't include serving clients. Upgrade to send quotes and invoices and book visits." if limit.zero?
+
+    "Your #{entitlements.plan.name} plan includes #{pluralize(limit, "client")} #{client_allowance_period(entitlements).sub("this", "a")}, and you've reached it. " \
+      "Clients you've already served keep working. New clients can wait until #{resets}, or upgrade for unlimited clients."
+  end
+
+  # #289: the plan that brings a feature, for "View only on Free. Automations come with Pro
   # and up." The first listed plan that includes it, or nil.
   def plan_with(feature) = Plan.listed.find { _1.features[feature.to_s] == true }
 

@@ -1,0 +1,252 @@
+require "test_helper"
+
+# BIL-03, #615: the plan meters clients served (a quote sent, a visit scheduled or an invoice sent).
+# A notice approaching the limit; at it, only the first such action for a client not yet served
+# this period waits, with no grace (drafts keep working, resends and revisions never count, and
+# clients already served keep working); requests and payments are never blocked; the team size
+# shows an upgrade prompt; a downgrade loses features, not data.
+class Admin::ClientLimitsTest < ActionDispatch::IntegrationTest
+  setup do
+    travel_to Time.utc(2026, 11, 23, 15)
+    @business = businesses(:one)
+    @business.update!(email: "office@example.com")
+    @owner = users(:one)
+    @maria = client("Maria Lopez")
+    sign_in @owner
+    post switch_admin_business_path, params: { business: @business.uid }
+  end
+
+  def client(name) = as_business(@business) { Client.create!(display_name: name, contact_methods_attributes: [ { kind: "email", value: "#{name.parameterize}@example.com" } ]) }
+
+  def draft(for_client = @maria)
+    as_business(@business) do
+      Quote.start(client: for_client).tap do |quote|
+        quote.sync_line_items([ { "key" => "a", "name" => "Work", "quantity" => "1", "unit_price" => "100" } ])
+        quote.save!
+      end
+    end
+  end
+
+  def draft_invoice(for_client)
+    as_business(@business) do
+      Invoice.start(client: for_client).tap do |invoice|
+        invoice.sync_line_items([ { "key" => "a", "name" => "Work", "quantity" => "1", "unit_price" => "100" } ])
+        invoice.update!(tax_rates: [])
+      end
+    end
+  end
+
+  # Serves `count` new clients, each with one quote sent.
+  def served(count) = count.times.map { |n| draft(client("Client #{n} #{SecureRandom.hex(2)}")).tap { |quote| as_business(@business) { quote.mark_sent!(by: @owner, channel: "link") } } }
+
+  def used = as_business(@business) { Entitlements.for(@business).used(:clients_served) }
+
+  test "a client counts once in a period, whatever they get: quotes, visits and invoices" do
+    2.times { draft.tap { |quote| as_business(@business) { quote.mark_sent!(by: @owner, channel: "link") } } }
+    as_business(@business) do
+      job = Job.create!(client: @maria, title: "Mowing")
+      job.visits.build(scheduled_on: @business.today + 1, timing: "anytime").schedule!(by: @owner)
+    end
+    draft_invoice(@maria).then { |invoice| as_business(@business) { invoice.mark_sent!(by: @owner, channel: "link") } }
+    assert_equal 1, used
+    assert_equal 4, as_business(@business) { UsageEvent.where(client: @maria).count }, "each is recorded, for the history"
+
+    travel 1.month
+    assert_equal 0, used, "a new period starts from none"
+  end
+
+  test "approaching: a notice with usage and the reset date; owners see plans, admins are told to ask" do
+    served(8) # 80% of Free's 10
+    quote = draft
+    get edit_admin_quote_path(quote)
+    assert_select "#client-limit-notice.banner-warning", /served 8 of the 10 clients your Free plan includes this period. You can serve 2 more before your count resets on/
+    assert_select "#client-limit-notice a[href=?]", admin_plan_path
+    get admin_root_path
+    assert_select "#client-limit-notice"
+    assert_select "#clients-served-usage", "8"
+
+    sign_out :user
+    admin = member_with_role("admin", business: @business)
+    sign_in admin
+    post switch_admin_business_path, params: { business: @business.uid }
+    get new_admin_quote_send_path(quote)
+    assert_select "#client-limit-notice", /Ask John about a bigger plan/
+    assert_select "#client-limit-notice a[href=?]", admin_plan_path, 0
+  end
+
+  test "at the limit a new client's quote waits; drafts save, clients already served keep working, and resends still work" do
+    first = served(9).first
+    last = draft
+    post admin_quote_send_path(last), params: { channel: "link" }
+    assert_equal "sent", as_business(@business) { last.reload.status }, "the 10th client of 10 is served"
+
+    newcomer = client("Ana Diaz")
+    blocked = draft(newcomer)
+    get new_admin_quote_send_path(blocked)
+    assert_select "#client-limit-notice.banner-danger", /You've served the 10 clients your Free plan includes this period. Clients you've already served keep working. New clients can wait until/
+    assert_select "form[action=?]", admin_quote_send_path(blocked), 0, "the send options give way to the explanation"
+    post admin_quote_send_path(blocked), params: { channel: "link" }
+    assert_redirected_to new_admin_quote_send_path(blocked)
+    assert_match "Your Free plan includes 10 clients a month, and you've reached it", flash[:alert]
+    assert flash[:upgrade], "the toast links to the plans"
+    follow_redirect!
+    assert_select ".toast a[href=?]", admin_plan_path, text: "See plans"
+    assert_equal "draft", as_business(@business) { blocked.reload.status }
+    patch admin_quote_path(blocked), params: { quote: { title: "Still editable", lock_version: as_business(@business) { blocked.reload.lock_version } } }, as: :turbo_stream
+    assert_equal "Still editable", as_business(@business) { blocked.reload.title }
+
+    another = draft # Maria was served: her next quote goes out
+    get new_admin_quote_send_path(another)
+    assert_select "#client-limit-notice", 0, "no notice for a client already served"
+    post admin_quote_send_path(another), params: { channel: "link" }
+    assert_equal "sent", as_business(@business) { another.reload.status }
+
+    post admin_quote_send_path(first), params: { channel: "link" }
+    assert_match "marked as sent", flash[:notice], "a quote already sent can be sent again"
+    as_business(@business) { first.reload.revise!(by: @owner) }
+    post admin_quote_send_path(first), params: { channel: "link" }
+    assert_equal "sent", as_business(@business) { first.reload.status }, "a revision of a sent quote goes out at the limit"
+    assert_equal [ 10, :blocked ], as_business(@business) { [ used, Entitlements.for(@business).client_serving ] }, "and nothing counts twice"
+
+    @business.update!(plan: plans(:pro))
+    post admin_quote_send_path(blocked), params: { channel: "link" }
+    assert_equal "sent", as_business(@business) { blocked.reload.status }, "a bigger plan lifts the limit at once"
+  end
+
+  test "at the limit a new client's first visit and first invoice wait; payments never do" do
+    served(10)
+    newcomer = client("Ana Diaz")
+    job = as_business(@business) { Job.create!(client: newcomer, title: "Mowing") }
+    get admin_job_path(job)
+    assert_select "#client-limit-notice.banner-danger"
+    get new_admin_job_visit_path(job)
+    assert_redirected_to admin_job_path(job)
+    post admin_job_visits_path(job), params: { visit: { scheduled_on: (@business.today + 1).iso8601, timing: "anytime" } }
+    assert_redirected_to admin_job_path(job)
+    assert_match "New clients can wait until", flash[:alert]
+    assert_equal 0, as_business(@business) { job.visits.count }
+
+    invoice = draft_invoice(newcomer)
+    get new_admin_invoice_send_path(invoice)
+    assert_select "#client-limit-notice.banner-danger"
+    assert_select "form[action=?]", admin_invoice_send_path(invoice), 0
+    post admin_invoice_send_path(invoice), params: { channel: "link" }
+    assert_redirected_to new_admin_invoice_send_path(invoice)
+    assert_equal "draft", as_business(@business) { invoice.reload.status }
+
+    # Paid on the spot: recorded and sent, never blocked; the client now counts.
+    as_business(@business) { invoice.reload.record_payment!(by: @owner, amount: "100", received_on: @business.today, payment_method: "cash") }
+    assert_equal "paid", as_business(@business) { invoice.reload.status }
+    assert_equal 11, used, "the real count, over the limit"
+
+    get new_admin_job_visit_path(job)
+    assert_response :success, "a client already served books visits again"
+  end
+
+  test "requests always come in, and clients still open, approve and pay over the limit" do
+    quote = served(11).last
+    link = as_business(@business) { quote.client_link! }
+    sign_out :user
+    get client_link_path(link.token)
+    assert_response :success
+    post approve_client_quote_path(link.token), params: { version: quote.lock_version, quote_response: { signer_name: quote.client.display_name, terms_accepted: "1" } }
+    assert_equal "approved", as_business(@business) { quote.reload.status }
+    @business.update!(request_form_enabled: true)
+    get public_request_path(@business.handle)
+    assert_response :success
+    assert_select "form"
+  end
+
+  test "the team size shows an upgrade prompt, not the invite form; members stay" do
+    as_business(@business) { Invitation.create!(email: "new@example.com", role: "technician", invited_by: @owner) }
+    get admin_team_path
+    assert_select "#team-limit", /Free plan includes 2 people, counting you and pending invitations\..*Revoking an invitation that hasn't been accepted frees a place/m
+    assert_select "a#team-limit-plans[href=?]", admin_plan_path(anchor: "compare-plans"), "See bigger plans"
+    assert_select "form[action=?]", admin_invitations_path, 0
+  end
+
+  test "a downgrade turns features off but deletes nothing" do
+    @business.update!(plan: plans(:pro))
+    assert_not Branding.new(@business).show_powered_by?
+    quotes = served(12)
+    @business.update!(plan: plans(:free))
+    assert Branding.new(@business.reload).show_powered_by?
+    assert_equal 12, as_business(@business) { Quote.where(id: quotes.map(&:id)).count }
+    assert_equal :blocked, @business.entitlements.client_serving
+  end
+
+  test "admins at the limit are told to ask; technicians never see the notice" do
+    served(11)
+    admin = member_with_role("admin", business: @business)
+    sign_out :user
+    sign_in admin
+    post switch_admin_business_path, params: { business: @business.uid }
+    get edit_admin_quote_path(draft(client("Ana Diaz")))
+    assert_select "#client-limit-notice", /served 11 clients this period; your Free plan includes 10\..*Ask John about a bigger plan/m
+    sign_out :user
+    tech = member_with_role("technician", business: @business)
+    sign_in tech
+    post switch_admin_business_path, params: { business: @business.uid }
+    get admin_my_day_path
+    assert_select "#client-limit-notice", 0
+  end
+
+  test "a limit of 0 allows no sends; two first sends at the boundary can't both get the last place" do
+    @business.update!(plan_overrides: { "limits" => { "clients_served" => 0 } })
+    quote = draft
+    get new_admin_quote_send_path(quote)
+    assert_select "#client-limit-notice", /doesn't include serving clients/
+    post admin_quote_send_path(quote), params: { channel: "link" }
+    assert_equal "draft", as_business(@business) { quote.reload.status }
+
+    @business.update!(plan_overrides: {})
+    served(9)
+    first, second = draft(client("Ana Diaz")), draft(client("Ben Ode"))
+    post admin_quote_send_path(first), params: { channel: "link" }
+    # Only the page's check is skipped, for this one request; the callback chain is untouched.
+    Admin::QuoteSendsController.class_eval { alias_method :original_require_quote_allowance, :require_quote_allowance; define_method(:require_quote_allowance) { nil } }
+    begin
+      post admin_quote_send_path(second), params: { channel: "link" }
+    ensure
+      Admin::QuoteSendsController.class_eval { alias_method :require_quote_allowance, :original_require_quote_allowance; remove_method :original_require_quote_allowance }
+    end
+    assert_match "you've reached it", flash[:alert]
+    assert_equal [ "sent", "draft" ], as_business(@business) { [ first.reload.status, second.reload.status ] }
+  end
+
+  test "the warning from 80% stays; an unlimited plan never sees a notice or a refusal" do
+    served(7)
+    get admin_root_path
+    assert_select "#client-limit-notice", 0, "70% is below the warning"
+    served(1)
+    get admin_root_path
+    assert_select "#client-limit-notice.banner-warning", /served 8 of the 10 clients/
+
+    @business.update!(plan_overrides: { "limits" => { "clients_served" => 2 } })
+    as_business(@business) { UsageEvent.delete_all }
+    get admin_root_path
+    assert_select "#client-limit-notice", 0, "nobody served of 2"
+    served(1)
+    get admin_root_path
+    assert_select "#client-limit-notice.banner-warning", /You can serve 1 more before your count resets/, "a small limit still warns with one left"
+    @business.update!(plan_overrides: { "limits" => { "clients_served" => 1 } })
+    as_business(@business) { UsageEvent.delete_all }
+    get admin_root_path
+    assert_select "#client-limit-notice.banner-warning", /Your Free plan includes 1 client this period. You can serve 1 before your count resets/
+
+    @business.update!(plan_overrides: { "limits" => { "clients_served" => nil } })
+    served(12)
+    quote = draft(client("Ana Diaz"))
+    get new_admin_quote_send_path(quote)
+    assert_select "#client-limit-notice", 0
+    post admin_quote_send_path(quote), params: { channel: "link" }
+    assert_equal "sent", as_business(@business) { quote.reload.status }
+  end
+
+  test "clients served are counted per business" do
+    served(3)
+    other = businesses(:two)
+    assert_equal [ 3, 0 ], [ used, Entitlements.for(other).used(:clients_served) ]
+    assert_not as_business(other) { UsageEvent.exists? }, "another business never sees them"
+  end
+end

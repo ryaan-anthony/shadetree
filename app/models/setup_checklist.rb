@@ -1,4 +1,5 @@
-# ACC-05: the steps a new owner takes from an empty business to a first quote sent (#289), then
+# ACC-05: the steps a new owner takes from an empty business to a first quote sent (#289), or with
+# Quotes off (#621) to a first job booked, invoiced and paid, then
 # a few optional ones that never hold it open (#482, #498, #502), each ticked from real data
 # (never a stored checkbox), linking into the real feature with from=setup so it returns here.
 #
@@ -23,12 +24,11 @@ class SetupChecklist
                action: services_action),
       Step.new(key: "client", title: "Add a client", text: "A name and a phone number or email is enough.", done: Client.exists?, optional: false,
                action: "Add a client"),
-      Step.new(key: "quote", title: "Send your first quote", text: quote_text, done: business.first_quote_sent_at.present?, optional: false,
-               action: quote_action),
+      *first_work_steps,
       (Step.new(key: "payments", title: "Get paid online", text: payments_text, done: business.accepts_online_payments?, optional: true,
                 action: payments_action) if payments_available?),
-      Step.new(key: "requests", title: "Take requests online", text: requests_text, done: business.request_form_enabled?, optional: true,
-               action: "Turn it on"),
+      (Step.new(key: "requests", title: "Take requests online", text: requests_text, done: business.request_form_enabled?, optional: true,
+                action: "Turn it on") if business.requests_on?), # #621
       Step.new(key: "hours", title: "Set your hours", text: "So the schedule can warn you about visits on days you're closed.",
                done: business.hours.set?, optional: true, action: "Set your hours")
     ].compact
@@ -54,6 +54,13 @@ class SetupChecklist
   # quote has no location yet, and the business's contact is what every location falls back to,
   # so once it's set no send is blocked for want of a way to reach someone.
   def details? = business.phone.present? || business.email.present?
+
+  # #621: with Quotes off, where each step's button goes: the newest job still to book, the newest
+  # invoice still to send (or job to bill), the newest invoice still owed.
+  def job_to_schedule = Job.where(status: "unscheduled").order(created_at: :desc).first
+  def invoice_to_send = Invoice.where(status: "draft", sent_at: nil).order(updated_at: :desc).first
+  def job_to_invoice = Job.order(created_at: :desc).first
+  def invoice_to_pay = Invoice.where(status: Invoice::OUTSTANDING).order(sent_at: :desc).first
 
   def latest_draft = defined?(@latest_draft) ? @latest_draft : (@latest_draft = Quote.drafts.order(updated_at: :desc).first)
 
@@ -81,6 +88,25 @@ class SetupChecklist
 
     business.update_columns(onboarded_at: Time.current)
     true
+  end
+
+  # #289: the first quote sent; #621: with Quotes off, the work itself: a job, booked, invoiced
+  # and paid (the first steps #618 continues with Quotes on).
+  def first_work_steps
+    if business.quotes_on?
+      return [ Step.new(key: "quote", title: "Send your first quote", text: quote_text, done: business.first_quote_sent_at.present?, optional: false,
+                        action: quote_action) ]
+    end
+
+    [
+      Step.new(key: "job", title: "Create a job", text: "Pick the client and what you'll do.", done: Job.exists?, optional: false, action: "Create a job"),
+      Step.new(key: "schedule", title: "Schedule it", text: "Book a visit: the day, the time, and who's going.", done: Visit.exists?, optional: false,
+               action: "Schedule it"),
+      Step.new(key: "invoice", title: "Send the invoice", text: "Bill the work by email or as a link.", done: Invoice.where.not(sent_at: nil).exists?,
+               optional: false, action: "Send the invoice"),
+      Step.new(key: "payment", title: "Record a payment", text: "Cash, check or card: mark what they paid.", done: Payment.exists?, optional: false,
+               action: "Record a payment")
+    ]
   end
 
   def priced_services? = CatalogItem.active.where("unit_price_cents > 0").exists?

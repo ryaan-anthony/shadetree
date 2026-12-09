@@ -1,11 +1,12 @@
 # Sending a quote (QTE-04): by email (the branded email with a "View quote" button and the PDF
 # attached), or by getting the link to send from the owner's own phone. The first send of
-# either kind marks the quote sent and counts toward plan usage (BIL-02); resends don't.
+# either kind marks the quote sent and serves its client (plan usage, BIL-02, #615); resends don't.
 class Admin::QuoteSendsController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   include ConfirmedSender
   include ZeroTotalGuard
+  include ClientAllowance
 
   requires_permission :office
   include OwnQuoteAccess
@@ -40,10 +41,8 @@ class Admin::QuoteSendsController < Admin::BaseController
     return refuse_links_during_review(new_admin_quote_send_path(@quote)) if params[:channel] == "link" && links_held?
 
     params[:channel] == "link" ? send_link : send_email
-  rescue QuoteLimitReached
-    return redirect_to(edit_admin_quote_path(@quote), alert: quote_limit_message) if without_review?
-
-    redirect_to new_admin_quote_send_path(@quote, from: ("setup" if from_setup?)), alert: quote_limit_message
+  rescue ClientAllowance::LimitReached
+    refuse_new_client(quote_limit_path)
   rescue TeamOverPlan
     redirect_to (without_review? ? edit_admin_quote_path(@quote) : new_admin_quote_send_path(@quote)), alert: TeamLimit.frozen_message(current_business)
   rescue NeedsReview => error
@@ -55,16 +54,16 @@ class Admin::QuoteSendsController < Admin::BaseController
 
   private
 
-  # BIL-03: a quote's first send counts toward the plan's quotes; at the limit, new quotes wait.
-  # Resends and revisions of quotes already sent never count.
+  # BIL-03, #615: a quote's first send serves its client; at the plan's limit, a quote for a client
+  # not yet served this period waits. Resends and revisions of quotes already sent never count.
   def require_quote_allowance
-    return if !@quote.counts_toward_usage? || current_business.entitlements.can_send_new_quote?
-    return redirect_to(edit_admin_quote_path(@quote), alert: quote_limit_message) if without_review?
+    return if !@quote.counts_toward_usage? || client_allowed?(@quote.client)
 
-    redirect_to new_admin_quote_send_path(@quote, from: ("setup" if from_setup?)), alert: quote_limit_message
+    refuse_new_client(quote_limit_path)
   end
 
-  class QuoteLimitReached < StandardError; end
+  def quote_limit_path = without_review? ? edit_admin_quote_path(@quote) : new_admin_quote_send_path(@quote, from: ("setup" if from_setup?))
+
   class TeamOverPlan < StandardError; end
 
   # #579: while the team is over the plan's size, new quotes wait (resends of sent ones don't).
@@ -79,14 +78,12 @@ class Admin::QuoteSendsController < Admin::BaseController
   def claim_quote_allowance!
     return unless @quote.counts_toward_usage?
 
-    current_business.lock!
-    entitlements = Entitlements.for(current_business)
-    raise QuoteLimitReached unless entitlements.can_send_new_quote?
-    raise TeamOverPlan if entitlements.over_team_limit? # #579, under the same lock an accept or reactivation takes
+    claim_client_allowance!(@quote.client)
+    raise TeamOverPlan if Entitlements.for(current_business).over_team_limit? # #579, under the same lock an accept or reactivation takes
   end
 
-  def quote_limit_message
-    message = "You've used this period's quotes. New quotes can be sent again on #{l(current_business.entitlements.period.resets_on)}."
+  def client_limit_message
+    message = super
     return message unless without_review? # QTE-08: no grace send; theirs can still go to the office
 
     "#{message} Ask #{current_business.owner.first_name.presence || "the owner"} about a bigger plan, or mark it ready for review."

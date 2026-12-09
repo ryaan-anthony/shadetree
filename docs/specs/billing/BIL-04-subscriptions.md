@@ -83,4 +83,8 @@ portal; Shadetree mirrors the resulting subscription state reliably.
   another customer or business is reported, not mirrored; events are retried with backoff and
   given up after 8 attempts with one report. Suspended Owners can still open the portal.
 - Tests use `FakeStripeGateway` (`StripeGateway.current`); nothing calls Stripe.
-- Dev seeds: the demo business's Starter as a mirrored subscription with history (made-up ids).
+- Dev seeds: the demo business's Pro as a mirrored subscription with history (made-up ids;
+  #615 moved it from the retired Starter).
+- #615: `stripe:sync_plans` never creates a hidden plan's product (a retired plan like Starter);
+  one already in Stripe keeps its prices for anyone still on it. Archiving a retired plan's
+  product and prices in Stripe is the owner's action in the Stripe dashboard.

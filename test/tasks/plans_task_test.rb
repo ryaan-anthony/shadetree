@@ -16,24 +16,24 @@ class PlansTaskTest < ActiveSupport::TestCase
   end
 
   test "set changes limits, features, prices and visibility; a missing or bad value changes nothing" do
-    run_task("plans:set", plan: "free", limit: "quotes_sent", value: "10")
-    assert_equal 10, plans(:free).reload.limits["quotes_sent"]
-    run_task("plans:set", plan: "free", limit: "quotes_sent", value: "unlimited")
-    assert_nil plans(:free).reload.limits["quotes_sent"]
-    run_task("plans:set", plan: "starter", field: "monthly_price", value: "24")
-    assert_equal 2_400, plans(:starter).reload.monthly_price_cents
+    run_task("plans:set", plan: "free", limit: "clients_served", value: "10")
+    assert_equal 10, plans(:free).reload.limits["clients_served"]
+    run_task("plans:set", plan: "free", limit: "clients_served", value: "unlimited")
+    assert_nil plans(:free).reload.limits["clients_served"]
+    run_task("plans:set", plan: "pro", field: "monthly_price", value: "54")
+    assert_equal 5_400, plans(:pro).reload.monthly_price_cents
     assert_raises(SystemExit) { run_task("plans:set", plan: "free", limit: "team_members") }
     assert_equal 2, plans(:free).reload.limits["team_members"]
-    assert_raises(SystemExit) { run_task("plans:set", plan: "starter", field: "public", value: "nope") }
-    assert_raises(ActiveRecord::RecordInvalid) { run_task("plans:set", plan: "starter", feature: "sms", value: "yes") }
+    assert_raises(SystemExit) { run_task("plans:set", plan: "pro", field: "public", value: "nope") }
+    assert_raises(ActiveRecord::RecordInvalid) { run_task("plans:set", plan: "pro", feature: "sms", value: "yes") }
   end
 
   test "comp overrides one business, and refuses values that would break its pages" do
     business = businesses(:one)
-    run_task("plans:comp", business: business.uid, limit: "quotes_sent", value: "50")
-    assert_equal 50, business.reload.entitlements.limit(:quotes_sent)
+    run_task("plans:comp", business: business.uid, limit: "clients_served", value: "50")
+    assert_equal 50, business.reload.entitlements.limit(:clients_served)
     assert_raises(ActiveRecord::RecordInvalid) { run_task("plans:comp", business: business.uid, limit: "team_members", value: "ten") }
-    run_task("plans:comp", business: business.uid, limit: "quotes_sent", clear: "1")
-    assert_equal 5, business.reload.entitlements.limit(:quotes_sent)
+    run_task("plans:comp", business: business.uid, limit: "clients_served", clear: "1")
+    assert_equal 10, business.reload.entitlements.limit(:clients_served)
   end
 end

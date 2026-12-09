@@ -19,7 +19,7 @@ features.
   scheduled, today's visits, completed jobs not invoiced, overdue invoices.
 - **R2** Each item links to the record; counts show at a glance; empty states teach the next
   step for new businesses (e.g. "Send your first quote").
-- **R3** A small summary strip: quotes sent this month (and plan usage), approval rate this
+- **R3** A small summary strip: clients served this month (plan usage, #615), approval rate this
   month, payments received this month.
 - **R4** Technicians land on their day view (06-jobs) instead.
 

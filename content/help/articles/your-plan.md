@@ -1,42 +1,48 @@
 ---
 title: Your plan and its limits
-summary: What your plan includes, how many quotes you've sent this billing period, what happens at the limit, and how to change plans.
+summary: What your plan includes, how many clients you've served this period, what happens at the limit, and how to change plans.
 category: plan-billing
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-09
 screenshots:
   - name: plan-page
     path: /admin/plan
     region: "#plan-usage"
 ---
 
-Your plan sets how many quotes you can send a month (each month counted from your billing date), how many people can be on your
-team, and which features you have.
+Your plan sets how many clients you can serve a month (on a paid plan, each month counted from
+your billing date), how many people can be on your team, how much room there is for photos and
+attachments, and which features you have. The plans are **Free**, **Pro** and **Business**.
 
 ![Your plan's limits, with how much of each you've used: check here before you reach a limit](plan-page)
 
 ## Check where you are
 
-The menu shows the quotes you've sent this billing period, like "6 of 30", and when the count resets. Open
-**Settings**, then **Plan and data**, **Plan** for the details. Its top shows what you've used of
-each limit and when the quote count resets; **Compare plans** below it lists what every plan
+The menu shows the clients you've served this period, like "6 of 10", and when the count resets.
+Open **Settings**, then **Plan and data**, **Plan** for the details. Its top shows what you've used
+of each limit and when the count resets; **Compare plans** below it lists what every plan
 includes.
 
-A quote counts when it's first sent. Sending a revision or a copy doesn't count again, and
-archiving a quote doesn't give it back. Drafts you delete were never sent, so they never count.
+A client counts once in a period when they get a quote, a visit booked or an invoice from you,
+however many they get. Drafts, requests and payments never count, and you can keep as many
+clients on file as you like. Quotes, invoices and receipts (the PDFs Shadetree makes) never count
+toward photos and attachments.
 
 ## At the limit
 
-From 80% of your quotes, Shadetree warns you. When you reach the limit:
+From 80% of your clients, Shadetree warns you. When you reach the limit:
 
-- New quotes can't be sent until the count resets. The page says when.
+- Clients you've already served this period keep working: send them more quotes and invoices,
+  and book more visits.
+- The first quote, visit or invoice for a new client waits until the count resets. The page says
+  when, with **See plans** to upgrade.
 - Drafts still save, so you can keep working.
-- Quotes you've already sent can still be sent again.
+- Requests still come in, and clients can still pay.
 
 ## When your trial ends
 
 Every new business starts with a free trial of Pro. **Plan** shows how many days are left and
-what changes on Free, with your own numbers: quotes you've sent this month and people on your
+what changes on Free, with your own numbers: clients you've served this month and people on your
 team, next to what Free allows.
 
 If you do nothing, you move to Free on the end date by itself. You don't need a card and you

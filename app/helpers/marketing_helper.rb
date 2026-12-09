@@ -5,10 +5,42 @@ module MarketingHelper
   # rather than promised. Remove a key here when its spec merges (SMS).
   COMING_SOON = %w[sms].freeze
 
-  # "5 quotes a month", "Unlimited quotes".
+  # #615: trial-first calls to action, worded from the trial every new business gets (BIL-05),
+  # or "Start free" when there's no trial (TRIAL_DAYS=0).
+  #   trial_cta              # => "Start your 14-day Pro trial"
+  #   trial_cta(free_plan)   # => "Start free (includes a 14-day Pro trial)"
+  #   trial_cta(pro_plan)    # => "Try Pro free for 14 days"
+  #   trial_cta(business)    # => "Start with a Pro trial"
+  def trial_cta(plan = nil)
+    trial, days = Billing.trial_plan, Billing.trial_days
+    return "Start free" unless trial
+
+    if plan.nil? then "Start your #{days}-day #{trial.name} trial"
+    elsif plan.free? then "Start free (includes a #{days}-day #{trial.name} trial)"
+    elsif plan == trial then "Try #{trial.name} free for #{days} days"
+    else "Start with a #{trial.name} trial"
+    end
+  end
+
+  # The nav's button on a phone, where the full wording doesn't fit: "Try Pro free".
+  def trial_cta_short = (trial = Billing.trial_plan) ? "Try #{trial.name} free" : "Start free"
+
+  # The line under the main call to action.
+  def trial_cta_note = Billing.trial_plan ? "No card needed. Keep Free after, or pick a plan." : "No card needed."
+
+  # #615: the promises repeated beside the main calls to action (both are true today: BIL-04, ACC-06).
+  CTA_PROMISES = [ "No contracts, cancel anytime", "Export your data anytime" ].freeze
+
+  # #615: plans meter clients served. "10 clients a month", "Unlimited clients".
   def plan_quota(plan)
-    quotes = plan.limits["quotes_sent"]
-    quotes.nil? ? "Unlimited quotes" : "#{number_with_delimiter(quotes)} #{"quote".pluralize(quotes)} a month"
+    clients = plan.limits["clients_served"]
+    clients.nil? ? "Unlimited clients" : "#{number_with_delimiter(clients)} #{"client".pluralize(clients)} a month"
+  end
+
+  # #615: "1 GB of photos and attachments" (metered by #625), or nil without a limit.
+  def plan_storage(plan)
+    bytes = plan.limits["storage_bytes"] or return
+    "#{number_to_human_size(bytes, precision: 3, strip_insignificant_zeros: true)} of photos and attachments"
   end
 
   # "2 team members", "Unlimited team members".
@@ -17,7 +49,7 @@ module MarketingHelper
     members.nil? ? "Unlimited team members" : "#{members} team #{"member".pluralize(members)}"
   end
 
-  # Whole dollars when there are no cents: "$19", "$0".
+  # Whole dollars when there are no cents: "$49", "$0".
   def plan_price(money) = money.format.delete_suffix(".00")
 
   # What a year costs per month, to the cent below: "$15.83".

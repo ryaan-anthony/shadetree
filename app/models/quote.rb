@@ -465,7 +465,7 @@ class Quote < ApplicationRecord
       unless copy
         # ACC-05: when the business sent its first quote, for time-to-first-quote (no PII).
         @first_quote_sent = Business.where(id: business_id, first_quote_sent_at: nil).update_all(first_quote_sent_at: Time.current) == 1
-        UsageEvent.record!("quote_sent", self, at: sent_at || Time.current)
+        UsageEvent.record!("quote_sent", self, client:, at: sent_at || Time.current) # #615: its client is served
       end
       ClientEvent.record!(client, :quote_sent, subject: self, by:, channel:, revision:, **(copy ? { copy: true } : {})) # CLI-05
       sends.create!(business:, user: by, channel:, recipient:, cc:, email_message:, revision:)

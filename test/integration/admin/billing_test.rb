@@ -10,7 +10,7 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
   end
 
-  def subscribe(plan = plans(:starter), interval: "monthly")
+  def subscribe(plan = plans(:pro), interval: "monthly")
     customer = with_stripe_customer(@business)
     id = stripe.add_subscription(customer:, plan:, interval:)
     Billing::SubscriptionSync.refresh!(@business, id)
@@ -19,13 +19,13 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
 
   test "an Owner chooses a plan and interval and is sent to Stripe Checkout, as a new customer named for the business" do
     get admin_plan_path
-    assert_select "#choose-starter form[action='#{admin_billing_checkout_path}'][data-turbo=false]", 2
+    assert_select "#choose-pro form[action='#{admin_billing_checkout_path}'][data-turbo=false]", 2
     assert_select "#choose-free", /Your plan/
-    assert_select "#compare-plans thead #choose-plan #choose-starter form", 2, "the buttons head each plan's column, above the rows of features (owner, 2026-12-01)"
+    assert_select "#compare-plans thead #choose-plan #choose-pro form", 2, "the buttons head each plan's column, above the rows of features (owner, 2026-12-01)"
     assert_select "#compare-plans tfoot", 0
     assert_match "form-action 'self' https://checkout.stripe.com https://billing.stripe.com", response.headers["Content-Security-Policy"]
 
-    post admin_billing_checkout_path, params: { plan: "starter", interval: "yearly" }
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "yearly" }
 
     session = stripe.checkout_sessions.values.sole
     assert_redirected_to session[:url]
@@ -34,7 +34,7 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     assert_equal({ business_uid: @business.uid }, customer[:metadata])
     assert_equal [ @business.name, nil ], customer.values_at(:name, :email), "no personal details are sent"
     assert_equal customer[:id], @business.reload.stripe_customer_id
-    yearly = stripe.prices.find { _1[:lookup_key] == "shadetree_starter_yearly" }
+    yearly = stripe.prices.find { _1[:lookup_key] == "shadetree_pro_yearly" }
     assert_equal [ { price: yearly[:id], quantity: 1 } ], session[:line_items]
     assert_equal [ "subscription", customer[:id], @business.uid, { enabled: true } ], session.values_at(:mode, :customer, :client_reference_id, :automatic_tax)
     assert_equal "#{admin_billing_done_url}?session_id={CHECKOUT_SESSION_ID}", session[:success_url]
@@ -46,28 +46,28 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
 
   test "subscribing during a trial keeps the rest of it when 48 hours or more are left (BIL-05)" do
     @business.update_columns(trial_plan_id: plans(:business).id, trial_ends_at: 5.days.from_now, billing_status: "trialing")
-    post admin_billing_checkout_path, params: { plan: "starter", interval: "monthly" }
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "monthly" }
     assert_equal @business.trial_ends_at.to_i, stripe.checkout_sessions.values.last[:subscription_data][:trial_end]
 
     @business.update_columns(trial_ends_at: 47.hours.from_now)
-    post admin_billing_checkout_path, params: { plan: "starter", interval: "monthly" }
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "monthly" }
     assert_nil stripe.checkout_sessions.values.last[:subscription_data][:trial_end]
   end
 
   test "back from Checkout, the new plan is active at once" do
-    post admin_billing_checkout_path, params: { plan: "starter", interval: "monthly" }
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "monthly" }
     session = stripe.checkout_sessions.values.sole
-    id = stripe.add_subscription(customer: session[:customer], plan: plans(:starter))
+    id = stripe.add_subscription(customer: session[:customer], plan: plans(:pro))
     session.merge!(status: "complete", subscription: id)
 
     get admin_billing_done_path(session_id: session[:id])
 
     assert_redirected_to admin_plan_path
-    assert_equal "Thanks! You're on Starter now.", flash[:notice]
-    assert_equal plans(:starter), @business.reload.plan
+    assert_equal "Thanks! You're on Pro now.", flash[:notice]
+    assert_equal plans(:pro), @business.reload.plan
     follow_redirect!
-    assert_select "#current-plan", /You're on Starter/
-    assert_select "#billing", /\$19\.00 a month, billed monthly\. Renews on/
+    assert_select "#current-plan", /You're on Pro/
+    assert_select "#billing", /\$49.00 a month, billed monthly\. Renews on/
     assert_select "#billing form[action='#{admin_billing_portal_path}']", 1
   end
 
@@ -87,8 +87,8 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
   test "with a subscription, choosing another plan or interval confirms the switch in the portal, and Free cancels there" do
     id = subscribe
     get admin_plan_path
-    assert_select "#choose-starter", /Your plan/
-    assert_select "#choose-starter form", 1, "the other interval"
+    assert_select "#choose-pro", /Your plan/
+    assert_select "#choose-pro form", 1, "the other interval"
     assert_select "#choose-business form", /Switch to Business/
 
     post admin_billing_checkout_path, params: { plan: "business", interval: "yearly" }
@@ -131,7 +131,7 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     sign_out admin
 
     assert_permission_matrix(owner: true, admin: false, technician: false) { post admin_billing_portal_path }
-    assert_permission_matrix(owner: true, admin: false, technician: false) { post admin_billing_checkout_path, params: { plan: "starter" } }
+    assert_permission_matrix(owner: true, admin: false, technician: false) { post admin_billing_checkout_path, params: { plan: "pro" } }
     assert_permission_matrix(owner: true, admin: false, technician: false) { get admin_billing_done_path }
   end
 
@@ -151,39 +151,39 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
 
   test "when Stripe isn't reachable or set up, the Owner is told plainly" do
     stripe.fail_with = Stripe::APIConnectionError.new("down")
-    post admin_billing_checkout_path, params: { plan: "starter", interval: "monthly" }
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "monthly" }
     assert_redirected_to admin_plan_path
     assert_match "Billing isn't available right now", flash[:alert]
 
     stripe.fail_with = nil
     stripe.prices.clear
-    post admin_billing_checkout_path, params: { plan: "starter", interval: "monthly" }
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "monthly" }
     assert_match "Billing isn't available right now", flash[:alert]
   end
 
   test "an unknown plan, Free with nothing to cancel, a hidden plan or an unknown interval isn't available" do
     plans(:business).update!(public: false)
-    [ { plan: "nope", interval: "monthly" }, { plan: "free", interval: "monthly" }, { plan: "starter", interval: "weekly" },
-      { plan: "starter" }, { plan: "business", interval: "monthly" } ].each do |params|
+    [ { plan: "nope", interval: "monthly" }, { plan: "free", interval: "monthly" }, { plan: "pro", interval: "weekly" },
+      { plan: "pro" }, { plan: "business", interval: "monthly" } ].each do |params|
       post admin_billing_checkout_path, params: params
       assert_redirected_to admin_plan_path
       assert_equal "That plan isn't available.", flash[:alert], params.inspect
     end
-    plans(:starter).update!(annual_price_cents: 0)
-    post admin_billing_checkout_path, params: { plan: "starter", interval: "yearly" }
+    plans(:pro).update!(annual_price_cents: 0)
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "yearly" }
     assert_equal "That plan isn't available.", flash[:alert]
     assert_empty stripe.checkout_sessions
   end
 
   test "a live subscription Stripe has that hasn't reached us yet sends the Owner to the portal, not a second Checkout" do
     customer = with_stripe_customer(@business)
-    id = stripe.add_subscription(customer:, plan: plans(:starter))
+    id = stripe.add_subscription(customer:, plan: plans(:pro))
 
     post admin_billing_checkout_path, params: { plan: "business", interval: "monthly" }
 
     assert_empty stripe.checkout_sessions
     assert_equal id, stripe.portal_sessions.last[:flow_data][:subscription_update_confirm][:subscription]
-    assert_equal plans(:starter), @business.reload.plan
+    assert_equal plans(:pro), @business.reload.plan
   end
 
   test "back from Checkout, a failed lookup says the payment is being confirmed, never to pay again" do
@@ -197,7 +197,7 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
 
   test "Stripe's return links use APP_HOST when it's set" do
     ENV["APP_HOST"] = "app.getshadetree.com"
-    post admin_billing_checkout_path, params: { plan: "starter", interval: "monthly" }
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "monthly" }
     session = stripe.checkout_sessions.values.sole
     assert_equal [ "https://app.getshadetree.com/admin/plan/billing/done?session_id={CHECKOUT_SESSION_ID}", "https://app.getshadetree.com/admin/plan" ],
                  session.values_at(:success_url, :cancel_url)
@@ -259,23 +259,23 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
       @business.update_columns(trial_plan_id: plans(:business).id, trial_ends_at: 5.days.from_now)
       Billing::PlanResolver.apply!(@business)
       get admin_plan_path
-      assert_select "#trial-on-free li", "Quotes: you've sent 0 this month, and Free allows 5 a month."
+      assert_select "#trial-on-free li", "Clients: you've served 0 this month, and Free allows 10 a month."
       assert_select "#trial-on-free li", "Team: just you so far; Free allows 2."
-      assert_select "#trial-on-free li", /\AThese turn off: no “Powered by Shadetree” on client pages and emails; editable message templates; automations; custom roles; more than one location\. Your automations stop running until you choose a plan with them\. Nothing scheduled meanwhile is sent later\. Messages you've already edited still send\.\z/
+      assert_select "#trial-on-free li", /\AThese turn off: no “Powered by Shadetree” on client pages and emails; editable message templates; automations; custom roles; unlimited locations; priority support\. Your automations stop running until you choose a plan with them\. Nothing scheduled meanwhile is sent later\. Messages you've already edited still send\.\z/
       assert_select "#trial-on-free li", /Nothing is deleted/
       assert_select "#choose-free form", 0, "Free starts by itself; there's no way to leave the trial early (owner, 2026-12-01)"
 
       as_business(@business) { 2.times { |i| Invitation.create!(email: "crew#{i}@example.com", role: "technician", invited_by: users(:one)) } }
-      as_business(@business) { UsageEvent.insert_all(Array.new(5) { |i| { business_id: @business.id, kind: "quote_sent", subject_type: "Quote", subject_id: i + 1, occurred_at: Time.current, created_at: Time.current, updated_at: Time.current } }) }
+      as_business(@business) { UsageEvent.insert_all(Array.new(10) { |i| { business_id: @business.id, kind: "quote_sent", subject_type: "Quote", subject_id: i + 1, client_id: i + 1, occurred_at: Time.current, created_at: Time.current, updated_at: Time.current } }) }
       get admin_plan_path
-      assert_select "#trial-on-free li", "Quotes: you've sent 5 this month, and Free allows 5 a month. New quotes wait for next month."
+      assert_select "#trial-on-free li", "Clients: you've served 10 this month, and Free allows 10 a month. New clients wait for next month; the ones you've served keep working."
       # #579: what the day would do: invitations go first, newest first; owners never.
       assert_select "#trial-on-free li", "Team: 3 people, counting you and pending invitations, and Free allows 2. On that day 1 pending invitation (crew1@example.com) would be withdrawn."
 
       # a trial ending next month: Free's count starts afresh then
       @business.update_columns(trial_ends_at: 25.days.from_now)
       get admin_plan_path
-      assert_select "#trial-on-free li", "Quotes: you've sent 5 this month. Free allows 5 a month, counted from the 1st."
+      assert_select "#trial-on-free li", "Clients: you've served 10 this month. Free allows 10 a month, counted from the 1st."
 
       # overrides apply on Free too, as Entitlements resolves them
       @business.update!(plan_overrides: { "limits" => { "team_members" => 5 }, "features" => { "automations" => true } })
@@ -287,7 +287,7 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
 
   test "a failing renewal shows a banner on every page for Owners, with a way to update the card" do
     customer = with_stripe_customer(@business)
-    id = stripe.add_subscription(customer:, plan: plans(:starter), status: "past_due")
+    id = stripe.add_subscription(customer:, plan: plans(:pro), status: "past_due")
     Billing::SubscriptionSync.refresh!(@business, id)
     get admin_root_path
     assert_select "#billing-banner a[href='#{admin_plan_path(anchor: "billing")}']", /Update payment/
@@ -304,7 +304,7 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
 
   test "after the grace period the banner says the plan is on Free until a payment goes through" do
     customer = with_stripe_customer(@business)
-    id = stripe.add_subscription(customer:, plan: plans(:starter), status: "past_due")
+    id = stripe.add_subscription(customer:, plan: plans(:pro), status: "past_due")
     Billing::SubscriptionSync.refresh!(@business, id)
     travel 8.days do
       BillingChecksJob.perform_now

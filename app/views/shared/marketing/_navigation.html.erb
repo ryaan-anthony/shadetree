@@ -10,7 +10,12 @@
     </ul>
     <div class="ml-auto flex items-center gap-3">
       <%= link_to "Sign in", new_user_session_path, class: "hidden text-sm font-medium text-subtle hover:text-ink sm:inline" %>
-      <%= link_to "Start free", new_user_registration_path, class: button_classes(:primary) %>
+      <%# #615: the full wording doesn't fit beside the logo on a phone; "Try Pro free" there. %>
+      <% if Billing.trial_plan %>
+        <%= link_to new_user_registration_path, class: button_classes(:primary), "aria-label": trial_cta do %><span class="sm:hidden"><%= trial_cta_short %></span><span class="hidden sm:inline"><%= trial_cta %></span><% end %>
+      <% else %>
+        <%= link_to trial_cta, new_user_registration_path, class: button_classes(:primary) %>
+      <% end %>
       <details class="relative md:hidden">
         <summary class="<%= button_classes(:tertiary, :icon) %> list-none" aria-label="Menu"><%= icon "menu" %></summary>
         <ul class="absolute right-0 top-full mt-2 w-56 rounded-card border border-line bg-surface p-2 shadow-pop">
