@@ -20,6 +20,7 @@ class Quote < ApplicationRecord
   # QTE-04 sends (draft → sent); QTE-05 records the client's answer. "Viewed" comes from the
   # client link and "expired" from expires_on, so neither is stored.
   STATUSES = %w[draft sent approved declined changes_requested].freeze
+  UNANSWERED_STATUSES = %w[draft sent changes_requested].freeze # #625: still open work, so its files are kept
 
   belongs_to_business_record :client
   belongs_to_business_record :property, optional: true

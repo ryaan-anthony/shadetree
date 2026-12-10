@@ -11,6 +11,7 @@
       <p class="mt-3 text-sm text-subtle">They're photos and attachments only. Quotes, invoices, payments, clients and jobs stay, as do team profile photos and files on work that's still open. This can't be undone.</p>
       <% if can?(:export_data) %><p class="mt-3 text-sm text-subtle">To keep a copy, <%= link_to "export your data", admin_data_exports_path, class: "font-medium text-canopy hover:underline" %> first.</p><% end %>
       <%= form_with url: cleanup_admin_storage_path, method: :post, class: "mt-5 flex flex-wrap justify-end gap-2" do %>
+        <%= hidden_field_tag :files, @token, id: nil %>
         <%= link_to "Cancel", admin_storage_path, class: button_classes(:tertiary) %>
         <%= submit_tag "Delete #{pluralize(@batch.files, "file")}", class: button_classes(:destructive), name: nil %>
       <% end %>

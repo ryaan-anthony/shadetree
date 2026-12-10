@@ -99,7 +99,9 @@ module TeamProfile
     memberships = BusinessUser.where(user_id: user.id)
     attachments = ActiveStorage::Attachment.where(record_type: "BusinessUser", record_id: memberships.select(:id), name: "photo")
     blob_ids = attachments.pluck(:blob_id)
+    business_ids = memberships.pluck(:business_id)
     attachments.delete_all
+    ActiveRecord.after_all_transactions_commit { business_ids.each { StorageUsage.refresh_quietly(_1) } } # #625
     memberships.update_all(title: nil, bio: nil, work_phone: nil, updated_at: Time.current)
     ActiveRecord.after_all_transactions_commit { PurgeDeletedFilesJob.perform_later(blob_ids) } if blob_ids.any?
   end

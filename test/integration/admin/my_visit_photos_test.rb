@@ -119,12 +119,14 @@ class Admin::MyVisitPhotosTest < ActionDispatch::IntegrationTest
     limit_storage!(@business, 100)
     post admin_my_visit_photos_path(@visit), params: { photos: [ photo ] }, xhr: true
     assert_response :unprocessable_content
-    assert_match /there isn(&#39;|')t room for this/, response.body
+    assert_match(/there isn(&#39;|')t room for this/i, response.body)
+    assert_match "Ask an Owner to free up space.", response.body
+    assert_no_match "Settings", response.body
     assert_empty photos
 
     Business.where(id: @business.id).update_all(storage_bytes_used: 100)
     get admin_my_visit_path(@visit)
-    assert_select "#storage-full-notice", /Ask .* to free up space/
+    assert_select "#storage-full-notice", /Storage is full.*Ask an Owner to free up space\./m
     assert_select "#storage-full-notice a", 0, "a technician can't clean up, export or upgrade"
   end
 end

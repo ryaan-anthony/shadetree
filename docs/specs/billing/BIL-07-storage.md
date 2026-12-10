@@ -30,21 +30,26 @@ attachments are kept. Settings → Storage shows where they stand and frees spac
       can override the limit per business, as other limits.
 - [x] At the cap, every upload path refuses new files server side (quote, job and invoice files,
       visit and request photos, profile photos); staff see why, with links to free space, export
-      or upgrade (for those allowed; others are told to ask an Owner). Uploads straight to storage
-      are refused. The request form hides its photos field and still takes requests.
+      or upgrade (for those allowed; others: "Storage is full. Ask an Owner to free up space.").
+      Uploads straight to storage are refused. Uploads at the same moment take turns, so together
+      they can't pass the cap. The request form hides its photos field while full and still takes
+      requests; photos that would go over are left out, the client is told which, and the
+      request's history says so.
 - [x] Retention policy on every plan, from 30 days to 3 years (3 years by default): a daily run
       deletes photos and attachments older than it. Never quotes, invoices, payments, clients or
       jobs, never team profile photos, and never files on open work (drafts and unanswered quotes,
-      open jobs and visits, unpaid invoices, open requests) until it closes.
+      open jobs and visits, unpaid invoices, open requests) until it closes. A file held by
+      several records (a request photo on its quote and job) goes only when all of them can lose
+      it, from all at once; only the space that really leaves is counted, shown and logged.
 - [x] A shorter policy first shows how many files and how much space it would delete and asks
-      to confirm; its first deletion waits 7 days, and Owners are emailed. Choosing the current
+      to confirm; its first deletion is on the business's day a week later, and Owners are emailed. Choosing the current
       policy again cancels it; a longer one applies at once.
 - [x] Settings → Storage (Plan and data, Owners and Admins): a bar of use against the plan, a
       plain-language trend ("At your pace over the last 3 months, you'll reach 1 GB in about 5
       months" or "You're well within your space"), the policy, "Export your data", and "Clean up
       the oldest 10%" (the oldest tenth by size, same rules, team photos kept) with a confirm
       page saying how many files and how much space, that it can't be undone, and offering the
-      export first.
+      export first; it deletes exactly the files shown (one on open work since stays).
 - [x] Every deletion is logged ("Deleted 214 files older than 1 year, 2.3 GB"), shown on the
       Storage page and the operator's business page. Deleted files follow ADR 0033 (stored copy
       purged 30 days later).
@@ -52,7 +57,7 @@ attachments are kept. Settings → Storage shows where they stand and frees spac
       before a smaller plan that new uploads would stop (nothing is deleted, BIL-03, #622).
 - [x] Operators see each business's use in the directory (sortable) and its page, and support
       files' total with how long they're kept (30 days to 3 years, 1 year by default); a daily
-      run deletes older ones and logs each run in the audit log.
+      run deletes older ones and logs every run in the audit log.
 - [x] Tests: counting, every upload path at the cap, the request form, retention skipping open
       work, cleanup choosing the oldest, the confirms, roles, and tenancy.
 
@@ -67,4 +72,5 @@ attachments are kept. Settings → Storage shows where they stand and frees spac
 - Claude's defaults (#625): open work is skipped; a shorter policy waits 7 days with an Owner
   email; logos are exempt; support files kept 1 year by default; a file over the remaining space
   is refused even when the business isn't full; profile photos are kept by the retention policy
-  as by the clean-up; two uploads at the same moment can pass the cap by one file.
+  as by the clean-up; a file's age is its newest holding's. The trend says how full first ("nearly
+  full" from 80%), then net pace (after retention); under 14 days old it's too early to tell.

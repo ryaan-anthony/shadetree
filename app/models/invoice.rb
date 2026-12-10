@@ -21,6 +21,7 @@ class Invoice < ApplicationRecord
   include DepositInvoice # PAY-07: deposits and take-backs
 
   STATUSES = %w[draft sent partially_paid paid void].freeze
+  UNPAID_STATUSES = %w[draft sent partially_paid].freeze # #625: still open work, so its files are kept
   STATUS_LABELS = { "draft" => "Draft", "sent" => "Sent", "partially_paid" => "Partly paid", "paid" => "Paid", "void" => "Void" }.freeze
   # Unpaid and not void: what the business is still owed.
   OUTSTANDING = %w[sent partially_paid].freeze

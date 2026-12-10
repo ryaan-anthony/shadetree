@@ -79,7 +79,7 @@ class StorageUsageTest < ActiveSupport::TestCase
     as_business(@business) do
       assert @quote.attachments.attach(bytes_attachable(1_000))
       assert_not @quote.reload.attachments.attach(bytes_attachable(1_000)), "over the cap"
-      assert_match "there isn't room for this", @quote.errors.full_messages.to_sentence
+      assert_match "There isn't room for this", @quote.errors.full_messages.to_sentence
       @quote.reload
       assert @job.attachments.attach(@quote.attachments.first.blob), "the same file copied to the job adds nothing"
     end
@@ -102,17 +102,59 @@ class StorageUsageTest < ActiveSupport::TestCase
     assert StorageUsage.room?(@business, adding: 10.gigabytes)
   end
 
-  test "the trend in plain words" do
-    @business.update_columns(created_at: 1.year.ago)
+  test "the trend: level first, then net pace; too early for a new business" do
     limit_storage!(@business, 10.kilobytes)
+    @business.update_columns(created_at: 5.days.ago)
+    assert_equal "It's too early to tell your pace: you've used 0 Bytes of 10 KB.", StorageUsage.trend(@business)
+    Business.where(id: @business.id).update_all(storage_bytes_used: 9.kilobytes)
+    assert_equal "You've used 90% of 10 KB: nearly full.", StorageUsage.trend(@business)
+
+    @business.update_columns(created_at: 1.year.ago)
+    assert_equal "You've used 90% of 10 KB: nearly full. You haven't added more than you've deleted lately.", StorageUsage.trend(@business),
+                 "never \"well within\" when nearly full"
+    Business.where(id: @business.id).update_all(storage_bytes_used: 0)
     assert_equal "You're well within your space.", StorageUsage.trend(@business)
 
     as_business(@business) { @quote.attachments.attach(bytes_attachable(3_000)) } # 3,000 in 3 months: 1,000 a month
     assert_equal "At your pace over the last 3 months, you'll reach 10 KB in about 7 months.", StorageUsage.trend(@business)
+    as_business(@business) { StorageCleanup.create!(kind: "retention", files_count: 1, bytes: 1_500, created_at: 1.month.ago) }
+    assert_equal "At your pace over the last 3 months, you'll reach 10 KB in about 14 months.", StorageUsage.trend(@business), "net of what retention deleted"
+    Business.where(id: @business.id).update_all(storage_bytes_used: 8.5.kilobytes.to_i)
+    assert_equal "You've used 85% of 10 KB: nearly full. At your pace over the last 3 months, you'll reach it in about 3 months.", StorageUsage.trend(@business)
 
     Business.where(id: @business.id).update_all(storage_bytes_used: 10.kilobytes)
     assert_match "You're out of space", StorageUsage.trend(@business)
     limit_storage!(@business, nil)
     assert_equal "Your plan has no limit on photos and attachments.", StorageUsage.trend(@business)
+  end
+
+  test "the cap counts afresh under the business's lock, not from a figure that may be behind" do
+    limit_storage!(@business, 1_500)
+    as_business(@business) { @quote.attachments.attach(bytes_attachable(1_000)) }
+    Business.where(id: @business.id).update_all(storage_bytes_used: 0) # as if another upload's count hadn't landed yet
+    assert_not as_business(@business) { @job.reload.attachments.attach(bytes_attachable(1_000)) }
+  end
+
+  test "the refusal's next step depends on who's asking" do
+    limit_storage!(@business, 100)
+    Business.where(id: @business.id).update_all(storage_bytes_used: 100)
+    owner = @business.business_users.find_by!(user: users(:one))
+    assert_match "see Settings → Storage to clean up", StorageUsage.full_message(@business, membership: owner)
+    user = User.create!(email: "tech-storage@example.com", password: "password123", first_name: "Tech", confirmed_at: Time.current)
+    tech = BusinessUser.create!(user:, business: @business, role: "technician")
+    assert_match "Storage is full. Ask an Owner to free up space.", StorageUsage.full_message(@business, membership: tech)
+    assert_no_match "Settings", StorageUsage.full_message(@business, membership: tech)
+  end
+
+  test "erasing a client or an account's profile photos counts the business again" do
+    as_business(@business) { @quote.attachments.attach(bytes_attachable(1_000)) }
+    as_business(@business) { ClientErasure.new(@client, by: users(:one)).erase! }
+    assert_equal 0, storage_used(@business)
+
+    member = @business.business_users.find_by!(user: users(:one))
+    member.update!(photo: Rack::Test::UploadedFile.new(file_fixture("face.jpg"), "image/jpeg"))
+    assert_predicate storage_used(@business), :positive?
+    TeamProfile.erase_for!(users(:one))
+    assert_equal 0, storage_used(@business)
   end
 end

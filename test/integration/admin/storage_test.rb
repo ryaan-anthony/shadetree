@@ -17,6 +17,8 @@ class Admin::StorageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  def confirmed_files = css_select("#confirm-cleanup input[name=files]").first["value"]
+
   def attach_old(size, age:)
     as_business(@business) { @quote.reload.attachments.attach(bytes_attachable(size)) }
     ActiveStorage::Attachment.where(record_type: "Quote", record_id: @quote.id).order(:id).last.then { _1.update_columns(created_at: age.ago) }
@@ -30,7 +32,7 @@ class Admin::StorageTest < ActionDispatch::IntegrationTest
     assert_select "#settings-nav a[aria-current=page], #settings-nav [aria-current]", /Storage|Plan and data/
     assert_select "#storage-used", /1000 Bytes\s+of 1 GB used/
     assert_select "progress#storage-meter[max=?][value=?]", 1.gigabyte.to_s, "1000"
-    assert_select "#storage-trend", /well within your space|At your pace/
+    assert_select "#storage-trend", /too early to tell your pace/
     assert_select "select#file_retention_days option[selected]", "3 years"
     assert_select "#storage-export a[href=?]", admin_data_exports_path
     assert_select "a#cleanup-link[href=?]", cleanup_admin_storage_path
@@ -83,7 +85,7 @@ class Admin::StorageTest < ActionDispatch::IntegrationTest
     assert_select "#confirm-cleanup", /can't be undone/
     assert_select "#confirm-cleanup a[href=?]", admin_data_exports_path
 
-    post cleanup_admin_storage_path
+    post cleanup_admin_storage_path, params: { files: confirmed_files }
     assert_redirected_to admin_storage_path
     assert_equal "Cleaned up the oldest 10%: 1 file, 4.88 KB.", flash[:notice]
     assert_equal 40_000, @business.reload.storage_bytes_used
@@ -92,11 +94,29 @@ class Admin::StorageTest < ActionDispatch::IntegrationTest
     assert_select "#storage-history li", /by John Doe/
   end
 
-  test "nothing to clean up" do
+  test "nothing to clean up; a clean-up that wasn't confirmed here deletes nothing" do
     get cleanup_admin_storage_path
     assert_select "#cleanup-impact", /nothing to clean up/
-    post cleanup_admin_storage_path
-    assert_match "nothing to clean up", flash[:notice]
+    assert_select "#confirm-cleanup form", 0
+
+    attach_old(5_000, age: 2.years)
+    post cleanup_admin_storage_path, params: { files: "made-up" }
+    assert_redirected_to cleanup_admin_storage_path
+    assert_match "out of date", flash[:alert]
+    other_token = FileRetention.sign(businesses(:two), ActiveStorage::Attachment.where(record_type: "Quote").pluck(:blob_id))
+    post cleanup_admin_storage_path, params: { files: other_token }
+    assert_redirected_to cleanup_admin_storage_path, "signed for another business"
+    assert ActiveStorage::Attachment.exists?(record_type: "Quote")
+  end
+
+  test "the clean-up deletes exactly the files it showed" do
+    attach_old(5_000, age: 2.years)
+    get cleanup_admin_storage_path
+    files = confirmed_files
+    attach_old(1_000, age: 3.years) # older, added after the confirm page
+    post cleanup_admin_storage_path, params: { files: }
+    assert_equal "Cleaned up the oldest 10%: 1 file, 4.88 KB.", flash[:notice]
+    assert_equal [ 1_000 ], ActiveStorage::Attachment.where(record_type: "Quote").map { _1.blob.byte_size }
   end
 
   test "a technician can't clean up or change the policy" do
@@ -123,7 +143,8 @@ class Admin::StorageTest < ActionDispatch::IntegrationTest
 
     get admin_storage_path
     assert_select "#storage-history li", 0
-    post cleanup_admin_storage_path
+    get cleanup_admin_storage_path
+    post cleanup_admin_storage_path, params: { files: confirmed_files }
     assert_equal 9_000, other.reload.storage_bytes_used
     assert as_business(other) { other_quote.reload.attachments.attached? }
     assert_not_found_across_businesses { delete admin_quote_attachment_path(other_quote, as_business(other) { other_quote.attachments.first.id }) }
