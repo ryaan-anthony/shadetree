@@ -3,7 +3,7 @@ title: Storage and keeping files
 summary: How much space your photos and attachments take, what happens when it's full, how long files are kept, and how to free up space.
 category: plan-billing
 topics: [storage]
-reviewed: 2026-12-09
+reviewed: 2026-12-10
 screenshots:
   - name: storage-page
     path: /admin/storage
