@@ -57,7 +57,7 @@ class Billing::TrialExtensionTest < ActiveSupport::TestCase
   test "not after subscribing, once the trial is over, or for a closed or suspended business" do
     serve_a_client
     @business.update_columns(billing_status: "active")
-    assert_equal :not_trialing, Billing::TrialExtension.refusal(@business)
+    assert_equal :subscribed, Billing::TrialExtension.refusal(@business)
     @business.update_columns(billing_status: "trialing", trial_ends_at: 1.minute.ago)
     assert_equal :not_trialing, Billing::TrialExtension.refusal(@business)
     @business.update_columns(trial_ends_at: 3.days.from_now, suspended_at: Time.current)
@@ -65,5 +65,33 @@ class Billing::TrialExtensionTest < ActiveSupport::TestCase
     @business.update_columns(suspended_at: nil, active: false)
     assert_equal :closed, Billing::TrialExtension.refusal(@business)
     assert_not Billing::TrialExtension.extend!(@business)
+  end
+
+  test "Stripe first: a subscription that hasn't reached us yet refuses (and is mirrored); open Checkouts are expired" do
+    serve_a_client
+    customer = with_stripe_customer(@business)
+    open = stripe.create_checkout_session(customer:, mode: "subscription").id
+    other = stripe.create_checkout_session(customer: "cus_someone_else", mode: "subscription").id
+    assert_nil Billing::TrialExtension.clear_stripe!(@business)
+    assert_equal [ "expired", "open" ], [ stripe.checkout_sessions[open][:status], stripe.checkout_sessions[other][:status] ]
+
+    stripe.add_subscription(customer:, plan: plans(:pro), status: "trialing")
+    assert_equal :subscribed, Billing::TrialExtension.clear_stripe!(@business)
+    assert Tenancy.with_business(@business) { @business.reload_subscription }&.live?, "mirrored now"
+    assert_equal :subscribed, Billing::TrialExtension.refusal(@business.reload)
+  end
+
+  test "when Stripe can't be asked, it's refused rather than risk an open Checkout billing on the old date" do
+    serve_a_client
+    with_stripe_customer(@business)
+    stripe.fail_with = Stripe::APIConnectionError.new("down")
+    assert_equal :checkout_open, Billing::TrialExtension.clear_stripe!(@business)
+  ensure
+    stripe.fail_with = nil
+  end
+
+  test "a business that never started Checkout has nothing to clear" do
+    assert_nil Billing::TrialExtension.clear_stripe!(@business)
+    assert_empty stripe.calls
   end
 end

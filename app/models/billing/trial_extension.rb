@@ -13,9 +13,12 @@
 module Billing::TrialExtension
   DAYS = 7
 
-  # Why it isn't offered, or nil when it is: :taken, :not_trialing, :closed, :no_client_served.
+  # Why it isn't offered, or nil when it is: :taken, :subscribed, :not_trialing, :closed,
+  # :no_client_served. A live subscription (mirrored here) always refuses: Stripe bills from the
+  # trial end it was given, which an extension would no longer match.
   def self.refusal(business, at: Time.current)
     return :taken if business.trial_extended_at
+    return :subscribed if business.billing_status.in?(%w[active past_due]) || Tenancy.with_business(business) { business.reload_subscription }&.live?
     return :not_trialing unless business.billing_status == "trialing" && business.trial_ends_at && business.trial_ends_at > at
     return :closed if !business.active? || business.suspended?
     return :no_client_served unless served_a_client?(business)
@@ -27,6 +30,25 @@ module Billing::TrialExtension
 
   # Any client ever served: one indexed lookup on the usage events.
   def self.served_a_client?(business) = Tenancy.with_business(business) { UsageEvent.where.not(client_id: nil).exists? }
+
+  # Before extending, outside the lock: Stripe mustn't hold a subscription or an open Checkout
+  # whose trial end is the old one. A subscription Stripe has that hasn't reached us yet is
+  # mirrored now (and refuses, :subscribed); open Checkout sessions are expired, so finishing one
+  # can't bill on the old date. :checkout_open when Stripe can't be asked. nil when it's clear.
+  def self.clear_stripe!(business)
+    customer = business.stripe_customer_id or return
+    gateway = Billing.gateway
+    remote = gateway.customer_subscriptions(customer).find { Subscription::LIVE_STATUSES.include?(_1.status) }
+    if remote
+      Billing::SubscriptionSync.refresh!(business, remote.id)
+      return :subscribed
+    end
+    gateway.open_checkout_sessions(customer).each { gateway.expire_checkout_session(_1.id) }
+    nil
+  rescue Stripe::StripeError, StripeGateway::NotConfigured => error
+    Rails.error.report(error, handled: true, context: { business_id: business.id })
+    :checkout_open
+  end
 
   # The trial's end after an extension, for the confirm page.
   def self.new_end(business) = business.trial_ends_at + DAYS.days

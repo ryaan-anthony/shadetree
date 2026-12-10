@@ -8,13 +8,18 @@
 #   3-day reminder.
 #
 # Nothing is sent after subscribing (or when comped: anything but "trialing"), once the trial has
-# ended, to an Owner who chose "Stop these tips" (users.trial_tips_off), or more than STALE late
+# ended, to an Owner who chose "Stop these tips" (users.trial_tips_off), while
+# PLATFORM_POSTAL_ADDRESS is unset (logged), or more than STALE late
 # (a trial an operator gave an older business, or checks that were down): such a step is marked
 # done without sending. businesses.trial_tips_sent holds the steps done.
 module Billing::TrialTips
   STEPS = { "first_steps" => 1, "midway" => 7 }.freeze
   HOUR = Billing::TrialReminders::HOUR
   STALE = 1.day
+
+  # The platform's postal address, which marketing email must carry (the tips footer). Without it
+  # the tips aren't sent at all (NTF-01, the operations runbook).
+  def self.postal_address = ENV["PLATFORM_POSTAL_ADDRESS"].to_s.squish.presence
 
   # HOUR on the local date `day` days after the business was set up.
   def self.due_at(business, step)
@@ -41,6 +46,10 @@ module Billing::TrialTips
 
       business.update_columns(trial_tips_sent: business.trial_tips_sent + [ step ])
       next if at > due + STALE || skip?(business, step, due)
+      unless postal_address
+        Rails.logger.warn("[trial tips] #{step} not sent for business #{business.id}: PLATFORM_POSTAL_ADDRESS isn't set")
+        next
+      end
 
       BillingMailer.notify_owners(business, step == "first_steps" ? :trial_first_steps : :trial_midway, tips: true)
     end

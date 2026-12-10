@@ -22,7 +22,7 @@
   <% if !@entitlements.feature?("locations") && !current_business.multiple_locations? %>
     <p class="border-t border-line px-4.5 py-3 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle">More than one location isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
   <% end %>
-  <%= render "billing", subscription: @subscription, business: @business %>
+  <%= render "billing", subscription: @subscription, business: @business, extension_offer: @extension_offer %>
 <% end %>
 
 <%# Owners choose here; not while support views as them (OPS-03) or while suspended (OPS-04). %>

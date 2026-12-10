@@ -2,3 +2,4 @@
 --
 You're getting tips because <%= @business.name %> is on a <%= (@business.trial_plan || @business.plan).name %> trial. Emails about your account and the trial's end still come.
 Stop these tips: <%= @stop_url %>
+Shadetree · <%= Billing::TrialTips.postal_address %>

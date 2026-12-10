@@ -62,7 +62,8 @@ business branding, reply-to the business, delivery tracking and bounce handling.
   product guidance, not transactional, so each carries a one-click "Stop these tips" link (and the
   List-Unsubscribe headers mail apps show) that turns trial tips off for that person, in every
   business; the link opens a page with the button (nothing changes on opening it) and works
-  without signing in. Emails about the account, such as the trial-ending reminders, stay on.
+  without signing in. Emails about the account, such as the trial-ending reminders, stay on. The
+  tips carry Shadetree's postal address (`PLATFORM_POSTAL_ADDRESS`); while it's unset they aren't sent.
 - #580: while Shadetree checks a renamed business, its client emails are kept as "Held for a quick
   check" (not the owner's test email) and go out unchanged when an operator releases them.
 

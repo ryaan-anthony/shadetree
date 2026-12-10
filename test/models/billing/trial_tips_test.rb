@@ -7,8 +7,15 @@ class Billing::TrialTipsTest < ActiveSupport::TestCase
   include ActionMailer::TestHelper
   include ActiveJob::TestHelper
 
-  setup { Rails.configuration.x.billing.then { @before = [ _1.trial_days, _1.trial_plan ] } }
-  teardown { Rails.configuration.x.billing.then { _1.trial_days, _1.trial_plan = @before } }
+  setup do
+    Rails.configuration.x.billing.then { @before = [ _1.trial_days, _1.trial_plan ] }
+    ENV["PLATFORM_POSTAL_ADDRESS"] = "1 Example Way, Austin, TX 78701"
+  end
+
+  teardown do
+    Rails.configuration.x.billing.then { _1.trial_days, _1.trial_plan = @before }
+    ENV.delete("PLATFORM_POSTAL_ADDRESS")
+  end
 
   # A business set up at noon Pacific on Monday, November 2, 2026, with a `days`-day Pro trial.
   def new_business(timezone: "America/Los_Angeles", days: 14, at: Time.utc(2026, 11, 2, 20))
@@ -93,5 +100,13 @@ class Billing::TrialTipsTest < ActiveSupport::TestCase
     assert_enqueued_email_with BillingMailer, :trial_midway, params: { business:, user: users(:two) } do
       checks_at(Time.utc(2026, 11, 9, 17, 5))
     end
+  end
+
+  test "without the platform's postal address (required in marketing email) no tip is sent, and it's logged" do
+    ENV.delete("PLATFORM_POSTAL_ADDRESS")
+    business = new_business
+    assert_no_enqueued_emails { checks_at(Time.utc(2026, 11, 3, 17, 5)) }
+    assert_equal [ "first_steps" ], business.reload.trial_tips_sent
+    assert_enqueued_emails(1) { checks_at(Billing::TrialReminders.due_at(business, 3) + 1.minute) } # account emails still go
   end
 end

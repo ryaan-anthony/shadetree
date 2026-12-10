@@ -6,6 +6,7 @@ class Admin::BusinessesController < Admin::BaseController
   skip_before_action :require_business_setup, only: [ :new, :create ]
   allow_without_business only: %i[new create]
   allow_any_member only: :switch
+  follow_business_link only: :edit # #617: the trial emails link here with ?business=<uid>
   requires_permission :business_settings, only: %i[edit update request_form_qr]
   before_action :refuse_while_suspended, only: %i[new create]
   before_action(only: %i[new create]) { redirect_to admin_access_ended_path if access_ended? } # #583

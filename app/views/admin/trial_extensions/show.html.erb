@@ -11,6 +11,7 @@
       <p class="text-sm text-ink" id="extension-impact">Add <%= days %> days to the <%= plan.name %> trial for <%= @business.name %>. It now ends on <strong><%= local_date(@business.trial_ends_at) %></strong>; with <%= days %> more days it ends on <strong><%= local_date(Billing::TrialExtension.new_end(@business)) %></strong>.</p>
       <p class="mt-3 text-sm text-subtle">You can do this once. It's free, needs no card, and the reminders before the trial ends come again before the new date. You can still choose a plan any time.</p>
       <%= form_with url: admin_trial_extension_path, method: :post, class: "mt-5 flex flex-wrap justify-end gap-2" do %>
+        <%= hidden_field_tag :business, @business.uid, id: nil %><%# the POST extends only the business this page shows %>
         <%= link_to "Cancel", admin_plan_path, class: button_classes(:tertiary) %>
         <%= submit_tag "Add #{days} days", class: button_classes(:primary), name: nil %>
       <% end %>

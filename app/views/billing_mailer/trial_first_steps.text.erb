@@ -2,8 +2,8 @@ Hi <%= @user.first_name.presence || "there" %>,
 
 <%= @business.quotes_on? ? "Your first quote" : "Your first job" %> takes about 5 minutes. Here's what's left to do:
 
-<% @steps.each_with_index do |(title, text, done), index| -%>
-<%= index + 1 %>. <%= title %><%= " (done)" if done %>. <%= text %>
+<% @steps.each_with_index do |(title, text), index| -%>
+<%= index + 1 %>. <%= title %>. <%= text %>
 <% end -%>
 
 Open your checklist: <%= admin_root_url(business: @business.uid) %>

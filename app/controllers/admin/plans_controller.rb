@@ -5,6 +5,7 @@ class Admin::PlansController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :read_only # billing and plans
   requires_permission :business_settings
+  follow_business_link only: :show # #617: the trial emails' links name their business
 
   # PLT-13: this page's forms post to us and are redirected to Stripe's Checkout or portal.
   content_security_policy do |policy|
@@ -17,5 +18,7 @@ class Admin::PlansController < Admin::BaseController
     # A hidden plan the business is on still shows, in its place.
     @plans = (Plan.listed.to_a | [ @business.plan ]).sort_by { [ _1.position, _1.id ] }
     @subscription = Tenancy.with_business(@business) { @business.subscription }
+    # #617: "Need more time? Add 7 days", for Owners while the business qualifies.
+    @extension_offer = can?(:billing) && !impersonation && Billing::TrialExtension.eligible?(@business)
   end
 end

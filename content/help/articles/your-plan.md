@@ -86,8 +86,8 @@ The reminders before the trial ends come again before the new date.
 ### Tips during the trial
 
 The day after you sign up, if you haven't served a client yet, the owner gets an email with the
-setup steps. A week in, another says what you've done so far and suggests one Pro feature to
-try. Neither comes once you've chosen a plan. To stop them, choose **Stop these tips** at the
+setup steps. A week in, another says what you've done so far and suggests one feature of your trial's
+plan to try. Neither comes once you've chosen a plan. To stop them, choose **Stop these tips** at the
 bottom of either email, then **Stop these tips** on the page that opens. The emails before the
 trial ends still come, because they're about your account.
 

@@ -15,7 +15,7 @@ Here's what changes on <%= free.name %>, with your numbers so far:
 To keep <%= @plan.name %>, choose it in Settings → Plan. You can also choose a plan any time after the trial.
 
 Keep <%= @plan.name %>: <%= admin_plan_url(business: @business.uid, keep: @plan.key, interval: "monthly", anchor: "choose-plan") %>
-See plans: <%= admin_plan_url(anchor: "compare-plans") %>
+See plans: <%= admin_plan_url(business: @business.uid, anchor: "compare-plans") %>
 <% if @extension -%>
 
 Need more time? You can add <%= Billing::TrialExtension::DAYS %> days to your trial, once: <%= admin_trial_extension_url(business: @business.uid) %>

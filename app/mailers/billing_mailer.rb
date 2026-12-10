@@ -32,7 +32,7 @@ class BillingMailer < ApplicationMailer
     @business, @user = params.values_at(:business, :user)
     return unless tips_wanted? && !Billing::TrialExtension.served_a_client?(@business)
 
-    @steps = Tenancy.with_business(@business) { SetupChecklist.new(@business).required.map { [ _1.title, _1.text, _1.done ] } }
+    @steps = Tenancy.with_business(@business) { SetupChecklist.new(@business).required.reject(&:done).map { [ _1.title, _1.text ] } }
     tips_mail @business.quotes_on? ? "Send your first quote in 5 minutes" : "Book your first job in 5 minutes"
   end
 
@@ -67,8 +67,9 @@ class BillingMailer < ApplicationMailer
 
   private
 
-  # Still trialing (not subscribed since it was queued) and the Owner hasn't stopped tips.
-  def tips_wanted? = @business.billing_status == "trialing" && !@user.trial_tips_off?
+  # Still trialing (not subscribed since it was queued), the Owner hasn't stopped tips, and the
+  # footer has the postal address marketing email needs.
+  def tips_wanted? = @business.billing_status == "trialing" && !@user.trial_tips_off? && Billing::TrialTips.postal_address.present?
 
   # The one-click "Stop these tips" link, in the email and as List-Unsubscribe (RFC 8058: a POST
   # to it turns tips off, without a sign-in).

@@ -199,6 +199,7 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `DATABASE_PASSWORD` | secret | | | The role's password |
 | `SECRET_KEY_BASE` | secret | `openssl rand -hex 64` | another one | Signs sessions and derives client-link tokens (ADR 0016) |
 | `MAIL_FROM` | var | `Shadetree <no-reply@getshadetree.com>` | same | The platform sender |
+| `PLATFORM_POSTAL_ADDRESS` | var | the registered address | same | Shadetree's postal address, one line, in the footer of the trial tips emails (#617): the law on marketing email requires it, so while it's unset those tips aren't sent (the rest of email is unaffected). The owner sets it once the registered address is settled (#629) |
 | `SMTP_ADDRESS`, `SMTP_PORT` | vars | the provider's relay | its relay | Port default 587 (STARTTLS); nothing is sent without an address |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | secrets | staging's own credentials | production's own credentials | |
 | `MAIL_SANDBOX` | var, optional | unset (off) | leave unset (`true` is refused) | `true` turns on the mail sandbox: only `MAIL_ALLOWLIST` receives mail (ADR 0025) |
