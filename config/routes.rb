@@ -32,6 +32,11 @@ Rails.application.routes.draw do
   # ACC-06: signing out one of your other browsers, from the account page
   delete "users/browsers/:id", to: "users/browser_sessions#destroy", as: :user_browser_session
 
+  # #617: "Stop these tips" from a trial tips email: the signed token (?token=) says who; the page
+  # confirms, only a POST changes it (also RFC 8058's one-click POST from the mail app).
+  get "tips/email", to: "trial_tips#show", as: :trial_tips_stop
+  post "tips/email", to: "trial_tips#update"
+
   # Team invitations (ACC-03)
   resources :invitations, only: :show, param: :token do
     member do
@@ -380,6 +385,7 @@ Rails.application.routes.draw do
     resource :hours, only: %i[show update], controller: "hours"
     resource :location_filter, only: :update # CAT-07: remembers which location a member's lists show (#590)
     resource :plan, only: :show, controller: "plans" # BIL-01
+    resource :trial_extension, only: %i[show create], path: "plan/extend-trial" # #617
     # BIL-04: Stripe Checkout and the customer portal (Owners)
     scope "plan/billing", controller: "billing", as: :billing do
       post "checkout", action: :checkout, as: :checkout

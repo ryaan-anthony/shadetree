@@ -12,7 +12,8 @@ module Analytics
   EVENTS = {
     "Sign-up Completed" => "/app/signed-up",
     "Business Created" => "/app/business-created",
-    "First Quote Sent" => "/app/first-quote-sent"
+    "First Quote Sent" => "/app/first-quote-sent",
+    "Trial Extended" => "/app/trial-extended" # #617: the Owner's one self-serve extension
   }.freeze
 
   # A full https:// address; anything else leaves analytics off.

@@ -37,6 +37,8 @@ nobody loses data because a card expired.
       recorded in a per-business billing history visible to operators.
 - [x] Tests cover trial expiry, grace, downgrade at period end, reactivation and duplicate
       events.
+- [x] Trial tips to Owners (day 1 and mid-trial, stoppable) and a once-only self-serve 7-day
+      extension for an active business, the reminders following the new date (#617).
 
 ## Follow-ups
 
@@ -53,38 +55,37 @@ nobody loses data because a card expired.
 - A 14-day Pro trial without a card, and 7 days' grace after the first failed renewal (owner
   accepted the recommendations). Both are settings: `TRIAL_DAYS` (0 turns trials off),
   `TRIAL_PLAN`, `BILLING_GRACE_DAYS`.
-- Every new business starts the trial; a trialing business counts toward the three free
-  businesses per owner.
-- Every new business gets the trial, even when one person signs up again with another address:
-  nothing more is done about repeat trials for now; operators watch trial sign-ups in the business
-  directory and act if a pattern appears (owner, 2026-12-01, #517). The loss is small, and every
-  measure risks getting in a real new owner's way.
-- A smaller team size applies when the plan changes, with no grace period, the same for a paid
-  downgrade, a cancelled plan ending and a trial ending on Free (#579, owner, 2026-12-02):
-  pending invitations that don't fit are withdrawn (the oldest keep their places; each invitee is
-  emailed), then the most recently joined members are deactivated, never an Owner, their open
-  visits left unassigned; the Owners get the list. Settings → Plan warns beforehand who a smaller
-  plan (or the trial's end) would deactivate, and that the owner can deactivate others first.
+- Every new business starts the trial; a trialing one counts toward the three free per owner.
+- Repeat trials (one person, another address) aren't prevented: operators watch trial sign-ups
+  and act if a pattern appears; every measure risks a real new owner (owner, 2026-12-01, #517).
+- A smaller team size applies when the plan changes, no grace period (#579, owner, 2026-12-02):
+  invitations that don't fit are withdrawn (oldest kept, invitees emailed), then the most recently
+  joined deactivated, never an Owner, their visits unassigned; Owners get the list. Settings → Plan
+  warns beforehand who would go, and that the owner can deactivate others first.
 - Owners can't leave the trial early; Settings → Plan says Free starts by itself (owner, 2026-12-01).
 - What changes at the trial's end is one list built from the plans' limits and features, with the
   business's numbers, in both reminders, the last-3-days banner ("Keep Pro", "See plans"), Settings
   → Plan, the moved-to-Free email (as what changed) and the pricing FAQ; calm, no countdown (#616).
+- #617 (owner, 2026-12-09): tips at 9 am business time, once each, none after subscribing or a day
+  late: day 1 only before a first client is served (the checklist's steps), day 7 with the work so
+  far (by workflow: no quote figures with Quotes off) and one untried feature of the trial's plan;
+  "Stop these tips" (NTF-01). "Add 7 days": once per business, while trialing and open, after a
+  first client served (#615's meter); Plan page or the 3-day email, via a confirm page; its own
+  history entry and "Trial Extended" event (MKT-04). "Keep Pro" picks Pro and the monthly cycle.
 
 ## Implementation notes
 
 - `Billing::PlanResolver` works the plan out in one order: a live Stripe subscription (to the
   end of a cancelled period; while past due, until the grace period from
-  `subscriptions.past_due_since` ends), an operator's comp (until its end date), the business's
-  trial, then Free.
-  It keeps `businesses.billing_status` (free, trialing, active, past_due, comped) and
+  `subscriptions.past_due_since` ends), an operator's comp (until its end date), the trial, Free. It keeps `businesses.billing_status` (free, trialing, active, past_due, comped) and
   `billing_check_at`; `BillingChecksJob` (hourly) re-resolves businesses that are due and sends
-  trial reminders (3 days and 1 day before, once each, `Billing::TrialReminders`).
+  trial reminders (3 days and 1 day before, once each, `Billing::TrialReminders`) and tips
+  (`Billing::TrialTips`); the extension is `Billing::TrialExtension` (#617).
 - A move to Free is in the billing history with its reason and emailed to each Owner
   (`BillingMailer#moved_to_free`); BIL-03's rules apply and nothing is deleted. Paying again
   (Stripe's retry, or a new Checkout) restores the plan as soon as the event or return arrives.
-- Owners see the trial's days left and a failing renewal on Settings → Plan (with "Update
-  payment method", the portal's card flow) and a banner on every page while past due (and in a
-  trial's last three days).
+- Owners see the trial's days left and a failing renewal on Settings → Plan ("Update payment
+  method") and a banner on every page while past due and in a trial's last three days.
 - Operators (OPS-04): comp a plan with an optional end date (refused while there's a live
   subscription: a live subscription always decides the plan), set a trial's end, apply a
   Stripe coupon or promotion code; each needs a reason and a recent code, is audited and in the
@@ -94,7 +95,6 @@ nobody loses data because a card expired.
   failed attempt; emails are queued after the business's lock commits; the hourly check
   re-cancels a closed business's live subscription. The migration keeps a paid plan set before
   billing as a comp with no end date.
-- Dev seeds: the demo business's subscription sets its billing status; a business created in
-  development starts the 14-day trial.
-- Tests: `test/models/billing/lifecycle_test.rb`, `test/integration/ops/billing_actions_test.rb`,
-  `test/integration/admin/billing_test.rb`.
+- Dev seeds: the demo business's subscription sets its status; new businesses start the trial.
+- Tests: `test/models/billing/` (lifecycle, trial tips, trial extension),
+  `test/integration/ops/billing_actions_test.rb`, `test/integration/admin/billing_test.rb`.

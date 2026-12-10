@@ -20,10 +20,12 @@ module BusinessContext
     memberships = current_user.business_users.active.includes(:business, photo_attachment: :blob) # ACC-09: the menu's avatar
     # This session's choice, then the user's last choice on any device, then their newest
     # membership. Every candidate must be an active membership.
-    membership = [ session[:current_business_id], current_user.last_business_id ].compact.uniq
+    # #617: a link from an email to one of the person's businesses (?business=<uid>) opens that one.
+    linked = memberships.joins(:business).find_by(businesses: { uid: params[:business] }) if request.get? && params[:business].is_a?(String)
+    membership = linked || [ session[:current_business_id], current_user.last_business_id ].compact.uniq
                    .lazy.filter_map { |id| memberships.find_by(business_id: id) }.first
     membership ||= memberships.order(created_at: :desc, id: :desc).first
-    note_lost_access(membership) if session[:current_business_id] && session[:current_business_id] != membership&.business_id
+    note_lost_access(membership) if !linked && session[:current_business_id] && session[:current_business_id] != membership&.business_id
 
     session[:current_business_id] = membership&.business_id
     Current.membership = membership

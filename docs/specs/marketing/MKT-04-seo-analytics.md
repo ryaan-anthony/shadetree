@@ -70,10 +70,11 @@ Part 2 (analytics and speed):
 - `Analytics` (Plausible, self-hosted): set `ANALYTICS_HOST` and `ANALYTICS_DOMAIN` in
   production; off in development and test (`config.x.analytics`). The script loads on the
   marketing layout only. The app's funnel steps are sent from the server by
-  `AnalyticsEventJob`: "Sign-up Completed", "Business Created" and "First Quote Sent" (the business's
-  first), each with a fixed address and no ids, plus the visitor's browser and IP so Plausible
+  `AnalyticsEventJob`: "Sign-up Completed", "Business Created", "First Quote Sent" (the business's
+  first) and "Trial Extended" (#617: the Owner's one self-serve extension, once per business),
+  each with a fixed address and no ids, plus the visitor's browser and IP so Plausible
   links them to the same anonymous visitor. A failed send is logged and dropped.
-- In Plausible: add the goals Pageview `/users/sign_up` ("Sign-up started") and the three
+- In Plausible: add the goals Pageview `/users/sign_up` ("Sign-up started") and the four
   custom events. Self-hosted Plausible (Community Edition) shows each goal's conversions but
   has no funnel view, and its visitor ID changes daily, so steps on later days aren't linked:
   the funnel criterion is open (see Open questions).

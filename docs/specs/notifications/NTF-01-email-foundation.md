@@ -58,6 +58,11 @@ business branding, reply-to the business, delivery tracking and bounce handling.
 - #580 (owner, 2026-12-02): every client email and client page ends with "Sent using Shadetree. Report
   this email" (or page), plan or not. The link opens a small public form (no account, rate-limited)
   whose report reaches the operator console with the business, document and the client's note.
+- #617 (owner, 2026-12-09): the trial's two tips emails to Owners (day 1 and mid-trial, BIL-05) are
+  product guidance, not transactional, so each carries a one-click "Stop these tips" link (and the
+  List-Unsubscribe headers mail apps show) that turns trial tips off for that person, in every
+  business; the link opens a page with the button (nothing changes on opening it) and works
+  without signing in. Emails about the account, such as the trial-ending reminders, stay on.
 - #580: while Shadetree checks a renamed business, its client emails are kept as "Held for a quick
   check" (not the owner's test email) and go out unchanged when an operator releases them.
 

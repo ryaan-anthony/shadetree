@@ -1,0 +1,6 @@
+<% content_for :title, "Link not found" %>
+<%= render layout: "devise/shared/card", locals: { title: "This link doesn't work" } do %>
+  <div class="text-center">
+    <p class="mx-auto max-w-sm text-sm text-subtle">It may have been copied incompletely. Try the link in the email again, or use the <%= link_to "contact form", contact_path, class: "underline" %>.</p>
+  </div>
+<% end %>

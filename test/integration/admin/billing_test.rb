@@ -304,6 +304,17 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
     assert_select "#billing-banner", { text: /hurry|only \d+ days|last chance/i, count: 0 }, "calm: the date, no countdown"
   end
 
+  test "Keep Pro from a trial email opens the plan page with Pro and the chosen cycle picked out (#617)" do
+    @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: 3.days.from_now)
+    Billing::PlanResolver.apply!(@business)
+    get admin_plan_path(keep: "pro", interval: "yearly")
+    assert_select "#choose-pro.ring-canopy"
+    assert_select "#choose-free.ring-canopy", 0
+    assert_select "#interval-yearly[checked]"
+    get admin_plan_path(keep: "pro", interval: "monthly")
+    assert_select "#interval-yearly[checked]", 0
+  end
+
   test "a failing renewal shows a banner on every page for Owners, with a way to update the card" do
     customer = with_stripe_customer(@business)
     id = stripe.add_subscription(customer:, plan: plans(:pro), status: "past_due")

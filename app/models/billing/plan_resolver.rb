@@ -90,12 +90,14 @@ class Billing::PlanResolver
     Outcome.new(plan: @business.trial_plan, status: "trialing", reason: nil, check_at: [ @business.trial_ends_at, next_reminder ].compact.min)
   end
 
-  # When the next "your trial ends in N days" email is due (TrialReminders).
+  # When the next "your trial ends in N days" email (TrialReminders) or trial tip (TrialTips, #617)
+  # is due.
   def next_reminder
-    Billing::TrialReminders::DAYS.filter_map do |days|
+    reminders = Billing::TrialReminders::DAYS.filter_map do |days|
       at = Billing::TrialReminders.due_at(@business, days)
       at if at > @now && at < @business.trial_ends_at && (@business.trial_reminded_days.nil? || @business.trial_reminded_days > days)
-    end.min
+    end
+    [ *reminders, Billing::TrialTips.next_due(@business, after: @now) ].compact.min
   end
 
   # Why a business is on Free, for the history and the email: whichever paid state ended last;

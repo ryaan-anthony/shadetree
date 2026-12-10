@@ -77,6 +77,12 @@ class User < ApplicationRecord
   end
   after_update_commit :send_new_confirmation
 
+  # #617: the "Stop these tips" link in the trial's tips emails: signed, no expiry (a link in an
+  # old email still works), for this person only. It never signs anyone in.
+  TIPS_PURPOSE = :trial_tips
+  def trial_tips_token = signed_id(purpose: TIPS_PURPOSE)
+  def self.find_by_trial_tips_token(token) = find_signed(token.to_s, purpose: TIPS_PURPOSE)
+
   # Relationships. Accounts aren't destroyed (delete_account! anonymizes them), so these
   # dependents only matter for a user removed outright, e.g. in the console.
   has_many :owned_businesses, class_name: "Business", foreign_key: "owner_id", dependent: :destroy
