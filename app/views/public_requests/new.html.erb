@@ -42,7 +42,7 @@
                   placeholder: "What needs doing, how big it is, anything we should know." %>
 
       <%# #625: hidden while the business's storage is full; the request itself still works. %>
-      <% unless StorageUsage.full?(@business) %>
+      <% if @photos_open %>
       <div class="field">
         <label class="label" for="request_submission_photos">Photos <span class="label-optional">(optional, helps us quote faster)</span></label>
         <% photo_errors = f.object.errors.full_messages_for(:photos) %>

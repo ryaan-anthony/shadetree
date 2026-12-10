@@ -3,7 +3,7 @@ title: Storage and keeping files
 summary: How much space your photos and attachments take, what happens when it's full, how long files are kept, and how to free up space.
 category: plan-billing
 topics: [storage]
-reviewed: 2026-12-09
+reviewed: 2026-12-10
 screenshots:
   - name: storage-page
     path: /admin/storage
@@ -30,8 +30,10 @@ imports, your data exports, and screenshots you send Shadetree support.
 ## When it's full
 
 - New photos and attachments can't be added. The upload says why, with links to clean up, export
-  or upgrade. Everything you already have keeps working.
-- Your request form still takes requests, but hides its photos field until there's room.
+  or upgrade. Your team is asked to tell an Owner. Everything you already have keeps working.
+- Your request form still takes requests, but hides its photos field until there's room. If a
+  client's photos would only partly fit, the ones that fit are added; the client is told which
+  weren't, and the request says so, so you can ask for them.
 - You get a heads-up in the sidebar from 80% full.
 - Moving to a smaller plan never deletes anything. If you're over its space, new uploads stop
   until you're under it again.
@@ -44,8 +46,12 @@ imports, your data exports, and screenshots you send Shadetree support.
 3. Press **Save**.
 
 Every day, photos and attachments older than that are deleted. Choosing a shorter time first
-shows how many files it would delete and asks you to confirm. The first deletion then waits 7
-days, and Owners get an email about it. To cancel, choose the longer time again before then.
+shows how many files it would delete and asks you to confirm. The first deletion then waits a
+week (the date is shown), and Owners get an email about it. To cancel, choose the longer time
+again before then.
+
+A file on several records, like a request photo on its quote and job, is deleted only when all of
+them can lose it, and then from all of them. Its age is when it was last added to one.
 
 The policy only ever deletes photos and attachments. Quotes, invoices, payments, clients and jobs
 are never deleted: businesses often need to keep financial records for years. Team profile photos

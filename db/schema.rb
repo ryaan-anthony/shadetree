@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_230200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_230300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1572,7 +1572,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_230200) do
     t.index ["business_id"], name: "index_service_request_events_on_business_id"
     t.index ["service_request_id"], name: "index_service_request_events_on_service_request_id"
     t.index ["user_id"], name: "index_service_request_events_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['assigned'::character varying::text, 'reassigned'::character varying::text, 'rescheduled'::character varying::text, 'updated'::character varying::text, 'unassigned'::character varying::text, 'ended'::character varying::text, 'done'::character varying::text, 'passed_back'::character varying::text])", name: "service_request_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['assigned'::character varying::text, 'reassigned'::character varying::text, 'rescheduled'::character varying::text, 'updated'::character varying::text, 'unassigned'::character varying::text, 'ended'::character varying::text, 'done'::character varying::text, 'passed_back'::character varying::text, 'photos_left_out'::character varying::text])", name: "service_request_events_kind"
   end
 
   create_table "service_request_notes", force: :cascade do |t|

@@ -1,7 +1,7 @@
 # #625: screenshots on support tickets don't count toward any business's storage. Operators see
 # their total in the console and choose how long they're kept (OPTIONS); the daily run
-# (StorageDailyJob) deletes older ones through ADR 0033's pipeline and logs each run in the audit
-# log.
+# (StorageDailyJob) deletes older ones through ADR 0033's pipeline and logs every run in the
+# audit log.
 module SupportFileRetention
   OPTIONS = FileRetention::OPTIONS
   KEY = "support_file_retention_days".freeze
@@ -27,18 +27,20 @@ module SupportFileRetention
   end
 
   # Deletes support files older than the setting. Returns [files, bytes].
+  # Deletes support files older than the setting. Every run is logged, nothing deleted too, so the
+  # console's "Last run" is the last run; a run that fails partway logs what it did first.
+  # Returns [files, bytes].
   def self.run!
     days = self.days
-    old = attachments.where(created_at: ...days.days.ago).includes(:blob)
     files = bytes = 0
     Tenancy.across_businesses(reason: "support files older than the operators' retention setting") do
-      old.find_each do |attachment|
-        bytes += attachment.blob.byte_size
-        files += 1
+      attachments.where(created_at: ...days.days.ago).includes(:blob).find_each do |attachment|
+        size = attachment.blob.byte_size
         attachment.purge_later
+        files += 1
+        bytes += size
       end
-    end
-    if files.positive?
+    ensure
       AuditEntry.record!(operator: nil, operator_email: "system", action: "support_files.purged", files:, bytes:, days:)
       StoragePurge.log("support files older than #{days} days: #{files} (#{StorageUsage.size(bytes)})")
     end

@@ -229,7 +229,9 @@ class Admin::MyRequestsTest < ActionDispatch::IntegrationTest
     limit_storage!(@business, 100)
     post admin_my_request_photos_path(@request_record), params: { photos: [ Rack::Test::UploadedFile.new(file_fixture("logo.png"), "image/png") ] }
     assert_redirected_to admin_my_request_path(@request_record, anchor: "photos")
-    assert_match "there isn't room for this", flash[:alert]
+    assert_match "There isn't room for this", flash[:alert]
+    assert_match "Ask an Owner to free up space.", flash[:alert], "a technician can't open Storage"
+    assert_no_match "Settings", flash[:alert]
     assert_equal 0, as_business(@business) { @request_record.site_photos.count }
   end
 end

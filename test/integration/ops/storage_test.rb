@@ -46,10 +46,12 @@ class Ops::StorageTest < ActionDispatch::IntegrationTest
     assert_equal 1, SupportFileRetention.run!.first
     assert_equal 0, SupportFileRetention.totals.first
     run = AuditEntry.find_by!(action: "support_files.purged")
-    assert_match "1 file older than 30 days", run.detail
+    assert_equal "deleted 1 file older than 30 days, #{StorageUsage.size(run.data["bytes"])}", run.detail
     assert_equal "system", run.operator_email
-    assert_equal [ 0, 0 ], SupportFileRetention.run!, "nothing more: nothing logged"
-    assert_equal 1, AuditEntry.where(action: "support_files.purged").count
+    assert_equal [ 0, 0 ], SupportFileRetention.run!
+    assert_equal "nothing older than 30 days", AuditEntry.where(action: "support_files.purged").newest_first.first.detail, "every run is logged"
+    get ops_tickets_path
+    assert_select "#support-files", /Last run .*: nothing older than 30 days/m
   end
 
   test "non-operators can't change support file retention" do

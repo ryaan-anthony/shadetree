@@ -179,7 +179,7 @@ class Admin::ProfilesTest < ActionDispatch::IntegrationTest
     @business.update!(plan_overrides: { "limits" => { "team_members" => nil, "storage_bytes" => 100 } })
     patch admin_profile_path, params: { business_user: { photo: face } }
     assert_response :unprocessable_content
-    assert_select "#photo-error", /Photo can't be added: your photos and attachments use/
+    assert_select "#photo-error", /Photo can't be added: there isn't room for this: your photos and attachments use/
     assert_not membership(@owner).photo.attached?
 
     @business.update!(plan_overrides: { "limits" => { "team_members" => nil } })
