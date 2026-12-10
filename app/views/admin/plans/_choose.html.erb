@@ -3,7 +3,8 @@
     to Stripe, so they skip Turbo. %>
 <% live = subscription&.live? %>
 <%# #616: during a trial the trial's plan can be chosen to keep it ("Keep Pro"); it isn't paid for yet. %>
-<% keeping = !live && current_business.billing_status == "trialing" && option == plan && !option.free? %>
+<% trialing = !live && current_business.billing_status == "trialing" %>
+<% keeping = trialing && option == plan && !option.free? %>
 <% current = live ? option == plan && subscription.interval == interval : option == plan && !keeping %>
 <% shown = interval == "monthly" ? (yearly ? "group-has-[#interval-yearly:checked]/interval:hidden" : "") : "hidden group-has-[#interval-yearly:checked]/interval:block" %>
 <div class="<%= shown %>">
@@ -20,7 +21,7 @@
   <% else %>
     <% label = live ? (option == plan ? "Switch to #{interval}" : "Switch to #{option.name}") : keeping ? "Keep #{option.name}" : "Choose #{option.name}" %>
     <%= button_to label, admin_billing_checkout_path, params: { plan: option.key, interval: }, form: { data: { turbo: false } },
-                  class: button_classes(keeping || !(live || option.position < plan.position) ? :primary : :secondary, :sm) %>
+                  class: button_classes(keeping || !(live || trialing || option.position < plan.position) ? :primary : :secondary, :sm) %><%# in a trial, Keep is the one primary %>
     <span class="mt-1 block text-sm2 text-muted"><%= money(Money.new(option.price_cents(interval), option.currency)) %> <%= interval == "yearly" ? "a year" : "a month" %></span>
   <% end %>
 </div>

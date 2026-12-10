@@ -15,7 +15,7 @@ class BillingMailerTest < ActionMailer::TestCase
     as_business { Invitation.create!(email: "crew@example.com", role: "technician", invited_by: users(:one)) }
 
     mail = BillingMailer.with(business: @business, user: users(:one), days_left: 3).trial_ending
-    assert_equal "Your Pro trial for Test Business One ends in 3 days", mail.subject
+    assert_equal "Your Pro trial for Test Business One ends on Nov 13", mail.subject, "the date, not a countdown"
     text = mail.text_part.body.to_s
     assert_match "If you don't choose a plan, you move to Free that day by itself, with nothing to pay.", text
     assert_match "- Clients served a month: unlimited on Pro, 10 on Free. You've served 0 this month.", text
@@ -55,11 +55,21 @@ class BillingMailerTest < ActionMailer::TestCase
     assert_match "moved from Pro to Free because the trial ended.", text
     assert_match "What changed:", text
     assert_match "- Clients served a month: 10 on Free, down from unlimited on Pro. You've served 0 this month.", text
-    assert_match "- Photos and attachments: 1 GB on Free, down from 50 GB on Pro. You use 2 GB. New ones can't be added until you're under 1 GB.", text
+    assert_match "- Photos and attachments: 1 GB on Free, down from 50 GB on Pro. You use 2 GB. New ones can't be added until there's room for them.", text
     assert_match "- Automations are off. You hadn't turned any on.", text
     assert_match "- “Powered by Shadetree” is back on your client pages and emails.", text
     assert_match "- Nothing has been deleted", text
     assert_no_match(/would|read-only/, text)
+  end
+
+  test "after an unpaid renewal, the email says to update the card, not that there's nothing to pay (#637 review)" do
+    @business.update_columns(plan_id: plans(:free).id, billing_status: "past_due")
+    mail = BillingMailer.with(business: @business, user: users(:one), from_plan: "Pro", from_plan_key: "pro", reason: "unpaid").moved_to_free
+    text = mail.text_part.body.to_s
+    assert_match "Update your card and your plan comes back as soon as a payment goes through.", text
+    assert_match(/Update payment: \S+#billing/, text)
+    assert_no_match(/nothing to pay|Choose a plan/, text)
+    assert_match "#billing\" style=\"color:#047857;font-weight:600;\">Update payment</a>", mail.html_part.body.to_s
   end
 
   test "a moved-to-Free email queued before #616 still says it generally" do

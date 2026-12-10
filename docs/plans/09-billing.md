@@ -42,7 +42,7 @@ invoice generation, dunning, payment-method storage, proration and financial rep
   action (a new client's first quote, visit or invoice) shows an upgrade prompt instead.
 - **R7** Limits never interrupt anything a client is doing: approvals, payments, and links for
   already-sent documents always work, even on a lapsed or downgraded account.
-- **R8** Downgrading never deletes data; features above the plan become read-only.
+- **R8** Downgrading never deletes data; what is above the plan stays, and new work beyond it waits (#616).
 
 ### Storage
 - **R15** Photos and attachments count toward the plan's space; at the cap new uploads stop and

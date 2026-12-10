@@ -22,6 +22,49 @@ module MarketingHelper
     end
   end
 
+  # #616: the pricing question on what happens after the trial. One string per piece, with
+  # %{placeholders}, so #609 can move each to a locale key as it is; the list is joined with
+  # to_sentence (which follows the locale's connectors). Values come from the plans.
+  TRIAL_END_COPY = {
+    question: "What happens after the %{days}-day trial?",
+    moves: "If you haven’t chosen a plan, your business moves to %{free} by itself. You never gave a card, so nothing is charged.",
+    compared: "Compared with %{trial}: %{changes}.",
+    limit: "%{label} from %{from} to %{to}",
+    feature_off: "%{feature} turns off",
+    features_off: "%{features} turn off",
+    powered_by: "“Powered by Shadetree” returns",
+    nothing_deleted: "Nothing is deleted: anything above %{free}’s limits stays, but new work beyond them waits until there’s room, and a bigger team is brought within %{free}’s size (see “Do you charge per person?”).",
+    any_time: "You can choose a plan any time, before or after the trial ends."
+  }.freeze
+
+  # [question, answer] for the pricing page's questions, or nil without a trial (or when the trial
+  # is of Free).
+  def trial_end_faq(free)
+    trial = Billing.trial_plan
+    return unless trial && free && trial != free
+
+    copy = TRIAL_END_COPY
+    changes = trial_end_changes(Billing::PlanChanges.new(from: trial, to: free))
+    answer = [ format(copy[:moves], free: free.name),
+               (format(copy[:compared], trial: trial.name, changes:) if changes),
+               format(copy[:nothing_deleted], free: free.name), copy[:any_time] ].compact.join(" ")
+    [ format(copy[:question], days: Billing.trial_days), answer ]
+  end
+
+  # "clients served a month from unlimited to 10; team members from 5 to 2; …; editable message
+  # templates, automations and custom roles turn off; and “Powered by Shadetree” returns", or nil.
+  def trial_end_changes(changes)
+    copy = TRIAL_END_COPY
+    items = changes.limits.map do |change|
+      format(copy[:limit], label: Plan::LIMITS.fetch(change.key).downcase_first,
+                           from: plan_limit_label(change.key, change.from).downcase_first, to: plan_limit_label(change.key, change.to).downcase_first)
+    end
+    off = changes.features.reject { _1.key == "remove_powered_by" }.map { Plan::FEATURES.fetch(_1.key).downcase_first }
+    items << (off.one? ? format(copy[:feature_off], feature: off.first) : format(copy[:features_off], features: off.to_sentence)) if off.any?
+    items << copy[:powered_by] if changes.lost?("remove_powered_by")
+    items.to_sentence(words_connector: "; ", last_word_connector: "; and ", two_words_connector: "; and ") if items.any?
+  end
+
   # The nav's button on a phone, where the full wording doesn't fit: "Try Pro free".
   def trial_cta_short = (trial = Billing.trial_plan) ? "Try #{trial.name} free" : "Start free"
 
