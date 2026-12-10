@@ -6,10 +6,11 @@
 #
 # A file counts once per business however many records hold it (a request photo copied onto the
 # quote and its job is one file). The use is kept on businesses.storage_bytes_used: worked out
-# again whenever a counted file is attached or let go (config/initializers/active_storage.rb), and
+# again whenever a counted file is attached or let go (config/initializers/storage_usage.rb), and
 # for every business daily (StorageDailyJob), which also catches the few ways a file can leave
-# without a hook (detach). Until reconciled a business may show a little more than it uses, never
-# less.
+# without a hook (detach). Each count is made under the business's row lock, which uploads that
+# add bytes hold too (Cap), so a count never overwrites a newer one and uploads can't pass the cap
+# together. Until reconciled a business may show a little more than it uses, never less.
 #
 #   StorageUsage.refresh!(business)            # after a change
 #   StorageUsage.room?(business, adding: 2.megabytes)
@@ -64,44 +65,63 @@ module StorageUsage
   # Bytes of counted files attached since a time (and still kept): the pace for Trend.
   def self.added_since(business, time) = connection.select_rows(usage_sql(business.id, since: time)).to_h.fetch(business.id, 0).to_i
 
-  # Plain words for where a business is heading (Settings → Storage): at its pace over the last
-  # 3 months (or since it started, if newer), when it reaches its limit.
+  # Bytes the business's clean-ups and retention runs deleted since a time (files that were there
+  # before the pace's window, so the pace is net growth).
+  def self.cleaned_since(business, time) = Tenancy.with_business(business) { StorageCleanup.where(created_at: time..).sum(:bytes) }
+
+  # Plain words for where a business stands and is heading (Settings → Storage): how full first
+  # (from WARN_AT it's "nearly full", as the sidebar says), then its net pace over the last 3
+  # months (or since it started), when there's enough to go on.
   def self.trend(business)
     entitlements = Entitlements.for(business)
     limit, used = entitlements.limit(:storage_bytes), entitlements.used(:storage_bytes)
     return "Your plan has no limit on photos and attachments." if limit.nil?
     return "You're out of space: new photos and attachments can't be added until you free some up or move to a bigger plan." if used >= limit
 
-    age_days = ((Time.current - business.created_at) / 1.day).clamp(1, 90)
-    added = added_since(business, age_days.days.ago)
-    months = added.positive? ? (limit - used) / (added / (age_days / 30.0)) : Float::INFINITY
-    pace = age_days >= 90 ? "At your pace over the last 3 months" : "At your pace so far"
-    if months > 24 || age_days < 14 && used * 100 < limit * Entitlements::WARN_AT then "You're well within your space."
-    elsif months < 1 then "#{pace}, you'll reach #{size(limit)} within a month."
-    else "#{pace}, you'll reach #{size(limit)} in about #{months.round} #{"month".pluralize(months.round)}."
+    nearly = used * 100 >= limit * Entitlements::WARN_AT
+    level = "You've used #{used * 100 / limit}% of #{size(limit)}: nearly full."
+    age_days = (Time.current - business.created_at) / 1.day
+    if age_days < 14
+      return nearly ? level : "It's too early to tell your pace: you've used #{size(used)} of #{size(limit)}."
+    end
+
+    window = [ age_days, 90 ].min
+    net = added_since(business, window.days.ago) - cleaned_since(business, window.days.ago)
+    return nearly ? "#{level} You haven't added more than you've deleted lately." : "You're well within your space." unless net.positive?
+
+    months = (limit - used) / (net / (window / 30.0))
+    pace = window >= 90 ? "At your pace over the last 3 months" : "At your pace so far"
+    reach = months < 1 ? "within a month" : "in about #{months.round} #{"month".pluralize(months.round)}"
+    if nearly then "#{level} #{pace}, you'll reach it #{reach}."
+    elsif months > 24 then "You're well within your space."
+    else "#{pace}, you'll reach #{size(limit)} #{reach}."
     end
   end
 
-  # Works the business's use out again and keeps it. Returns the bytes.
+  # Works the business's use out again and keeps it, under the business's row lock: the count
+  # starts after the lock is held, so it sees every upload committed before, and one waiting on
+  # the lock counts again after. Returns the bytes.
   def self.refresh!(business)
     id = business_id_of(business) or return
-    bytes = count(id)
-    Business.where(id:).update_all(storage_bytes_used: bytes, storage_counted_at: Time.current)
-    if business.is_a?(Business)
+    bytes = Business.transaction do
+      Business.where(id:).lock.pick(:id) or next
+      count(id).tap { Business.where(id:).update_all(storage_bytes_used: _1, storage_counted_at: Time.current) }
+    end
+    if bytes && business.is_a?(Business)
       business[:storage_bytes_used] = bytes
       business.clear_attribute_changes(%i[storage_bytes_used])
     end
     bytes
   end
 
-  # Daily: every business's use, counted again. Logs the businesses whose kept figure had drifted.
+  # Daily: every business's use, counted again one business at a time (refresh!, so a count
+  # can't overwrite a newer one). Logs how many had drifted.
   def self.reconcile_all!
-    counted = connection.select_rows(usage_sql).to_h { [ _1.to_i, _2.to_i ] }
     drifted = 0
     Business.select(:id, :storage_bytes_used).find_each do |business|
-      bytes = counted.fetch(business.id, 0)
-      drifted += 1 if bytes != business.storage_bytes_used
-      Business.where(id: business.id).update_all(storage_bytes_used: bytes, storage_counted_at: Time.current)
+      drifted += 1 if refresh!(business.id) != business.storage_bytes_used
+    rescue StandardError => error
+      Rails.error.report(error, context: { business_id: business.id })
     end
     StoragePurge.log("storage use reconciled: #{drifted} #{"business".pluralize(drifted)} corrected")
     drifted
@@ -117,7 +137,9 @@ module StorageUsage
       end
       nil
     elsif COUNTED.dig(attachment.record_type, 1)&.include?(attachment.name)
-      attachment.record_type.constantize.unscoped.where(id: attachment.record_id).pick(:business_id)
+      Tenancy.across_businesses(reason: "storage: which business a file is counted for") do
+        attachment.record_type.constantize.where(id: attachment.record_id).pick(:business_id)
+      end
     end
   end
 
@@ -194,12 +216,17 @@ module StorageUsage
   # become the notice).
   def self.full?(business) = !Entitlements.for(business).within?(:storage_bytes, adding: 1)
 
-  # The refusal staff see when a file doesn't fit.
-  def self.full_message(business)
+  # The refusal staff see when a file doesn't fit, with the next step they can take: people who
+  # look after settings are sent to Storage; everyone else is told to ask an Owner.
+  def self.full_message(business, membership: Current.membership)
     entitlements = Entitlements.for(business)
     limit, used = entitlements.limit(:storage_bytes), entitlements.used(:storage_bytes)
-    "Your photos and attachments use #{size(used)} of the #{size(limit)} your #{entitlements.plan.name} plan includes, so there isn't room for this. " \
+    next_step = if membership&.can?(:business_settings)
       "Delete files you don't need, or see Settings → Storage to clean up, export or upgrade."
+    else
+      "#{"Storage is full. " if used >= limit.to_i}Ask an Owner to free up space."
+    end
+    "There isn't room for this: your photos and attachments use #{size(used)} of the #{size(limit)} your #{entitlements.plan.name} plan includes. #{next_step}"
   end
 
   def self.size(bytes) = ActiveSupport::NumberHelper.number_to_human_size(bytes, precision: 3, significant: true, strip_insignificant_zeros: true)
@@ -214,13 +241,21 @@ module StorageUsage
 
     private
 
+    # Under the business's row lock (held until the save commits), counted afresh: two saves at
+    # once take turns, so together they can't pass the cap, however many files each adds.
     def storage_has_room
       adding = StorageUsage.new_bytes(self)
-      return if adding.zero? || business.nil? || StorageUsage.room?(business, adding:)
+      return if adding.zero? || business.nil?
+
+      limit = Entitlements.for(business).limit(:storage_bytes)
+      return if limit.nil?
+
+      Business.where(id: business.id).lock.pick(:id)
+      return if StorageUsage.count(business) + adding <= limit
 
       message = StorageUsage.full_message(business)
       # A profile photo's form shows its own errors ("Photo can't be added: …").
-      is_a?(TeamProfile) ? errors.add(:photo, "can't be added: #{message.sub(/\AYour/, "your")}") : errors.add(:base, message)
+      is_a?(TeamProfile) ? errors.add(:photo, "can't be added: #{message.sub(/\AThere/, "there")}") : errors.add(:base, message)
     end
   end
 end

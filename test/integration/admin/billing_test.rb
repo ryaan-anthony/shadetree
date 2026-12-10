@@ -271,6 +271,7 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
       assert_select "#trial-on-free li", /\ANothing is deleted/
       assert_select "#choose-free form", 0, "Free starts by itself; there's no way to leave the trial early (owner, 2026-12-01)"
       assert_select "#choose-business form button", { text: "Keep Business", count: 2 }, "the trial's plan can be kept (#616)"
+      assert_select "#choose-plan button.btn-primary", { count: 2 }, "only Keep is primary, once per interval"
 
       as_business(@business) { 2.times { |i| Invitation.create!(email: "crew#{i}@example.com", role: "technician", invited_by: users(:one)) } }
       as_business(@business) { UsageEvent.insert_all(Array.new(10) { |i| { business_id: @business.id, kind: "quote_sent", subject_type: "Quote", subject_id: i + 1, client_id: i + 1, occurred_at: Time.current, created_at: Time.current, updated_at: Time.current } }) }
@@ -279,7 +280,10 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
       assert_select "#trial-on-free li", "Clients served a month: unlimited on Business, 10 on Free. You've served 10 this month. New clients would wait until Dec 1, 2026; the ones you've served keep working."
       # #579: what the day would do: invitations go first, newest first; owners never.
       assert_select "#trial-on-free li", "Team members: unlimited on Business, 2 on Free. You have 3, counting you and pending invitations. On that day 1 pending invitation (crew1@example.com) would be withdrawn."
-      assert_select "#trial-on-free li", "Photos and attachments: 150 GB on Business, 1 GB on Free. You use 3 GB. New ones couldn't be added until you're under 1 GB."
+      assert_select "#trial-on-free li", "Photos and attachments: 150 GB on Business, 1 GB on Free. You use 3 GB. New ones couldn't be added until there's room for them."
+      # #637 review: Free starts by itself, so the downgrade warnings leave it to the list above
+      assert_select "#team-downgrade-free", 0
+      assert_select "#storage-downgrade-free", 0
 
       # a trial ending next month: Free's count starts afresh then
       @business.update_columns(trial_ends_at: 25.days.from_now)
@@ -302,6 +306,8 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
     assert_select "#billing-banner a[href='#{admin_plan_path(anchor: "choose-plan")}']", "Keep Pro"
     assert_select "#billing-banner a[href='#{admin_plan_path(anchor: "compare-plans")}']", "See plans"
     assert_select "#billing-banner", { text: /hurry|only \d+ days|last chance/i, count: 0 }, "calm: the date, no countdown"
+    assert_select "#billing-banner #billing-banner-summary.max-sm\\:hidden"
+    assert_select "#billing-banner a#billing-banner-what-changes.sm\\:hidden[href='#{admin_plan_path(anchor: "trial-on-free")}']", "What changes"
   end
 
   test "Keep Pro from a trial email opens the plan page with Pro and the chosen cycle picked out (#617)" do

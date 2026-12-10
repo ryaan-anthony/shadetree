@@ -34,7 +34,7 @@ limits are part of the brand.
       brings the team within the new limit (BIL-05, #579), and while a business is still over
       it, sending new quotes and booking new visits wait.
 - [x] Feature switches (e.g. hiding "Powered by Shadetree") revert gracefully on downgrade; no
-      data is deleted; over-limit content becomes read-only where relevant.
+      data is deleted; over-limit content stays, and new work beyond the limit waits (#616).
 - [x] All prompts link to the upgrade flow — Settings → Plan for now; BIL-04 turns that page into checkout. Prompt copy is reviewed and consistent.
 - [x] Tests cover thresholds, at-limit behavior per role, client flows unaffected, and downgrade.
 
@@ -96,5 +96,5 @@ limits are part of the brand.
 - The count is claimed inside the send transaction under a row lock on the business, so two
   first sends at the boundary can't both take the last one.
 - A downgrade turns features off ("Powered by" returns) and deletes nothing. No content is
-  over-limit today; later gated features (templates, automations, roles, locations) keep their
-  data read-only.
+  over-limit today; gated features keep their data and stop growing: edited messages still send,
+  automations pause, custom roles stay with their members (#616).

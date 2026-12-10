@@ -21,7 +21,9 @@ class BillingMailer < ApplicationMailer
     @changes = Billing::PlanChanges.new(from: @plan, to: Plan.default!, business: @business)
     # #617: "Need more time? Add 7 days", with the 3-day reminder, while the business qualifies.
     @extension = @days_left > 1 && Billing::TrialExtension.eligible?(@business)
-    mail to: @user.email, subject: "Your #{@plan.name} trial for #{@business.name} ends in #{@days_left} #{"day".pluralize(@days_left)}"
+    # #616: the date, not a countdown.
+    ends_on = @business.trial_ends_at.in_time_zone(@business.time_zone).to_date
+    mail to: @user.email, subject: "Your #{@plan.name} trial for #{@business.name} ends on #{I18n.l(ends_on, format: :short)}"
   end
 
   # #617: day 1's tip, only while no client has been served: the setup steps (SetupChecklist's,

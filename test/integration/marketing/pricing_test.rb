@@ -59,8 +59,8 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     assert_select "#faq ~ div details summary", /What happens after the 14-day trial\?/
     answer = css_select("#faq ~ div details").find { _1.text.include?("after the 14-day trial") }.at("p").text
     assert_includes answer, "moves to Free by itself. You never gave a card, so nothing is charged."
-    assert_includes answer, "Compared with Pro: clients served a month go from unlimited to 10, team members from 5 to 2, and photos and attachments from 50 GB to 1 GB. " \
-                            "Editable message templates, automations, and custom roles turn off, and “Powered by Shadetree” returns."
+    assert_includes answer, "Compared with Pro: clients served a month from unlimited to 10; team members from 5 to 2; photos and attachments from 50 GB to 1 GB; " \
+                            "editable message templates, automations, and custom roles turn off; and “Powered by Shadetree” returns."
     assert_includes answer, "Nothing is deleted"
     assert_includes answer, "You can choose a plan any time"
 

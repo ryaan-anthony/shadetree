@@ -6,7 +6,7 @@
 <% state = @entitlements.storage_state %>
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="space-y-4">
-    <%= card title: "Photos and attachments", subtitle: "Photos from jobs, visits and requests, files on quotes and invoices, and team profile photos.", id: "storage-use" do %>
+    <%= card title: "Photos and attachments", subtitle: "Photos from jobs, visits and requests, files on quotes, jobs and invoices, and team profile photos.", id: "storage-use" do %>
       <p class="text-sm text-ink" id="storage-used">
         <span class="figure"><%= StorageUsage.size(used) %></span>
         <% if limit %>of <%= StorageUsage.size(limit) %> used<% else %>used · no limit on <%= @entitlements.plan.name %><% end %>
@@ -14,7 +14,7 @@
       <% if limit&.positive? %>
         <progress class="meter mt-2" max="<%= limit %>" value="<%= [ used, limit ].min %>" aria-label="Space used" id="storage-meter"><%= used * 100 / limit %>%</progress>
       <% end %>
-      <p class="mt-3 text-sm2 <%= state == :ok ? "text-subtle" : "font-medium text-ink" %>" id="storage-trend"><%= StorageUsage.trend(@business) %></p>
+      <p class="mt-3 text-sm2 <%= state == :ok ? "text-subtle" : "font-medium text-ink" %>" id="storage-trend"><%= @trend %></p>
       <p class="mt-3 text-sm2 text-muted">Quotes, invoices and receipts (their PDFs), your logo and your exports never count, on any plan.</p>
       <% if state != :ok && can?(:billing) %>
         <p class="mt-3"><%= link_to "See bigger plans", admin_plan_path, class: button_classes(:secondary, :sm), id: "storage-upgrade" %></p>

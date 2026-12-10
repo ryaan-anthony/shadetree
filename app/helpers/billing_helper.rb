@@ -32,10 +32,16 @@ module BillingHelper
   def storage_downgrades(business, plans)
     entitlements = business.entitlements
     used = entitlements.used(:storage_bytes)
-    plans.reject { _1 == business.plan }.filter_map do |option|
+    downgrade_options(business, plans).filter_map do |option|
       limit = entitlements.limit(:storage_bytes, plan: option)
       [ option, limit ] if limit && limit < used
     end
+  end
+
+  # The plans a downgrade warning is about: not the business's own, and during a trial not Free,
+  # which the trial's own list covers (it starts by itself and can't be chosen; #637 review).
+  def downgrade_options(business, plans)
+    plans.reject { _1 == business.plan || (business.billing_status == "trialing" && _1 == free_plan) }
   end
 
   # The plan a business moves to when nothing else applies (BIL-05), looked up once a request.
@@ -47,7 +53,7 @@ module BillingHelper
   def team_downgrades(business, plans)
     entitlements = business.entitlements
     used = entitlements.used(:team_members)
-    plans.reject { _1 == business.plan }.filter_map do |option|
+    downgrade_options(business, plans).filter_map do |option|
       limit = entitlements.limit(:team_members, plan: option)
       [ option, TeamLimit.new(business, limit:).preview ] if limit && limit < used
     end
@@ -67,7 +73,10 @@ module BillingHelper
 
   # #616: what a trial's end changes, Pro against Free (Billing::PlanChanges), for the trial
   # emails, the banner and Settings → Plan.
-  def trial_changes(business) = Billing::PlanChanges.new(from: business.trial_plan || business.plan, to: free_plan, business:)
+  # Memoized per request; usage: false (the banner) counts nothing.
+  def trial_changes(business, usage: true)
+    (@trial_changes ||= {})[[ business.id, usage ]] ||= Billing::PlanChanges.new(from: business.trial_plan || business.plan, to: free_plan, business:, usage:)
+  end
 
   # #616 (from #484): what changes moving to a smaller plan, one line per limit that gets smaller
   # and per feature that goes, with the business's own numbers (clients served this month, team,
@@ -91,24 +100,14 @@ module BillingHelper
     parts.join(" ")
   end
 
-  # #616: the plans alone, for the pricing page: "clients served a month go from unlimited to 10,
-  # team members from 5 to 2 …"
-  def plan_change_comparison(changes)
-    limits = changes.limits.each_with_index.map do |change, index|
-      label = Plan::LIMITS.fetch(change.key).downcase_first
-      "#{label} #{"go " if index.zero?}from #{plan_limit_label(change.key, change.from).downcase_first} to #{plan_limit_label(change.key, change.to).downcase_first}"
-    end
-    [ ("#{limits.to_sentence.upcase_first}." if limits.any?), (plan_features_sentence(changes) if changes.features.any?) ].compact.join(" ")
-  end
-
   # #616: how each feature that goes is said: [ahead, done]. One not listed gets a general sentence.
   PLAN_FEATURE_LOSSES = {
     "remove_powered_by" => [ "“Powered by Shadetree” returns on your client pages and emails.",
                              "“Powered by Shadetree” is back on your client pages and emails." ],
     "message_templates" => [ "Editable message templates turn off. Messages you've already edited still send as you wrote them.",
                              "Editable message templates are off. Messages you'd already edited still send as you wrote them." ],
-    "custom_roles" => [ "Custom roles turn off. People who have one keep it, but nobody new can be given one.",
-                        "Custom roles are off. People who have one keep it, but nobody new can be given one." ]
+    "custom_roles" => [ "Custom roles turn off. People who have one keep it, but nobody new can be given one, and anyone invited with one who hasn't joined yet joins as a Technician.",
+                        "Custom roles are off. People who have one keep it, but nobody new can be given one, and anyone invited with one who hasn't joined yet joins as a Technician." ]
   }.freeze
 
   # The words for a feature in a list of what goes ("automations", "“Powered by Shadetree” returns").
@@ -194,7 +193,7 @@ module BillingHelper
       end
     when "storage_bytes"
       if used.zero? then "You haven't added any yet."
-      else "You use #{StorageUsage.size(used)}.#{" New ones #{done ? "can't" : "couldn't"} be added until you're under #{after}." if change.at_or_over?}"
+      else "You use #{StorageUsage.size(used)}.#{" New ones #{done ? "can't" : "couldn't"} be added until there's room for them." if change.at_or_over?}"
       end
     else
       "You have #{number_with_delimiter(used)}."

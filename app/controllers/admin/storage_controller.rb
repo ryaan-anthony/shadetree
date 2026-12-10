@@ -10,6 +10,7 @@ class Admin::StorageController < Admin::BaseController
     @business = current_business
     @entitlements = Entitlements.for(@business)
     @cleanups = StorageCleanup.newest_first.includes(:user).limit(10)
+    @trend = StorageUsage.trend(@business)
   end
 
   # The retention policy. A shorter one shows what it deletes and asks to confirm first.
@@ -33,16 +34,21 @@ class Admin::StorageController < Admin::BaseController
     redirect_to admin_storage_path, notice:
   end
 
-  # "Clean up the oldest 10%": what it would delete, to confirm.
+  # "Clean up the oldest 10%": what it would delete, to confirm. The form carries exactly these
+  # files, signed, so the clean-up deletes what was shown and nothing else.
   def cleanup
     @batch = FileRetention.oldest_tenth(current_business)
+    @token = FileRetention.sign(current_business, @batch.blob_ids) unless @batch.empty?
   end
 
+  # Deletes the confirmed files, each checked again (one that's on open work since stays).
   def clean_up
-    batch = FileRetention.oldest_tenth(current_business)
-    return redirect_to(admin_storage_path, notice: "There's nothing to clean up: files on open work and team photos are kept.") if batch.empty?
+    blob_ids = FileRetention.verified(current_business, params[:files])
+    return redirect_to(cleanup_admin_storage_path, alert: "That clean-up is out of date. Check what it deletes now.") unless blob_ids.is_a?(Array)
 
-    cleanup = FileRetention.delete!(current_business, batch, kind: "cleanup", by: current_user)
+    cleanup = FileRetention.delete!(current_business, blob_ids, kind: "cleanup", by: current_user)
+    return redirect_to(admin_storage_path, notice: "Nothing was deleted: those files are now on open work.") unless cleanup
+
     redirect_to admin_storage_path, notice: "#{cleanup.summary}."
   end
 end

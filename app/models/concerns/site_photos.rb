@@ -15,12 +15,12 @@ module SitePhotos
     result = LogoUpload.clean_photo(file, max_bytes:)
     return "#{file.respond_to?(:original_filename) ? file.original_filename : "That file"} #{result.error.sub(LogoUpload::TYPE_ERROR, "isn't a photo we can use (PNG, JPEG or WebP)")}." if result.error
 
-    bytes = result.attachable[:io].size
-    return StorageUsage.full_message(business) unless StorageUsage.room?(business, adding: bytes)
+    # A quick refusal before the lock; the save checks again, counted afresh under the
+    # business's lock (StorageUsage::Cap).
+    return StorageUsage.full_message(business) unless StorageUsage.room?(business, adding: result.attachable[:io].size)
 
     with_lock do
       next full if attachment.count >= max
-      next StorageUsage.full_message(business) unless StorageUsage.room?(business, adding: bytes)
 
       attachment.attach(result.attachable.merge(metadata: { "uploaded_by" => by&.id })) ? nil : errors.full_messages.to_sentence
     end

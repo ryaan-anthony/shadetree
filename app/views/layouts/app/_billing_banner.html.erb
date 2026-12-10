@@ -19,8 +19,10 @@
   <% trial = business.trial_plan || business.plan %>
   <div class="banner banner-info mb-5 flex-wrap items-center" id="billing-banner">
     <%= icon "clock" %>
+    <%# On phones, the date and a link to the list on Settings → Plan; the summary from wider screens up (#637 review). No usage is counted here. %>
     <p class="min-w-0 flex-1"><span class="font-semibold">Your <%= trial.name %> trial ends on <%= local_date(business.trial_ends_at) %>.</span>
-      If you don't choose a plan, you move to <%= free_plan.name %> that day, with nothing to pay. <%= plan_change_summary(trial_changes(business)) %> Nothing is deleted.</p>
+      <span class="max-sm:hidden" id="billing-banner-summary">If you don't choose a plan, you move to <%= free_plan.name %> that day, with nothing to pay. <%= plan_change_summary(trial_changes(business, usage: false)) %></span>
+      Nothing is deleted. <%= link_to "What changes", admin_plan_path(anchor: "trial-on-free"), class: "text-action sm:hidden", id: "billing-banner-what-changes" %></p>
     <div class="flex shrink-0 flex-wrap gap-2">
       <%= link_to "Keep #{trial.name}", admin_plan_path(anchor: "choose-plan"), class: button_classes(:primary, :sm) %>
       <%= link_to "See plans", admin_plan_path(anchor: "compare-plans"), class: button_classes(:secondary, :sm) %>

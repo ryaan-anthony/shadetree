@@ -46,8 +46,9 @@ threads. Each submission becomes a client (or matches one) and a request in the 
       *#498: off by default; one click turns it on from setup or the empty Requests list.*
 - [x] Settings show the link with copy and a QR code download.
 - [x] #584: an upcoming or current closure is mentioned on the form (CAT-06).
-- [x] #625: while the business's storage is full (BIL-07) the photos field is hidden; the
-      request still goes through, and photos sent anyway are dropped.
+- [x] #625: while the business's storage is full (BIL-07) the photos field is hidden. Photos
+      that would go over are left out (the ones that fit, in the order sent, are kept); the client
+      is told which, the request's history says so, and the request always goes through.
 - [x] Spam protection is invisible to normal users; excessive submissions are rate limited.
       *Hidden field, minimum 3 s on the page, 5 per IP per 10 minutes, 60 per business per hour.*
 - [x] The page is fast on mobile (≥ 90 Lighthouse) and accessible. *97–99 and 100 with compression (then Thruster; now Cloudflare, ADR 0023).*

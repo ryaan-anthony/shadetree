@@ -214,7 +214,7 @@ class Admin::InvoiceListTest < ActionDispatch::IntegrationTest
     limit_storage!(@business, 100)
     patch admin_invoice_path(@draft), params: { invoice: { lock_version: @draft.lock_version, attachments: [ fixture_file_upload("logo.png", "image/png") ] } }
     assert_response :unprocessable_content
-    assert_match /there isn(&#39;|')t room for this/, response.body
+    assert_match /there isn(&#39;|')t room for this/i, response.body
     assert_not as_business(@business) { @draft.reload.attachments.attached? }
   end
 end
