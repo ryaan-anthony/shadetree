@@ -1,3 +1,12 @@
 <p style="margin:0 0 12px;font-size:14px;color:#334155;">Hi <%= @user.first_name.presence || "there" %>,</p>
-<p style="margin:0 0 12px;font-size:14px;color:#334155;"><%= @business.name %> moved from <%= @from_plan %> to <%= @free.name %> because <%= Billing::LAPSES.fetch(@reason, "its paid plan ended") %>. Nothing has been deleted: your clients, quotes, jobs and invoices are all there, and anything beyond <%= @free.name %>'s limits is read-only until you choose a paid plan again.</p>
-<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_plan_url %>" style="color:#047857;font-weight:600;">Choose a plan</a></p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;"><%= @business.name %> moved from <%= @from_plan %> to <%= @free.name %> because <%= Billing::LAPSES.fetch(@reason, "its paid plan ended") %>. There's nothing to pay on <%= @free.name %>.</p>
+<% if @changes&.any? %>
+  <p style="margin:0 0 8px;font-size:14px;color:#334155;">What changed:</p>
+  <ul style="margin:0 0 12px;padding-left:20px;font-size:14px;color:#334155;">
+    <% plan_change_lines(@changes, tense: :done).each do |line| %><li style="margin:0 0 6px;"><%= line %></li><% end %>
+  </ul>
+<% else %>
+  <p style="margin:0 0 12px;font-size:14px;color:#334155;">Nothing has been deleted: your clients, quotes, jobs and invoices are all there. Features <%= @free.name %> doesn't include are off, and new work beyond its limits waits until there's room.</p>
+<% end %>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">You can choose a paid plan again any time; its limits and features apply straight away.</p>
+<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_plan_url(anchor: "compare-plans") %>" style="color:#047857;font-weight:600;">Choose a plan</a></p>

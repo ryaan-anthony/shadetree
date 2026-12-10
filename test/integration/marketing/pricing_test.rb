@@ -52,6 +52,29 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     settings.trial_days = 0
   end
 
+  test "#616: what happens after the trial, from the plans themselves, and none without a trial" do
+    settings = Rails.configuration.x.billing
+    settings.trial_days, settings.trial_plan = 14, "pro"
+    get pricing_path
+    assert_select "#faq ~ div details summary", /What happens after the 14-day trial\?/
+    answer = css_select("#faq ~ div details").find { _1.text.include?("after the 14-day trial") }.at("p").text
+    assert_includes answer, "moves to Free by itself. You never gave a card, so nothing is charged."
+    assert_includes answer, "Compared with Pro: clients served a month go from unlimited to 10, team members from 5 to 2, and photos and attachments from 50 GB to 1 GB. " \
+                            "Editable message templates, automations, and custom roles turn off, and “Powered by Shadetree” returns."
+    assert_includes answer, "Nothing is deleted"
+    assert_includes answer, "You can choose a plan any time"
+
+    plans(:free).update!(limits: plans(:free).limits.merge("team_members" => 3))
+    get pricing_path
+    assert_select "details p", /team members from 5 to 3/
+
+    settings.trial_days = 0
+    get pricing_path
+    assert_select "details summary", { text: /after the .*trial/, count: 0 }
+  ensure
+    settings.trial_days = 0
+  end
+
   test "editing a plan changes the page; a hidden plan isn't shown" do
     plan = Plan.listed.where.not(monthly_price_cents: 0).first
     plan.update!(monthly_price_cents: 2_500, limits: plan.limits.merge("clients_served" => 42))

@@ -1,5 +1,18 @@
+<% ends_on = @business.trial_ends_at.in_time_zone(@business.time_zone).to_date.to_fs(:long) -%>
+<% free = @changes.to -%>
 Hi <%= @user.first_name.presence || "there" %>,
 
-The <%= @plan.name %> trial for <%= @business.name %> ends on <%= @business.trial_ends_at.in_time_zone(@business.time_zone).to_date.to_fs(:long) %>. To keep <%= @plan.name %>, choose a plan in Settings → Plan. Otherwise you'll move to <%= Plan.default!.name %>: nothing is deleted, and anything beyond its limits becomes read-only.
+The <%= @plan.name %> trial for <%= @business.name %> ends on <%= ends_on %>. If you don't choose a plan, you move to <%= free.name %> that day by itself, with nothing to pay.
+<% if @changes.any? -%>
 
-See plans: <%= admin_plan_url %>
+Here's what changes on <%= free.name %>, with your numbers so far:
+
+<% plan_change_lines(@changes).each do |line| -%>
+- <%= line %>
+<% end -%>
+<% end -%>
+
+To keep <%= @plan.name %>, choose it in Settings → Plan. You can also choose a plan any time after the trial.
+
+Keep <%= @plan.name %>: <%= admin_plan_url(anchor: "choose-plan") %>
+See plans: <%= admin_plan_url(anchor: "compare-plans") %>

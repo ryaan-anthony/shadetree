@@ -2,6 +2,7 @@
 # (trial over, subscription ended, renewal unpaid after the grace period, comp ended). One email
 # per Owner. Stripe sends receipts and failed-payment emails itself.
 class BillingMailer < ApplicationMailer
+  helper BillingHelper # #616: what changes on Free, in the business's own numbers
   # Queued once the surrounding transaction (the business's lock) commits, never before.
   def self.notify_owners(business, action, **)
     users = business.business_users.active.owners.includes(:user).map(&:user).reject(&:deleted?)
@@ -15,12 +16,16 @@ class BillingMailer < ApplicationMailer
     return if @business.billing_status != "trialing" # subscribed since it was queued
 
     @plan = @business.trial_plan
+    @changes = Billing::PlanChanges.new(from: @plan, to: Plan.default!, business: @business)
     mail to: @user.email, subject: "Your #{@plan.name} trial for #{@business.name} ends in #{@days_left} #{"day".pluralize(@days_left)}"
   end
 
   def moved_to_free
     @business, @user, @from_plan, @reason = params.values_at(:business, :user, :from_plan, :reason)
     @free = Plan.default!
+    # #616: what changed, against the plan it left (an email queued before from_plan_key says it generally).
+    from = Plan.find_by(key: params[:from_plan_key]) if params[:from_plan_key]
+    @changes = Billing::PlanChanges.new(from:, to: @free, business: @business) if from
     mail to: @user.email, subject: "#{@business.name} is now on #{@free.name}"
   end
 

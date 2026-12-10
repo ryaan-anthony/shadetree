@@ -47,13 +47,29 @@ From 80% of your clients, Shadetree warns you. When you reach the limit:
 
 ## When your trial ends
 
-Every new business starts with a free trial of Pro. **Plan** shows how many days are left and
-what changes on Free, with your own numbers: clients you've served this month and people on your
-team, next to what Free allows.
+Every new business starts with a free 14-day trial of Pro. **Plan** shows how many days are left
+and what changes on Free, with your own numbers next to what Free allows: clients you've served
+this month, people on your team, the space your photos and attachments use, and how many
+automations you have on. It also lists what turns off: editable message templates, automations
+and custom roles, and "Powered by Shadetree" coming back on your client pages and emails.
+
+Three days and one day before the end, the owner gets an email with the same list. In the last
+three days a note at the top of every page says when the trial ends, with **Keep Pro** and
+**See plans**.
 
 If you do nothing, you move to Free on the end date by itself. You don't need a card and you
-aren't charged. Nothing is deleted; features Free doesn't include turn off, and your team is
-brought within Free's size (see below). To keep Pro, choose it before the trial ends.
+aren't charged. Nothing is deleted:
+
+- Clients you've already served keep working; new clients beyond Free's limit wait until the
+  count resets on the 1st.
+- If your photos and attachments take more space than Free includes, they all stay, but new ones
+  can't be added until you're under it.
+- Automations stop running. Messages you've already edited still send as you wrote them, and
+  people with a custom role keep it.
+- Your team is brought within Free's size (see below).
+
+You then get an email saying what changed. To keep Pro, choose **Keep Pro** under **Compare
+plans** before the trial ends; you can also choose a plan any time after.
 
 ## Change your plan
 

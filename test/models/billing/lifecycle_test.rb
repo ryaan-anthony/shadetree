@@ -40,7 +40,7 @@ class Billing::LifecycleTest < ActiveSupport::TestCase
     assert_no_enqueued_emails { checks_at(three_days + 1.day) }
     assert_enqueued_emails(1) { checks_at(Billing::TrialReminders.due_at(business, 1) + 1.minute) }
 
-    assert_enqueued_email_with BillingMailer, :moved_to_free, params: { business:, user: users(:one), from_plan: "Business", reason: "trial_ended" } do
+    assert_enqueued_email_with BillingMailer, :moved_to_free, params: { business:, user: users(:one), from_plan: "Business", from_plan_key: "business", reason: "trial_ended" } do
       checks_at(business.trial_ends_at + 1.minute)
     end
     business.reload
@@ -78,7 +78,7 @@ class Billing::LifecycleTest < ActiveSupport::TestCase
 
     checks_at(failed_at + 6.days)
     assert_equal plans(:starter), @business.reload.plan
-    assert_enqueued_email_with BillingMailer, :moved_to_free, params: { business: @business, user: users(:one), from_plan: "Starter", reason: "unpaid" } do
+    assert_enqueued_email_with BillingMailer, :moved_to_free, params: { business: @business, user: users(:one), from_plan: "Starter", from_plan_key: "starter", reason: "unpaid" } do
       checks_at(failed_at + 7.days + 1.minute)
     end
     assert_equal [ plans(:free), "past_due" ], @business.reload.values_at(:plan, :billing_status)

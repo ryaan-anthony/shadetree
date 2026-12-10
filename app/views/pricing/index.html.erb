@@ -103,12 +103,22 @@
 <section class="mx-auto max-w-3xl px-5 py-20 sm:px-8" aria-labelledby="faq">
   <h2 id="faq" class="text-center text-3xl font-extrabold tracking-[-0.035em] text-ink sm:text-4xl">Questions, answered</h2>
   <% free = @plans.find(&:free?) %>
+  <%# #616: what a trial's end changes, from the plans themselves. %>
+  <% trial = Billing.trial_plan %>
+  <% trial_end = if trial && free && trial != free
+       [ "What happens after the #{Billing.trial_days}-day trial?",
+         "If you haven’t chosen a plan, your business moves to #{free.name} by itself. You never gave a card, so nothing is charged. " \
+         "Compared with #{trial.name}: #{plan_change_comparison(Billing::PlanChanges.new(from: trial, to: free)).downcase_first} " \
+         "Nothing is deleted: anything above #{free.name}’s limits stays, but new work beyond them waits until there’s room, and a bigger team is brought within #{free.name}’s size (see “Do you charge per person?”). " \
+         "You can choose a plan any time, before or after the trial ends." ]
+     end %>
   <div class="mt-10 divide-y divide-line border-y border-line">
     <% [
          [ "What counts as a client served?",
            "A client counts once in a month when they get a quote, a visit booked or an invoice from you, however many they get. Drafts, requests, and payments on invoices you’ve already sent never count, and you can keep as many clients on file as you like." ],
          [ "What happens when I reach my limit?",
            "We let you know as you get close. At the limit, clients you’ve already served this month keep working without limit: send them more quotes, book more visits, send more invoices. Work you’ve already agreed, like booking an approved quote or invoicing a job, always goes ahead too. Only starting something new for a new client waits until your count resets at the start of your next period: the 1st of the month (in your time zone) on Free, your billing date on a paid plan. Your request page keeps taking requests and clients can always pay." ],
+         trial_end,
          [ "Do you charge per person?",
            "No. Each plan includes a number of team members#{" (#{plan_team(free).downcase} on #{free.name})" if free}. If you move to a plan with fewer, invitations not yet accepted are withdrawn first, then the people who joined most recently lose access (never the owner). Your plan page tells you who before you switch, so you can choose who stays by deactivating others first. Nothing they did is deleted." ],
          [ "Can I cancel any time?",
@@ -117,7 +127,7 @@
            "Photos and attachments have room on every plan: #{@plans.filter_map { "#{plan_storage(_1)&.delete_suffix(" of photos and attachments")} on #{_1.name}" if plan_storage(_1) }.to_sentence}. Quotes, invoices and receipts (the PDFs Shadetree makes) never count, on any plan." ],
          [ "Can I take my data with me?",
            "Yes, on every plan. Download your clients, quotes, jobs, invoices and payments as spreadsheets, or everything at once with your PDFs and photos." ]
-       ].each_with_index do |(question, answer), index| %>
+       ].compact.each_with_index do |(question, answer), index| %>
       <details class="group py-1" <%= "open" if index.zero? %>>
         <%# QA #274: a focus ring around the whole question, and the open one is shown by a minus and green text. %>
         <summary class="-mx-2 flex cursor-pointer list-none items-center justify-between gap-4 rounded-control px-2 py-4 font-semibold text-ink hover:text-canopy focus-visible:outline-offset-0 group-open:text-canopy [&::-webkit-details-marker]:hidden">
