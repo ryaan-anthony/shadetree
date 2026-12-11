@@ -92,9 +92,8 @@ Part 2 (analytics and speed):
   `script/lighthouse_check URL` checks the pages (90 or more in every category), and the
   Lighthouse workflow runs it weekly against `MARKETING_URL` once that variable is set. The
   criterion is ticked once that run passes against the live site.
-- Activation and trial-to-paid (#614): "First Quote Approved", "First Job Scheduled", "First
-  Client Served", "First Payment Recorded", "Plan Subscribed" and "Moved to Free", once per
-  business, no browser or IP (`Funnel`; the runbook's "The funnel" has their properties).
+- Activation and trial-to-paid (#614): six events, once per business, no browser or IP
+  (`Funnel`; the runbook's "The funnel" lists them, from "First Quote Approved", with properties).
 
 ## Open questions
 
