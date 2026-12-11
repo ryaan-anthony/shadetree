@@ -50,8 +50,9 @@ class Billing::PlanResolver
       Tenancy.with_business(@business) do
         BillingEvent.record!("plan_changed", details: { "from" => from.name, "to" => result.plan.name, "note" => result.reason }.compact)
       end
-      if result.plan.default && !from.free? && result.reason
-        BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, reason: result.reason)
+      if result.plan.default && !from.free?
+        BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, reason: result.reason) if result.reason
+        Funnel.moved_to_free!(@business, reason: result.reason) # #614
       end
       # #579: a smaller team size applies now (no grace period): invitations that don't fit are
       # withdrawn and the most recently joined members deactivated. Only when the plan's own team
