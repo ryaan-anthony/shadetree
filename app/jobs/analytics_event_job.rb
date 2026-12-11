@@ -10,11 +10,14 @@ class AnalyticsEventJob < ApplicationJob
     Rails.logger.warn("[analytics] #{job.arguments.first} not sent: #{error.class}: #{error.message}")
   end
 
-  def perform(event, url, user_agent, ip)
+  # props (#614): a few fixed-list words (Analytics::PROPS). Without a visitor (ip blank), no
+  # X-Forwarded-For is sent.
+  def perform(event, url, user_agent, ip, props = {})
     uri = URI("#{Analytics.host}/api/event")
-    request = Net::HTTP::Post.new(uri, "Content-Type" => "application/json", "User-Agent" => user_agent.presence || "Shadetree",
-                                       "X-Forwarded-For" => ip)
-    request.body = { name: event, url:, domain: Analytics.domain }.to_json
+    headers = { "Content-Type" => "application/json", "User-Agent" => user_agent.presence || "Shadetree" }
+    headers["X-Forwarded-For"] = ip if ip.present?
+    request = Net::HTTP::Post.new(uri, headers)
+    request.body = { name: event, url:, domain: Analytics.domain, props: props.presence }.compact.to_json
     response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 3, read_timeout: 3) { _1.request(request) }
     Rails.logger.warn("[analytics] #{event} refused: HTTP #{response.code}") unless response.is_a?(Net::HTTPSuccess)
   end

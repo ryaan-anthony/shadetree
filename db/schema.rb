@@ -265,6 +265,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.datetime "send_review_requested_at"
     t.string "send_review_previous_name"
     t.datetime "team_over_limit_since"
+    t.datetime "first_quote_approved_at"
+    t.datetime "first_visit_scheduled_at"
+    t.datetime "first_invoice_sent_at"
+    t.datetime "first_client_served_at"
+    t.datetime "first_payment_recorded_at"
+    t.datetime "subscribed_at"
     t.string "locale", default: "en", null: false
     t.boolean "requests_enabled", default: true, null: false
     t.boolean "quotes_enabled", default: true, null: false
@@ -278,6 +284,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
+    t.index ["created_at"], name: "index_businesses_on_created_at"
     t.index ["deletion_due_at"], name: "index_businesses_on_deletion_due_at", where: "(deletion_due_at IS NOT NULL)"
     t.index ["handle"], name: "index_businesses_on_handle", unique: true
     t.index ["industry"], name: "index_businesses_on_industry"

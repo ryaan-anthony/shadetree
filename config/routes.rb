@@ -111,6 +111,7 @@ Rails.application.routes.draw do
       patch :handle_report, on: :collection
       patch :review_template, on: :collection
     end
+    resource :funnel, only: :show, controller: "funnel" # #614: sign-ups to activation, payment and subscription
     resource :help, only: :show, controller: "help" # OPS-06: searches with no results, "Was this helpful?"
     resource :support_files, only: :update # #625: how long support ticket files are kept
     resources :tickets, only: %i[index show] do # OPS-05: the support inbox

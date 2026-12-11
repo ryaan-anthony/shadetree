@@ -30,9 +30,10 @@ cookie banner.
 - [ ] Marketing pages score ≥ 90 on mobile Lighthouse in performance, accessibility, best
       practices and SEO; a CI or scheduled check guards against regressions.
 - [x] Privacy-respecting analytics (no cross-site cookies, no personal data) record page views
-      and key events: sign-up started, sign-up completed, business created, first quote sent.
+      and key events: sign-up, business created, first quote sent, activation, paid (#614).
 - [x] Analytics are disabled in development/test and never load on client-facing pages.
-- [ ] A simple funnel view (in the analytics tool) shows visit → sign-up → first quote sent.
+- [x] A funnel view (operator console, from the app's data, #614) shows sign-up → first client
+      served → first payment → paid; visits and sign-ups started stay Plausible goals.
 - [x] Structured data for the organization/software product is present.
 
 ## Out of scope
@@ -45,6 +46,7 @@ cookie banner.
   data, so no banner.
 - **Business request pages are indexable only by choice**, per business, default off
   (recommendation accepted).
+- **The funnel is the operator console's** (#614); **activation is "First Client Served"** (owner).
 
 ## Implementation notes
 
@@ -76,10 +78,10 @@ Part 2 (analytics and speed):
   first) and "Trial Extended" (#617: the Owner's one self-serve extension, once per business),
   each with a fixed address and no ids, plus the visitor's browser and IP so Plausible
   links them to the same anonymous visitor. A failed send is logged and dropped.
-- In Plausible: add the goals Pageview `/users/sign_up` ("Sign-up started") and the four
-  custom events. Self-hosted Plausible (Community Edition) shows each goal's conversions but
+- In Plausible: add the goals Pageview `/users/sign_up` ("Sign-up started") and the custom
+  events (#614's too). Self-hosted Plausible (Community Edition) shows each goal's conversions but
   has no funnel view, and its visitor ID changes daily, so steps on later days aren't linked:
-  the funnel criterion is open (see Open questions).
+  the funnel lives in the operator console instead.
 - The script loads only on pages that opt in (`content_for :analytics`): the marketing pages
   and sign-up, never invitation or account pages (tokens and private paths). The CSP (PLT-13,
   #195) must allow `ANALYTICS_HOST` in `script-src` and `connect-src`; whichever of the two
@@ -90,10 +92,10 @@ Part 2 (analytics and speed):
   `script/lighthouse_check URL` checks the pages (90 or more in every category), and the
   Lighthouse workflow runs it weekly against `MARKETING_URL` once that variable is set. The
   criterion is ticked once that run passes against the live site.
+- Activation and trial-to-paid (#614): "First Quote Approved", "First Job Scheduled", "First
+  Client Served", "First Payment Recorded", "Plan Subscribed" and "Moved to Free", once per
+  business, no browser or IP (`Funnel`; the runbook's "The funnel" has their properties).
 
 ## Open questions
 
-- **The funnel view**: self-hosted Plausible has no funnels. Options: show per-goal
-  conversions only (Community Edition), Plausible Cloud's Business plan (then a sub-processor),
-  a self-hosted tool with funnels (Umami), or a funnel in the operator console from the app's
-  own data (`first_quote_sent_at` and friends).
+None.

@@ -103,6 +103,8 @@ class Billing::SubscriptionSync
     if row.live? && row.cancel_at_period_end != before["cancel_at_period_end"] && (was_live || row.cancel_at_period_end)
       event(row.cancel_at_period_end ? "cancel_scheduled" : "cancel_withdrawn", "ends_on" => row.current_period_end&.to_date&.iso8601)
     end
+    # #614: paid once Stripe says active (the first charge went through); the business's first only.
+    Funnel.paid!(@business, plan: row.plan, interval: row.interval) if row.status == "active"
     event("past_due", {}) if row.past_due? && before["status"] != "past_due"
     event("ended", "note" => row.status_label) if was_live && !row.live?
   end
