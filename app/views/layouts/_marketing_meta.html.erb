@@ -4,6 +4,8 @@
 <% if meta_index? %><link rel="canonical" href="<%= canonical_url %>"><% else %><meta name="robots" content="noindex"><% end %>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="<%= SeoHelper::SITE %>">
+<meta property="og:locale" content="<%= og_locale %>"><%# PLT-24 %>
+<% if localized_page? %><% (I18n.available_locales - [ I18n.locale ]).each do |other| %><meta property="og:locale:alternate" content="<%= og_locale(other) %>"><% end %><% end %>
 <meta property="og:title" content="<%= title %>">
 <meta property="og:description" content="<%= meta_description %>">
 <% if meta_index? %><meta property="og:url" content="<%= canonical_url %>"><% end %>

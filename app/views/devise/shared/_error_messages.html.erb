@@ -3,6 +3,6 @@
     <%= icon "alert-circle" %>
     <% field_errors = resource.errors.count - resource.errors[:base].size %>
     <p><%= safe_join(resource.errors[:base], " ") %>
-      <% if field_errors.positive? %><%= field_errors == 1 ? "One thing to fix" : "#{field_errors} things to fix" %> before continuing. Each one is marked below.<% end %></p>
+      <% if field_errors.positive? %><%= t(".things_to_fix", count: field_errors) %><% end %></p>
   </div>
 <% end %>

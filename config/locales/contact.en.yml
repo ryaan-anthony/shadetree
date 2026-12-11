@@ -1,4 +1,9 @@
+# MKT-02's contact form. PLT-24: Spanish twin in contact.es.yml, with the same keys.
 en:
+  contact:
+    create:
+      # Too many messages from one network (the form guard's own answers are in forms.en.yml).
+      too_many: "We've had a lot of messages from your network. Try again in a few minutes."
   activerecord:
     attributes:
       contact_message:

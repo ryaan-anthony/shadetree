@@ -1,5 +1,6 @@
 # Date and time formats for the app (ADR 0013). 12-hour clock, month names, no zone suffix:
-# every time on a page is already in the business's zone.
+# every time on a page is already in the business's zone. PLT-24: Spanish twin in formats.es.yml,
+# with the same keys.
 en:
   date:
     formats:
@@ -12,3 +13,14 @@ en:
       short: "%b %-d, %-l:%M %p"
       time: "%-l:%M %p"
       long: "%A, %B %-d, %Y at %-l:%M %p %Z"
+  # PLT-24: Rails' own defaults, written out so formats.es.yml has the same keys.
+  number:
+    format:
+      delimiter: ","
+      separator: "."
+    currency:
+      format:
+        delimiter: ","
+        separator: "."
+        format: "%u%n"
+        unit: "$"

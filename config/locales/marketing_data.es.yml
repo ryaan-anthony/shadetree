@@ -1,0 +1,44 @@
+# PLT-24 (#604): Spanish for words whose English lives in data, not in a locale file, as the
+# marketing site shows them. There's no marketing_data.en.yml: the key test checks these keys
+# against their sources instead (test/lib/locale_files_test.rb).
+#   industries         config/industries.yml (home page "Made for", the contact form)
+#   plan_features      Plan::FEATURES (the pricing page)
+#   plan_descriptions  db/seeds/plans.yml (operators can edit a plan's English description; a plan
+#                      with no key here shows its English one on Spanish pages)
+es:
+  industries:
+    landscaping: "Jardinería y mantenimiento de pasto"
+    cleaning: "Limpieza de casas"
+    office_cleaning: "Limpieza de oficinas y comercios"
+    carpet_cleaning: "Limpieza de alfombras"
+    window_washing: "Limpieza de ventanas"
+    maintenance: "Mantenimiento del hogar y reparaciones"
+    hvac: "Aire acondicionado y calefacción"
+    plumbing: "Plomería"
+    electrical: "Electricidad"
+    roofing: "Techos"
+    painting: "Pintura"
+    pool: "Albercas y spas"
+    pest: "Control de plagas"
+    pressure_washing: "Lavado a presión"
+    junk_removal: "Retiro de escombros y cosas viejas"
+    appliance_repair: "Reparación de electrodomésticos"
+    remodeling: "Remodelaciones"
+    tree_care: "Cuidado de árboles"
+    chimney: "Limpieza y reparación de chimeneas"
+    gutters: "Canaletas"
+    tile: "Pisos y azulejos"
+    moving: "Mudanzas"
+    other: "Otro"
+  plan_features:
+    remove_powered_by: "Sin “Powered by Shadetree” en las páginas y correos para tus clientes"
+    message_templates: "Plantillas de mensajes editables"
+    automations: "Automatizaciones"
+    custom_roles: "Roles personalizados"
+    locations: "Sucursales ilimitadas"
+    sms: "Mensajes de texto"
+    priority_support: "Soporte prioritario"
+  plan_descriptions:
+    free: "Todo lo que necesitas para cotizar, programar y cobrar."
+    pro: "Para un equipo con mucho trabajo que atiende clientes cada semana."
+    business: "Personas y sucursales ilimitadas."
