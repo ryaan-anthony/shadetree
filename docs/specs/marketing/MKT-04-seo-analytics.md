@@ -30,8 +30,7 @@ cookie banner.
 - [ ] Marketing pages score ≥ 90 on mobile Lighthouse in performance, accessibility, best
       practices and SEO; a CI or scheduled check guards against regressions.
 - [x] Privacy-respecting analytics (no cross-site cookies, no personal data) record page views
-      and key events: sign-up started, sign-up completed, business created, first quote sent,
-      and activation and trial-to-paid (#614).
+      and key events: sign-up, business created, first quote sent, activation, paid (#614).
 - [x] Analytics are disabled in development/test and never load on client-facing pages.
 - [x] A funnel view (operator console, from the app's data, #614) shows sign-up → first client
       served → first payment → paid; visits and sign-ups started stay Plausible goals.
@@ -47,8 +46,7 @@ cookie banner.
   data, so no banner.
 - **Business request pages are indexable only by choice**, per business, default off
   (recommendation accepted).
-- **The funnel is the operator console's** (#614). **Activation is "First Client Served"**
-  (owner, 2026-12-09): a quote approved, a visit scheduled or an invoice sent, whichever first.
+- **The funnel is the operator console's** (#614); **activation is "First Client Served"** (owner).
 
 ## Implementation notes
 
