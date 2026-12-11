@@ -21,7 +21,7 @@ class User < ApplicationRecord
   # Sign-up form checkbox; stored as terms_accepted_at with the Terms and Privacy versions it
   # covered (MKT-03).
   attribute :terms_of_service, :boolean
-  validates :terms_of_service, acceptance: { message: "must be accepted to create an account", allow_nil: false }, on: :create, if: :new_record_from_sign_up?
+  validates :terms_of_service, acceptance: { message: :accept_to_sign_up, allow_nil: false }, on: :create, if: :new_record_from_sign_up?
   before_create { accept_legal_terms!(save: false) if terms_of_service }
 
   # Records acceptance of the Terms and Privacy versions in force now.
@@ -88,6 +88,8 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true
   validates :first_name, presence: true, if: :new_record_from_sign_up?
   validates :first_name, :last_name, length: { maximum: 100 }
+  # PLT-24 (#604): this person's own language; nil means they follow their business's.
+  validates :locale, inclusion: { in: ->(_) { I18n.available_locales.map(&:to_s) } }, allow_nil: true
 
   attr_accessor :new_record_from_sign_up
   alias new_record_from_sign_up? new_record_from_sign_up

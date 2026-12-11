@@ -1,0 +1,70 @@
+# PLT-24 (#604): the sign-up page reached from the marketing site (devise/registrations/new), the
+# shared pieces it shows (password strength, the error summary) and the User words its errors use.
+# Spanish twin in users.es.yml, with the same keys.
+en:
+  devise:
+    registrations:
+      new:
+        title: "Create your account"
+        lede: "Free to start. No card needed."
+        have_account: "Already have an account?"
+        sign_in: "Sign in"
+        email: "Work email"
+        email_help: "We'll email you a link to confirm it. You'll need it before anything goes to clients or teammates."
+        # #485: "Did you mean ana@gmail.com? Use it or keep mine" (the address and the two buttons go in)
+        suggestion_html: "Did you mean %{suggestion}? %{use_it} or %{keep_mine}"
+        use_it: "Use it"
+        keep_mine: "keep mine"
+        # Said by screen readers and on the buttons, with the address in %{email}.
+        did_you_mean: "Did you mean %{email}?"
+        use_suggestion: "Use %{email}"
+        keep_typed: "Keep %{email}"
+        agree_html: "I agree to the %{terms} and %{privacy}"
+        terms: "terms"
+        privacy: "privacy policy"
+        create_account: "Create account"
+    shared:
+      password_field:
+        label: "Password"
+        help:
+          one: "At least %{count} character. A few unrelated words work well."
+          other: "At least %{count} characters. A few unrelated words work well."
+        strength:
+          ok: "OK"
+          good: "Good"
+          strong: "Strong"
+        more_to_go:
+          one: "%{count} more to go"
+          other: "%{count} more to go"
+        long_enough: "Password is long enough."
+      error_messages:
+        things_to_fix:
+          one: "One thing to fix before continuing. Each one is marked below."
+          other: "%{count} things to fix before continuing. Each one is marked below."
+  users:
+    shared:
+      google_button: # ACC-10 on the sign-in and sign-up pages
+        continue: "Continue with Google"
+        or: "or"
+    registrations:
+      create:
+        expired: "This page was open for a while. Enter your password again, then create your account."
+        try_again: "Enter your password again, then create your account."
+        too_many: "There have been a lot of sign-ups from your network. Try again in a few minutes."
+  activerecord:
+    attributes:
+      user:
+        first_name: "First name"
+        last_name: "Last name"
+        email: "Email"
+        password: "Password"
+        terms_of_service: "Terms of service"
+    errors:
+      models:
+        user:
+          attributes:
+            password:
+              too_short: "needs at least %{count} characters" # #485: says how many
+            terms_of_service:
+              format: "%{attribute} %{message}"
+              accept_to_sign_up: "must be accepted to create an account"
