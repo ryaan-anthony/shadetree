@@ -1,6 +1,7 @@
 <%# MKT-01: one navigation for the public site. On small screens the links fold into a menu (no script needed). %>
 <%# PLT-24: Spanish words are longer, so the links fold into the menu below lg rather than md. Below lg the
-    language switch has its own row above the header, so the header's row is as it was; from lg it sits in that row. %>
+    language switch has its own row above the header, so the header's row is as it was; from lg it sits in that row,
+    divided from "Sign in" by a thin line. %>
 <% wide = I18n.locale == I18n.default_locale ? { links: "hidden items-center gap-7 md:flex", menu: "relative md:hidden" } : { links: "hidden items-center gap-7 lg:flex", menu: "relative lg:hidden" } %>
 <% links = [ [ t(".how_it_works"), root_path(anchor: "how-it-works") ], [ t(".features"), features_path ], [ t(".pricing"), pricing_path ], [ t(".about"), about_path ] ] %>
 <nav class="flex h-9 items-center justify-end border-b border-line bg-surface px-5 sm:px-8 lg:hidden" aria-label="<%= t("shared.marketing.language_switch.label") %>"><%= render "shared/marketing/language_switch" %></nav>
@@ -14,6 +15,7 @@
     </ul>
     <div class="ml-auto flex items-center gap-3">
       <div class="hidden lg:block"><%= render "shared/marketing/language_switch" %></div>
+      <span class="hidden h-5 w-px bg-line lg:block" aria-hidden="true"></span><%# divides the language from signing in %>
       <%= link_to t(".sign_in"), new_user_session_path, class: "hidden text-sm font-medium text-subtle hover:text-ink sm:inline" %>
       <%= link_to t(".start_free"), new_user_registration_path, class: button_classes(:primary) %>
       <details class="<%= wide[:menu] %>">

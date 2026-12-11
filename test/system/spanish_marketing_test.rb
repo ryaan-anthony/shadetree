@@ -14,13 +14,14 @@ class SpanishMarketingTest < ApplicationSystemTestCase
     click_on "Español"
     assert_current_path "/es/pricing"
     assert_selector "h1", text: "Gratis hasta que se pague solo."
-    assert_selector "a[aria-current=page]", text: "Español", visible: true
+    assert_selector "[role=group] a", text: "English", visible: true # the switch now names only the other language
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("window.innerWidth"), "nothing spills past the screen"
 
     page.current_window.resize_to(1400, 1400)
     within("header") { click_on "English" }
     assert_current_path "/pricing"
-    assert_selector "header a[aria-current=page]", text: "English"
+    assert_selector "header [role=group] a", text: "Español"
+    assert_no_selector "header [role=group] a", text: "English"
   end
 
   test "Spanish browsers are offered the Spanish page, never sent there, and a dismissal is remembered" do
