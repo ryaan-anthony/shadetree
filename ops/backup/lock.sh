@@ -26,7 +26,7 @@ take_lock() {
   printf '%s since %s, pid %s\n' "$1" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" > "$lock_file"
 }
 
-# A restore that did not finish leaves the databases and the volume in an unknown state.
+# A restore that did not finish leaves the databases in an unknown state.
 check_restore_marker() {
   [ ! -e "$restore_marker" ] || die "refused: $(cat "$restore_marker")"
 }

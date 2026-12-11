@@ -8,7 +8,9 @@
 # - installs the template units shadetree-backup@.service and .timer into ~/.config/systemd/user
 #   and enables shadetree-backup@<environment>.timer (daily at 07:30 UTC, caught up after a missed run:
 #   a backup, then the restore drill on it);
-# - pulls the PostgreSQL client image (a failure only warns).
+# - pulls the PostgreSQL client image (a failure only warns);
+# - makes the volume of the status files /up/backup reads, carrying them over from the old storage
+#   volume the first time (ADR 0033).
 # It refuses while a restore runs or an unfinished restore left its marker. The deploy user's
 # systemd instance must run without a login: once, as root, `loginctl enable-linger <user>`.
 set -euo pipefail
@@ -51,3 +53,4 @@ systemctl --user daemon-reload
 systemctl --user enable --now "shadetree-backup@$environment.timer"
 systemctl --user list-timers "shadetree-backup@$environment.timer" --no-pager
 "$dest/docker.sh" "$environment" pull || true
+"$dest/docker.sh" "$environment" status-volume

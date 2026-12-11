@@ -97,7 +97,7 @@ class QuotePdfTest < ActiveSupport::TestCase
       assert_equal lock_version, as_business(@business) { @quote.reload.lock_version }, "storing doesn't touch the quote"
 
       as_business(@business) { @quote.update_column(:status, "approved") }
-      assert_enqueued_with(job: ActiveStorage::PurgeJob) do
+      assert_enqueued_with(job: StoragePurgeJob, args: [ first, "PDF replaced" ]) do # at once, not after 30 days (ADR 0033)
         changed = as_business(@business) { Quote.find(@quote.id).current_pdf }
         assert_not_equal first, changed
       end
@@ -124,7 +124,7 @@ class QuotePdfTest < ActiveSupport::TestCase
     with_fake_pdf_renderer do
       one, two = as_business(@business) { [ Quote.find(@quote.id), Quote.find(@quote.id) ] }
       first = as_business(@business) { one.current_pdf }
-      assert_enqueued_with(job: ActiveStorage::PurgeJob) do
+      assert_enqueued_with(job: StoragePurgeJob) do
         assert_equal first, as_business(@business) { two.current_pdf }, "the second keeps the stored file"
       end
       assert_equal first.id, as_business(@business) { @quote.reload.pdf_blob_id }

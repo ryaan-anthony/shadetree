@@ -37,12 +37,13 @@ module HasPdf
     unless stored
       # Another request stored one meanwhile, possibly of an older state (sent, while this one
       # rendered approved). Drop ours and check again against what's stored now.
-      blob.purge_later
+      StoragePurge.immediately(reason: "PDF made twice") { blob.purge_later }
       reload
       return attempts > 1 ? current_pdf(attempts: attempts - 1) : pdf_blob
     end
 
-    ActiveStorage::Blob.find_by(id: previous_id)&.purge_later
+    # A generated PDF is made again when needed, so a replaced one goes at once (ADR 0033).
+    StoragePurge.immediately(reason: "PDF replaced") { ActiveStorage::Blob.find_by(id: previous_id)&.purge_later }
     self.pdf_digest = digest
     self.pdf_blob = blob
     # Already in the database (the update_all above): not unsaved changes, which would stop a

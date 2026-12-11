@@ -19,11 +19,12 @@
     MAIL_SANDBOX MAIL_ALLOWLIST MAIL_SANDBOX_TO SUPPORT_EMAIL ANALYTICS_HOST ANALYTICS_DOMAIN STRIPE_PUBLISHABLE_KEY
     STRIPE_CONNECT_CLIENT_ID GOOGLE_CLIENT_ID INBOUND_EMAIL_ENABLED STRIPE_AUTOMATIC_TAX TRIAL_DAYS TRIAL_PLAN BILLING_GRACE_DAYS
     STRUCTURED_LOGS SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD JOB_FAILED_THRESHOLD
-    JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS RAILS_LOG_LEVEL APP_HOST
+    JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS RAILS_LOG_LEVEL APP_HOST R2_ACCOUNT_ID R2_BUCKET
   ]
   secrets = %w[
     SECRET_KEY_BASE DATABASE_PASSWORD SMTP_USERNAME SMTP_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
     STRIPE_CONNECT_WEBHOOK_SECRET INBOUND_EMAIL_SECRET EMAIL_EVENTS_SECRET SENTRY_DSN GOOGLE_CLIENT_SECRET
+    R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY
   ]
   clear = { "SOLID_QUEUE_IN_PUMA" => "1", "APP_ENVIRONMENT" => env_name, "APP_REVISION" => required.("DEPLOY_SHA") }
   present.(plain).each { clear[_1] = ENV[_1] }
@@ -121,8 +122,12 @@ logging:
     max-size: 10m
     max-file: "5"
 
+# Stored files are in the environment's Cloudflare R2 bucket (ADR 0033; the app won't start without
+# its R2 settings), so nothing the app writes outlives its container. The one volume holds the
+# backup status files /up/backup reads, which the nightly backup writes (ops/backup/docker.sh): the
+# app only reads them. The old shadetree-<environment>_storage volume is no longer mounted.
 volumes:
-  - shadetree-<%= env_name %>_storage:/rails/storage
+  - shadetree-<%= env_name %>_backup_status:/rails/storage/backup:ro
 
 env:
   clear:
