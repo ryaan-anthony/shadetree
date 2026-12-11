@@ -92,6 +92,36 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # #616: what happens after the trial, built from the plans, in both languages.
+  test "the question on the trial's end is in Spanish on /es, built from the plans, and absent without a trial" do
+    with_trial(14) do
+      get "/es/pricing"
+      assert_select "#faq ~ div details summary", text: /¿Qué pasa después de la prueba de 14 días\?/
+      answer = css_select("#faq ~ div details").find { _1.text.include?("después de la prueba") }.at("p").text
+      assert_includes answer, "Si no has elegido un plan, tu negocio pasa al plan Free automáticamente. Nunca diste una tarjeta, así que no se cobra nada."
+      assert_includes answer, "Comparado con el plan Pro: clientes atendidos al mes, de sin límite a 10; miembros del equipo, de 5 a 2; " \
+                              "fotos y archivos adjuntos, de 50 GB a 1 GB; se desactivan plantillas de mensajes editables, automatizaciones y roles personalizados; " \
+                              "y vuelve a aparecer “Powered by Shadetree”."
+      assert_includes answer, "No se borra nada"
+      assert_includes answer, "(consulta “¿Cobran por persona?”)"
+      assert_includes answer, "Puedes elegir un plan cuando quieras"
+      assert_no_match(/turns? off|from \d|unlimited/, answer)
+
+      get "/pricing"
+      assert_select "#faq ~ div details summary", text: /What happens after the 14-day trial\?/
+      assert_select "#faq ~ div details p", text: /Compared with Pro: clients served a month from unlimited to 10; team members from 5 to 2;.*\(see “Do you charge per person\?”\)/
+
+      plans(:free).update!(limits: plans(:free).limits.merge("team_members" => 3))
+      get "/es/pricing"
+      assert_select "#faq ~ div details p", text: /miembros del equipo, de 5 a 3/
+    end
+
+    with_trial(0) do
+      get "/es/pricing"
+      assert_select "#faq ~ div details summary", text: /después de la prueba/, count: 0
+    end
+  end
+
   test "every Spanish page leads with the trial, and says Empieza gratis when there's none" do
     with_trial(14) do
       { "/es" => "Empieza tu prueba de 14 días del plan Pro", "/es/features" => "Empieza tu prueba de 14 días del plan Pro",

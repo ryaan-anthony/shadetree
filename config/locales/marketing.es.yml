@@ -59,6 +59,19 @@ es:
       start_free: "Empieza gratis"
       note: "Sin tarjeta. Después, sigue en el plan Free o elige un plan."
       note_no_trial: "Sin tarjeta."
+    trial_end:
+      question: "¿Qué pasa después de la prueba de %{days} días?"
+      moves: "Si no has elegido un plan, tu negocio pasa al plan %{free} automáticamente. Nunca diste una tarjeta, así que no se cobra nada."
+      compared: "Comparado con el plan %{trial}: %{changes}."
+      limit: "%{label}, de %{from} a %{to}"
+      unlimited: "sin límite"
+      features_off:
+        one: "se desactiva %{features}"
+        other: "se desactivan %{features}"
+      powered_by: "vuelve a aparecer “Powered by Shadetree”"
+      last_connector: "; y "
+      nothing_deleted: "No se borra nada: lo que pase de los límites del plan %{free} se queda, pero el trabajo nuevo que los supere espera hasta que haya espacio, y un equipo más grande se ajusta al tamaño del plan %{free} (consulta “%{people_question}”)."
+      any_time: "Puedes elegir un plan cuando quieras, antes o después de que termine la prueba."
     cta_promises:
       - "Sin contratos, cancela cuando quieras"
       - "Exporta tus datos cuando quieras"

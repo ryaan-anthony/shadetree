@@ -64,6 +64,21 @@ en:
       note: "No card needed. Keep Free after, or pick a plan."
       note_no_trial: "No card needed."
     # #615: repeated beside the main calls to action.
+    # #616: the pricing page's question on what happens after the trial (MarketingHelper#trial_end_faq).
+    # The list is built from the plans: one "limit" per smaller limit, then the features that go.
+    trial_end:
+      question: "What happens after the %{days}-day trial?"
+      moves: "If you haven’t chosen a plan, your business moves to %{free} by itself. You never gave a card, so nothing is charged."
+      compared: "Compared with %{trial}: %{changes}."
+      limit: "%{label} from %{from} to %{to}"
+      unlimited: "unlimited"
+      features_off:
+        one: "%{features} turns off"
+        other: "%{features} turn off"
+      powered_by: "“Powered by Shadetree” returns"
+      last_connector: "; and "
+      nothing_deleted: "Nothing is deleted: anything above %{free}’s limits stays, but new work beyond them waits until there’s room, and a bigger team is brought within %{free}’s size (see “%{people_question}”)."
+      any_time: "You can choose a plan any time, before or after the trial ends."
     cta_promises:
       - "No contracts, cancel anytime"
       - "Export your data anytime"

@@ -3,6 +3,7 @@
 # against their sources instead (test/lib/locale_files_test.rb).
 #   industries         config/industries.yml (home page "Made for", the contact form)
 #   plan_features      Plan::FEATURES (the pricing page)
+#   plan_limits        Plan::LIMITS (the pricing page's question on the trial's end, #616)
 #   plan_descriptions  db/seeds/plans.yml (operators can edit a plan's English description; a plan
 #                      with no key here shows its English one on Spanish pages)
 es:
@@ -38,6 +39,11 @@ es:
     locations: "Sucursales ilimitadas"
     sms: "Mensajes de texto"
     priority_support: "Soporte prioritario"
+  plan_limits:
+    clients_served: "Clientes atendidos al mes"
+    team_members: "Miembros del equipo"
+    active_automations: "Automatizaciones activas"
+    storage_bytes: "Fotos y archivos adjuntos"
   plan_descriptions:
     free: "Todo lo que necesitas para cotizar, programar y cobrar."
     pro: "Para un equipo con mucho trabajo que atiende clientes cada semana."
