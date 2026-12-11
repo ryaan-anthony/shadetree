@@ -265,6 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210200) do
     t.datetime "send_review_requested_at"
     t.string "send_review_previous_name"
     t.datetime "team_over_limit_since"
+    t.string "locale", default: "en", null: false
     t.boolean "requests_enabled", default: true, null: false
     t.boolean "quotes_enabled", default: true, null: false
     t.index ["active"], name: "index_businesses_on_active"
@@ -278,6 +279,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210200) do
     t.index ["stripe_customer_id"], name: "index_businesses_on_stripe_customer_id", unique: true, where: "(stripe_customer_id IS NOT NULL)"
     t.index ["team_over_limit_since"], name: "index_businesses_on_team_over_limit_since", where: "(team_over_limit_since IS NOT NULL)"
     t.index ["uid"], name: "index_businesses_on_uid", unique: true
+    t.check_constraint "locale::text = ANY (ARRAY['en'::character varying, 'es'::character varying]::text[])", name: "businesses_locale_supported"
     t.check_constraint "time_over_estimate::text = ANY (ARRAY['cap'::character varying, 'bill_actual'::character varying]::text[])", name: "businesses_time_over_estimate"
     t.check_constraint "time_rounding_minutes = ANY (ARRAY[1, 5, 6, 10, 15, 30])", name: "businesses_time_rounding"
   end
@@ -1812,6 +1814,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210200) do
     t.string "terms_version"
     t.string "privacy_version"
     t.boolean "tips_off", default: false, null: false
+    t.string "locale"
     t.string "google_uid"
     t.datetime "google_linked_at"
     t.boolean "password_set", default: true, null: false
@@ -1821,6 +1824,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210200) do
     t.index ["last_business_id"], name: "index_users_on_last_business_id"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
+    t.check_constraint "locale IS NULL OR (locale::text = ANY (ARRAY['en'::character varying, 'es'::character varying]::text[]))", name: "users_locale_supported"
   end
 
   create_table "visit_assignments", force: :cascade do |t|

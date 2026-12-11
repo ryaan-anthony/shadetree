@@ -29,7 +29,7 @@ class PublicRequestsController < ApplicationController
 
     @submission = RequestSubmission.new(business: @business, **submission_params)
     @contact = @submission.chosen_location
-    if (problem = AbuseProtection::PROBLEMS[form_guard_problem(form_purpose)] || limit_problem)
+    if (problem = AbuseProtection.problem(form_guard_problem(form_purpose)) || limit_problem)
       @submission.photos = [] # not worth processing for a form that goes back anyway
       @submission.valid?
       @submission.errors.add(:base, problem)
