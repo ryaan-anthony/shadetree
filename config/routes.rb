@@ -1,7 +1,10 @@
 Rails.application.routes.draw do
   mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
 
+  # PLT-24: sign-up's two routes are further down, in the language scope (/users/sign_up and
+  # /es/users/sign_up); Devise's other account routes take no prefix.
   devise_for :users,
+             skip: :registrations,
              controllers: {
                sessions: "users/sessions",
                registrations: "users/registrations",
@@ -13,6 +16,11 @@ Rails.application.routes.draw do
 
   # Custom confirmation routes
   devise_scope :user do
+    get "users/edit", to: "users/registrations#edit", as: :edit_user_registration # the account page (ACC-06)
+    get "users/cancel", to: "users/registrations#cancel", as: :cancel_user_registration
+    patch "users", to: "users/registrations#update", as: nil
+    put "users", to: "users/registrations#update", as: nil
+    delete "users", to: "users/registrations#destroy", as: nil
     get "users/awaiting_confirmation", to: "users/confirmations#awaiting_confirmation", as: :awaiting_confirmation_users_confirmation
     post "users/confirmation/resend", to: "users/confirmations#resend", as: :resend_users_confirmation
     post "users/sign_out_everywhere", to: "users/sessions#destroy_others", as: :sign_out_everywhere
@@ -446,15 +454,23 @@ Rails.application.routes.draw do
     get "styleguide/client", to: "styleguide#client"
   end
 
-  # Marketing homepage
-  root "home#index"
-
-  # Marketing pages
+  # Marketing pages. PLT-24 (#604): in English unprefixed, and in Spanish under /es with the same
+  # slugs (/es/pricing). The language comes from this segment only (LocaleFromPath).
+  scope "(:locale)", locale: /es/ do
+    root "home#index"
+    get "pricing", to: "pricing#index"
+    get "about", to: "about#index"
+    get "features", to: "features#index" # MKT-01
+    get "contact", to: "contact#index"
+    post "contact", to: "contact#create"
+    get "contact/sent", to: "contact#sent", as: :contact_sent # MKT-02
+    devise_scope :user do # the sign-up entry: signing up from /es saves Spanish as the language
+      get "users/sign_up", to: "users/registrations#new", as: :new_user_registration
+      post "users", to: "users/registrations#create", as: :user_registration
+    end
+  end
   get "robots.txt", to: "seo#robots", as: :robots, format: false # MKT-04
   get "sitemap.xml", to: "seo#sitemap", as: :sitemap, defaults: { format: :xml }
-  get "pricing", to: "pricing#index"
-  get "about", to: "about#index"
-  get "features", to: "features#index" # MKT-01
   # Legal and trust pages (MKT-03); /terms and /privacy are the short links sign-up uses.
   get "terms", to: "legal#show", defaults: { slug: "terms" }
   get "privacy", to: "legal#show", defaults: { slug: "privacy" }
@@ -468,10 +484,6 @@ Rails.application.routes.draw do
   resource :legal_acceptance, only: %i[show create], path: "legal/accept", controller: "users/legal_acceptances"
   get "legal/:slug(/:version)", to: "legal#show", as: :legal_document, constraints: { slug: /[a-z-]+/, version: /\d{4}-\d{2}-\d{2}/ }
 
-  # Contact page
-  get "contact", to: "contact#index"
-  post "contact", to: "contact#create"
-  get "contact/sent", to: "contact#sent", as: :contact_sent # MKT-02
   # #580: a client reports an email or page sent through Shadetree (the footer's "Report this …").
   get "report/sent", to: "reports#sent", as: :report_sent
   get "report/:token", to: "reports#new", as: :report

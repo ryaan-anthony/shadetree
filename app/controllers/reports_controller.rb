@@ -17,7 +17,7 @@ class ReportsController < ApplicationController
 
     @report.assign_attributes(params.expect(abuse_report: %i[note reporter_email]))
     @report.assign_attributes(ip_address: request.remote_ip, user_agent: request.user_agent.to_s.first(255))
-    problem = AbuseProtection::PROBLEMS[form_guard_problem("report")]
+    problem = AbuseProtection.problem(form_guard_problem("report"))
     problem ||= "We've had a lot of reports from your network. Try again later." if too_many_attempts?("report", **ATTEMPTS)
     @report.errors.add(:base, problem) if problem
     return render(:new, status: :unprocessable_content) if problem || !@report.valid?

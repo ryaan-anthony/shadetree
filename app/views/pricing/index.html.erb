@@ -1,6 +1,6 @@
-<% content_for :title, "Pricing" %>
+<% content_for :title, t(".title") %>
 <% content_for :analytics, "on" %>
-<% page_meta description: "Free to start, with the whole workflow. Paid plans by how many quotes you send each month. No contracts, no setup fees." %>
+<% page_meta description: t(".description") %>
 <% yearly = @plans.any? { plan_yearly?(_1) } %>
 <% savings = @plans.select { plan_yearly?(_1) }.map { plan_annual_saving(_1) }.uniq %>
 
@@ -8,80 +8,78 @@
     switch is two radio buttons and CSS, so it works without script. %>
 <% paid = @plans.select { plan_yearly?(_1) } %>
 <div class="group/billing" data-controller="billing-switch"
-     data-billing-switch-monthly-value="Showing monthly prices: <%= paid.map { "#{_1.name} #{plan_price(_1.monthly_price)} a month" }.join(", ") %>."
-     data-billing-switch-yearly-value="Showing yearly prices: <%= paid.map { "#{_1.name} #{plan_annual_monthly(_1)} a month, #{plan_price(_1.annual_price)} billed yearly" }.join(", ") %>.">
+     data-billing-switch-monthly-value="<%= t(".monthly_status", plans: paid.map { t(".monthly_status_plan", plan: _1.name, price: plan_price(_1.monthly_price)) }.join(", ")) %>"
+     data-billing-switch-yearly-value="<%= t(".yearly_status", plans: paid.map { t(".yearly_status_plan", plan: _1.name, monthly: plan_annual_monthly(_1), yearly: plan_price(_1.annual_price)) }.join(", ")) %>">
   <section class="mx-auto max-w-6xl px-5 pb-10 pt-14 text-center sm:px-8 sm:pt-20">
-    <h1 class="text-4xl font-extrabold tracking-[-0.04em] text-ink sm:text-6xl">Free until it’s paying for itself.</h1>
-    <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-subtle">Every plan has the whole workflow, from request to payment. Paid plans are about how many quotes you send each month and how many people are on your team.</p>
+    <h1 class="text-4xl font-extrabold tracking-[-0.04em] text-ink sm:text-6xl"><%= t(".heading") %></h1>
+    <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-subtle"><%= t(".lede") %></p>
     <% if yearly %>
       <fieldset class="mx-auto mt-8 inline-flex rounded-control border border-line bg-sunken p-1 text-sm">
-        <legend class="sr-only">Billing</legend>
+        <legend class="sr-only"><%= t(".billing") %></legend>
         <label class="cursor-pointer rounded-[4px] px-3.5 py-1.5 font-medium text-subtle has-[:checked]:bg-surface has-[:checked]:text-ink has-[:checked]:shadow-card has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-canopy">
-          <input type="radio" name="billing" value="monthly" class="sr-only" checked data-action="billing-switch#announce"> Monthly
+          <input type="radio" name="billing" value="monthly" class="sr-only" checked data-action="billing-switch#announce"> <%= t(".monthly") %>
         </label>
         <label class="cursor-pointer rounded-[4px] px-3.5 py-1.5 font-medium text-subtle has-[:checked]:bg-surface has-[:checked]:text-ink has-[:checked]:shadow-card has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-canopy">
-          <input type="radio" name="billing" value="yearly" class="sr-only" id="billing-yearly" data-action="billing-switch#announce"> Yearly<%= ", #{savings.first}" if savings.one? && savings.first %>
+          <input type="radio" name="billing" value="yearly" class="sr-only" id="billing-yearly" data-action="billing-switch#announce"> <%= savings.one? && savings.first ? t(".yearly_saving", saving: savings.first) : t(".yearly") %>
         </label>
       </fieldset>
       <p class="sr-only" role="status" data-billing-switch-target="status"></p>
     <% end %>
   </section>
 
-  <section class="mx-auto max-w-6xl px-5 sm:px-8" aria-label="Plans">
+  <section class="mx-auto max-w-6xl px-5 sm:px-8" aria-label="<%= t(".plans") %>">
     <ul class="grid gap-4 sm:grid-cols-2 <%= { 1 => "sm:grid-cols-1 lg:grid-cols-1", 2 => "lg:grid-cols-2", 3 => "lg:grid-cols-3" }.fetch(@plans.size, "lg:grid-cols-4") %>">
       <% @plans.each_with_index do |plan, index| %>
         <% previous = index.positive? ? @plans[index - 1] : nil %>
         <li class="flex flex-col rounded-card border border-line bg-surface p-6" id="plan-<%= plan.key %>">
           <h2 class="text-lg font-bold text-ink"><%= plan.name %></h2>
-          <p class="mt-1 min-h-10 text-sm2 text-subtle"><%= plan.description %></p>
+          <p class="mt-1 min-h-10 text-sm2 text-subtle"><%= plan_description(plan) %></p>
           <p class="mt-6 flex items-baseline gap-1.5">
             <% if plan.free? %>
-              <span class="text-5xl font-extrabold tracking-tight text-ink lg:text-[2.5rem]"><%= plan_price(plan.monthly_price) %></span><span class="text-sm text-muted">forever</span>
+              <span class="text-5xl font-extrabold tracking-tight text-ink lg:text-[2.5rem]"><%= plan_price(plan.monthly_price) %></span><span class="text-sm text-muted"><%= t(".forever") %></span>
             <% elsif plan_yearly?(plan) %>
               <span class="text-5xl font-extrabold tracking-tight text-ink lg:text-[2.5rem] group-has-[#billing-yearly:checked]/billing:hidden"><%= plan_price(plan.monthly_price) %></span>
               <span class="hidden text-5xl font-extrabold tracking-tight text-ink lg:text-[2.5rem] group-has-[#billing-yearly:checked]/billing:inline"><%= plan_annual_monthly(plan) %></span>
-              <span class="whitespace-nowrap text-sm text-muted">/ month</span>
+              <span class="whitespace-nowrap text-sm text-muted"><%= t(".per_month") %></span>
             <% else %>
               <span class="text-5xl font-extrabold tracking-tight text-ink lg:text-[2.5rem]"><%= plan_price(plan.monthly_price) %></span>
-              <span class="whitespace-nowrap text-sm text-muted">/ month</span>
+              <span class="whitespace-nowrap text-sm text-muted"><%= t(".per_month") %></span>
             <% end %>
           </p>
           <p class="mt-1 text-sm2 text-subtle">
-            <% if plan.free? %>No card needed
+            <% if plan.free? %><%= t(".no_card") %>
             <% elsif plan_yearly?(plan) %>
-              <span class="group-has-[#billing-yearly:checked]/billing:hidden">billed monthly</span>
-              <span class="hidden group-has-[#billing-yearly:checked]/billing:inline"><%= plan_price(plan.annual_price) %> billed yearly<%= ", #{plan_annual_saving(plan)}" if plan_annual_saving(plan) && !savings.one? %></span>
-            <% else %>billed monthly<% end %>
+              <span class="group-has-[#billing-yearly:checked]/billing:hidden"><%= t(".billed_monthly") %></span>
+              <span class="hidden group-has-[#billing-yearly:checked]/billing:inline"><%= plan_annual_saving(plan) && !savings.one? ? t(".billed_yearly_saving", price: plan_price(plan.annual_price), saving: plan_annual_saving(plan)) : t(".billed_yearly", price: plan_price(plan.annual_price)) %></span>
+            <% else %><%= t(".billed_monthly") %><% end %>
           </p>
           <p class="mt-5 rounded-control bg-sunken px-3.5 py-2.5 text-sm font-semibold text-ink"><%= plan_quota(plan) %></p>
           <ul class="mt-5 flex-1 space-y-2.5 text-sm text-subtle">
             <li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %><%= plan_team(plan) %></li>
-            <% if previous %><li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %>Everything in <%= previous.name %></li><% end %>
+            <% if previous %><li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %><%= t(".everything_in", plan: previous.name) %></li><% end %>
             <% plan_new_features(plan, previous).each do |label, coming_soon| %>
               <li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %>
-                <span><%= label %><% if coming_soon %> <span class="badge badge-plain ml-1 align-middle">Coming soon</span><% end %></span></li>
+                <span><%= label %><% if coming_soon %> <span class="badge badge-plain ml-1 align-middle"><%= t(".coming_soon") %></span><% end %></span></li>
             <% end %>
             <% if index.zero? && !plan.features["remove_powered_by"] %>
-              <li class="flex gap-2.5"><%= icon "info", class: "mt-0.5 size-4 shrink-0 text-faint" %>Shows “Powered by Shadetree” on client pages and emails</li>
+              <li class="flex gap-2.5"><%= icon "info", class: "mt-0.5 size-4 shrink-0 text-faint" %><%= t(".powered_by") %></li>
             <% end %>
           </ul>
-          <%= link_to "Start free", new_user_registration_path, class: "#{button_classes(index.zero? ? :primary : :secondary)} mt-6 w-full" %>
+          <%= link_to t(".start_free"), new_user_registration_path, class: "#{button_classes(index.zero? ? :primary : :secondary)} mt-6 w-full" %>
         </li>
       <% end %>
     </ul>
-    <p class="mt-4 text-center text-sm2 text-muted"><% if (trial = Billing.trial_plan) %>A new business starts with a <%= Billing.trial_days %>-day <%= trial.name %> trial, no card needed, then moves to Free unless you choose a plan.<% else %>Every account starts on Free.<% end %> Owners choose a paid plan in Settings → Plan and pay by card; switch or cancel any time. Prices in <%= @plans.map(&:currency).uniq.to_sentence %><%= ", plus sales tax where it applies" if Billing.automatic_tax? %>.</p>
+    <p class="mt-4 text-center text-sm2 text-muted"><% if (trial = Billing.trial_plan) %><%= t(".trial", days: Billing.trial_days, plan: trial.name) %><% else %><%= t(".starts_free") %><% end %> <%= t(".choose_plan") %> <%= t(Billing.automatic_tax? ? ".currency_tax" : ".currency", currencies: @plans.map(&:currency).uniq.to_sentence) %></p>
   </section>
 
   <section class="mx-auto max-w-6xl px-5 pt-14 sm:px-8" aria-labelledby="every-plan">
     <div class="grid gap-6 rounded-card border border-line bg-canvas p-6 sm:p-8 lg:grid-cols-[14rem_1fr]">
       <div>
-        <h2 id="every-plan" class="text-lg font-bold text-ink">Included on every plan</h2>
-        <p class="mt-1 text-sm2 text-subtle">Free included.</p>
+        <h2 id="every-plan" class="text-lg font-bold text-ink"><%= t(".every_plan") %></h2>
+        <p class="mt-1 text-sm2 text-subtle"><%= t(".free_included") %></p>
       </div>
       <ul class="grid gap-x-8 gap-y-2.5 text-sm text-subtle sm:grid-cols-2 lg:grid-cols-3">
-        <% [ "Unlimited clients", "Your own request page", "Online approval with a signature", "Scheduling and calendar",
-             "Technicians’ phone view", "Invoices and recorded payments", "PDFs with your logo", "Starter services for your industry",
-             "Export all your data", "Email support" ].each do |item| %>
+        <% t(".included").each do |item| %>
           <li class="flex gap-2.5"><%= icon "check", class: "mt-0.5 size-4 shrink-0 text-canopy" %><%= item %></li>
         <% end %>
       </ul>
@@ -90,20 +88,15 @@
 </div>
 
 <section class="mx-auto max-w-3xl px-5 py-20 sm:px-8" aria-labelledby="faq">
-  <h2 id="faq" class="text-center text-3xl font-extrabold tracking-[-0.035em] text-ink sm:text-4xl">Questions, answered</h2>
+  <h2 id="faq" class="text-center text-3xl font-extrabold tracking-[-0.035em] text-ink sm:text-4xl"><%= t(".faq") %></h2>
   <% free = @plans.find(&:free?) %>
   <div class="mt-10 divide-y divide-line border-y border-line">
     <% [
-         [ "What counts as a quote?",
-           "A quote counts once, the first time you send it, by email or by copying its link. Drafts, revisions and sending it again don’t count. Jobs, invoices and requests never count." ],
-         [ "What happens when I reach my limit?",
-           "We let you know as you get close. At the limit you can still create and edit drafts, but new quotes wait until your count resets at the start of your next period: the 1st of the month (in your time zone) on Free, your billing date on a paid plan. Quotes you’ve already sent keep working: clients can still open and approve them, and your request page keeps taking requests." ],
-         [ "Do you charge per person?",
-           "No. Each plan includes a number of team members#{" (#{plan_team(free).downcase} on #{free.name})" if free}. If you move to a plan with fewer, invitations not yet accepted are withdrawn first, then the people who joined most recently lose access (never the owner). Your plan page tells you who before you switch, so you can choose who stays by deactivating others first. Nothing they did is deleted." ],
-         [ "Can I cancel any time?",
-           "Yes. There’s no contract and no setup fee. Cancel in Settings → Plan: your plan runs to the end of what you’ve paid for, then you’re on Free, with nothing deleted." ],
-         [ "Can I take my data with me?",
-           "Yes, on every plan. Download your clients, quotes, jobs, invoices and payments as spreadsheets, or everything at once with your PDFs and photos." ]
+         [ t(".quote_question"), t(".quote_answer") ],
+         [ t(".limit_question"), t(".limit_answer") ],
+         [ t(".people_question"), t(".people_answer", free_plan: free ? t(".people_free_plan", team: plan_team(free).downcase, plan: free.name) : "") ],
+         [ t(".cancel_question"), t(".cancel_answer") ],
+         [ t(".data_question"), t(".data_answer") ]
        ].each_with_index do |(question, answer), index| %>
       <details class="group py-1" <%= "open" if index.zero? %>>
         <%# QA #274: a focus ring around the whole question, and the open one is shown by a minus and green text. %>
@@ -115,5 +108,5 @@
       </details>
     <% end %>
   </div>
-  <p class="mt-8 text-center text-sm text-subtle">Something else? <%= link_to "Contact us about choosing a plan", contact_path, class: "font-semibold text-canopy hover:underline" %>.</p>
+  <p class="mt-8 text-center text-sm text-subtle"><%= t(".something_else") %> <%= link_to t(".contact_us"), contact_path, class: "font-semibold text-canopy hover:underline" %>.</p>
 </section>

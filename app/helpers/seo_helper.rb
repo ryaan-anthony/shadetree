@@ -6,14 +6,13 @@
 #   <% page_meta description: "…", index: false %>          # kept out of search engines
 module SeoHelper
   SITE = "Shadetree"
-  DEFAULT_DESCRIPTION = "Send professional quotes, get them approved online, schedule the work and get paid. Free to start, no card needed."
 
   def page_meta(description:, index: true, image: nil)
     @page_meta = { description:, index:, image: }
     nil
   end
 
-  def meta_description = @page_meta&.dig(:description) || DEFAULT_DESCRIPTION
+  def meta_description = @page_meta&.dig(:description) || t("seo.default_description") # PLT-24: in the page's language
   # Only pages that describe themselves (page_meta) are indexed; anything else is kept out.
   def meta_index? = @page_meta.present? && @page_meta[:index]
 
@@ -46,7 +45,7 @@ module SeoHelper
         "logo" => "#{base}/icon.png" },
       { "@context" => "https://schema.org", "@type" => "SoftwareApplication", "name" => SITE, "url" => "#{base}/",
         "applicationCategory" => "BusinessApplication", "operatingSystem" => "Web",
-        "description" => DEFAULT_DESCRIPTION,
+        "description" => t("seo.default_description"),
         "offers" => plans.map do |plan|
           { "@type" => "Offer", "name" => plan.name, "price" => plan.monthly_price.to_s, "priceCurrency" => plan.currency,
             "priceSpecification" => { "@type" => "UnitPriceSpecification", "price" => plan.monthly_price.to_s,
