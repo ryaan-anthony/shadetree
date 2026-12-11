@@ -43,7 +43,7 @@ testimonials, blog, newsletter, demo booking, industry pages, and a knowledge ba
 | D1 | Keep marketing pages in the Rails app until launch. | Already built; one deploy; pricing can read plan data directly. |
 | D2 | No blog, newsletter, demo booking or testimonials at launch. | Content needs an owner; testimonials need real customers. |
 | D3 | Single CTA: start free. | Free plan removes the need for "book a demo" sales motion. |
-| D4 | The site is also in Spanish, under `/es` with the same slugs, with `hreflang` and an "English \| Español" switch; no redirect by browser language (owner, 2026-12-03, #604). | Built in [PLT-24](../specs/platform/PLT-24-internationalization.md). |
+| D4 | The site is also in Spanish, under `/es` with the same slugs, with `hreflang` and a switch naming the other language ("Español" or "English"; owner, 2026-12-11); no redirect by browser language (owner, 2026-12-03, #604). | Built in [PLT-24](../specs/platform/PLT-24-internationalization.md). |
 
 ## Specifications
 
