@@ -127,6 +127,7 @@ class Visit < ApplicationRecord
           UsageEvent.record!("visit_scheduled", visit, client: job.client) # #615: its client is served
         end
         visits.first.reset_all_visits_done
+        Funnel.reached!(job.business, :visit_scheduled) # #614
         job.refresh_status!
         visits.first.tell_client(notify_client, visits, by:)
       end

@@ -89,7 +89,8 @@ management.
 
 ## Backlog (M6)
 
-- Platform metrics dashboard (signups, activation funnel, active businesses, MRR from provider).
+- Platform metrics dashboard (active businesses, MRR from provider). The sign-up and activation
+  funnel shipped with #614 (`/ops/funnel`).
 - Admin UI for plans, presets and flags beyond simple forms.
 - Multiple operator roles (support vs admin).
 - Customer-facing status page.
