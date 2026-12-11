@@ -14,13 +14,18 @@ class SpanishMarketingTest < ApplicationSystemTestCase
     click_on "Español"
     assert_current_path "/es/pricing"
     assert_selector "h1", text: "Gratis hasta que se pague solo."
-    assert_selector "a[aria-current=page]", text: "Español", visible: true
+    assert_selector "a[hreflang=en]", text: "English", visible: true # the switch names only the other language
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("window.innerWidth"), "nothing spills past the screen"
+
+    page.current_window.resize_to(1024, 768) # lg: the switch joins the header's row, the longest in Spanish
+    assert_selector "header a", text: "English", visible: true
+    assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("window.innerWidth"), "the Spanish header fits at 1024 px"
 
     page.current_window.resize_to(1400, 1400)
     within("header") { click_on "English" }
     assert_current_path "/pricing"
-    assert_selector "header a[aria-current=page]", text: "English"
+    assert_selector "header a[hreflang=es]", text: "Español"
+    assert_no_selector "header a[hreflang]", text: "English"
   end
 
   test "#615: with the trial on, the longer Spanish calls to action fit a phone, a tablet and a laptop" do

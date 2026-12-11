@@ -22,6 +22,9 @@ module LocaleHelper
   def localized_page? = PAGES.key?("#{controller_path}##{action_name}")
 
   # The address of this page in another language, or that language's home page.
+  # The languages the switch offers: every one but the page's own (one, while there are two).
+  def other_locales = I18n.available_locales - [ I18n.locale ]
+
   def page_in(locale)
     locale = locale.to_sym
     segment = locale == I18n.default_locale ? nil : locale
