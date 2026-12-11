@@ -50,8 +50,9 @@ class Billing::PlanResolver
       Tenancy.with_business(@business) do
         BillingEvent.record!("plan_changed", details: { "from" => from.name, "to" => result.plan.name, "note" => result.reason }.compact)
       end
-      if result.plan.default && !from.free? && result.reason
-        BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, reason: result.reason)
+      if result.plan.default && !from.free?
+        BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, reason: result.reason) if result.reason
+        Funnel.moved_to_free!(@business, reason: result.reason) # #614
       end
       # BIL-07: a business's 6 months without activity start no earlier than its move to Free.
       @business.update_columns(inactivity_counted_from: @now) if result.plan.default
