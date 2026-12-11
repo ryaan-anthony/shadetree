@@ -17,6 +17,10 @@ class SpanishMarketingTest < ApplicationSystemTestCase
     assert_selector "[role=group] a", text: "English", visible: true # the switch now names only the other language
     assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("window.innerWidth"), "nothing spills past the screen"
 
+    page.current_window.resize_to(1024, 768) # lg: the switch joins the header's row, the longest in Spanish
+    assert_selector "header a", text: "English", visible: true
+    assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("window.innerWidth"), "the Spanish header fits at 1024 px"
+
     page.current_window.resize_to(1400, 1400)
     within("header") { click_on "English" }
     assert_current_path "/pricing"

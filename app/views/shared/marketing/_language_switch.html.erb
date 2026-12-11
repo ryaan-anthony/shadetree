@@ -1,11 +1,13 @@
 <%# PLT-24 (#604): the language switch, in the header of every marketing page at every width. It names
     only the other language, written in that language ("Español" on English pages, "English" on
-    Spanish ones), and goes to the same page in it (or that language's home page, for a page that's
-    only in English so far). The current language isn't repeated: the page itself is in it. %>
-<div class="flex items-center gap-1 text-sm font-medium text-ink" role="group" aria-label="<%= t(".label") %>">
+    Spanish ones; owner, 2026-12-11), and goes to the same page in it (or that language's home page,
+    for a page that's only in English so far). The current language isn't repeated: the page itself
+    is in it. Its `lang` makes screen readers say the name in that language; the row below lg is a
+    labelled nav of its own, so this adds no second label. %>
+<div class="flex items-center gap-1 text-sm font-medium">
   <%= icon "globe", class: "size-4 shrink-0 text-muted" %>
-  <% (I18n.available_locales - [ I18n.locale ]).each do |locale| %>
+  <% other_locales.each do |locale| %>
     <%= link_to LocaleHelper::NAMES.fetch(locale), page_in(locale), lang: locale, hreflang: locale,
-                class: "rounded-control px-1.5 py-2 hover:underline hover:underline-offset-4" %>
+                class: "rounded-control px-1.5 py-2 text-subtle hover:text-ink hover:underline hover:underline-offset-4" %>
   <% end %>
 </div>
