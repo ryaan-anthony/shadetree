@@ -1,0 +1,11 @@
+<%# #614: one funnel table: a label, a count and a percentage per row. %>
+<div class="overflow-x-auto">
+  <table class="data-table" id="<%= id %>">
+    <thead><tr><th scope="col"><%= heading %></th><th scope="col" class="num">Businesses</th><th scope="col" class="num"><%= of %></th></tr></thead>
+    <tbody>
+      <% rows.each do |row| %>
+        <tr id="<%= id %>-<%= row.key.to_s.delete_suffix("_at").dasherize %>"><td><%= row.label %></td><td class="num"><%= number_with_delimiter(row.count) %></td><td class="num"><%= row.percent ? "#{row.percent}%" : "–" %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

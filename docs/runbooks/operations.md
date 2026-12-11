@@ -713,6 +713,49 @@ staff clear it in the app ("Send to it again" on the client's page), the mail re
 it on its own suppression list and drop the next email: remove the address there too
 ([email-events.md](email-events.md#the-relays-own-suppression-list)).
 
+## The funnel
+
+**Funnel** in the operator console (`/ops/funnel`, #614) shows what the businesses created in a
+period went on to do. Choose **Last 7 days**, **Last 30 days** (the default), **Last 90 days** or
+**Last 12 months**, or fill in **From (UTC)** and **To (UTC)** (dates, when filled in, are used
+instead of the period), then **Show**.
+
+- **Sign-up to paid:** businesses created → first client served (activation: a quote approved,
+  a visit scheduled or an invoice sent, whichever came first) → first payment recorded (the
+  business's own client paid it) → **Paid**: Shadetree's subscription had its first charge
+  (Stripe's status became active). A card added during the trial isn't paid until Stripe charges
+  it when the trial ends. Each percentage is of the businesses created; a business can pay
+  without recording a payment, so the steps aren't nested.
+- **First steps:** first quote sent, approved, visit scheduled and invoice sent, each on its own.
+- **Trial outcomes:** of the businesses in the period that started a trial: paid (during the
+  trial, as it ended or later), card added but not charged yet, still on their trial, moved to
+  Free (trial over, never paid), and other (comped by an operator, or a first charge failing).
+  Trial extensions appear with #617.
+
+Everything is counted from the businesses' own timestamps (set once by `Funnel` when the step
+happens), not from Plausible, so it's exact and covers businesses whose visitors block analytics.
+Counts only: no business is named and nothing is written to the audit log.
+
+**After the deploy that added them, run `bin/rails funnel:backfill` straight away.** It fills
+each business's steps from its records (quote responses, visit and invoice events, payments,
+Shadetree charges in its billing history), and moves a step set since the deploy back to when it
+really first happened. It sends no events, and running it again changes nothing. Until it runs,
+an older business doing something again (a visit, a payment) counts as its "first", in the
+funnel and in Plausible; the backfill corrects the funnel, not Plausible, so read Plausible's
+first-* events from the day after the backfill.
+
+**Plausible events** (MKT-04), each once per business, sent with no browser or IP (so read total
+conversions, not unique visitors), with properties only from `Analytics::PROPS`' fixed values:
+
+| Event | When | Properties |
+| --- | --- | --- |
+| First Quote Approved | the first quote approval (by the client or recorded by staff) | none |
+| First Job Scheduled | the first visit scheduled | none |
+| First Client Served | activation, as above | `via`: quote_approved, visit_scheduled, invoice_sent |
+| First Payment Recorded | the first payment from a client, recorded or online | none |
+| Plan Subscribed | the first charge of Shadetree's subscription | `plan`, `cycle` (monthly, yearly), `trial`: during (before or as the trial ended), after (within 14 days), none |
+| Moved to Free | each move from a paid plan to Free | `reason`: trial_ended, subscription_ended, unpaid, comp_ended, other |
+
 ## Monthly cost
 
 Pre-revenue target: under **$50/month** (vision constraint). Update this table when anything

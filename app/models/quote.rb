@@ -415,6 +415,7 @@ class Quote < ApplicationRecord
       save!(validate: false)
       QuoteEvent.record!(self, :unarchived, by:) if unarchived
       ClientEvent.record!(client, "quote_#{kind}", subject: self, by:, revision:, via: link && !by ? "client" : "staff") # CLI-05
+      Funnel.reached!(business, :quote_approved) if kind == "approved" # #614
       response
     end.tap { (recurring? ? start_series_after_approval(by) : create_job_after_approval(by)) if kind == "approved" }
   end
