@@ -1,24 +1,25 @@
-<% content_for :title, "Contact" %>
+<% content_for :title, t(".title") %>
 <% content_for :analytics, "on" %>
-<% page_meta description: "Questions about Shadetree, pricing or moving from another tool? Write to us and a person will reply." %>
+<% page_meta description: t(".description") %>
 <%= render layout: "devise/shared/card", locals: {
-      title: "Get in touch",
-      lede: "Questions about Shadetree, pricing or moving from another tool? Write to us and a person will reply." } do %>
+      title: t(".heading"),
+      lede: t(".lede") } do %>
+  <%# PLT-24: inside the card's block a lazy t(".key") would look under the card's path, so keys are written in full here. %>
   <%= form_with model: @message, url: contact_path, method: :post, data: { turbo: false }, class: "space-y-4" do |f| %>
     <% if f.object.errors[:base].any? %>
       <div class="banner banner-warning" role="alert"><%= icon "alert-circle" %><p><%= f.object.errors[:base].to_sentence %></p></div>
     <% end %>
     <%= render "shared/form_guard", purpose: "contact" %>
     <%= f.required_legend %>
-    <%= f.field :name, label: "Your name", autocomplete: "name", maxlength: 120, required: true %>
-    <%= f.field :email, as: :email, label: "Email", autocomplete: "email", maxlength: 254, required: true,
-                help: "We'll reply to this address." %>
-    <%= f.field :business_name, label: "Business name", optional: true, autocomplete: "organization", maxlength: 120 %>
-    <%= f.field :industry, as: :select, label: "Industry", optional: true, include_blank: "Choose one",
-                choices: Industry.options %><%# its last option, "Something else", is the "other" key %>
-    <%= f.field :body, as: :textarea, label: "Message", rows: 6, maxlength: 5_000, required: true,
-                placeholder: "What would you like to know?" %>
-    <%= f.submit_button "Send message", size: :lg, class: "w-full" %>
-    <p class="text-center text-sm2 text-muted">We only use your details to reply. See our <%= link_to "privacy policy", privacy_path, class: "underline" %>.</p>
+    <%= f.field :name, label: t("contact.index.name"), autocomplete: "name", maxlength: 120, required: true %>
+    <%= f.field :email, as: :email, label: t("contact.index.email"), autocomplete: "email", maxlength: 254, required: true,
+                help: t("contact.index.email_help") %>
+    <%= f.field :business_name, label: t("contact.index.business_name"), optional: true, autocomplete: "organization", maxlength: 120 %>
+    <%= f.field :industry, as: :select, label: t("contact.index.industry"), optional: true, include_blank: t("contact.index.choose_one"),
+                choices: industry_options %><%# its last option, "Something else", is the "other" key %>
+    <%= f.field :body, as: :textarea, label: t("contact.index.message"), rows: 6, maxlength: 5_000, required: true,
+                placeholder: t("contact.index.message_placeholder") %>
+    <%= f.submit_button t("contact.index.send"), size: :lg, class: "w-full" %>
+    <p class="text-center text-sm2 text-muted"><%= t("contact.index.privacy_html", link: link_to(t("contact.index.privacy_link"), privacy_path, class: "underline")) %></p>
   <% end %>
 <% end %>

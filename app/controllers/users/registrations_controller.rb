@@ -61,8 +61,8 @@ class Users::RegistrationsController < Devise::RegistrationsController
     return redirect_to(root_path) if honeypot_filled?
 
     kind = form_guard_problem("sign-up")
-    problem = "#{"This page was open for a while. " if kind == :expired}Enter your password again, then create your account." if kind
-    problem ||= "There have been a lot of sign-ups from your network. Try again in a few minutes." if too_many_attempts?("sign-up", **SIGN_UPS_PER_IP)
+    problem = t(kind == :expired ? ".expired" : ".try_again") if kind # PLT-24: in the page's language
+    problem ||= t(".too_many") if too_many_attempts?("sign-up", **SIGN_UPS_PER_IP)
     return unless problem
 
     build_resource(sign_up_params)
@@ -74,8 +74,18 @@ class Users::RegistrationsController < Devise::RegistrationsController
   def build_resource(hash = {})
     super
     resource.new_record_from_sign_up = true if action_name == "create"
+    # PLT-24: signing up from /es saves Spanish as the person's language (and, through them, their
+    # business's: Admin::BusinessesController#create). From English pages it stays unset, so the
+    # person follows their business's language.
+    resource.locale = I18n.locale.to_s if action_name == "create" && I18n.locale != I18n.default_locale
     # MKT-01: the home page's "Start free" box passes the email along.
     resource.email = params[:email].to_s.strip.first(254) if action_name == "new" && params[:email].is_a?(String)
+  end
+
+  # PLT-24: after signing up the person is in the staff app, which is English until phase 2, so
+  # Devise's "Welcome!" is too.
+  def set_flash_message(key, kind, options = {})
+    I18n.with_locale(I18n.default_locale) { super }
   end
 
   # Unconfirmed users are signed in straight away and go on to set up their business.

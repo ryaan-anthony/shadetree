@@ -41,6 +41,8 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     assert_select "#plan-free", /10 clients a month.*2 team members.*1 GB of photos and attachments/m
     assert_select "#plan-pro", /Unlimited clients.*5 team members.*50 GB of photos and attachments/m
     assert_select "#plan-business", /150 GB of photos and attachments.*Unlimited locations/m
+    assert_select "#plan-pro", /Automations, up to 10 active/
+    assert_select "#plan-business", text: /up to \d+ active/, count: 0
     assert_select "header nav a[href=?]:not([aria-label])", new_user_registration_path, text: /Try Pro free\s*Start your 14-day Pro trial/ # one shown per width (WCAG 2.5.3)
     assert_select "body", /closed after 30 days’ notice/
 
