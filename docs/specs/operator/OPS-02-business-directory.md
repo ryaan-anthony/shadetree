@@ -43,11 +43,16 @@ support — before helping or making decisions.
       businesses and the total count, with a link to the business page. Business-level details
       only, no client data. Staging's subject starts "[Staging]". Revoked operators get nothing,
       and nothing is sent when setup fails. (Owner request, 2026-12-06.)
+- [x] A funnel page shows, for the businesses created in a chosen period (last 7, 30 or 90
+      days, 12 months, or dates): created → first client served → first payment → paid (the
+      subscription's first charge), the first steps on the way (quote sent, quote approved,
+      visit scheduled, invoice sent) and trial outcomes (paid, card added, still trialing, moved
+      to Free, other), as counts and percentages from the database. No business named. (#614)
 
 ## Out of scope
 
-- Impersonation (OPS-03) and account actions (OPS-04). Platform-wide metrics dashboard
-  (backlog).
+- Impersonation (OPS-03) and account actions (OPS-04). Platform-wide metrics beyond the funnel
+  (active businesses, MRR: backlog).
 
 ## Decisions
 
@@ -67,5 +72,10 @@ support — before helping or making decisions.
 - Notes (`OperatorNote`): platform data, not tenant-scoped; any operator adds one, only its
   author edits or deletes it (others get 404); added/edited/deleted are audited without the text.
 - `/ops/users?email=`: people whose email contains the text (first 20), with memberships.
+- `/ops/funnel` (`Ops::FunnelReport`, #614): businesses by `created_at` (typed UTC dates win
+  over the period list; default the last 30 days), counting the milestone timestamps `Funnel`
+  sets (MKT-04). "Paid" is `subscribed_at`, set when Stripe's status first becomes active (owner,
+  2026-12-09). Not audited, as it names no business; trialing Stripe subscriptions are read
+  across businesses (logged). Trial extensions are added with #617.
 - Dev seeds: a note on the demo business. Tests: `test/integration/ops/business_directory_test.rb`,
   `operator_notes_test.rb`; `sign_in_operator` helper in `test/support/operator_helpers.rb`.

@@ -110,6 +110,14 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
       assert_equal "/api/event", sent.path
       assert_equal({ "name" => "Sign-up Completed", "url" => "https://getshadetree.com/app/signed-up", "domain" => "getshadetree.com" }, JSON.parse(sent.body))
       assert_equal "203.0.113.4", sent["X-Forwarded-For"]
+      # #614: an event from the server alone has no visitor, and carries its few properties.
+      replacing_http_start(->(*, **, &block) { block.call(fake) }) do
+        AnalyticsEventJob.perform_now("Moved to Free", "https://getshadetree.com/app/moved-to-free", "", "", { "reason" => "trial_ended" })
+      end
+      assert_equal({ "name" => "Moved to Free", "url" => "https://getshadetree.com/app/moved-to-free", "domain" => "getshadetree.com", "props" => { "reason" => "trial_ended" } },
+                   JSON.parse(sent.body))
+      assert_nil sent["X-Forwarded-For"]
+      assert_equal "Shadetree", sent["User-Agent"]
       replacing_http_start(->(*, **) { raise Errno::ECONNREFUSED }) do
         assert_nothing_raised { AnalyticsEventJob.perform_now("Sign-up Completed", "u", "a", "1.2.3.4") }
       end

@@ -181,6 +181,7 @@ class Invoice < ApplicationRecord
       end
       record!(:sent, by:, channel:, revision:)
       ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel:, revision:) # CLI-05
+      Funnel.reached!(business, :invoice_sent) # #614
       QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: work billed directly is done once it goes out
       apply_payments!(by:, nothing_due: true) if status == "sent" && nothing_due? # PAY-08: Paid at once
       rework_drafts! # PAY-08: the quote's other drafts credit what it now charges and leaves over-billed
@@ -328,6 +329,7 @@ class Invoice < ApplicationRecord
         UsageEvent.record!("invoice_sent", self, client:, at: sent_at) # #615: counts (InvoicePaymentsController checks the limit first)
         record!(:sent, by:, channel: "payment", revision:)
         ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel: "payment", revision:) # CLI-05
+        Funnel.reached!(business, :invoice_sent) # #614
         QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09
         rework_drafts! # PAY-08, PAY-07: as mark_sent! does, the quote's other drafts credit what it now charges
       end
@@ -335,6 +337,7 @@ class Invoice < ApplicationRecord
       close_checkout_later # PAY-04: the balance changed under an open Checkout page
       record!(:payment_recorded, by:, payment: payment.uid, **payment.summary)
       ClientEvent.record!(client, :payment_recorded, subject: payment, by:, **payment.summary) # CLI-05
+      Funnel.reached!(business, :payment_recorded) # #614
       apply_payments!(by:)
       payment
     end
@@ -370,6 +373,7 @@ class Invoice < ApplicationRecord
                                  dispute_status: dispute&.fetch("status"), disputed_cents: dispute ? dispute["amount_cents"].to_i.clamp(0, amount_cents) : 0)
       record!(:payment_received, payment: payment.uid, **payment.summary)
       ClientEvent.record!(client, :payment_recorded, subject: payment, by: nil, via: "client", **payment.summary) # CLI-05, NTF-04 payment_received
+      Funnel.reached!(business, :payment_recorded) # #614
       apply_payments!
       [ payment, true, [ amount_cents - owed, 0 ].max ]
     end
