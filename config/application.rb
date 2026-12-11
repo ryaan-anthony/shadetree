@@ -13,6 +13,10 @@ module Shadetree
     # Lets a locale give an attribute its own full-message format ("%{message}"), for messages
     # shown to clients and the public as written. Attributes without one keep Rails' format.
     config.active_model.i18n_customize_full_message = true
+    # PLT-24 (#604): the languages Shadetree speaks. English is the default and unprefixed; the
+    # marketing site is also under /es. Adding a language starts here (see the PLT-24 spec).
+    config.i18n.available_locales = %i[en es]
+    config.i18n.default_locale = :en
     # OPS-05: email to support arrives through our own signed ingress (InboundEmailIngress), never
     # Action Mailbox's built-in ingresses, which stay switched off (no config.action_mailbox.ingress).
     # Raw messages go 14 days after processing (PurgeInboundEmailsJob catches any left behind).

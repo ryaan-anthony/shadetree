@@ -13,8 +13,8 @@ class ContactController < ApplicationController
     return redirect_to(contact_sent_path) if honeypot_filled? # bots see the usual page
 
     @message = ContactMessage.new(message_params.merge(ip_address: request.remote_ip, user_agent: request.user_agent.to_s.first(255)))
-    problem = AbuseProtection::PROBLEMS[form_guard_problem("contact")]
-    problem ||= "We've had a lot of messages from your network. Try again in a few minutes." if too_many_attempts?("contact", **ATTEMPTS)
+    problem = AbuseProtection.problem(form_guard_problem("contact"))
+    problem ||= t(".too_many") if too_many_attempts?("contact", **ATTEMPTS)
     @message.errors.add(:base, problem) if problem
     return render(:index, status: :unprocessable_content) if problem || !@message.valid?
 
