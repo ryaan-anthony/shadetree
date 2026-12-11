@@ -93,6 +93,11 @@ other.
 - **R29** The staff admin has one calm, professional look on Shadetree's tokens: a light shell,
   ringed cards and figure strips. Other surfaces keep theirs until restyled on purpose.
 
+### Languages (#604)
+- **R30** Every user-facing string is localizable, and Shadetree speaks Spanish (neutral Latin
+  American) as well as English: first the marketing site and sign-up, then the staff app and
+  everything clients see. A business has a language; a person may have their own.
+
 ## Constraints
 
 - Cost: the platform must run all tenants on modest infrastructure at launch (target < $50/month
@@ -136,6 +141,7 @@ other.
 | [PLT-21](../specs/platform/PLT-21-empty-states-feedback.md) | Design system: empty states, notifications, toasts and banners | M6 | PLT-14, PLT-17 |
 | [PLT-22](../specs/platform/PLT-22-logo-upload-brand-note.md) | Design system: logo upload and where the brand colour applies | M6 | PLT-05 |
 | [PLT-23](../specs/platform/PLT-23-admin-restyle.md) | Design system: admin restyle | M6 | PLT-14, PLT-15, PLT-16, PLT-17, PLT-19, PLT-21 |
+| [PLT-24](../specs/platform/PLT-24-internationalization.md) | Internationalization: Spanish, starting with the marketing site | M6 | PLT-05 |
 
 ## Backlog (M6, not yet specified)
 
@@ -143,7 +149,9 @@ other.
 - Public API and outbound webhooks for integrations (Zapier/Make).
 - Offline-capable technician view (PWA caching).
 - Multi-region / data residency.
-- Spanish translation and support for Spanish-speaking businesses and clients ([#604](https://github.com/ryaan-anthony/shadetree/issues/604)).
+- Spanish translation and support for Spanish-speaking businesses and clients ([#604](https://github.com/ryaan-anthony/shadetree/issues/604)):
+  phase 1, the marketing site and sign-up, is PLT-24; phase 2 (the staff app, client pages,
+  emails, PDFs and help) is still to be specified.
 
 ## Open questions
 

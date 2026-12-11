@@ -1,0 +1,25 @@
+# PLT-24 (#604): Spanish date, time and number formats. rails-i18n's "es" writes numbers the
+# Spanish (Spain) way, 1.333,12; Latin America and US Spanish write 1,333.12 (rails-i18n's
+# es-419), so the number keys here follow es-419. Money stays in the business's currency.
+es:
+  date:
+    formats:
+      default: "%-d de %b de %Y"
+      short: "%-d de %b"
+      long: "%A %-d de %B de %Y"
+  time:
+    formats:
+      default: "%-d de %b de %Y, %-l:%M %P"
+      short: "%-d de %b, %-l:%M %P"
+      time: "%-l:%M %P"
+      long: "%A %-d de %B de %Y a las %-l:%M %P %Z"
+  number:
+    format:
+      delimiter: ","
+      separator: "."
+    currency:
+      format:
+        delimiter: ","
+        separator: "."
+        format: "%u%n"
+        unit: "$"

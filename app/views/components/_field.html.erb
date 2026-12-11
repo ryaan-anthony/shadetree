@@ -3,7 +3,7 @@
     only shown: the field itself is announced as required. %>
 <div class="field">
   <% if label %>
-    <label class="label" for="<%= id %>"><%= label %><% if optional %><span class="label-optional"> (optional)</span><% end %><% if local_assigns[:required_mark] %><span class="label-required" aria-hidden="true"> *</span><% end %></label>
+    <label class="label" for="<%= id %>"><%= label %><% if optional %><span class="label-optional"> <%= t(".optional") %></span><% end %><% if local_assigns[:required_mark] %><span class="label-required" aria-hidden="true"> *</span><% end %></label>
   <% end %>
   <%= input %>
   <% if help %><p class="help" id="<%= id %>_help"><%= help %></p><% end %>

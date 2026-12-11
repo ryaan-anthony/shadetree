@@ -19,11 +19,9 @@ module AbuseProtection
   LOCKDOWN_ATTEMPTS = [ 5, 15.minutes ].freeze
   LOCKDOWN_KEY = "security:forms-lockdown"
   HONEYPOT = :website
-  PROBLEMS = {
-    expired: "This page was open for a while. Check your details and send it again.",
-    too_fast: "Check your details, then send it again.",
-    reused: "Check your details, then send it again."
-  }.freeze
+  # What a person is told when the form can't be taken as sent (form_guard_problem's kind, or
+  # nil), in the page's language (PLT-24: abuse_protection in config/locales/forms.*.yml).
+  def self.problem(kind) = kind && I18n.t("abuse_protection.#{kind}")
 
   included do
     helper_method :form_guard_token
@@ -60,7 +58,7 @@ module AbuseProtection
     form_guard_verifier.generate(@form_guard_started || Time.current.to_f, purpose: purpose.to_s, expires_in: FORM_LIFETIME)
   end
 
-  # Why the form can't be taken as sent (:expired, :too_fast or :reused, see PROBLEMS), or nil.
+  # Why the form can't be taken as sent (:expired, :too_fast or :reused, see AbuseProtection.problem), or nil.
   # A token that passes is used up.
   def form_guard_problem(purpose)
     token = params[:form_token].to_s
