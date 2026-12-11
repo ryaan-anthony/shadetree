@@ -10,7 +10,8 @@ Rails.application.routes.draw do
                registrations: "users/registrations",
                confirmations: "users/confirmations",
                passwords: "users/passwords",
-               unlocks: "users/unlocks"
+               unlocks: "users/unlocks",
+               omniauth_callbacks: "users/omniauth_callbacks"
              }
 
   # Custom confirmation routes
@@ -23,6 +24,18 @@ Rails.application.routes.draw do
     get "users/awaiting_confirmation", to: "users/confirmations#awaiting_confirmation", as: :awaiting_confirmation_users_confirmation
     post "users/confirmation/resend", to: "users/confirmations#resend", as: :resend_users_confirmation
     post "users/sign_out_everywhere", to: "users/sessions#destroy_others", as: :sign_out_everywhere
+    # ACC-10: Sign in with Google — finishing a new account, linking one that needs its password
+    # first, confirming it's you before sensitive changes, and the account page's Google settings.
+    get "users/google/sign_up", to: "users/google_sign_ups#new", as: :new_google_sign_up
+    post "users/google/sign_up", to: "users/google_sign_ups#create", as: :google_sign_up
+    get "users/google/link", to: "users/google_links#show", as: :google_link
+    post "users/google/link", to: "users/google_links#create"
+    post "users/google/link/email", to: "users/google_links#email", as: :email_google_link
+    get "users/google/link/confirm", to: "users/google_links#confirm", as: :confirm_google_link
+    get "users/confirm_it_is_you", to: "users/recent_sign_ins#new", as: :new_recent_sign_in
+    post "users/confirm_it_is_you", to: "users/recent_sign_ins#create", as: :recent_sign_in
+    patch "users/google/password", to: "users/google_accounts#password", as: :google_account_password
+    delete "users/google", to: "users/google_accounts#destroy", as: :google_account
   end
   # ACC-06: signing out one of your other browsers, from the account page
   delete "users/browsers/:id", to: "users/browser_sessions#destroy", as: :user_browser_session

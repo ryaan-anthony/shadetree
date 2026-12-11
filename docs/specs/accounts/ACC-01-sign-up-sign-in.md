@@ -60,7 +60,7 @@ clear states for unconfirmed accounts.
 
 ## Out of scope
 
-- Magic-link and social sign-in (backlog). Operator 2FA (OPS-01). Account deletion (ACC-06).
+- Magic-link sign-in (backlog); Sign in with Google is ACC-10. Operator 2FA (OPS-01). Account deletion (ACC-06).
 
 ## Decisions
 

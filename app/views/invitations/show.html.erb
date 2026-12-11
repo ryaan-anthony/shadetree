@@ -15,7 +15,10 @@
   <% elsif @existing_account %>
     <p class="text-sm text-subtle"><span class="font-semibold text-ink"><%= @invitation.email %></span> already has a Shadetree account. Sign in to accept.</p>
     <%= link_to "Sign in to accept", new_user_session_path, class: button_classes(:primary, :lg, extra: "mt-5 w-full") %>
+    <%= render "users/shared/google_button", query: { invitation: params[:token] }, divider: false,
+               button_class: button_classes(:secondary, :lg, extra: "mt-3 w-full gap-3") %><%# ACC-10: only the invited address %>
   <% else %>
+    <%= render "users/shared/google_button", query: { invitation: params[:token] } %><%# ACC-10: only with the invited address %>
     <%= form_with model: @user, url: sign_up_invitation_path(params[:token]), scope: :user, data: { turbo: false } do |f| %><%# signs in: a new session, a new CSP nonce (PLT-13) %>
       <%= render "devise/shared/error_messages", resource: @user %>
       <%= f.field :email, as: :email, disabled: true, help: "Accepting confirms this address." %>

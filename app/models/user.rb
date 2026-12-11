@@ -15,7 +15,8 @@ class User < ApplicationRecord
   # ACC-01: unconfirmed users may sign in (config.allow_unconfirmed_access_for = nil) but can't
   # send to clients; repeated failures lock the account (lockable, unlock by email or time).
   devise :database_authenticatable, :registerable,
-         :recoverable, :rememberable, :validatable, :confirmable, :lockable
+         :recoverable, :rememberable, :validatable, :confirmable, :lockable,
+         :omniauthable, omniauth_providers: [ :google_oauth2 ] # ACC-10, on only with GoogleSignIn.enabled?
 
   # Sign-up form checkbox; stored as terms_accepted_at with the Terms and Privacy versions it
   # covered (MKT-03).
@@ -34,6 +35,46 @@ class User < ApplicationRecord
   def legal_documents_to_accept = LegalDocument.needing_acceptance(self)
 
   before_update :restart_confirmation, if: :replacing_unconfirmed_email? # #485
+
+  # Sign in with Google (ACC-10) ----------------------------------------------------------------
+
+  # A password the person chose (reset by email included); a Google-only account has a random one.
+  before_save -> { self.password_set = true }, if: -> { will_save_change_to_encrypted_password? && !@random_password }
+
+  def google_linked? = google_uid.present?
+
+  # Gives the account a password nobody knows (a Google-only account, or one being taken back).
+  def assign_random_password
+    @random_password = true
+    self.password = SecureRandom.base58(32)
+    self.password_set = false
+  end
+
+  # Links this Google account. A never-confirmed account was never proven to belong to anyone, so
+  # its password and sessions go first (whoever created it keeps no way in) and it's confirmed:
+  # Google vouches for the address. The person is emailed that Google sign-in was added.
+  def link_google!(identity)
+    transaction do
+      unless confirmed?
+        assign_random_password
+        self.unconfirmed_email = nil
+        skip_confirmation!
+        save!(validate: false)
+        sign_out_everywhere!
+      end
+      update_columns(google_uid: identity.uid, google_linked_at: Time.current, updated_at: Time.current)
+    end
+    AccountMailer.with(user: self).google_linked.deliver_later
+  end
+
+  def unlink_google! = update_columns(google_uid: nil, google_linked_at: nil, updated_at: Time.current)
+
+  # A Google-only account choosing its own password (or a reset by email, which Devise does).
+  def set_own_password(password, confirmation)
+    self.password = password
+    self.password_confirmation = confirmation
+    save
+  end
   after_update_commit :send_new_confirmation
 
   # Relationships. Accounts aren't destroyed (delete_account! anonymizes them), so these
@@ -97,7 +138,8 @@ class User < ApplicationRecord
       update_columns(email: deleted_email, unconfirmed_email: nil, first_name: nil, last_name: nil,
                      encrypted_password: Devise::Encryptor.digest(self.class, SecureRandom.base58(32)), session_token: SecureRandom.base58(24),
                      reset_password_token: nil, reset_password_sent_at: nil, confirmation_token: nil, unlock_token: nil, locked_at: nil,
-                     remember_created_at: nil, last_business_id: nil, deleted_at: Time.current, updated_at: Time.current)
+                     remember_created_at: nil, last_business_id: nil, google_uid: nil, google_linked_at: nil, # ACC-10
+                     deleted_at: Time.current, updated_at: Time.current)
     end
     true
   end

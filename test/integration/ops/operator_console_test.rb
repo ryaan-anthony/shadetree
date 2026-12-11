@@ -200,6 +200,31 @@ class Ops::OperatorConsoleTest < ActionDispatch::IntegrationTest
     assert_nil entry.target_user
   end
 
+  test "an operator brought back by Keep me signed in can open the console first; a browser signed out elsewhere gets not found" do
+    browser = open_session
+    browser.post user_session_path, params: { user: { email: @founder.email, password: "password123", remember_me: "1" } }
+    browser.cookies.delete("_shadetree_session") # the browser closed; only its remember-me cookies are left
+    browser.get ops_root_path
+    browser.assert_redirected_to ops_two_factor_setup_path
+
+    @founder.user_sessions.update_all(revoked_at: Time.current) # signed out from another device
+    browser.cookies.delete("_shadetree_session")
+    browser.get ops_root_path
+    browser.assert_response :not_found
+    assert_no_difference -> { @founder.user_sessions.count } do
+      browser.get admin_root_path
+    end
+    browser.assert_redirected_to new_user_session_path
+  end
+
+  test "someone else brought back by Keep me signed in still gets not found" do
+    browser = open_session
+    browser.post user_session_path, params: { user: { email: users(:two).email, password: "password123", remember_me: "1" } }
+    browser.cookies.delete("_shadetree_session")
+    browser.get ops_root_path
+    browser.assert_response :not_found
+  end
+
   test "non-operators get not found even for a forged post" do
     ActionController::Base.allow_forgery_protection = true
     sign_in users(:two)

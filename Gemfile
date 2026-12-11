@@ -20,6 +20,9 @@ gem "stimulus-rails"
 
 # Authentication
 gem "devise"
+# ACC-10: Sign in with Google (name and email only); POST-only start, with CSRF protection
+gem "omniauth-google-oauth2", "~> 1.2"
+gem "omniauth-rails_csrf_protection", "~> 2.0"
 
 # Spanish (and later languages) defaults for dates, numbers and validation messages (PLT-24, #604)
 gem "rails-i18n", "~> 8.1"

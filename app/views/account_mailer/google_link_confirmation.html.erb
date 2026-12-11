@@ -1,0 +1,4 @@
+<p style="margin:0 0 12px;font-size:18px;font-weight:700;color:#0f172a;">Add Google sign-in</p>
+<p style="margin:0 0 12px;">Hi<%= " #{@user.first_name}" if @user.first_name.present? %>, someone asked to add Google sign-in to your Shadetree account (<%= @user.email %>). If it was you, open this link in the same browser within 30 minutes.</p>
+<%= render "shared/mailer/button", label: "Add Google sign-in", url: @url %>
+<p style="margin:0;font-size:13px;color:#64748b;">If it wasn't you, ignore this email: nothing changes.</p>

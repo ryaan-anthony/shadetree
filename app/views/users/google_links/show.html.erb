@@ -1,0 +1,12 @@
+<%= render layout: "devise/shared/card", locals: { title: "Add Google sign-in", lede: "#{@user.email} already has a Shadetree account." } do %>
+  <p class="text-sm text-subtle">To add Google sign-in to it, show the account is yours once: enter its password, or we'll email a link to <span class="font-semibold text-ink"><%= @user.email %></span>.</p>
+  <%= form_with url: google_link_path, method: :post, class: "mt-4", data: { turbo: false } do %><%# signs in: a new CSP nonce (PLT-13) %>
+    <div class="field">
+      <label class="label" for="google_link_password">Password</label>
+      <%= password_field_tag :password, nil, id: "google_link_password", class: "input", autocomplete: "current-password", required: true, autofocus: true %>
+    </div>
+    <%= submit_tag "Add Google sign-in", class: button_classes(:primary, :lg, extra: "mt-4 w-full"), name: nil %>
+  <% end %>
+  <%= button_to "Email me a link instead", email_google_link_path, class: button_classes(:secondary, extra: "mt-3 w-full") %>
+  <p class="mt-4 text-center text-sm2 text-muted"><%= link_to "Forgot your password?", new_user_password_path, class: "font-medium text-subtle underline" %></p>
+<% end %>

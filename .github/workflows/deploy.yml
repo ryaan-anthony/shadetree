@@ -250,6 +250,7 @@ jobs:
       ANALYTICS_DOMAIN: ${{ vars.ANALYTICS_DOMAIN }}
       STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
       STRIPE_CONNECT_CLIENT_ID: ${{ vars.STRIPE_CONNECT_CLIENT_ID }}
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       INBOUND_EMAIL_ENABLED: ${{ vars.INBOUND_EMAIL_ENABLED }}
       STRIPE_AUTOMATIC_TAX: ${{ vars.STRIPE_AUTOMATIC_TAX }}
       TRIAL_DAYS: ${{ vars.TRIAL_DAYS }}
@@ -283,6 +284,7 @@ jobs:
           VISIBLE_SMTP_PASSWORD: ${{ vars.SMTP_PASSWORD }}
           VISIBLE_STRIPE_SECRET_KEY: ${{ vars.STRIPE_SECRET_KEY }}
           VISIBLE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          VISIBLE_GOOGLE_CLIENT_SECRET: ${{ vars.GOOGLE_CLIENT_SECRET }}
           HIDDEN_APP_HOST: ${{ secrets.APP_HOST }}
           HIDDEN_DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           LEGACY_DB_NETWORK: ${{ vars.DB_NETWORK }}
@@ -291,8 +293,9 @@ jobs:
           DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
-          for name in SECRET_KEY_BASE DATABASE_PASSWORD TLS_KEY SMTP_PASSWORD STRIPE_SECRET_KEY SENTRY_DSN; do
+          for name in SECRET_KEY_BASE DATABASE_PASSWORD TLS_KEY SMTP_PASSWORD STRIPE_SECRET_KEY SENTRY_DSN GOOGLE_CLIENT_SECRET; do
             visible="VISIBLE_$name"
             [ -z "${!visible}" ] || { echo "::error::$name is set as a variable, which anyone with read access can see: delete it, rotate it, and set it as a secret of the $ENVIRONMENT environment"; exit 1; }
           done
@@ -350,13 +353,18 @@ jobs:
           [[ -z "$SENTRY_DSN" || "$SENTRY_DSN" =~ ^https://[0-9a-f]+@[A-Za-z0-9.-]+/[0-9]+$ ]] || { echo "::error::SENTRY_DSN must be the project's DSN, like https://<key>@o0.ingest.us.sentry.io/<project>"; exit 1; }
           [[ "$SENTRY_ENVIRONMENT" =~ ^([a-z][a-z0-9_-]*)?$ ]] || { echo "::error::SENTRY_ENVIRONMENT must be a lowercase name, or unset"; exit 1; }
           if [ -z "$SENTRY_DSN" ]; then echo "::warning::SENTRY_DSN is not set: errors and alerts reach the log only (docs/runbooks/operations.md, Monitoring)"; fi
+          # ACC-10: Sign in with Google needs both, or neither (then the button is hidden).
+          if [[ ( -n "$GOOGLE_CLIENT_ID" && -z "$GOOGLE_CLIENT_SECRET" ) || ( -z "$GOOGLE_CLIENT_ID" && -n "$GOOGLE_CLIENT_SECRET" ) ]]; then
+            echo "::error::set both GOOGLE_CLIENT_ID (variable) and GOOGLE_CLIENT_SECRET (secret) for Sign in with Google, or neither"; exit 1
+          fi
+          [[ -z "$GOOGLE_CLIENT_ID" || "$GOOGLE_CLIENT_ID" =~ ^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$ ]] || { echo "::error::GOOGLE_CLIENT_ID must be the OAuth client's ID, like 1234-abc.apps.googleusercontent.com"; exit 1; }
           for name in SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD JOB_FAILED_THRESHOLD JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS SMTP_PORT; do
             [[ "${!name}" =~ ^([0-9]+)?$ ]] || { echo "::error::$name must be a whole number, or unset"; exit 1; }
           done
           written=(SOLID_QUEUE_IN_PUMA APP_ENVIRONMENT APP_REVISION DEPLOY_SHA DEPLOY_HOST DEPLOY_USER SSH_CONFIG IMAGE REGISTRY_SERVER REGISTRY_USERNAME KAMAL_REGISTRY_PASSWORD
                    TLS_CERT TLS_KEY TLS_CERT_FILE TLS_KEY_FILE PUBLISH_PORT PUBLISH_HTTP_PORT APP_MEMORY KAMAL_DESTINATION
                    SECRET_KEY_BASE DATABASE_PASSWORD SMTP_USERNAME SMTP_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
-                   STRIPE_CONNECT_WEBHOOK_SECRET INBOUND_EMAIL_SECRET EMAIL_EVENTS_SECRET SENTRY_DSN SENTRY_ENVIRONMENT APP_HOST TRUSTED_PROXIES PGHOST DATABASE_NAME DATABASE_USER
+                   STRIPE_CONNECT_WEBHOOK_SECRET INBOUND_EMAIL_SECRET EMAIL_EVENTS_SECRET SENTRY_DSN GOOGLE_CLIENT_SECRET GOOGLE_CLIENT_ID SENTRY_ENVIRONMENT APP_HOST TRUSTED_PROXIES PGHOST DATABASE_NAME DATABASE_USER
                    MAIL_FROM SMTP_ADDRESS SMTP_PORT MAIL_SANDBOX MAIL_ALLOWLIST MAIL_SANDBOX_TO SUPPORT_EMAIL ANALYTICS_HOST ANALYTICS_DOMAIN
                    STRIPE_PUBLISHABLE_KEY STRIPE_CONNECT_CLIENT_ID INBOUND_EMAIL_ENABLED STRIPE_AUTOMATIC_TAX TRIAL_DAYS
                    TRIAL_PLAN BILLING_GRACE_DAYS STRUCTURED_LOGS SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD
@@ -468,6 +476,7 @@ jobs:
           INBOUND_EMAIL_SECRET: ${{ secrets.INBOUND_EMAIL_SECRET }}
           EMAIL_EVENTS_SECRET: ${{ secrets.EMAIL_EVENTS_SECRET }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           # The lock is held by hold.sh on the VM for as long as this connection stays open, so it can't
           # outlive the deploy; it waits for a running backup first and refuses during a restore.

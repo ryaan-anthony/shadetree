@@ -278,6 +278,12 @@ Devise.setup do |config|
   # up on your models and hooks.
   # config.omniauth :github, 'APP_ID', 'APP_SECRET', scope: 'user,public_repo'
 
+  # ACC-10: Sign in with Google, name and email only. The settings come from the environment;
+  # without them the button is hidden and the routes refuse (GoogleSignIn.enabled?). Starting it
+  # is POST only, with Rails' forgery protection (omniauth-rails_csrf_protection).
+  config.omniauth :google_oauth2, ENV["GOOGLE_CLIENT_ID"], ENV["GOOGLE_CLIENT_SECRET"],
+                  scope: "email,profile", prompt: "select_account", include_granted_scopes: false, access_type: "online"
+
   # ==> Warden configuration
   # If you want to use other strategies, that are not supported by Devise, or
   # change the failure app, you can configure them inside the config.warden block.

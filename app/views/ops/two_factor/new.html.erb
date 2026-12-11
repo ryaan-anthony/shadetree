@@ -2,9 +2,16 @@
 <div class="mx-auto max-w-md">
   <%= card title: "Enter a code", subtitle: (params[:recent] ? "Changes to access need a fresh code." : "From your authenticator app, or one of your recovery codes.") do %>
     <%= form_with url: ops_two_factor_verification_path, method: :post do %>
+      <% if signed_in_with_google? %><%# ACC-10: Google doesn't stand in for the password here %>
+        <div class="field mb-4">
+          <label class="label" for="password">Your password</label>
+          <%= password_field_tag :password, nil, id: "password", class: "input", autocomplete: "current-password", required: true, autofocus: true %>
+          <p class="help">You signed in with Google: the console needs your password as well as a code.</p>
+        </div>
+      <% end %>
       <div class="field">
         <label class="label" for="code">Code</label>
-        <%= text_field_tag :code, nil, id: "code", class: "input tabular", autocomplete: "one-time-code", required: true, maxlength: 20, autofocus: true %>
+        <%= text_field_tag :code, nil, id: "code", class: "input tabular", autocomplete: "one-time-code", required: true, maxlength: 20, autofocus: !signed_in_with_google? %>
       </div>
       <%= submit_tag "Continue", class: "#{button_classes} mt-4 w-full", name: nil %>
     <% end %>

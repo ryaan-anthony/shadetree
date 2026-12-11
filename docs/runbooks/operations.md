@@ -199,13 +199,14 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `SMTP_ADDRESS`, `SMTP_PORT` | vars | the provider's relay | its relay | Port default 587 (STARTTLS); nothing is sent without an address |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | secrets | staging's own credentials | production's own credentials | |
 | `MAIL_SANDBOX` | var, optional | unset (off) | leave unset (`true` is refused) | `true` turns on the mail sandbox: only `MAIL_ALLOWLIST` receives mail (ADR 0025) |
-| `MAIL_ALLOWLIST` | var, optional | | | With the sandbox on: addresses or `@domains` that may receive mail |
+| `MAIL_ALLOWLIST` | var, optional | | | With the sandbox on: addresses or `@domains` that may receive mail. Include the operators' addresses, or they miss the new-business emails (OPS-02) |
 | `MAIL_SANDBOX_TO` | var, optional | | | With the sandbox on: gets a copy of anything blocked |
 | `SUPPORT_EMAIL` | var | `support-staging@getshadetree.com` | (unset: `support@getshadetree.com`) | The support address: contact-form mail, and the inbound address and reply-address domain (OPS-05) |
 | `STRIPE_SECRET_KEY` | secret | `sk_test_…` (enforced) | `sk_live_…` | Payments (PAY, BIL specs) |
 | `STRIPE_PUBLISHABLE_KEY` | var | `pk_test_…` (enforced) | `pk_live_…` | |
 | `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET` | secrets | test-mode endpoints' | live endpoints' | Signing secrets of the two webhook endpoints |
 | `STRIPE_CONNECT_CLIENT_ID` | var | test-mode client id | live client id | Stripe Connect onboarding (PAY-03) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | var, secret (both or neither) | staging's OAuth client | production's OAuth client | Sign in with Google (ACC-10); unset hides the button. In Google Cloud: a "Web application" OAuth client with the redirect address `https://<APP_HOST>/users/auth/google_oauth2/callback`, and a consent screen asking for email and profile only |
 | `INBOUND_EMAIL_SECRET` | secret | its own value | its own value | Signs inbound support email; same value as that environment's entry in `shadetree_inbound_email_secrets` in `infra/terraform.tfvars` (OPS-05, [inbound-email.md](inbound-email.md)) |
 | `EMAIL_EVENTS_SECRET` | secret | its own value | its own value | Signs late bounce and complaint reports to `/inbound/email_events`, at least 32 characters; unset turns the endpoint off (NTF-05, [email-events.md](email-events.md)) |
 | `INBOUND_EMAIL_ENABLED` | var, optional | | | `true` turns inbound support email on once tested (OPS-05, [inbound-email.md](inbound-email.md)) |
@@ -277,8 +278,13 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   shows up here first. Fix it in a new PR (a follow-up migration, or emptying the failing one if it
   only moves data); nothing on the VM needs undoing: migrations before the failing one stay applied,
   each in its own transaction, and the old container is untouched. Example:
-  `20261202100000` called today's `Job` code before `job_series` existed (moved to
-  `20261204010000`).
+  `20261202100000` called today's `Job` code before `job_series` existed. Migrations now change the
+  schema only, and `script/check_migrations` (CI's Lint job) fails one that uses application code.
+- **Data changes that need application code** are rake tasks, not migrations: the release's PR says
+  which to run once its deploy has finished, with `docker exec <container> bin/rails <task>` (the
+  running `shadetree-web-<env>-…` container), as below for client search. Each is idempotent, so
+  running one twice is harmless. Running them automatically after a deploy, and checking upgrades
+  from what the servers run in CI, is #608 (before launch).
 - **After a release that changes how client search text is built** (#494, accent-blind search, is
   one), rebuild it once the deploy has finished: `docker exec <container> bin/rails
   clients:reindex_search` (the running `shadetree-web-<env>-…` container). The migration rebuilds it

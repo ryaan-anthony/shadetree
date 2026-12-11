@@ -1,0 +1,21 @@
+<% content_for :title, "Confirm it's you" %>
+<div class="mx-auto w-full max-w-md px-4 py-10">
+  <%= card title: "Confirm it's you", subtitle: "This change needs a recent sign-in." do %>
+    <% if current_user.password_set? %>
+      <%= form_with url: recent_sign_in_path, method: :post do %>
+        <div class="field">
+          <label class="label" for="recent_password">Your password</label>
+          <%= password_field_tag :password, nil, id: "recent_password", class: "input", autocomplete: "current-password", required: true, autofocus: true %>
+        </div>
+        <%= submit_tag "Continue", class: button_classes(:primary, extra: "mt-4 w-full"), name: nil %>
+      <% end %>
+    <% end %>
+    <% if current_user.google_linked? %>
+      <div class="<%= "mt-3" if current_user.password_set? %>">
+        <%= render "users/shared/google_button", label: "Confirm with Google", query: { intent: "reauth" }, divider: false,
+                   button_class: button_classes(:secondary, extra: "w-full gap-3") %>
+      </div>
+    <% end %>
+    <p class="mt-4 text-center text-sm2"><%= link_to "Back to your account", edit_user_registration_path, class: "font-medium text-subtle underline" %></p>
+  <% end %>
+</div>

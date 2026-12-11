@@ -38,6 +38,10 @@ es:
           one: "Hay una cosa que corregir antes de continuar. Está marcada abajo."
           other: "Hay %{count} cosas que corregir antes de continuar. Cada una está marcada abajo."
   users:
+    shared:
+      google_button: # ACC-10 on the sign-in and sign-up pages
+        continue: "Continuar con Google"
+        or: "o"
     registrations:
       create:
         expired: "Esta página estuvo abierta un buen rato. Vuelve a escribir tu contraseña y crea tu cuenta."

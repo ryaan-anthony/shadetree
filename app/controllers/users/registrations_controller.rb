@@ -1,4 +1,5 @@
 class Users::RegistrationsController < Devise::RegistrationsController
+  include RecentSignIn # ACC-10: a Google-only account confirms it's them instead of a password
   public_page! only: %i[new create] # sign-up; the account page still needs a live session (#378)
   # OPS-03: what support may do while viewing as a member
   impersonation :read_only, only: %i[edit] # the account page, without its sign-ins
@@ -9,6 +10,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
   rate_limit to: 5, within: 10.minutes, only: :destroy, by: -> { current_user&.id || request.remote_ip },
              with: -> { redirect_to edit_user_registration_path(anchor: "delete-account"), alert: "Too many tries. Wait a few minutes and try again." }
   before_action :guard_sign_up, only: :create
+  before_action :confirm_google_only_account, only: %i[update destroy]
   SIGN_UPS_PER_IP = { limit: 10, within: 10.minutes }.freeze
 
   # A new password signs out every other browser (Devise checks the password's salt); their
@@ -22,7 +24,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
   # ACC-06: deleting your own account, with your password. Blocked while you're the only Owner
   # of a business others depend on.
   def destroy
-    unless resource.valid_password?(params[:current_password].to_s)
+    if resource.password_set? && !resource.valid_password?(params[:current_password].to_s)
       return redirect_to(edit_user_registration_path(anchor: "delete-account"), alert: "That password didn't match. Your account wasn't deleted.")
     end
 
@@ -37,6 +39,21 @@ class Users::RegistrationsController < Devise::RegistrationsController
   end
 
   protected
+
+  # ACC-10: an account without its own password (Google-only) can't give one: it confirms it's
+  # them with Google first, then saves without the current password.
+  def confirm_google_only_account
+    return if current_user.password_set?
+
+    anchor = action_name == "destroy" ? "delete-account" : nil
+    require_recent_sign_in(edit_user_registration_path(anchor:))
+  end
+
+  def update_resource(resource, params)
+    return super if resource.password_set?
+
+    resource.update_without_password(params.except(:current_password, :password, :password_confirmation))
+  end
 
   # PLT-13 (AbuseProtection): bots that fill the hidden field get the home page and no account;
   # a form sent too fast, from elsewhere, or too often from one address comes back filled in.

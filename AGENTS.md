@@ -46,14 +46,14 @@ See `docs/plans/00-vision.md` → Cross-cutting requirements.
 - **Secrets and data:** no secrets, client personal data or production data in code, logs,
   fixtures, screenshots or PRs.
 - **CI:** lint, security scans, unit/integration and system tests must be green.
-- **Migrations:** CI loads `db/schema.rb`, so only deploys run the migrations, against real data.
-  Schema migrations use plain SQL or migration helpers, never application models. A data
-  migration that has to call application code (a backfill through a model) must be the newest
-  migration when it lands and skip an empty database, and once it has run on staging and
-  production a later PR empties it (the work is done; a database that falls behind would otherwise
-  run it against newer code). Prefer a rake task the release's PR asks to run when that's enough. Don't call models from an older migration
-  later: today's code may read tables a later migration creates (staging failed every deploy from
-  2026-12-02 to 2026-12-04 because of this; see `docs/runbooks/operations.md`).
+- **Migrations change the schema only,** with migration helpers and plain SQL: never application
+  models, services, constants, callbacks or `Rails.application` (a throwaway model defined inside
+  the migration is allowed, SQL is better). A migration runs today's code against the schema as it
+  was when it was written, so app code in one breaks once that code reads a newer table (staging
+  could not deploy from 2026-12-02 to 2026-12-04 because of this). A data change that needs
+  application code is a rake task, idempotent, that the PR asks to run after deploy (like
+  `clients:reindex_search`). `script/check_migrations` (CI's Lint job) enforces this; automated
+  after-deploy tasks and an upgrade check in CI are #608, before launch.
 
 ## Sending to clients
 
@@ -96,6 +96,7 @@ retake every picture with `bin/help-screenshots --all`.
 | Tests | `bin/rails test`, `bin/rails test:system` |
 | Lint | `bin/rubocop` (`-a` to auto-fix) |
 | Security | `bin/brakeman`, `bin/bundler-audit`, `bin/importmap audit` |
+| Migration lint | `script/check_migrations` |
 | Plan docs | `script/plan/lint`; `script/plan/sync_issues --dry-run` after editing specs |
 | Help screenshots | `bin/help-screenshots` (capture changed and new), `--check` (what CI runs); [runbook](docs/runbooks/help-screenshots.md) |
 

@@ -25,7 +25,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       get legal_document_path(document.slug)
       assert_response :success, document.slug
       assert_select "h1", document.title
-      assert_select "#effective-date", /Effective November 18, 2026/
+      assert_select "#effective-date", /Effective #{document.current.effective_on.to_fs(:long)}/
       assert_select "#draft-notice"
       assert_select "#change-history li a[href=?]", legal_document_path(document.slug, "2026-11-18")
       get legal_document_path(document.slug, "2026-11-18")
@@ -41,6 +41,14 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "the privacy policy and sub-processors name Google sign-in, an option, not a material change (ACC-10)" do
+    get privacy_path
+    assert_match "Signing in with Google:", response.body
+    get legal_document_path("subprocessors")
+    assert_select "td", "Google"
+    assert_nil LegalDocument.privacy.required_version, "nobody is asked to accept again"
+  end
+
   test "the privacy policy covers contact messages and their copies in the support inbox (MKT-02)" do
     get privacy_path
     assert_match "through the contact form: two years", response.body
@@ -50,7 +58,8 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
   test "signing up records the versions accepted, and when" do
     post user_registration_path, params: { user: { first_name: "Ana", last_name: "Silva", email: "ana@example.com", password: "long enough phrase", terms_of_service: "1" }, **form_guard_params("sign-up") }
     user = User.find_by!(email: "ana@example.com")
-    assert_equal [ "2026-11-18", "2026-11-18" ], [ user.terms_version, user.privacy_version ]
+    assert_equal LegalDocument.current_versions.values_at("terms", "privacy"), [ user.terms_version, user.privacy_version ]
+    assert_equal "2026-12-09", user.privacy_version # ACC-10: Sign in with Google
     assert user.terms_accepted_at
   end
 

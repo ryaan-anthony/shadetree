@@ -1,0 +1,49 @@
+<%# ACC-10: the account page's Google sign-in settings. Linking, Remove and Set a password need a
+    recent sign-in (RecentSignIn); without one the button goes to "Confirm it's you" first. %>
+<% if GoogleSignIn.enabled? || current_user.google_linked? %>
+  <% back = edit_user_registration_path(anchor: "google") %>
+  <%= card title: "Google sign-in", class: "mt-4", id: "google" do %>
+    <% if current_user.google_linked? %>
+      <p class="text-sm text-subtle"><span class="badge badge-success mr-1">On</span> You can sign in with Google<%= " (linked #{local_date(current_user.google_linked_at)})" if current_user.google_linked_at %>.</p>
+      <% if current_user.password_set? %>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm text-subtle">Remove it to sign in only with your email and password.</p>
+          <% if recent_sign_in? %>
+            <%= button_to "Remove Google sign-in", google_account_path, method: :delete, class: button_classes(:secondary),
+                          form: { data: { turbo_confirm: "Remove Google sign-in? You'll sign in with your email and password.", turbo_confirm_button: "Remove" } } %>
+          <% else %>
+            <%= link_to "Remove Google sign-in", new_recent_sign_in_path(return_to: back), class: button_classes(:secondary) %>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="mt-3 text-sm text-subtle">Your account has no password yet. Set one to sign in without Google, or to remove Google sign-in.</p>
+        <% if recent_sign_in? %>
+          <%= form_with url: google_account_password_path, method: :patch, class: "mt-4 space-y-3" do %>
+            <div class="field">
+              <label class="label" for="google_new_password">New password</label>
+              <%= password_field_tag :password, nil, id: "google_new_password", class: "input", autocomplete: "new-password", required: true, minlength: Devise.password_length.min %>
+              <p class="help"><%= Devise.password_length.min %> characters or more.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="google_new_password_confirmation">Confirm new password</label>
+              <%= password_field_tag :password_confirmation, nil, id: "google_new_password_confirmation", class: "input", autocomplete: "new-password", required: true %>
+            </div>
+            <%= submit_tag "Set a password", class: button_classes(:primary), name: nil %>
+          <% end %>
+        <% else %>
+          <%= link_to "Set a password", new_recent_sign_in_path(return_to: back), class: button_classes(:secondary, extra: "mt-4") %>
+        <% end %>
+      <% end %>
+    <% elsif GoogleSignIn.enabled? %>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-subtle">Sign in with your Google account as well as your password.</p>
+        <% if recent_sign_in? %>
+          <%= render "users/shared/google_button", label: "Connect Google", query: { intent: "link" }, divider: false,
+                     button_class: button_classes(:secondary, extra: "gap-3") %>
+        <% else %>
+          <%= link_to "Connect Google", new_recent_sign_in_path(return_to: back), class: button_classes(:secondary) %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>
