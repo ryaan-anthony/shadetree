@@ -6,7 +6,9 @@
 # the host rules, the visitor's address through the proxy, security headers, the container's
 # hardening (read-only, memory and log caps), PDFs, the body limit, quiet health checks, jobs and the
 # mail sandbox; that a release that doesn't boot never receives traffic and the old one keeps
-# serving; and that a deploy over a running release drops no request. Then sets up backups as the
+# serving; that stored files go to R2 and a release without its R2 settings doesn't start (with
+# made-up settings: nothing here reaches R2, ADR 0033); and that a deploy over a running release
+# drops no request. Then sets up the database backups as the
 # deploy does (the runner user stands in for the deploy user), takes the first backup through the
 # systemd user unit, runs the restore drill, checks the backup lock, and recovers a lost server in
 # the runbook's order. Also lints the workflows (actionlint) and the ops scripts (shellcheck), fails
@@ -144,6 +146,9 @@ jobs:
             echo "DATABASE_NAME=shadetree_staging"; echo "DATABASE_USER=shadetree"; echo "MAIL_SANDBOX=true"; echo "MAIL_ALLOWLIST=@example.com"
             echo "TLS_CERT_FILE=$TLS_DIR/server.pem"; echo "TLS_KEY_FILE=$TLS_DIR/server.key"
             echo "PUBLISH_PORT=8443"; echo "PUBLISH_HTTP_PORT=8080"
+            # ADR 0033: made-up R2 settings, in the right shape. The app starts with them; nothing here stores a file.
+            echo "R2_ACCOUNT_ID=0000000000000000000000000000dc10"; echo "R2_BUCKET=shadetree-staging-deploy-ci"
+            echo "R2_ACCESS_KEY_ID=deploy-ci-not-a-key"; echo "R2_SECRET_ACCESS_KEY=deploy-ci-not-a-secret"
           } >> "$GITHUB_ENV"
 
       - uses: ruby/setup-ruby@v1
@@ -209,14 +214,23 @@ jobs:
           expect "the app cannot gain privileges" 1 "$(docker exec "$APP_C" sed -n 's/^NoNewPrivs:[[:space:]]*//p' /proc/1/status)"
           writable() { docker exec "$APP_C" sh -c 'if touch "$1/.probe" 2> /dev/null; then rm -f "$1/.probe"; echo yes; else echo no; fi' sh "$1"; }
           for dir in /rails/app /rails/config /rails/db /usr/local/bundle; do expect "the app cannot write $dir" no "$(writable "$dir")"; done
-          for dir in /rails/storage /rails/tmp /rails/log; do expect "the app can write $dir" yes "$(writable "$dir")"; done
+          for dir in /rails/tmp /rails/log; do expect "the app can write $dir" yes "$(writable "$dir")"; done
+          # ADR 0033: no file the app stores is on the container's disk, and the backup status files are only read.
+          for dir in /rails/storage /rails/storage/backup; do expect "the app cannot write $dir" no "$(writable "$dir")"; done
           queue() { docker exec postgres psql -U postgres -d shadetree_staging_queue -Atc "$1"; }
           for _ in $(seq 1 30); do [ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker'")" -gt 0 ] && break; sleep 2; done
           expect "Solid Queue's workers run in the app (SOLID_QUEUE_IN_PUMA)" yes "$([ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker'")" -gt 0 ] && echo yes || echo no)"
           expect "the scheduler runs (recurring tasks)" yes "$([ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Scheduler'")" -gt 0 ] && echo yes || echo no)"
           expect "with MAIL_SANDBOX=true, mail goes through the sandbox" true \
             "$(docker exec "$APP_C" bin/rails runner 'print Mail.class_variable_get(:@@delivery_interceptors).include?(MailSandbox)' | tail -n 1)"
-          expect "uploads are stored in the volume" Disk "$(docker exec "$APP_C" bin/rails runner 'print ActiveStorage::Blob.service.class.name.demodulize.delete_suffix("Service")' | tail -n 1)"
+          expect "stored files go to the environment's R2 bucket, served through the app" "S3 shadetree-staging-deploy-ci rails_storage_proxy" \
+            "$(docker exec "$APP_C" bin/rails runner 'print [ ActiveStorage::Blob.service.class.name.demodulize.delete_suffix("Service"), ActiveStorage::Blob.service.bucket.name, ActiveStorage.resolve_model_to_route ].join(" ")' | tail -n 1)"
+          image="$(docker inspect -f '{{.Config.Image}}' "$APP_C")"
+          # shellcheck disable=SC2016 # Ruby, not shell
+          out="$(docker run --rm --network none -e SECRET_KEY_BASE=deploy-ci -e TRUSTED_PROXIES=172.30.5.0/24 -e R2_ACCOUNT_ID -e R2_BUCKET \
+            --entrypoint /rails/bin/rails "$image" runner 'print 1' 2>&1 || true)"
+          expect "a release without all its R2 settings refuses to start, saying which" yes \
+            "$([[ "$out" == *"R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY are not set"* ]] && echo yes || echo "no: $(tail -n 3 <<< "$out")")"
           expect "PDFs render (Chrome on the read-only file system)" true \
             "$(docker exec "$APP_C" bin/rails runner 'print PdfRenderer.render("<p>Deploy CI</p>").to_s.start_with?("%PDF")' | tail -n 1)"
           # Emoji and Arabic, Hebrew, Devanagari and Thai text, in the PDF stylesheet's fonts, are drawn, not boxes (#489).
@@ -309,14 +323,17 @@ jobs:
           lock="$HOME/.local/state/$APP/backup.lock"
           XDG_RUNTIME_DIR="/run/user/$(id -u)" && export XDG_RUNTIME_DIR
 
-          echo "== data for the drill: an owner, a business and an uploaded file"
+          echo "== data for the drill: an owner and a business (stored files are in R2, not in backups: ADR 0033)"
           rails '
             u = User.new(email: "owner@deploy-ci.example.com", first_name: "Deploy", last_name: "CI", password: SecureRandom.hex(16))
             u.skip_confirmation!
             u.save!
-            Business.create!(name: "Deploy CI", owner: u)
-            ActiveStorage::Blob.create_and_upload!(io: StringIO.new(Random.bytes(4096)), filename: "deploy-ci.bin")'
-          key="$(rails 'print ActiveStorage::Blob.last.key')"
+            Business.create!(name: "Deploy CI", owner: u)'
+
+          echo "== a VM from before ADR 0033: the status files in the old storage volume"
+          docker volume create "${APP}_storage" > /dev/null
+          docker run --rm --network none -v "${APP}_storage:/s" --entrypoint sh postgres:17 -c \
+            'mkdir -p /s/backup && touch -d "2026-01-02 03:04:05" /s/backup/last_success /s/backup/last_drill && chown -R 1000:1000 /s'
 
           echo "== set up as deploy.yml does: the backup env file (no secret), then install.sh"
           (umask 077 && mkdir -p "$HOME/.config/$APP" && printf '%s\n' DB_NETWORK=kamal "BACKUP_DIR=$backups" BACKUP_PG_IMAGE=postgres:17 > "$HOME/.config/$APP/backup.env")
@@ -324,6 +341,9 @@ jobs:
           bash ops/backup/install.sh staging
           expect "the timer is enabled" enabled "$(systemctl --user is-enabled shadetree-backup@staging.timer)"
           expect "the backup env file holds no password" 0 "$(grep -c -e PASSWORD -e "$DB_PASSWORD" "$HOME/.config/$APP/backup.env" || true)"
+          expect "the status files are carried over to their own volume, with their times" "2026-01-02 03:04:05 2026-01-02 03:04:05" \
+            "$(docker run --rm --network none -v "${APP}_backup_status:/n:ro" --entrypoint sh postgres:17 -c 'for f in last_success last_drill; do stat -c %y "/n/$f" | cut -c1-19; done' | xargs)"
+          expect "/up/backup reads them: that backup is old" "stale 503" "$(health)"
 
           echo "== the backup location is checked on the VM"
           contains "a missing location is refused" "does not exist" "$("$tool" staging backup 2>&1 || true)"
@@ -340,8 +360,7 @@ jobs:
           contains "the unit drilled the new set" "Restore drill passed." "$(journal 40)"
           good="$(sets)"
           expect "one backup set" 1 "$(grep -c . <<< "$good")"
-          expect "it holds both dumps, the uploads, the counts and checksums" "SHA256SUMS counts primary.dump queue.dump storage.tar" "$(sudo ls "$backups/$good" | xargs)"
-          expect "the uploaded file is in it" 1 "$(sudo tar -tf "$backups/$good/storage.tar" | grep -c "/$key$" || true)"
+          expect "it holds both dumps, the counts and checksums: the database only" "SHA256SUMS counts primary.dump queue.dump" "$(sudo ls "$backups/$good" | xargs)"
           expect "the counts include the business" businesses=1 "$(sudo grep '^businesses=' "$backups/$good/counts")"
           expect "/up/backup is ok" "ok 200" "$(health)"
           expect "the database password is not in the backup's log" 0 "$(sudo journalctl --no-pager _SYSTEMD_USER_UNIT="$unit" | grep -cF "$DB_PASSWORD" || true)"
@@ -351,9 +370,8 @@ jobs:
           out="$("$tool" staging restore-drill 2>&1)" && rc=0 || rc=$?
           echo "$out"
           expect "the restore drill passes" 0 "$rc"
-          contains "with the uploaded file" "ok   files: 1 of the newest 1 uploads" "$out"
+          contains "and asks storage for the newest stored files (none here)" "ok   files: 0 of the newest 0 stored files" "$out"
           expect "no scratch database is left" 0 "$(dbs "SELECT count(*) FROM pg_database WHERE datname LIKE 'shadetree_restore_drill%'")"
-          expect "no scratch volume is left" "" "$(docker volume ls -q --filter name="$APP-drill")"
 
           echo "== a deploy takes the lock when nothing else holds it (hold.sh)"
           contains "hold.sh says locked, then releases when its input closes" locked \
@@ -374,7 +392,7 @@ jobs:
           echo "-- 1. the VM and PostgreSQL come back: the four databases, empty"
           kamal app stop -d staging
           kamal app remove -d staging
-          docker volume rm "${APP}_storage" > /dev/null
+          docker volume rm "${APP}_backup_status" "${APP}_storage" > /dev/null
           for db in shadetree_staging shadetree_staging_cache shadetree_staging_queue shadetree_staging_cable; do
             dbs "DROP DATABASE $db WITH (FORCE)" > /dev/null
             dbs "CREATE DATABASE $db OWNER shadetree" > /dev/null
@@ -403,7 +421,6 @@ jobs:
           kamal app start -d staging
           wait_up || stop "the restored app did not start"
           expect "the restored app has the business" 1 "$(rails 'print Business.where(name: "Deploy CI").count')"
-          expect "and the uploaded file" 4096 "$(rails "print ActiveStorage::Blob.find_by!(key: '$key').download.bytesize")"
           expect "the restore's own backup is the newest set" 2 "$(sets | grep -c .)"
           expect "/up/backup waits for a drill of the restored state" "untested 503" "$(health)"
           "$tool" staging restore-drill | tail -n 1

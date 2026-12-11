@@ -20,7 +20,8 @@
 #
 # Rollback: re-run an earlier Deploy run of the environment (its image is in the registry; Kamal
 # keeps the last containers on the VM). The backup lock is held around the deploy (ops/deploy/hold.sh),
-# and the nightly backup is installed on the VM first (ops/backup/install.sh). Jobs run inside Puma.
+# and the nightly database backup is installed on the VM first (ops/backup/install.sh). Jobs run
+# inside Puma. Stored files are in the environment's Cloudflare R2 bucket (ADR 0033).
 #
 # This runs on a self-hosted runner, so it never runs for pull requests: only for pushes to main
 # (through CI's and Deploy CI's completed runs, checked to be pushes to this repository), tags and
@@ -267,6 +268,9 @@ jobs:
       JOB_CONCURRENCY: ${{ vars.JOB_CONCURRENCY }}
       BACKUP_MAX_AGE_HOURS: ${{ vars.BACKUP_MAX_AGE_HOURS }}
       RAILS_LOG_LEVEL: ${{ vars.RAILS_LOG_LEVEL }}
+      # ADR 0033: the environment's own Cloudflare R2 bucket for stored files (its token is two secrets).
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
       EXTRA_SETTINGS: ${{ vars.EXTRA_SETTINGS }}
       SSH_LOG_LEVEL: ${{ vars.SSH_LOG_LEVEL }}
     steps:
@@ -285,6 +289,7 @@ jobs:
           VISIBLE_STRIPE_SECRET_KEY: ${{ vars.STRIPE_SECRET_KEY }}
           VISIBLE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
           VISIBLE_GOOGLE_CLIENT_SECRET: ${{ vars.GOOGLE_CLIENT_SECRET }}
+          VISIBLE_R2_SECRET_ACCESS_KEY: ${{ vars.R2_SECRET_ACCESS_KEY }}
           HIDDEN_APP_HOST: ${{ secrets.APP_HOST }}
           HIDDEN_DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           LEGACY_DB_NETWORK: ${{ vars.DB_NETWORK }}
@@ -294,8 +299,10 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          for name in SECRET_KEY_BASE DATABASE_PASSWORD TLS_KEY SMTP_PASSWORD STRIPE_SECRET_KEY SENTRY_DSN GOOGLE_CLIENT_SECRET; do
+          for name in SECRET_KEY_BASE DATABASE_PASSWORD TLS_KEY SMTP_PASSWORD STRIPE_SECRET_KEY SENTRY_DSN GOOGLE_CLIENT_SECRET R2_SECRET_ACCESS_KEY; do
             visible="VISIBLE_$name"
             [ -z "${!visible}" ] || { echo "::error::$name is set as a variable, which anyone with read access can see: delete it, rotate it, and set it as a secret of the $ENVIRONMENT environment"; exit 1; }
           done
@@ -332,6 +339,13 @@ jobs:
           done
           [[ "$APP_HOST" =~ ^[a-z0-9][a-z0-9.-]*\.[a-z]+$ ]] || { echo "::error::APP_HOST must be a lowercase host name, like staging.getshadetree.com"; exit 1; }
           [[ "$DATABASE_NAME" =~ ^[a-z][a-z0-9_]{0,56}$ ]] || { echo "::error::DB_NAME must be lowercase letters, digits and underscores"; exit 1; }
+          # ADR 0033: stored files go to this environment's own R2 bucket; the app refuses to start without it.
+          for name in R2_ACCOUNT_ID R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            [ -n "${!name}" ] || { echo "::error::set $name in the $ENVIRONMENT environment: the app stores files in Cloudflare R2 and won't start without it (docs/runbooks/operations.md, File storage)"; exit 1; }
+          done
+          [[ "$R2_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::R2_ACCOUNT_ID must be the Cloudflare account ID (32 lowercase hex characters)"; exit 1; }
+          [[ "$R2_BUCKET" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ && "$R2_BUCKET" == *"$ENVIRONMENT"* ]] \
+            || { echo "::error::R2_BUCKET must be the $ENVIRONMENT environment's own bucket, with $ENVIRONMENT in its name (shadetree-$ENVIRONMENT-files)"; exit 1; }
           if [ "$ENVIRONMENT" = staging ]; then
             # Test-mode third parties only on staging.
             [[ -z "$STRIPE_SECRET_KEY" || "$STRIPE_SECRET_KEY" =~ ^(sk|rk)_test_ ]] || { echo "::error::staging's STRIPE_SECRET_KEY must be a test-mode key (sk_test_ or rk_test_)"; exit 1; }
@@ -365,6 +379,7 @@ jobs:
                    TLS_CERT TLS_KEY TLS_CERT_FILE TLS_KEY_FILE PUBLISH_PORT PUBLISH_HTTP_PORT APP_MEMORY KAMAL_DESTINATION
                    SECRET_KEY_BASE DATABASE_PASSWORD SMTP_USERNAME SMTP_PASSWORD STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET
                    STRIPE_CONNECT_WEBHOOK_SECRET INBOUND_EMAIL_SECRET EMAIL_EVENTS_SECRET SENTRY_DSN GOOGLE_CLIENT_SECRET GOOGLE_CLIENT_ID SENTRY_ENVIRONMENT APP_HOST TRUSTED_PROXIES PGHOST DATABASE_NAME DATABASE_USER
+                   R2_ACCOUNT_ID R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY
                    MAIL_FROM SMTP_ADDRESS SMTP_PORT MAIL_SANDBOX MAIL_ALLOWLIST MAIL_SANDBOX_TO SUPPORT_EMAIL ANALYTICS_HOST ANALYTICS_DOMAIN
                    STRIPE_PUBLISHABLE_KEY STRIPE_CONNECT_CLIENT_ID INBOUND_EMAIL_ENABLED STRIPE_AUTOMATIC_TAX TRIAL_DAYS
                    TRIAL_PLAN BILLING_GRACE_DAYS STRUCTURED_LOGS SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD
@@ -374,7 +389,7 @@ jobs:
             [[ "$line" =~ ^[A-Z][A-Z0-9_]*= ]] || { echo "::error::EXTRA_SETTINGS: a line is not NAME=value"; exit 1; }
             name="${line%%=*}"
             # Nothing the deploy writes itself, and no secret or connection setting, can be set or overridden here.
-            if [[ " ${written[*]} " == *" $name "* || "$name" =~ ^(STRIPE_|PG|TLS_|DATABASE_|SMTP_|MAIL_|SENTRY_|KAMAL_|REGISTRY_|DEPLOY_|SSH_|SECRET_KEY_BASE|RAILS_MASTER_KEY|INBOUND_EMAIL_|EMAIL_EVENTS_) ]]; then
+            if [[ " ${written[*]} " == *" $name "* || "$name" =~ ^(STRIPE_|PG|TLS_|DATABASE_|SMTP_|MAIL_|SENTRY_|KAMAL_|REGISTRY_|DEPLOY_|SSH_|SECRET_KEY_BASE|RAILS_MASTER_KEY|INBOUND_EMAIL_|EMAIL_EVENTS_|R2_) ]]; then
               echo "::error::EXTRA_SETTINGS may not set $name: use its own variable or secret"; exit 1
             fi
           done <<< "$EXTRA_SETTINGS"
@@ -477,6 +492,8 @@ jobs:
           EMAIL_EVENTS_SECRET: ${{ secrets.EMAIL_EVENTS_SECRET }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           # The lock is held by hold.sh on the VM for as long as this connection stays open, so it can't
           # outlive the deploy; it waits for a running backup first and refuses during a restore.

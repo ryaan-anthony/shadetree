@@ -45,7 +45,7 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0020](0020-in-app-support-tickets.md) | Support tickets built into the app | Accepted |
 | [0021](0021-inbound-support-email.md) | Inbound support email through Cloudflare Email Routing and a signed Worker post | Accepted |
 | [0022](0022-subscription-billing-with-stripe.md) | Subscription billing with Stripe's hosted pages, mirrored from its events | Accepted |
-| [0023](0023-homelab-vms-and-cloudflare-tunnel.md) | Staging and production on the owner's homelab VMs, deployed by GitHub Actions, behind a Cloudflare tunnel | Accepted |
+| [0023](0023-homelab-vms-and-cloudflare-tunnel.md) | Staging and production on the owner's homelab VMs, deployed by GitHub Actions, behind a Cloudflare tunnel | Accepted; files on disk superseded by 0033 |
 | [0024](0024-stripe-connect-standard-direct-charges.md) | Client payments through Stripe Connect Standard, with direct charges on Checkout | Accepted |
 | [0025](0025-staging-sends-real-email.md) | Staging sends real email; the mail sandbox is optional | Accepted |
 | [0026](0026-cloud-config-in-this-repository.md) | Shadetree's own cloud config (SES, Email Routing, the support Worker) lives in `infra/`, run by hand | Accepted |
@@ -55,3 +55,4 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0030](0030-admin-restyle-scoped-to-the-staff-app.md) | Scope the admin restyle to the staff app | Accepted |
 | [0031](0031-job-values-share-the-quote.md) | A quote's jobs are valued together, sharing its discounts (amended: prices kept through change orders, QTE-10) | Accepted |
 | [0032](0032-recurring-quotes-make-jobs-ahead.md) | A recurring quote's series makes a job per occurrence ahead of time, each billed alone | Accepted |
+| [0033](0033-file-storage-on-r2.md) | Stored files on Cloudflare R2, served through the app, with a 30-day purge delay and database-only backups | Accepted |

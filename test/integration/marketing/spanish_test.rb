@@ -1,8 +1,8 @@
 require "test_helper"
 
 # PLT-24 (#604), phase 1: the marketing site in Spanish under /es, with the same slugs; hreflang
-# on every translated page; a language switch in the header to the same page in the other
-# language; no redirect by browser language; signing up from /es saves Spanish.
+# on every translated page; a language switch in the header naming only the other language and
+# going to the same page in it; no redirect by browser language; signing up from /es saves Spanish.
 class MarketingSpanishTest < ActionDispatch::IntegrationTest
   PAGES = { "/" => "/es", "/features" => "/es/features", "/pricing" => "/es/pricing", "/about" => "/es/about",
             "/contact" => "/es/contact", "/users/sign_up" => "/es/users/sign_up" }.freeze
@@ -20,8 +20,8 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_select "link[rel=alternate][hreflang=en][href=?]", "http://example.com#{english}"
       assert_select "link[rel=alternate][hreflang=es][href=?]", "http://example.com#{spanish}"
       assert_select "link[rel=alternate][hreflang=x-default][href=?]", "http://example.com#{english}"
-      assert_select "[role=group][aria-label=Idioma] a[aria-current=page][href=?]", spanish, text: "Español", minimum: 1
-      assert_select "[role=group][aria-label=Idioma] a[lang=en][href=?]", english, text: "English", minimum: 1
+      assert_select "a[hreflang=en][href=?]", english, text: "English", minimum: 1
+      assert_select "a[hreflang]", { text: "Español", count: 0 }, "the switch names only the other language"
       assert_select "[data-controller=language-hint]", false, "Spanish pages don't offer Spanish"
       assert_no_match(/translation[ _-]missing/i, response.body)
       assert_select "link[rel=canonical][href=?]", "http://example.com#{spanish}" if css_select("link[rel=canonical]").any?
@@ -33,8 +33,9 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       get english
       assert_select "html[lang=en]"
       assert_select "link[rel=alternate][hreflang=es][href=?]", "http://example.com#{spanish}"
-      assert_select "[role=group][aria-label=Language] a[aria-current=page][href=?]", english, text: "English", minimum: 1
-      assert_select "[role=group][aria-label=Language] a[lang=es][href=?]", spanish, text: "Español", minimum: 1
+      assert_select "a[hreflang=es][href=?]", spanish, text: "Español", minimum: 1
+      assert_select "a[hreflang]", { text: "English", count: 0 }, "the switch names only the other language"
+      assert_select "header span[aria-hidden=true].w-px", 1 # the line between the switch and "Sign in"
       assert_select "[data-controller=language-hint][hidden] a[href=?]", spanish, text: "Ver en español"
     end
   end
@@ -136,7 +137,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
 
   test "pages only in English switch to the Spanish home page" do
     get help_path
-    assert_select "[role=group][aria-label=Language] a[lang=es][href='/es']", minimum: 1
+    assert_select "a[hreflang=es][href='/es']", minimum: 1
     assert_select "link[rel=alternate][hreflang]", false
   end
 
@@ -176,7 +177,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     assert_select "form[action='/es/users']"
     assert_select ".banner-danger", /Hay 2 cosas que corregir/
     assert_select ".error-text", /Acepta los términos/
-    assert_select "[role=group][aria-label=Idioma] a[lang=en][href='/users/sign_up']", minimum: 1
+    assert_select "a[hreflang=en][href='/users/sign_up']", minimum: 1
   end
 
   test "only supported languages can be saved" do
@@ -204,7 +205,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     get "/es/contact/sent"
     assert_select "html[lang=es]"
     assert_select "link[rel=alternate][hreflang]", false
-    assert_select "[role=group][aria-label=Idioma] a[lang=en][href='/contact/sent']", minimum: 1
+    assert_select "a[hreflang=en][href='/contact/sent']", minimum: 1
   end
 
   test "the English sign-in page keeps Spanish sign-up one tap away" do

@@ -295,6 +295,7 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
 
     perform_enqueued_jobs { delete admin_quote_attachment_path(quote, file) }
     assert_not fresh(quote) { _1.attachments.attached? }
+    assert StoredFilePurge.where(blob_id: file.blob_id, purge_at: 29.days.from_now..).exists?, "its stored copy waits 30 days (ADR 0033)"
   end
 
   test "preview as client shows what the client will see, without internal notes" do

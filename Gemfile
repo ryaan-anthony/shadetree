@@ -43,6 +43,8 @@ gem "bootsnap", require: false
 gem "ferrum", "~> 0.20"
 gem "image_processing", "~> 2.2"
 gem "ruby-vips", "~> 2.2", require: false # image_processing 2 leaves the backend to the app; Active Storage loads vips when it makes a variant
+# Stored files on Cloudflare R2 in staging and production, through Active Storage's S3 service (ADR 0033)
+gem "aws-sdk-s3", "~> 1.0", require: false
 
 # Reading client CSV imports (CLI-06); a bundled gem since Ruby 3.4, so it must be listed.
 gem "csv"

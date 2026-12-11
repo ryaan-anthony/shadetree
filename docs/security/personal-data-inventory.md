@@ -35,11 +35,15 @@ erasing a client (INS-02, `ClientErasure`) removes or scrubs everything listed u
 | — | `connect_events`: Stripe event id, type, account id and the few fields acted on (amounts, ids, status); no names, emails or card details, and the raw payload isn't stored or logged | 90 days |
 | Visitor | `contact_messages`: name, email, business_name, body, ip_address, user_agent | IP and browser 30 days; spam 30 days; messages 2 years |
 
-## Files (Active Storage, ADR 0008: local disk today; object storage in staging and production once PLT-09 lands)
+## Files (Active Storage: each environment's private Cloudflare R2 bucket, ADR 0033; local disk in development)
 
 Visit photos, job and document attachments, request photos, stored quote and invoice PDFs and
-their revisions, raw support email (`message.eml`, 14 days, see above), client import uploads (CSV), full data-export zips (deleted when the 7-day link
-expires), support-ticket files, business logos. Photos are stripped of location metadata
+their revisions, raw support email (`message.eml`, 14 days, see above), client import uploads (CSV, deleted 7 days after the import finishes), full data-export zips
+(deleted when the 7-day link expires), support-ticket files, business logos, team photos. Files
+are served only through the app, never from R2's host, and never kept by Cloudflare's cache.
+A file someone deletes is kept in R2 30 days before it's purged (so a mistake can be undone);
+a client's erasure and a business's deletion purge theirs at once, including any still in those
+30 days. Photos are stripped of location metadata
 (PLT-13). File keys are random, but `active_storage_blobs.filename` keeps the uploaded name,
 which can name a client ("Smith invoice.pdf"); file addresses (signed ids, then that name) are
 blanked in logs.
@@ -54,9 +58,9 @@ blanked in logs.
   backtrace, which can include database row details or an address; only operators reach it, and
   retrying or discarding the job removes it.
 - **Cache and cable databases:** no personal data is written deliberately; rebuildable.
-- **Backups (PLT-09, PR #134, not live yet):** nightly `pg_dump` of the primary database and a copy of the files
-  bucket, in a separate backup bucket: 30 daily dumps, 12 monthly. An erased client stays in
-  older backups until they age out; a restore must re-run erasures done since the dump.
+- **Backups (PLT-09, ADR 0023, ADR 0033):** nightly `pg_dump` of the primary and queue databases on an
+  off-machine mount: 30 daily sets, one a month for a year. Files are not in backups. An erased
+  client stays in older sets until they age out; a restore must re-run erasures done since the dump.
 - **Email:** outgoing email (quotes, invoices, visit notices, receipts) contains client names,
   addresses and document content and passes through the email provider (ADR 0017), named on
   the sub-processors page.

@@ -84,7 +84,8 @@ Part 2 (running, summary, report, undo):
   shows a progress bar in a frame that reloads itself (`poll` controller; the rest of the page
   and the live region stay put), then shows the summary once.
 - When it finishes (or breaks partway), the person who started it gets a notification and email
-  (`client_import_finished`, theirs alone) with the counts; the uploaded file is deleted; the
+  (`client_import_finished`, theirs alone) with the counts; the uploaded file is deleted 7 days
+  later, so a problem can be looked into (#627, ADR 0033); the
   summary page shows added / skipped / couldn't add, the first rows not added, and a report CSV
   (line, why, then the row as uploaded; up to 1,000 rows; cells a spreadsheet would run as a
   formula are prefixed with ', except phone numbers, and that ' is dropped again if the report

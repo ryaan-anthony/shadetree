@@ -36,3 +36,10 @@ variable "ses_sandbox_recipients" {
   type    = list(string)
   default = []
 }
+
+# Where the R2 buckets are kept (a location hint such as "ENAM"; Cloudflare chooses when unset).
+# Fixed once a bucket exists: changing it would replace the bucket, which prevent_destroy refuses.
+variable "r2_location" {
+  type    = string
+  default = null
+}
