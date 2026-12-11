@@ -114,5 +114,10 @@ Self-hosted Plausible, cookieless, on our own servers (not a third party). Verif
 - Server-side funnel events send only an event name and a fixed, id-free URL
   (`/app/signed-up`, `/app/business-created`, `/app/first-quote-sent`) plus the visitor's
   browser and IP, which Plausible uses for a daily rotating hash and doesn't keep.
+- Activation and trial-to-paid events (#614) send no browser or IP at all (they come from the
+  server, a client's action or a Stripe webhook), only the event, its fixed URL and properties
+  each with a fixed list of values or a pattern (`Analytics::PROPS`: via, plan, cycle, trial,
+  reason), checked before the change is saved; tested in
+  `test/models/funnel_test.rb`.
 - No client data, user ids, business ids, emails or names are ever sent;
   `test/integration/marketing/analytics_test.rb` checks the script placement and event payloads.
