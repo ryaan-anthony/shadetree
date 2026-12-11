@@ -103,7 +103,7 @@ class Ops::SupportInboxTest < ActionDispatch::IntegrationTest
     get ops_ticket_path(@ticket)
     assert_select "a[href=?]", ops_ticket_file_path(@ticket, file)
     get ops_ticket_file_path(@ticket, file)
-    assert_match "/rails/active_storage/disk/", response.location
+    assert_match "/rails/active_storage/blobs/proxy/", response.location
     get ops_ticket_file_path(@other, file)
     assert_response :not_found, "a file is found only under its own ticket"
   end

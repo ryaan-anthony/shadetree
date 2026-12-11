@@ -33,8 +33,10 @@ promoted deliberately, with backups we have actually restored.
 - [x] Secrets live in the deploy platform/secret store, not in the repo; rotation is documented.
 - [ ] Database and uploaded files are backed up automatically (at least daily, point-in-time if
       the database choice supports it), stored off-server, retained per a documented policy.
-      *Nightly, off-machine mount, 30 days plus monthly for a year; no point-in-time recovery
-      (ADR 0023), so unticked until that's accepted or added.*
+      *Database: nightly, off-machine mount, 30 days plus monthly for a year; no point-in-time
+      recovery (ADR 0023), so unticked until that's accepted or added. Files: in each
+      environment's own Cloudflare R2 bucket, off the server, not in backups; a deleted file is
+      kept 30 days before it's purged (owner decision 2026-12-09, #627, ADR 0033).*
 - [ ] A restore has been performed into a scratch environment and the runbook updated. *The
       nightly drill and Deploy CI restore automatically; the first manual restore waits for
       the VMs.*
@@ -54,7 +56,8 @@ Every variable and secret, per environment, is listed in
 [the runbook](../../runbooks/operations.md#github-environments). Email (NTF-01, ADR 0017):
 `APP_HOST`, `MAIL_FROM`, `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, each
 environment with its own SMTP credentials. The optional mail sandbox is `MAIL_SANDBOX`,
-`MAIL_ALLOWLIST` and `MAIL_SANDBOX_TO`.
+`MAIL_ALLOWLIST` and `MAIL_SANDBOX_TO`. Stored files (ADR 0033): `R2_ACCOUNT_ID`, `R2_BUCKET`,
+`R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, all required: a release without them refuses to start.
 
 ## Out of scope
 
@@ -71,6 +74,12 @@ environment with its own SMTP credentials. The optional mail sandbox is `MAIL_SA
   `/up/backup` (`BackupStatus`).
 - Decisions: staging backs up and drills too (it exercises the pipeline); the queue database is
   backed up, cache and cable aren't; `APP_ENVIRONMENT` tells staging's errors apart.
+- Files (#627, ADR 0033): Active Storage on R2 (`config/storage.yml`, `StorageSettings`), served
+  through the app (proxy mode); buckets and lifecycle rules in `infra/r2.tf`, tokens by hand.
+  Backups and the drill cover the database only; the status files `/up/backup` reads moved to the
+  volume `shadetree-<env>_backup_status`. Deleted files wait 30 days (`StoragePurge`,
+  `PurgeStoredFilesJob`), except erasure, business deletion, generated PDFs, and imports, exports
+  and support email (their own schedules). Removing Shadetree's own backups is #628.
 
 ## Open questions
 

@@ -81,6 +81,7 @@ class Admin::MyDayFollowUpsTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
     delete admin_my_request_photo_path(@two_pm, attachment)
     assert_redirected_to admin_my_request_path(@two_pm, anchor: "photos")
+    assert StoredFilePurge.where(blob_id: attachment.blob_id, purge_at: 29.days.from_now..).exists?, "its stored copy waits 30 days (ADR 0033)"
   end
 
   # My day's statements on a fresh sign-in, so each count is taken the same way.

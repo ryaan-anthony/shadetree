@@ -65,6 +65,7 @@ class TeamProfileTest < ActiveSupport::TestCase
     assert_equal [ "photo", "title" ], @member.tap { _1.assign_attributes(remove_photo: "1", title: "Crew lead") }.profile_changes
     perform_enqueued_jobs { @member.save! }
     assert_not @member.reload.photo.attached?
+    assert StoredFilePurge.where(blob_id: blob.id, purge_at: 29.days.from_now..).exists?, "its stored copy waits 30 days (ADR 0033)"
   end
 
   test "clients get the first name only, never the full name or email, and the work phone or the business's" do

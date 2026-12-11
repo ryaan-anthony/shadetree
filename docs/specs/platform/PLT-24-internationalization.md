@@ -29,9 +29,9 @@ listed under Out of scope and will get its own criteria.
 - [x] Each of those pages says `lang="es"` or `lang="en"` and links `hreflang` en, es and
       x-default (English) where indexed; titles, descriptions and link previews (with `og:locale`)
       are in the page's language; the sitemap lists the Spanish pages.
-- [x] A switch, a globe and "English | Español", is in sight in the header of every marketing page, on a 360 px
-      phone (its own row above the header) and on a desktop (in the header's row). The current
-      language is marked, and the other goes to the same page in that language (to its home page
+- [x] A switch, a globe and the other language's name ("Español" or "English"), is in sight in the header of every
+      marketing page, on a 360 px phone (its own row above the header) and on a desktop (in the header's row, divided
+      from "Sign in" by a thin line; owner, 2026-12-11). It goes to the same page in that language (to its home page
       where a page is only in English).
 - [x] English pages offer "Ver en español", floating at the bottom, when the browser's first
       language is Spanish. It can be dismissed, and the browser remembers. The English sign-in page

@@ -16,7 +16,8 @@
 #
 # The client's quotes and invoices are locked meanwhile. Afterwards nothing can be sent to the
 # client, answered or linked again (`client.erased?` checks in Quote, Invoice and ClientLink).
-# Files are deleted once the change commits. Full exports that may hold the details are
+# Files are deleted once the change commits, right away (not after the usual 30 days, ADR 0033), with
+# any of their records' files someone deleted in the past 30 days. Full exports that may hold the details are
 # removed, and the erasure is logged (who, when) in the business's data log.
 #
 # Kept: email suppressions (a bounced or complained address stays blocked, so a re-added
@@ -44,22 +45,35 @@ class ClientErasure
       @quotes = @client.quotes.order(:id).lock.to_a
       @invoices = @client.invoices.order(:id).lock.to_a
       JobSeries.stop_for_erasure!(@quotes) # JOB-10: nothing more is made or sent
+      @pending_files_on = pending_files_on
       @strong, @all = identifiers
       erase_documents
       erase_jobs_and_visits
       erase_requests
       erase_mentions
       erase_contact
+      @blob_ids.concat(StoredFilePurge.blob_ids_for(@pending_files_on))
+      @blob_ids.concat(StoredFilePurge.where(client_id: @client.id).pluck(:blob_id)) # incl. deleted drafts' files
       DataExport.where(kind: "full", status: "ready").find_each(&:expire!)
       DataExport.create!(kind: "client_erased", requested_by: @by, requested_by_email: @by.email)
     end
     blob_ids = @blob_ids.compact.uniq
     # Once committed (an outer transaction included): a rollback mustn't leave records pointing at deleted files.
-    ActiveRecord.after_all_transactions_commit { ActiveStorage::Blob.where(id: blob_ids).find_each(&:purge_later) } if blob_ids.any?
+    if blob_ids.any?
+      ActiveRecord.after_all_transactions_commit do
+        StoragePurge.immediately(reason: "client erased") { ActiveStorage::Blob.where(id: blob_ids).find_each(&:purge_later) }
+      end
+    end
     true
   end
 
   private
+
+  # The client's records that files deleted in the past 30 days were on (ADR 0033).
+  def pending_files_on
+    { "Quote" => @quotes.map(&:id), "Invoice" => @invoices.map(&:id), "Job" => @client.jobs.ids,
+      "Visit" => Visit.joins(:job).where(jobs: { client_id: @client.id }).ids, "ServiceRequest" => @client.service_requests.ids }
+  end
 
   # [strong, all], each [words, phone digits]. Strong identifiers (full name, company, emails,
   # phones, address lines) are also scrubbed from other clients' notes; all adds the first and

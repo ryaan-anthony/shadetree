@@ -1,12 +1,14 @@
 # PLT-09: the checks of the restore drill (ops/backup/docker.sh restore-drill), run by
-# `bin/rails backup:verify_restore` in the app's own image against the scratch databases and
-# storage a backup set was restored into. Nothing here writes.
+# `bin/rails backup:verify_restore` in the app's own image against the scratch databases a
+# backup set was restored into. Nothing here writes.
 #
 # - the restored database has the schema (schema_migrations has rows) and at least the rows the
 #   backup counted just before its dump (`expected`, from the set's counts file);
-# - the newest uploaded files (up to FILES) are in storage, with the size their blob records.
+# - a sample of the newest stored files the restored database names (up to FILES) are in the
+#   storage bucket. Files aren't in the backup (ADR 0033): they live in Cloudflare R2, and this
+#   only asks R2 whether each is there.
 class RestoreCheck
-  FILES = 200
+  FILES = 20
   COUNTED = %w[users businesses clients active_storage_blobs].freeze
 
   Result = Data.define(:lines, :failures) do
@@ -40,9 +42,11 @@ class RestoreCheck
     end
 
     def check_files
-      service = ActiveStorage::Blob.service # local disk: the storage volume (ADR 0023)
+      service = ActiveStorage::Blob.service
       blobs = ActiveStorage::Blob.where(service_name: service.name).order(id: :desc).limit(FILES).to_a
-      missing = blobs.reject { |blob| File.size?(service.path_for(blob.key)) == blob.byte_size }
-      check(missing.empty?, "files: #{blobs.size - missing.size} of the newest #{blobs.size} uploads are in storage with their size")
+      missing = blobs.reject { service.exist?(_1.key) }
+      check(missing.empty?, "files: #{blobs.size - missing.size} of the newest #{blobs.size} stored files the database names are in storage")
+    rescue StandardError => error
+      check(false, "files: storage could not be reached (#{error.class})")
     end
 end

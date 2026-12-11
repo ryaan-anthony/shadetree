@@ -142,6 +142,10 @@ class Admin::InvoiceListTest < ActionDispatch::IntegrationTest
     delete admin_invoice_attachment_path(invoice, shared)
     assert_equal 1, fresh(invoice) { _1.attachments.count }
     assert as_business(@business) { photo.reload.blob.persisted? }, "the visit keeps its photo"
+    assert_not StoredFilePurge.exists?(blob_id: photo.blob_id), "and its stored copy isn't up for purging"
+    own = fresh(invoice) { _1.attachments_attachments.sole }
+    delete admin_invoice_attachment_path(invoice, own)
+    assert StoredFilePurge.where(blob_id: own.blob_id, purge_at: 29.days.from_now..).exists?, "a removed file's stored copy waits 30 days (ADR 0033)"
   end
 
   test "technicians can't revise, void or remove files; another business's invoices, files and photos are out of reach" do

@@ -1,7 +1,29 @@
 # Uploads go through the app's own forms (e.g. the logo, CAT-02), which validate and clean
 # the file. Direct uploads would let anyone create blobs with no such checks, so they're off.
+#
+# ADR 0033: files are served through the app (proxy mode, config/application.rb), never by a link
+# to the storage bucket, so the routes that redirect to one are off too. What the app sends may be
+# kept by the visitor's browser but never by a shared cache such as Cloudflare's: a deleted or
+# erased file must not live on in one.
+module PrivateFileCaching
+  private
+
+  def http_cache_forever(public: false, &) = super(public: false, &)
+end
+
 Rails.application.config.to_prepare do
   ActiveStorage::DirectUploadsController.before_action { head :not_found }
+  [ ActiveStorage::Blobs::RedirectController, ActiveStorage::Representations::RedirectController ].each do |controller|
+    controller.before_action { head :not_found }
+  end
+  [ ActiveStorage::Blobs::ProxyController, ActiveStorage::Representations::ProxyController ].each do |controller|
+    controller.prepend(PrivateFileCaching)
+    # A deleted file waiting its 30 days isn't served, even by an old link (StoragePurge.withheld?).
+    controller.before_action { head :not_found if StoragePurge.withheld?(@blob) }
+  end
+  # ADR 0033: a deleted file's stored copy is purged 30 days later, some at once (StoragePurge).
+  ActiveStorage::Blob.prepend(StoragePurge::BlobHooks)
+  ActiveStorage::Attachment.prepend(StoragePurge::AttachmentHooks)
 end
 
 # PLT-13: stored files never act as code on our origin. Rails already serves HTML, SVG and XML

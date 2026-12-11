@@ -1,4 +1,4 @@
-# Shadetree's own cloud config: SES for outgoing email, Email Routing and the support-email
+# Shadetree's own cloud config: SES for outgoing email, the R2 buckets for stored files, Email Routing and the support-email
 # Worker for incoming email, and their getshadetree.com DNS records (ADR 0027).
 # Run by hand from this directory; no CI applies it. See README.md here.
 #

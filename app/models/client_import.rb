@@ -13,6 +13,7 @@ class ClientImport < ApplicationRecord
   DUPLICATES = { "skip" => "Skip them", "create" => "Add them anyway" }.freeze
   PREVIEW_ROWS = 10
   UNDO_WINDOW = 7.days
+  FILE_KEPT_FOR = 7.days # after it finishes, so a problem can be looked into (PruneClientImportsJob)
   MAX_PROBLEMS = 1_000 # rows kept for the report; counts are always complete
 
   # Client fields a column can map to. Email and phone may be mapped from several columns.
@@ -68,7 +69,7 @@ class ClientImport < ApplicationRecord
     create!(created_by: by, filename: upload.original_filename.to_s.first(200).presence || "clients.csv",
             headers: csv.headers, examples:, mapping: auto_map(csv.headers, examples:), total_rows: csv.rows.size,
             preview_rows: csv.line_numbers.zip(csv.rows).first(PREVIEW_ROWS),
-            file: { io: StringIO.new(data), filename: "clients.csv", content_type: "text/csv" })
+            file: { io: StringIO.new(data), filename: "clients.csv", content_type: "text/csv", key: StoragePurge.key(:imports) })
   end
 
   # { column index (string) => field }, guessed from header names; each field once (but email
@@ -324,9 +325,9 @@ class ClientImport < ApplicationRecord
   end
 
   def finish!(status)
-    # The file and the preview go; only the rows that didn't go in are kept, for the report.
+    # The preview goes now, the file FILE_KEPT_FOR later (PruneClientImportsJob); only the rows
+    # that didn't go in are kept, for the report.
     update!(status:, finished_at: Time.current, preview_rows: [], examples: [])
-    file.purge_later
     created_by && NotificationType.deliver("client_import_finished", business:, to: [ created_by ], subject: self,
                                            title: summary, body: summary_detail, path: Rails.application.routes.url_helpers.admin_client_import_path(self))
   end
