@@ -72,6 +72,21 @@ class Admin::InvoicePaymentsTest < ActionDispatch::IntegrationTest
     assert_select "select[name='payment[payment_method]'] option[selected][value=cash]", 1, "a recorded payment keeps its method"
   end
 
+  test "#653: the ways trades are paid can be recorded, and read right in the history and the payments card" do
+    get new_admin_invoice_payment_path(@invoice)
+    assert_equal [ "Choose one", "Cash", "Check", "Card (in person)", "Zelle", "Venmo", "Cash App", "Bank transfer", "Other" ],
+                 css_select("select[name='payment[payment_method]'] option").map(&:text)
+    record("20", payment_method: "zelle", reference: "")
+    record("30", payment_method: "card_in_person", reference: "")
+    record("40", payment_method: "cash_app", reference: "")
+    assert_equal %w[zelle card_in_person cash_app], as_business(@business) { fresh.payments.chronological.pluck(:payment_method) }
+    get admin_invoice_path(@invoice)
+    assert_select "li", /Payment recorded: \$20\.00, Zelle, received/
+    assert_select "li", /Payment recorded: \$30\.00, card in person, received/
+    assert_select "li", /Payment recorded: \$40\.00, Cash App, received/
+    assert_select "#invoice-payments", /Card \(in person\)/
+  end
+
   test "overpayment, a bad amount or date, and paid or void invoices are refused" do
     record("200.01")
     assert_response :unprocessable_content
@@ -114,7 +129,8 @@ class Admin::InvoicePaymentsTest < ActionDispatch::IntegrationTest
   test "a draft paid on the spot is marked sent and paid; a revision being prepared can't take one" do
     as_business(@business) { @invoice.update_columns(status: "draft", sent_at: nil) }
     get edit_admin_invoice_path(@invoice)
-    assert_select "a[href=?]", new_admin_invoice_payment_path(@invoice), /Record a payment/
+    assert_select "a#record-payment.btn-secondary[href=?]", new_admin_invoice_payment_path(@invoice), /Record a payment/
+    assert_select ".menu a[href=?]", new_admin_invoice_payment_path(@invoice), 0, "#653: beside Send, not under …"
     get new_admin_invoice_payment_path(@invoice)
     assert_match(/marks invoice #{@invoice.number} as sent/, response.body)
     record("200")

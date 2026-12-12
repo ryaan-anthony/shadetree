@@ -8,8 +8,16 @@ class Payment < ApplicationRecord
   include HasMoney
 
   SOURCES = %w[recorded online].freeze
-  METHODS = { "cash" => "Cash", "check" => "Check", "bank_transfer" => "Bank transfer", "other" => "Other", "card" => "Card" }.freeze
-  RECORDED_METHODS = %w[cash check bank_transfer other].freeze
+  # The stored keys never change (exports and history carry them); "card" is an online payment,
+  # "card_in_person" one taken on the business's own reader (#653).
+  METHODS = { "cash" => "Cash", "check" => "Check", "card_in_person" => "Card (in person)", "zelle" => "Zelle", "venmo" => "Venmo",
+              "cash_app" => "Cash App", "bank_transfer" => "Bank transfer", "other" => "Other", "card" => "Card" }.freeze
+  RECORDED_METHODS = %w[cash check card_in_person zelle venmo cash_app bank_transfer other].freeze
+  # How a method reads mid-sentence ("a $50.00 cash payment", "$45.00, Zelle"): brand names keep
+  # their capitals.
+  IN_SENTENCE = { "card_in_person" => "card in person", "zelle" => "Zelle", "venmo" => "Venmo", "cash_app" => "Cash App" }.freeze
+
+  def self.method_in_sentence(key) = IN_SENTENCE[key] || METHODS[key]&.downcase
 
   belongs_to_business_record :invoice
   belongs_to :recorded_by, class_name: "User", optional: true

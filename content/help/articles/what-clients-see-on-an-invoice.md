@@ -3,7 +3,7 @@ title: What your client sees on an invoice
 summary: The page your client opens from an invoice link, how they pay, and what it says once it's paid or cancelled.
 category: invoices-payments
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-12
 screenshots:
   - name: client-invoice-page
     path: /admin/invoices/:invoice/preview
@@ -53,7 +53,8 @@ When they've paid, record it: see
 ## Later
 
 - Past its due date, the page says **Overdue** and the date it was due.
-- Once it's paid, it says **Paid in full. Thank you!**
+- Once it's paid, it says **Paid in full. Thank you!**, and the invoice and its PDF no longer
+  show a due date. An invoice paid on the spot never shows one.
 - If you void it, it says the invoice was cancelled, so nothing is due, and how to contact you.
 - If you revise it, the page says you're updating the invoice, and they'll get the new version at
   the same link. Once you send it, the page and email say "Updated invoice", with the new and old

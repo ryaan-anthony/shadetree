@@ -4,8 +4,8 @@
 
 <% end %><%= @invoice.kind_label %> <%= @invoice.number %><%= " - #{@invoice.title}" if @invoice.title %>
 <%= @invoice.payments? ? "Balance due" : "Amount due" %>: <%= money(@invoice.balance) %>
-Due <%= l(@invoice.due_on) %>
-<% invoice_billing_lines(@invoice).each do |line| %><%= line %>
+<% if @invoice.shows_due_date? %>Due <%= l(@invoice.due_on) %>
+<% end %><% invoice_billing_lines(@invoice).each do |line| %><%= line %>
 <% end %><% @invoice.after_tax_credits.each do |credit| %><%= credit.take_back? ? "Including #{money(credit.amount)} of deposit #{credit.source_invoice.number}, refunded after it was used" : "After your deposit of #{money(credit.amount)} from #{credit.source_invoice.number}" %>
 <% end %>
 <% payable = @invoice.online_payable? %><%= payable ? "View and pay" : "View the invoice" %>: <%= client_link_url(@link.token) %>
