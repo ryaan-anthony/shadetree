@@ -12,7 +12,9 @@
     <div><dt>Billed to</dt><dd><%= details.client_name %><% if (company = details.client_company_line) %><br><%= company %><% end %></dd></div>
     <% if (property_lines = details.property_lines).any? %><div><dt>Property</dt><dd><%= safe_join(property_lines, tag.br) %></dd></div><% end %>
     <div><dt>Issued</dt><dd><%= local_date(invoice.issued_on) %></dd></div>
-    <div><dt>Due</dt><dd><%= local_date(invoice.due_on) %><br><span class="quote-doc-unit"><%= invoice.terms_label %></span></dd></div>
+    <% if invoice.shows_due_date? %><%# #653: paid in full (on the spot), a due date is noise %>
+      <div><dt>Due</dt><dd><%= local_date(invoice.due_on) %><br><span class="quote-doc-unit"><%= invoice.terms_label %></span></dd></div>
+    <% end %>
     <div><dt>Status</dt><dd><%= invoice.client_state_label %></dd></div>
   </dl>
 </header>

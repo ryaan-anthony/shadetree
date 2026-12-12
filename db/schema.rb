@@ -1220,7 +1220,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_310000) do
     t.index ["provider_payment_id"], name: "index_payments_on_provider_payment_id", unique: true, where: "(provider_payment_id IS NOT NULL)"
     t.index ["recorded_by_id"], name: "index_payments_on_recorded_by_id"
     t.check_constraint "amount_cents > 0", name: "payments_amount_positive"
-    t.check_constraint "payment_method::text = ANY (ARRAY['cash'::character varying::text, 'check'::character varying::text, 'bank_transfer'::character varying::text, 'other'::character varying::text, 'card'::character varying::text])", name: "payments_payment_method"
+    t.check_constraint "payment_method::text = ANY (ARRAY['cash'::character varying::text, 'check'::character varying::text, 'bank_transfer'::character varying::text, 'other'::character varying::text, 'card'::character varying::text, 'card_in_person'::character varying::text, 'zelle'::character varying::text, 'venmo'::character varying::text, 'cash_app'::character varying::text])", name: "payments_payment_method"
     t.check_constraint "refunded_cents >= 0 AND refunded_cents <= amount_cents", name: "payments_refund_within_amount"
     t.check_constraint "source::text = 'online'::text OR provider_payment_id IS NULL", name: "payments_provider_id_online"
     t.check_constraint "source::text = ANY (ARRAY['recorded'::character varying::text, 'online'::character varying::text])", name: "payments_source"

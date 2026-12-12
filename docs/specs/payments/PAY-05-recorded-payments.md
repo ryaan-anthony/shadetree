@@ -24,7 +24,8 @@ accurate regardless of how the money arrived.
 ## Acceptance criteria
 
 - [x] Owners/Admins record a payment on a sent invoice: amount (default balance), date, method
-      (cash, check, bank transfer, other), reference (e.g. check number) and note.
+      (cash, check, card in person, Zelle, Venmo, Cash App, bank transfer, other; #653),
+      reference (e.g. check number) and note.
 - [x] Recording updates balance and status (Partially paid / Paid); overpayment is prevented or
       requires explicit confirmation.
 - [x] Optionally send the client a receipt for a recorded payment.

@@ -20,7 +20,7 @@
             <% if payment.note %><p class="mt-1 whitespace-pre-line text-sm2 text-subtle"><%= payment.note %></p><% end %>
             <% if payment.recorded? && !invoice.void? %>
               <%# #508: in words, so it's found: it's how a part-paid invoice is corrected %>
-              <%= link_to edit_admin_invoice_payment_path(invoice, payment), class: button_classes(:tertiary, :sm, extra: "-ml-2 mt-1") do %><%= icon "edit-3" %> Edit payment<span class="sr-only"> of <%= money(payment.amount) %>, <%= payment.method_label.downcase %>, <%= l(payment.received_on) %></span><% end %>
+              <%= link_to edit_admin_invoice_payment_path(invoice, payment), class: button_classes(:tertiary, :sm, extra: "-ml-2 mt-1") do %><%= icon "edit-3" %> Edit payment<span class="sr-only"> of <%= money(payment.amount) %>, <%= Payment.method_in_sentence(payment.payment_method) %>, <%= l(payment.received_on) %></span><% end %>
             <% end %>
           </div>
           <span class="money font-semibold text-ink"><%= money(payment.amount) %></span>

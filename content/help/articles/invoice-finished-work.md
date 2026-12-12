@@ -62,13 +62,16 @@ pay** in **Settings**, so the invoice says how to pay you: see
 
 ## Record a payment
 
-When you're paid by cash, check or bank transfer:
+When you're paid by cash, check, card on your own reader, Zelle, Venmo, Cash App or bank transfer:
 
 ![A sent invoice: press Record payment when you're paid by cash, check or transfer](invoice-sent)
 
-1. Open the invoice and press **Record payment**.
+1. Open the invoice and press **Record payment**. Paid on the spot, before you've sent it? On the
+   draft, press **Record a payment**, next to **Send invoice**. Recording it also marks the invoice
+   as sent.
 2. Enter the **Amount** and the **Date received**.
-3. Choose **How they paid**: **Cash**, **Check**, **Bank transfer** or **Other**.
+3. Choose **How they paid**: **Cash**, **Check**, **Card (in person)**, **Zelle**, **Venmo**,
+   **Cash App**, **Bank transfer** or **Other**.
 4. Add a **Reference**, like the check number, if you like.
 5. Leave **Email a receipt** ticked to send your client what was received and what's left to pay.
 6. Press **Record payment**.

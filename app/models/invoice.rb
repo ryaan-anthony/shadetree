@@ -461,7 +461,7 @@ class Invoice < ApplicationRecord
   # #582: "A $500.00 cash payment for INV-0001 was removed. $2,756.00 is left to pay."
   def payment_removed_text(summary, left: true)
     amount = Money.new(summary["amount_cents"].to_i, summary["currency"] || currency)
-    method = Payment::METHODS[summary["method"]]&.downcase
+    method = Payment.method_in_sentence(summary["method"])
     still = left && balance.positive? ? " #{balance.format} is left to pay." : ""
     "A #{amount.format}#{" #{method}" if method} payment for #{number} was removed.#{still}"
   end
@@ -598,6 +598,10 @@ class Invoice < ApplicationRecord
 
   # The status in words, for the client: from the status and balance alone, so a stored PDF
   # doesn't change when the due date passes (the page shows overdue separately).
+  # #653: what the client sees has a due date while something is still owed on it; paid in full
+  # (paid on the spot, often) or void, there's nothing to be due.
+  def shows_due_date? = due_on.present? && !paid? && !void?
+
   def client_state_label
     case status
     when "paid" then "Paid"

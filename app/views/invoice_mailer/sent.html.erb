@@ -8,7 +8,7 @@
   <tr><td style="padding:14px 16px;">
     <p style="margin:0;font-size:13px;color:#64748b;"><%= @invoice.kind_label %> <%= @invoice.number %><%= " · #{@invoice.title}" if @invoice.title %></p>
     <p style="margin:6px 0 0;font-size:22px;font-weight:700;color:#0f172a;"><%= money(@invoice.balance) %></p>
-    <p style="margin:4px 0 0;font-size:13px;color:#64748b;"><%= @invoice.payments? ? "Balance due" : "Due" %> <%= local_date(@invoice.due_on) %></p>
+    <% if @invoice.shows_due_date? %><p style="margin:4px 0 0;font-size:13px;color:#64748b;"><%= @invoice.payments? ? "Balance due" : "Due" %> <%= local_date(@invoice.due_on) %></p><% end %>
     <% invoice_billing_lines(@invoice).each do |line| %><%# PAY-08, #588 %>
       <p style="margin:4px 0 0;font-size:13px;color:#64748b;"><%= line %></p>
     <% end %>

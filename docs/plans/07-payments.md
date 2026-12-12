@@ -49,8 +49,9 @@ Nothing implemented. The original plan bundled client payments with a large set 
   double-record.
 
 ### Recorded payments & balances
-- **R13** Staff can record offline payments (cash, check, bank transfer, other) with date,
-  amount, method and reference; and delete a mis-recorded one (audited).
+- **R13** Staff can record offline payments (cash, check, card in person, Zelle, Venmo, Cash App,
+  bank transfer, other) with date, amount, method and reference; and delete a mis-recorded one
+  (audited).
 - **R14** Partial payments are supported; balance and status update automatically.
 - **R15** A client's outstanding balance is visible on the client page and in totals.
 

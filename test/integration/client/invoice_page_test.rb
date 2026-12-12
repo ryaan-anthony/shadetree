@@ -50,6 +50,21 @@ class Client::InvoicePageTest < ActionDispatch::IntegrationTest
     assert_nil @link.expires_at, "an unpaid invoice's link doesn't run out"
   end
 
+  test "#653: paid in full (on the spot), the page, the PDF and a later email show no due date" do
+    as_business(@business) { @invoice.record_payment!(by: users(:one), amount: "227.38", received_on: @business.today, payment_method: "venmo") }
+    get client_link_path(@link.token)
+    assert_select ".quote-doc-meta", /Issued.*Status.*Paid/m
+    assert_select ".quote-doc-meta dt", { text: "Due", count: 0 }
+    assert_select "#amount-due", 0
+    with_fake_pdf_renderer do |calls|
+      get client_invoice_pdf_path(@link.token)
+      assert_no_match(/<dt>Due<\/dt>/, calls.last[:html])
+      mail = InvoiceMailer.with(business_id: @business.id, to: "maria@example.com", invoice_id: @invoice.id, link_id: @link.id, message: "").sent.deliver_now
+      assert_no_match(/Due /, mail.text_part.body.to_s)
+      assert_no_match(/Due /, mail.html_part.body.to_s)
+    end
+  end
+
   test "#519: the contact card has the Call and Email buttons, or says who to contact; it's never empty" do
     get client_link_path(@link.token)
     assert_select ".client-card #contact-business a[href='tel:+15553800000']"

@@ -11,14 +11,16 @@
   <%= render "void", invoice: @invoice if @invoice.voidable? %>
   <%= link_to preview_admin_invoice_path(@invoice), class: button_classes(:secondary), target: "_blank", rel: "noopener",
               data: { action: "quote-builder#preview" } do %><%= icon "eye" %> Preview as client<% end %>
+  <%# #653: paid at the door is as common as sending, so it's beside Send, not under "…". %>
+  <% if @invoice.payable? %>
+    <%= link_to new_admin_invoice_payment_path(@invoice), class: button_classes(:secondary), id: "record-payment",
+                data: { action: "quote-builder#saveAndGo" } do %><%= icon "dollar-sign" %> Record a payment<% end %>
+  <% end %>
   <%= link_to new_admin_invoice_send_path(@invoice), class: button_classes(:primary),
               data: { action: "quote-builder#saveAndGo" } do %><%= icon "send" %> <%= @invoice.revising? ? "Send revision" : "Send invoice" %><% end %>
   <span class="save-status" id="save_status" role="status" data-quote-builder-target="status">Saved</span>
   <%= menu label: "More actions" do %>
     <%= link_to pdf_admin_invoice_path(@invoice), class: "menu-item", data: { turbo: false, action: "quote-builder#download" } do %><%= icon "download" %> Download PDF<% end %>
-    <% if @invoice.payable? %>
-      <%= link_to new_admin_invoice_payment_path(@invoice), class: "menu-item", data: { action: "quote-builder#saveAndGo" } do %><%= icon "dollar-sign" %> Record a payment<% end %>
-    <% end %>
     <% if @invoice.revising? %>
       <%= button_to discard_revision_admin_invoice_path(@invoice), class: "menu-item",
                     form: { class: "contents", data: { turbo_confirm: "Discard your changes to #{@invoice.number}? It goes back to what #{@invoice.client.display_name} was sent.", turbo_confirm_button: "Discard changes", turbo_confirm_variant: "destructive" } } do %>

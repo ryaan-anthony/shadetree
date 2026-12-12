@@ -29,7 +29,7 @@ module InvoicesHelper
 
   # "$50.00, check (1042), received Nov 18, 2026", from Payment#summary.
   def payment_summary_text(summary)
-    method = Payment::METHODS.fetch(summary["method"], summary["method"]).downcase
+    method = Payment.method_in_sentence(summary["method"]) || summary["method"]
     method = summary["detail"] if summary["detail"] # PAY-04: "Visa ending 4242"
     # A recorded payment's reference (a check number) is the business's own; an online one's is
     # Stripe's, shown only in the invoice's Payments card (PLT-18).
