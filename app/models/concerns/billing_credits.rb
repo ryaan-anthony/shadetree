@@ -57,7 +57,8 @@ module BillingCredits
   def forecast? = @forecast == true
 
   # What it's called wherever it's named: "Progress invoice INV-0004", as on the client's page.
-  def kind_label = { "progress" => "Progress invoice", "deposit" => "Deposit invoice", "take_back" => "Deposit take-back invoice" }.fetch(kind, "Invoice")
+  # #645: a progress invoice billed before any work was done (`upfront`) is a deposit to the client.
+  def kind_label = upfront? && progress? ? "Deposit invoice" : { "progress" => "Progress invoice", "deposit" => "Deposit invoice", "take_back" => "Deposit take-back invoice" }.fetch(kind, "Invoice")
 
   # #506 (owner, 2026-12-01): what a progress invoice is part of, for the client's page and PDF: the
   # quote's total and how the work changed since, what the quote's invoices that went out billed

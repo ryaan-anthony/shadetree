@@ -7,7 +7,7 @@
   <p class="text-sm2 text-muted" id="invoice-take-back">Takes back what was refunded of deposit <%= link_to invoice.deposit_invoice.number, staff_invoice_path(invoice.deposit_invoice), class: "font-medium text-ink hover:underline", data: { turbo_frame: "_top" } %> after it came off the work's invoices.</p>
 <% end %>
 <% if invoice.progress? %><%# PAY-08 %>
-  <p class="text-sm2 text-muted" id="invoice-progress">Progress invoice: it bills part of the work before it's done, and is credited on the final invoice.</p>
+  <p class="text-sm2 text-muted" id="invoice-progress">Progress invoice: it bills part of the work before it's done, and is credited on the final invoice.<%= " It was billed before any work was done, so your client sees it as a deposit." if invoice.upfront? %></p>
 <% end %>
 <% if invoice.quote && invoice.sent_at && invoice.kind == "work" &&
       invoice.quote.invoices.where(kind: "work").where.not(sent_at: nil).where.not(status: "void").order(:sent_at, :id).last == invoice %>

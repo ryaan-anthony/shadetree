@@ -619,6 +619,14 @@ class Invoice < ApplicationRecord
     where("invoices.number ILIKE ?", "%#{sanitize_sql_like(query)}%").or(where(client_id: Client.search(query).select(:id)))
   end
 
+  # #645: a deposit is due on receipt, whatever the business's usual terms (the column's default is
+  # the same value, so it's marked chosen).
+  def due_on_receipt!
+    self.payment_terms = "due_on_receipt"
+    payment_terms_will_change!
+    self
+  end
+
   private
 
   # A payment can't be more than what's owed on the invoice.

@@ -29,7 +29,7 @@ For money up front before any work starts, see [Take a deposit](deposits) instea
    beside the other buttons. Both appear once a job is under way; before that, they offer **Take a
    deposit** instead.
 3. Type how much of what's left to bill in **Bill this much of what's left**, like **30** for 30%.
-   Leave **100** to start with everything that's left.
+   The box starts empty, so you always choose; type **100** for everything that's left.
 4. Press **Create progress invoice**. The invoice opens as a draft, each line at that share of
    what's left: 30% of 10 trees starts at 3 trees. If that would charge more than 30% of what's
    left (the quote's discount still to come, or progress you billed before), the price is
@@ -40,6 +40,10 @@ For money up front before any work starts, see [Take a deposit](deposits) instea
 5. Send it as you would any invoice.
 
 You can't bill more of a line than is left. A progress invoice that comes to $0.00 can't be sent.
+
+A progress invoice made before any work has started (nothing under way and nothing billed yet) is
+money up front, so your client sees it as a **Deposit invoice**, due on receipt. It still comes
+off the final invoice like any progress invoice.
 
 Deposits only come off invoices for the finished work, not progress invoices. Once a deposit is
 paid, the progress window says how much to bill at most: what's still expected, minus deposits
