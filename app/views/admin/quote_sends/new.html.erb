@@ -9,6 +9,7 @@
   <%= link_to "Back", (own_quotes_only? ? after_send_path(@quote) : staff_quote_path(@quote)), class: button_classes(:tertiary) %>
 <% end %>
 
+<%= render "admin/quotes/no_crew", quote: @quote unless link_only? %>
 <% if link_only? %><%# QTE-08: a technician who just sent it by link copies the link; nothing more to send from here %>
   <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone. The quote is marked as sent.", id: "sent-link" do %>
     <% if @link %>

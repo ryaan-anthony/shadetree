@@ -188,4 +188,22 @@ class Admin::DashboardActionsTest < ActionDispatch::IntegrationTest
     assert_select "#group-work_not_booked h2", "Work not booked (1)"
     assert_select "#group-work_not_booked li", /#{@open.number}.*Maria Lopez.*1 service to book/m
   end
+
+  test "#649: booked visits no one is on, from today, are counted and open the calendar's Not assigned on the first date" do
+    as_business(@business) do
+      maria = client("Maria Lopez")
+      job = Job.create!(client: maria, title: "Pool service")
+      book = ->(on, crew = []) { job.visits.new(scheduled_on: on, timing: "anytime", assignee_ids: crew).tap { _1.schedule!(by: @owner, notify_client: false) } }
+      book.(@today + 3)
+      book.(@today + 10)
+      book.(@today + 1, [ @owner.id ])
+      book.(@today + 5).cancel!(by: @owner)
+      book.(@today + 2).tap { _1.update_columns(scheduled_on: @today - 2) } # past: not counted
+    end
+    get admin_root_path
+    assert_select "#group-unassigned_visits h2", "Visits with no one assigned (2)"
+    assert_select "#group-unassigned_visits li", 2
+    assert_select "#group-unassigned_visits li:first-child", /Pool service.*Maria Lopez/m
+    assert_select "#group-unassigned_visits a.card-link[href=?]", admin_schedule_path(member: "unassigned", date: (@today + 3).iso8601)
+  end
 end

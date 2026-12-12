@@ -3,7 +3,7 @@ title: Repeat work on a schedule
 summary: Make a quote repeat, like weekly mowing or monthly pest control, so your client approves once and each visit becomes its own job and invoice.
 category: quotes
 topics: [repeat_work]
-reviewed: 2026-12-02
+reviewed: 2026-12-12
 screenshots:
   - name: quote-repeat-card
     path: /admin/quotes/:quote/edit
@@ -33,10 +33,15 @@ each visit as its own job and you bill each one when it's done.
 4. Choose the **First visit** date.
 5. Choose when it **Ends**: after a number of visits, on a date, or when you stop it. However it
    ends, a schedule holds at most 520 visits (ten years of weekly ones).
-6. Choose the **Arrival at each visit** and **Who's going**. You can change any visit later.
+6. Choose the **Arrival at each visit** and **Who's going**. If you're the only one on your team
+   who works visits, you're already ticked. You can change any visit later.
 7. Check the line at the bottom of the card. It's what your client sees, like "Monthly from Jan 5,
    12 times; $85.00 each".
 8. Send the quote.
+
+If no one is ticked under **Who's going**, the card, the send page and the quote's page say "No
+one is assigned to these visits". Visits with no one on them show on no one's day, so Home and
+the **Schedule** count them until you assign each one.
 
 A monthly visit on the 31st happens on the last day of shorter months. Any fixed discount comes off
 every visit in full.

@@ -264,7 +264,7 @@ class Admin::QuotesController < Admin::BaseController
   # drops it.
   def assign_series(attrs)
     if attrs[:recurring] == "1"
-      (@quote.series || @quote.build_series).assign_builder(attrs[:series] || {})
+      (@quote.series || @quote.build_series.use_default_crew).assign_builder(attrs[:series] || {})
     elsif @quote.series
       @quote.series.mark_for_destruction
     end

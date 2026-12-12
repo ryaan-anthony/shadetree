@@ -322,6 +322,9 @@ class ScheduleView
 
   def unassigned_count = all_visits_in_period.count { _1.assignments.empty? }
 
+  # #649: booked visits from today that no one is on, wherever they fall: [how many, the first one's date].
+  def unassigned_ahead = @unassigned_ahead ||= Visit.upcoming(place.today).unassigned.pick(Arel.sql("COUNT(*)"), Arel.sql("MIN(visits.scheduled_on)"))
+
   # Open jobs with no visit booked: the "Needs scheduling" panel.
   UNSCHEDULED_SHOWN = 20
   def unscheduled_jobs = Job.where(status: "unscheduled").includes(:client, :property).order(:created_at, :id).limit(UNSCHEDULED_SHOWN)

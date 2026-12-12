@@ -57,6 +57,7 @@ class Visit < ApplicationRecord
   scope :scheduled, -> { where(status: "scheduled") }
   scope :in_order, -> { order(:scheduled_on, Arel.sql("visits.starts_at NULLS LAST"), :id) }
   scope :upcoming, ->(today) { open.where(scheduled_on: today..) }
+  scope :unassigned, -> { where.missing(:assignments) } # #649
 
   # Members going, from the form's checkboxes (user ids). Checked against the business's
   # active members on validation.

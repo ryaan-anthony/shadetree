@@ -1,7 +1,7 @@
 <%# locals: (quote:) -%>
 <%# JOB-10: make the quote repeat. The fields show while "Repeat this work" is ticked (no script:
     the card's :has). Autosaved with the rest of the builder; the server ignores them when unticked. %>
-<% series = quote.series || JobSeries.new(business: quote.business, starts_on: nil, occurrences_count: 12) %>
+<% series = quote.series || JobSeries.new(business: quote.business, starts_on: nil, occurrences_count: 12).use_default_crew %><%# #649 %>
 <% members = current_business.business_users.includes(:user).select { (_1.active? && _1.can?(:field_work)) || series.crew_ids.include?(_1.user_id) }.sort_by { _1.user.full_name.downcase } %>
 <% zone = (quote.location || current_business).time_zone %>
 <% zone_name = ActiveSupport::TimeZone::MAPPING.key(zone.tzinfo.identifier) || zone.tzinfo.identifier.split("/").last.tr("_", " ") %>

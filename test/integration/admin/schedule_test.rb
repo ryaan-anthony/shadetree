@@ -183,6 +183,17 @@ class Admin::ScheduleTest < ActionDispatch::IntegrationTest
     assert_select "#schedule-grid[data-turbo-prefetch=false]"
   end
 
+  test "#649: the office is told how many booked visits from today no one is on, and where the first is" do
+    travel_to @business.local_time(@monday, "08:00") do
+      week
+      assert_select "#unassigned-ahead", /1 visit with no one assigned, the first on/
+      assert_select "#unassigned-ahead a[href=?]", admin_schedule_path(date: (@monday + 3).iso8601, member: "unassigned", view: "week")
+      as_business(@business) { VisitAssignment.create!(visit: @nobody, user: @owner) }
+      week
+      assert_select "#unassigned-ahead", 0
+    end
+  end
+
   test "a week of 200 visits for 10 people loads in a fixed number of queries" do
     as_business(@business) do
       crew = 9.times.map { member_with_role(:technician) } + [ @tech ]
@@ -202,7 +213,7 @@ class Admin::ScheduleTest < ActionDispatch::IntegrationTest
     assert_response :success
     more = css_select("#schedule-grid .cal-more span[aria-hidden]").sum { _1.text.delete_prefix("+").to_i } # #518: over three at once
     assert_equal 203, css_select("#schedule-grid [id^=cal-visit-]").size + more
-    assert_operator queries, :<, 40, "queries don't grow with the number of visits"
+    assert_operator queries, :<, 41, "queries don't grow with the number of visits" # #649: one for the visits ahead no one is on
     assert_operator elapsed, :<, 3, "rendered in #{elapsed.round(2)} s"
   end
 end

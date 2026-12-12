@@ -1,6 +1,6 @@
 # INS-01: what needs the office now, for the dashboard. Each group is a count and its top few
 # records, each ready to link: new requests, quotes with changes asked for, quotes awaiting an
-# answer (oldest first), approved work no job has taken yet (JOB-09), jobs with nothing booked, today's visits by person, finished jobs not
+# answer (oldest first), approved work no job has taken yet (JOB-09), jobs with nothing booked, visits no one is on (#649), today's visits by person, finished jobs not
 # yet billed, overdue invoices (oldest first) and erased clients' unpaid invoices (#585). Plus how the month is going.
 class ActionDashboard
   TOP = 5
@@ -27,6 +27,7 @@ class ActionDashboard
       group(:awaiting_answer, "Quotes awaiting an answer", Quote.filtered("awaiting", today:).includes(:client).order(:sent_at, :id), [ :admin_quotes_path, { filter: "awaiting" } ]),
       group(:work_not_booked, "Work not booked", quotes.with_work_to_do.includes(:line_items).order(:updated_at, :id), [ :admin_quotes_path, { filter: "approved" } ]),
       group(:to_schedule, "Jobs to schedule", Job.where(status: "unscheduled").includes(:client).order(:created_at, :id), [ :admin_jobs_path, { filter: "unscheduled" } ]),
+      unassigned_visits, # #649
       group(:to_invoice, "Ready to invoice", Job.ready_to_invoice.includes(:client).order(:completed_at, :id), [ :admin_jobs_path, { filter: "to_invoice" } ]),
       group(:overdue, "Overdue invoices", Invoice.where(status: Invoice::OUTSTANDING).where(due_on: ...today).includes(:client).order(:due_on, :id), [ :admin_invoices_path, { filter: "overdue" } ]),
       # #585: an erased client's unpaid invoices stay until the office voids them or records a payment
@@ -79,6 +80,14 @@ class ActionDashboard
   private
 
   def quotes = Quote.unarchived.includes(:client)
+
+  # #649: booked visits no one is going to, from today: they're on no one's day. "See all" opens
+  # the calendar's "Not assigned" filter on the first one's date.
+  def unassigned_visits
+    found = group(:unassigned_visits, "Visits with no one assigned", Visit.upcoming(today).unassigned.includes(job: :client).in_order, nil)
+    first = found.items.first or return found
+    found.with(path: [ :admin_schedule_path, { member: "unassigned", date: first.scheduled_on.iso8601 } ])
+  end
 
   def owed = @owed ||= Invoice.owed(today:)
 
