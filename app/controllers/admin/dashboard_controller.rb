@@ -2,6 +2,7 @@ class Admin::DashboardController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   allow_any_member
+  follow_business_link only: :index # #617: the trial emails link here with ?business=<uid>
   # CAT-07; JOB-06: your follow-ups on Home follow the filter too (owner, 2026-11-22)
   filters_by_location ServiceRequest, Quote, Job, Invoice, Visit, RequestFollowUp, Payment, QuoteResponse, only: :index
 

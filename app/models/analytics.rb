@@ -23,7 +23,8 @@ module Analytics
     "First Client Served" => "/app/first-client-served",
     "First Payment Recorded" => "/app/first-payment-recorded",
     "Plan Subscribed" => "/app/plan-subscribed",
-    "Moved to Free" => "/app/moved-to-free"
+    "Moved to Free" => "/app/moved-to-free",
+    "Trial Extended" => "/app/trial-extended" # #617: the Owner's one self-serve extension
   }.freeze
 
   # The only properties an event may carry, and the values each allows: words from a fixed list

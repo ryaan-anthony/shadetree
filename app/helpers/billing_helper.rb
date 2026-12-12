@@ -240,4 +240,35 @@ module BillingHelper
     end
     "#{sentence}."
   end
+
+  # #617: the mid-trial email's "so far", one line per figure the workflow has (#621).
+  def trial_activity_lines(activity)
+    activity.map do |key, count|
+      case key
+      when :quotes_sent then "#{pluralize(count, "quote")} sent"
+      when :quotes_approved then "#{pluralize(count, "quote")} approved"
+      when :jobs then pluralize(count, "job")
+      when :invoices_sent then "#{pluralize(count, "invoice")} sent"
+      when :payments then "#{pluralize(count, "payment")} recorded"
+      end
+    end
+  end
+
+  # #617: the feature the mid-trial email suggests: [heading, sentence, button, path name].
+  TRIAL_FEATURE_TIPS = {
+    "automations" => [ "Let Shadetree follow up for you", "Automations send your messages at the right moment, like a reminder when an invoice becomes overdue, or a thank-you when a payment comes in.",
+                       "Try automations", :admin_automations_url ],
+    "message_templates" => [ "Make the emails sound like you", "Change the wording of the emails your clients get, and every email after that uses your words.",
+                             "Edit your messages", :admin_message_templates_url ],
+    "custom_roles" => [ "Give each person the access they need", "Custom roles let you choose what someone can see and do, like an office manager who handles invoices but not settings.",
+                        "Set up a role", :admin_roles_url ],
+    "remove_powered_by" => [ "Your brand, not ours", "During the trial your client pages and emails don't say “Powered by Shadetree”. Add your logo and colour so they look like yours.",
+                             "Set up your branding", :edit_admin_business_url ]
+  }.freeze
+
+  def trial_feature_tip(key, business)
+    heading, text, button, route = TRIAL_FEATURE_TIPS.fetch(key)
+    url = route == :edit_admin_business_url ? edit_admin_business_url(tab: "branding", business: business.uid) : public_send(route, business: business.uid)
+    [ heading, text, button, url ]
+  end
 end

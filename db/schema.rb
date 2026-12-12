@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_230300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -279,6 +279,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_230300) do
     t.integer "file_retention_days", default: 1095, null: false
     t.integer "file_retention_next_days"
     t.datetime "file_retention_next_at"
+    t.string "trial_tips_sent", default: [], null: false, array: true
+    t.datetime "trial_extended_at"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -1872,6 +1874,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_230300) do
     t.string "google_uid"
     t.datetime "google_linked_at"
     t.boolean "password_set", default: true, null: false
+    t.boolean "trial_tips_off", default: false, null: false
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true, where: "(google_uid IS NOT NULL)"

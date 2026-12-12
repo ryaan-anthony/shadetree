@@ -9,4 +9,7 @@
   </ul>
 <% end %>
 <p style="margin:0 0 12px;font-size:14px;color:#334155;">To keep <%= @plan.name %>, choose it in Settings → Plan. You can also choose a plan any time after the trial.</p>
-<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_plan_url(anchor: "choose-plan") %>" style="color:#047857;font-weight:600;">Keep <%= @plan.name %></a> &nbsp;·&nbsp; <a href="<%= admin_plan_url(anchor: "compare-plans") %>" style="color:#047857;font-weight:600;">See plans</a></p>
+<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_plan_url(business: @business.uid, keep: @plan.key, interval: "monthly", anchor: "choose-plan") %>" style="color:#047857;font-weight:600;">Keep <%= @plan.name %></a> &nbsp;·&nbsp; <a href="<%= admin_plan_url(business: @business.uid, anchor: "compare-plans") %>" style="color:#047857;font-weight:600;">See plans</a></p>
+<% if @extension %>
+  <p style="margin:0 0 12px;font-size:14px;color:#334155;"><strong>Need more time?</strong> You can add <%= Billing::TrialExtension::DAYS %> days to your trial, once. <a href="<%= admin_trial_extension_url(business: @business.uid) %>" style="color:#047857;font-weight:600;">Add <%= Billing::TrialExtension::DAYS %> days</a></p>
+<% end %>

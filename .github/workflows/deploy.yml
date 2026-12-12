@@ -241,6 +241,7 @@ jobs:
       DATABASE_NAME: ${{ vars.DB_NAME || format('shadetree_{0}', needs.gate.outputs.environment) }}
       DATABASE_USER: ${{ vars.DB_USER || 'shadetree' }}
       MAIL_FROM: ${{ vars.MAIL_FROM }}
+      PLATFORM_POSTAL_ADDRESS: ${{ vars.PLATFORM_POSTAL_ADDRESS }} # #617: in the trial tips emails' footer
       SMTP_ADDRESS: ${{ vars.SMTP_ADDRESS }}
       SMTP_PORT: ${{ vars.SMTP_PORT }}
       MAIL_ALLOWLIST: ${{ vars.MAIL_ALLOWLIST }}
@@ -383,7 +384,7 @@ jobs:
                    MAIL_FROM SMTP_ADDRESS SMTP_PORT MAIL_SANDBOX MAIL_ALLOWLIST MAIL_SANDBOX_TO SUPPORT_EMAIL ANALYTICS_HOST ANALYTICS_DOMAIN
                    STRIPE_PUBLISHABLE_KEY STRIPE_CONNECT_CLIENT_ID INBOUND_EMAIL_ENABLED STRIPE_AUTOMATIC_TAX TRIAL_DAYS
                    TRIAL_PLAN BILLING_GRACE_DAYS STRUCTURED_LOGS SLOW_REQUEST_MS SLOW_QUERY_MS JOB_BACKLOG_THRESHOLD JOB_WAIT_THRESHOLD
-                   JOB_FAILED_THRESHOLD JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS RAILS_LOG_LEVEL)
+                   JOB_FAILED_THRESHOLD JOB_ALERT_REPEAT_MINUTES JOB_CONCURRENCY BACKUP_MAX_AGE_HOURS RAILS_LOG_LEVEL PLATFORM_POSTAL_ADDRESS)
           while IFS= read -r line; do # EXTRA_SETTINGS: further non-secret settings, NAME=value per line
             [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
             [[ "$line" =~ ^[A-Z][A-Z0-9_]*= ]] || { echo "::error::EXTRA_SETTINGS: a line is not NAME=value"; exit 1; }

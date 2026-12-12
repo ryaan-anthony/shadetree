@@ -53,6 +53,8 @@ engine with conditions, channels and timing offsets), and client notification pr
 | Payment receipt | Client | PAY-04 |
 | Invoice paid | Team | PAY-04, PAY-05 |
 | Team invitation | Invitee | ACC-03 |
+| Trial ending (3 days and 1 day before) / moved to Free | Owners | BIL-05 |
+| Trial tips (day 1, mid-trial; "Stop these tips") | Owners | BIL-05 (#617) |
 
 ### Message templates (paid plans)
 - **R11** Businesses can edit the wording of client-facing messages, using placeholders and a

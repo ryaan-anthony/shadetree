@@ -31,7 +31,7 @@ class Billing::LifecycleTest < ActiveSupport::TestCase
     assert_in_delta 14.days.from_now, business.trial_ends_at, 5
     assert_equal [ "trial_started", "Business, until #{business.trial_ends_at.to_date.iso8601}" ], history(business).first
     three_days = Billing::TrialReminders.due_at(business, 3)
-    assert_equal three_days, business.billing_check_at
+    assert_equal Billing::TrialTips.due_at(business, "first_steps"), business.billing_check_at # #617: the first tip comes first
 
     days_left = ((business.trial_ends_at - three_days - 1.minute) / 1.day).ceil
     assert_enqueued_email_with BillingMailer, :trial_ending, params: { business:, user: users(:one), days_left: } do

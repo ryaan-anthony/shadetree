@@ -22,7 +22,7 @@
   <% if !@entitlements.feature?("locations") && !current_business.multiple_locations? %>
     <p class="border-t border-line px-4.5 py-3 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle">More than one location isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
   <% end %>
-  <%= render "billing", subscription: @subscription, business: @business %>
+  <%= render "billing", subscription: @subscription, business: @business, extension_offer: @extension_offer %>
 <% end %>
 
 <%# Owners choose here; not while support views as them (OPS-03) or while suspended (OPS-04). %>
@@ -61,7 +61,7 @@
   <h2 class="section-title">Compare plans</h2>
   <% if choosing && yearly %>
     <% savings = @plans.filter_map { plan_annual_saving(_1) }.uniq %>
-    <% yearly_now = @subscription&.live? && @subscription.yearly? %>
+    <% yearly_now = @subscription&.live? ? @subscription.yearly? : params[:interval] == "yearly" %><%# #617: "Keep Pro" in an email picks the cycle %>
     <%= segmented_control({ "monthly" => "Monthly", "yearly" => [ "Yearly#{", #{savings.first}" if savings.one?}", { id: "interval-yearly" } ] },
                           selected: yearly_now ? "yearly" : "monthly", label: "Pay", radio: { name: "interval" }, id: "interval-choice") %>
   <% end %>
@@ -88,7 +88,8 @@
         <tr id="choose-plan">
           <th scope="row" class="<%= row_head %> px-3 pb-3 text-left font-normal"><span class="sr-only">Choose a plan</span></th>
           <% @plans.each do |option| %>
-            <td class="px-3 pb-3 align-top <%= "bg-sunken" if option == plan %>" id="choose-<%= option.key %>">
+            <%# #617: the plan a "Keep Pro" link from an email asked for stands out. %>
+            <td class="px-3 pb-3 align-top <%= "bg-sunken" if option == plan %> <%= "ring-2 ring-inset ring-canopy" if params[:keep] == option.key %>" id="choose-<%= option.key %>">
               <%= render "choose", option:, plan:, subscription: @subscription, interval: "monthly", yearly: %>
               <% if yearly %><%= render "choose", option:, plan:, subscription: @subscription, interval: "yearly", yearly: %><% end %>
             </td>

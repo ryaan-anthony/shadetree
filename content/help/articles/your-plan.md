@@ -72,6 +72,25 @@ aren't charged. Nothing is deleted:
 You then get an email saying what changed. To keep Pro, choose **Keep Pro** under **Compare
 plans** before the trial ends; you can also choose a plan any time after.
 
+### Need more time?
+
+Once you've served your first client (sent a quote, booked a visit or sent an invoice), you can
+add 7 days to your trial, once. It's free and needs no card.
+
+1. Open **Settings**, then **Plan and data**, **Plan**. The three-day email has the same link.
+2. Under the trial's days left, choose **Add 7 days**.
+3. Check the new end date, then choose **Add 7 days** again.
+
+The reminders before the trial ends come again before the new date.
+
+### Tips during the trial
+
+The day after you sign up, if you haven't served a client yet, the owner gets an email with the
+setup steps. A week in, another says what you've done so far and suggests one feature of your trial's
+plan to try. Neither comes once you've chosen a plan. To stop them, choose **Stop these tips** at the
+bottom of either email, then **Stop these tips** on the page that opens. The emails before the
+trial ends still come, because they're about your account.
+
 ## Change your plan
 
 On **Plan**, under **Compare plans**, each plan's button is at the top of its column, under its

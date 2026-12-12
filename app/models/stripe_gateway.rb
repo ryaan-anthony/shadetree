@@ -36,6 +36,9 @@ class StripeGateway
   def update_customer(id, params) = call { Stripe::Customer.update(id, params) }
   def create_checkout_session(params) = call { Stripe::Checkout::Session.create(params) }
   def retrieve_checkout_session(id) = call { Stripe::Checkout::Session.retrieve(id) }
+  # #617: a customer's Checkout sessions still open (a trial extension expires them first).
+  def open_checkout_sessions(customer) = call { Stripe::Checkout::Session.list(customer:, status: "open", limit: 100).data }
+  def expire_checkout_session(id) = call { Stripe::Checkout::Session.expire(id) }
   def create_portal_session(params) = call { Stripe::BillingPortal::Session.create(params) }
 
   # Subscriptions and their invoices.

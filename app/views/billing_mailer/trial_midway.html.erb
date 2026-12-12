@@ -1,0 +1,18 @@
+<% lines = trial_activity_lines(@progress.activity) %>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Hi <%= @user.first_name.presence || "there" %>,</p>
+<% if @progress.anything? %>
+  <p style="margin:0 0 8px;font-size:14px;color:#334155;">You're a week into the <%= @plan.name %> trial for <%= @business.name %>. Here's what you've done so far:</p>
+  <ul style="margin:0 0 12px;padding-left:20px;font-size:14px;color:#334155;">
+    <% lines.each do |line| %><li style="margin:0 0 6px;"><%= line %></li><% end %>
+  </ul>
+<% else %>
+  <p style="margin:0 0 12px;font-size:14px;color:#334155;">You're a week into the <%= @plan.name %> trial for <%= @business.name %>, and there's still time to try it on real work. Your checklist shows the next step. <a href="<%= admin_root_url(business: @business.uid) %>" style="color:#047857;font-weight:600;">Open your checklist</a></p>
+<% end %>
+<% if (key = @progress.untried_feature) %>
+  <% heading, text, button, url = trial_feature_tip(key, @business) %>
+  <p style="margin:0 0 4px;font-size:14px;color:#334155;"><strong><%= heading %></strong></p>
+  <p style="margin:0 0 12px;font-size:14px;color:#334155;"><%= text %> It's part of <%= @plan.name %>.</p>
+  <p style="margin:0 0 12px;font-size:14px;"><a href="<%= url %>" style="color:#047857;font-weight:600;"><%= button %></a></p>
+<% end %>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">The trial ends on <%= @business.trial_ends_at.in_time_zone(@business.time_zone).to_date.to_fs(:long) %>. We'll email you before then.</p>
+<%= render "tips_footer" %>

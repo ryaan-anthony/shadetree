@@ -3,6 +3,7 @@ class Admin::NotificationsController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   allow_any_member
+  follow_business_link only: :settings # an email's footer opens that business's settings
   before_action :set_notification, only: %i[open read]
 
   def index
@@ -27,10 +28,6 @@ class Admin::NotificationsController < Admin::BaseController
 
   # From an email's footer, ?business=<uid> opens that business's settings (when a member of it).
   def settings
-    if params[:business].present? && params[:business] != current_business.uid
-      membership = current_user.business_users.active.joins(:business).find_by(businesses: { uid: params[:business].to_s })
-      switch_business_to(membership.business) if membership
-    end
     @membership = current_membership
     @types = NotificationType.for(@membership)
   end

@@ -74,8 +74,9 @@ Part 2 (analytics and speed):
 - `Analytics` (Plausible, self-hosted): set `ANALYTICS_HOST` and `ANALYTICS_DOMAIN` in
   production; off in development and test (`config.x.analytics`). The script loads on the
   marketing layout only. The app's funnel steps are sent from the server by
-  `AnalyticsEventJob`: "Sign-up Completed", "Business Created" and "First Quote Sent" (the business's
-  first), each with a fixed address and no ids, plus the visitor's browser and IP so Plausible
+  `AnalyticsEventJob`: "Sign-up Completed", "Business Created", "First Quote Sent" (the business's
+  first) and "Trial Extended" (#617: the Owner's one self-serve extension, once per business),
+  each with a fixed address and no ids, plus the visitor's browser and IP so Plausible
   links them to the same anonymous visitor. A failed send is logged and dropped.
 - In Plausible: add the goals Pageview `/users/sign_up` ("Sign-up started") and the custom
   events (#614's too). Self-hosted Plausible (Community Edition) shows each goal's conversions but
@@ -91,9 +92,8 @@ Part 2 (analytics and speed):
   `script/lighthouse_check URL` checks the pages (90 or more in every category), and the
   Lighthouse workflow runs it weekly against `MARKETING_URL` once that variable is set. The
   criterion is ticked once that run passes against the live site.
-- Activation and trial-to-paid (#614): "First Quote Approved", "First Job Scheduled", "First
-  Client Served", "First Payment Recorded", "Plan Subscribed" and "Moved to Free", once per
-  business, no browser or IP (`Funnel`; the runbook's "The funnel" has their properties).
+- Activation and trial-to-paid (#614): six events, once per business, no browser or IP
+  (`Funnel`; the runbook's "The funnel" lists them, from "First Quote Approved", with properties).
 
 ## Open questions
 
