@@ -38,7 +38,9 @@ module HelpCentre::Screenshots
   SCENARIOS = {
     # #622: the demo business as a plain Pro business, without the extra people and locations
     # Shadetree gave it, so moving to Free has people, automations and locations to choose.
-    "no_overrides" => ->(business) { business.update_columns(plan_overrides: {}) }
+    "no_overrides" => ->(business) { business.update_columns(plan_overrides: {}) },
+    # JOB-13: a business that doesn't send quotes, whose jobs repeat instead.
+    "quotes_off" => ->(business) { business.update_columns(quotes_enabled: false) }
   }.freeze
 
   ID_ATTRIBUTES = %w[id for aria-controls aria-labelledby aria-describedby aria-owns aria-activedescendant form list headers].freeze
@@ -163,11 +165,11 @@ module HelpCentre::Screenshots
     return yield unless shot.scenario
 
     business = Business.find_by!(name: BUSINESS)
-    saved = business.plan_overrides
+    saved = business.attributes.slice("plan_overrides", "quotes_enabled")
     SCENARIOS.fetch(shot.scenario).call(business)
     yield
   ensure
-    business&.update_columns(plan_overrides: saved) if shot.scenario
+    business&.update_columns(saved) if shot.scenario
   end
 
   def own_database? = !Rails.env.production? && ActiveRecord::Base.connection_db_config.database.to_s.end_with?("_help")

@@ -34,11 +34,12 @@ class Admin::JobsController < Admin::BaseController
     @job.location = picked_location(params.dig(:job, :location))
     @job.client = Client.active.find_by(uid: params.dig(:job, :client).to_s)
     @job.property = @job.client&.properties&.find_by(uid: params.dig(:job, :property).to_s)
+    @series = repeat_series
     if @job.client.nil?
       @job.errors.add(:client, "Choose a client, or add a new one.")
       render :new, status: :unprocessable_content
-    elsif @job.save
-      redirect_to admin_job_path(@job), notice: "Job #{@job.number} created."
+    elsif @series ? start_series : @job.save
+      redirect_to admin_job_path(@job), notice: "Job #{@job.number} created.#{" Its visits are booked." if @series}"
     else
       render :new, status: :unprocessable_content
     end
@@ -51,8 +52,9 @@ class Admin::JobsController < Admin::BaseController
     @job.assign_attributes(job_params)
     @job.property = @job.client.properties.find_by(uid: params.dig(:job, :property).to_s) if params[:job]&.key?(:property)
     @job.location = picked_location(params.dig(:job, :location)) || @job.location if params[:job]&.key?(:location)
-    if @job.save
-      redirect_to admin_job_path(@job), notice: "Job #{@job.number} saved."
+    @series = repeat_series
+    if @series ? start_series : @job.save
+      redirect_to admin_job_path(@job), notice: "Job #{@job.number} saved.#{" Its visits are booked." if @series}"
     else
       render :edit, status: :unprocessable_content
     end
@@ -130,6 +132,30 @@ class Admin::JobsController < Admin::BaseController
     return unless rows.respond_to?(:key?)
 
     @job.line_items.select(&:price_pending).to_h { [ _1.id, rows[_1.id.to_s].to_s ] }
+  end
+
+  # JOB-13: the Repeat card, ticked, on a job that can repeat (Quotes off, nothing booked yet).
+  def repeat_series
+    return unless params.dig(:job, :repeat) == "1" && @job.repeatable?
+
+    series = params.dig(:job, :series)
+    JobSeries.for_job(@job, series.is_a?(ActionController::Parameters) ? series.permit(*SERIES_FIELDS, crew_ids: []) : {})
+  end
+
+  SERIES_FIELDS = %i[frequency interval_months starts_on ends occurrences_count ends_on timing start_time window_end_time duration_hours].freeze
+
+  # Saves the job and its series together, and books what's due; false with the reason on the job.
+  def start_series
+    valid = @job.valid?
+    problem = @series.problem
+    @job.errors.add(:base, problem) if problem
+    return false unless valid && problem.nil?
+
+    @series.start_for_job!(by: current_user)
+    true
+  rescue ActiveRecord::RecordInvalid, JobSeries::Refused, Job::NotOpen, Visit::NotOpen => error
+    @job.errors.add(:base, error.message.delete_prefix("Validation failed: ")) unless error.is_a?(ActiveRecord::RecordInvalid) && error.record == @job
+    false
   end
 
   def set_job = @job = Job.includes(:client, :property, :quote, line_items: :catalog_item).find_by_param!(params[:id])

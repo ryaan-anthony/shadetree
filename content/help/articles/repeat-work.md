@@ -1,6 +1,6 @@
 ---
 title: Repeat work on a schedule
-summary: Make a quote repeat, like weekly mowing or monthly pest control, so your client approves once and each visit becomes its own job and invoice.
+summary: Make a quote or a job repeat, like weekly mowing or monthly pest control, so each visit becomes its own job and invoice.
 category: quotes
 topics: [repeat_work]
 reviewed: 2026-12-12
@@ -17,11 +17,18 @@ screenshots:
     path: /admin/quotes/:quote/preview
     quote: Monthly lawn treatment
     region: "#quote-series"
+  - name: job-repeat-card
+    path: /admin/jobs/new
+    scenario: quotes_off
+    region: "#job-repeat-card"
 ---
 
 Some work is the same visit again and again: weekly mowing, monthly pest control, a pool cleaned
 every two weeks. Make the quote repeat, and your client approves it once. Shadetree then books
 each visit as its own job and you bill each one when it's done.
+
+If you've switched quotes off, make the job repeat instead: see
+[Repeat a job without a quote](#repeat-a-job-without-a-quote).
 
 ## Make a quote repeat
 
@@ -103,6 +110,34 @@ $340.00"). Once they've approved, their page and email say when the first visit 
 
 Their quote page shows the schedule, the next visit, how many visits are done, what's been billed
 and what's still expected. Their PDF shows how often the work repeats and the price of each visit.
+
+## Repeat a job without a quote
+
+If you don't send quotes (**Settings** → **How you work**), you agree the work with your client,
+say by phone, and the job repeats instead.
+
+![The Repeat card on New job: tick Repeat this work to set how often](job-repeat-card)
+
+1. Press **New job**, choose the client and add the work for **one visit**, with its price.
+2. In the **Repeat** card, tick **Repeat this work**.
+3. Choose **How often**, the **First visit**, when it **Ends**, the **Arrival at each visit** and
+   **Who's going**, as for a quote above.
+4. Press **Create job**.
+
+A job you made from a request, or any job with nothing booked yet, has a **Repeat** button on its
+page. It opens the same card.
+
+The job you made is the first visit. Shadetree books the visits for the next 60 days, each as its
+own job with the same work and price, and more each night. Changing the first job later doesn't
+change the visits still to come.
+
+Your client gets one **Your schedule** email with how often, the price of each visit and the coming
+dates. It's their record of what you agreed, so check the price before you press **Create job**.
+It goes only if **Visit booked** emails are on in **Settings**.
+
+The first job's page has the **Visits** card, with **Skip** and **Stop visits** as above. Every
+other visit's job links to it. To change the price or how often, stop the visits and repeat a new
+job. Turning quotes back on doesn't change visits that are already repeating.
 
 ## Related
 

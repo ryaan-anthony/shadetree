@@ -48,8 +48,8 @@ deactivate-member:
   digest: 7a986aedc234d1d25e4d29d1b065c0843cc8bd1b279c98267b56d3835810c4dc
   captured_on: '2026-12-03'
 email-settings:
-  digest: 80c6d0bee83a79ccd0d48a572834338ecacb8e9de5b9a16d79cfd8e574744a03
-  captured_on: '2026-12-10'
+  digest: f37aaeff8194e91abd1d9b4577abfb6a90dd62d0baca11d99776d4a51851acb0
+  captured_on: '2026-12-12'
 emails-to-clients:
   digest: 8f51b1fd30b2b3ed6a45bacb26959af2769455fa21ca54f309c82abd7071555a
   captured_on: '2026-12-09'
@@ -86,6 +86,9 @@ job-page:
 job-picker:
   digest: 8df7100777001f8f2097f6a1e17741872a7dfb8dee5c4816026b8ce005877236
   captured_on: '2026-12-02'
+job-repeat-card:
+  digest: 6e76638b7983f94f8b7f66e43da3c61efe67bc642547a60d7ebf140c3ec1da3d
+  captured_on: '2026-12-12'
 job-visits:
   digest: 9e40936143b5d70249f0da169da0cac61c3762b5972d06cfa1f8ffc5f3c3349f
   captured_on: '2026-12-02'
