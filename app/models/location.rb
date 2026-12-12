@@ -24,6 +24,7 @@ class Location < ApplicationRecord
   validates :name, presence: true, length: { maximum: 60 }, uniqueness: { scope: :business_id, case_sensitive: false }
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
   validates :phone, length: { maximum: 40 }
+  include CheckedContactDetails # #673
   validates :address_line1, :address_line2, :city, :region, :postal_code, length: { maximum: 255 }
   validates :country, inclusion: { in: ->(_) { Country.codes }, message: "isn't supported yet" }
   validates :timezone, inclusion: { in: ->(_) { ActiveSupport::TimeZone.all.map { _1.tzinfo.identifier } }, message: "is not a time zone we recognise" }, allow_nil: true
