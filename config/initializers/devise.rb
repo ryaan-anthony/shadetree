@@ -292,6 +292,11 @@ Devise.setup do |config|
   #   manager.intercept_401 = false
   #   manager.default_strategies(scope: :user).unshift :some_external_strategy
   # end
+  # #647: "Too many attempts" for a locked account, and the same for an unknown address
+  # (Users::SignInFailure). A lambda, so the class reloads in development.
+  config.warden do |manager|
+    manager.failure_app = ->(env) { Users::SignInFailure.call(env) }
+  end
 
   # ==> Mountable engine configurations
   # When using Devise inside an engine, let's call it `MyEngine`, and this engine

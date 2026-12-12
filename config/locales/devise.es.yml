@@ -12,7 +12,7 @@ es:
       already_authenticated: "Ya iniciaste sesión."
       inactive: "Tu cuenta todavía no está activada."
       invalid: "%{authentication_keys} o contraseña incorrectos."
-      locked: "Tu cuenta está bloqueada."
+      locked: "Demasiados intentos. Te enviamos un enlace por correo para desbloquearla."
       last_attempt: "Te queda un intento antes de que se bloquee tu cuenta."
       not_found_in_database: "%{authentication_keys} o contraseña incorrectos."
       timeout: "Tu sesión expiró. Vuelve a iniciar sesión para continuar."

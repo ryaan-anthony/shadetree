@@ -19,6 +19,11 @@ es:
         lede: "Escribe tu correo y te enviaremos un enlace para elegir una nueva. Por ahora, ese correo y la página para cambiarla están en inglés."
         submit: "Enviar enlace"
         too_many: "Demasiadas solicitudes. Inténtalo de nuevo en unos minutos."
+      sent:
+        title: "Revisa tu correo"
+        body: "Si hay una cuenta de Shadetree con ese correo, le enviamos un enlace para elegir una nueva contraseña (en inglés)."
+        not_there: "¿No llegó en unos minutos? Revisa la carpeta de spam o pide otro enlace."
+        again: "Enviar otro enlace"
     registrations:
       new:
         title: "Crea tu cuenta"
@@ -39,6 +44,7 @@ es:
         privacy: "política de privacidad"
         create_account: "Crear cuenta"
     shared:
+      show_password: "Mostrar contraseña"
       links:
         sign_in: "Iniciar sesión"
         sign_up: "Crea tu cuenta"

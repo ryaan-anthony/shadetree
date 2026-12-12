@@ -20,11 +20,49 @@ class Users::AccountTest < ActionDispatch::IntegrationTest
     end
   end
 
+  def reset_password(user)
+    put user_password_path, params: { user: { reset_password_token: user.send_reset_password_instructions, password: "brand new phrase", password_confirmation: "brand new phrase" } }
+  end
+
+  test "Save password and sign in lands in the app: Home, or business setup without one (#647)" do
+    reset_password(users(:one))
+    assert_redirected_to admin_root_path
+    delete destroy_user_session_path
+
+    loner = User.create!(email: "loner@example.com", password: "password123", confirmed_at: Time.current)
+    reset_password(loner)
+    assert_redirected_to new_admin_business_path
+  end
+
+  test "a reset goes back to the app page that asked for sign-in, never a marketing page (#647)" do
+    get admin_quotes_path
+    assert_redirected_to new_user_session_path
+    reset_password(users(:one))
+    assert_redirected_to admin_quotes_path
+
+    %w[/admin /admin/quotes?status=sent /invitations/abc /users/edit].each { assert_match Users::PasswordsController::APP_PATHS, _1 }
+    %w[/ /pricing /es /es/pricing /administrator /help/x //evil.example.com/admin].each { assert_no_match Users::PasswordsController::APP_PATHS, _1 }
+  end
+
+  test "the reset page has a Show password box for both fields" do
+    get edit_user_password_path(reset_password_token: users(:one).send_reset_password_instructions)
+    assert_select "form[data-controller~='password-visibility']" do
+      assert_select "[data-password-visibility-target=input]", 2
+      assert_select "[data-password-visibility-target=box][hidden] input#show-password"
+    end
+  end
+
   test "reset requests don't reveal whether an account exists" do
     post user_password_path, params: { user: { email: users(:one).email } }
-    known = flash[:notice]
+    assert_redirected_to sent_user_password_path
+    known = response.body
     post user_password_path, params: { user: { email: "nobody@example.com" } }
-    assert_equal known, flash[:notice]
+    assert_redirected_to sent_user_password_path
+    assert_equal known, response.body
+    assert_nil flash[:notice], "said on the page, not in a toast (#647)"
+    follow_redirect!
+    assert_select "h1", "Check your email"
+    assert_select "#reset-sent [role=status]", /If there's a Shadetree account for that address/
   end
 
   test "resend confirmation doesn't reveal accounts when signed out" do

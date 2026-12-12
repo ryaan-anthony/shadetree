@@ -22,6 +22,12 @@ en:
         lede: "Enter your email and we'll send you a link to choose a new one."
         submit: "Send reset link"
         too_many: "Too many reset requests. Try again in a few minutes."
+      # #647: after "Send reset link". Never says whether the address has an account.
+      sent:
+        title: "Check your email"
+        body: "If there's a Shadetree account for that address, we've sent it a link to choose a new password."
+        not_there: "Not there after a few minutes? Check your spam folder, or send another link."
+        again: "Send another link"
     registrations:
       new:
         title: "Create your account"
@@ -45,6 +51,7 @@ en:
         privacy: "privacy policy"
         create_account: "Create account"
     shared:
+      show_password: "Show password" # #647, on sign-in and reset
       # Below the reset and unlock forms.
       links:
         sign_in: "Sign in"

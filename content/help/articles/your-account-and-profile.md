@@ -3,7 +3,7 @@ title: Your account, sign-in and profile
 summary: Sign up and confirm your email, sign in and reset your password, change your name, email or password, sign out other browsers, and set the profile clients may see.
 category: settings-team
 topics: []
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: your-profile
     path: /admin/profile/edit
@@ -33,9 +33,13 @@ press **Resend link** for a new one.
 
 - On the sign-in page, enter your email and password and press **Sign in**. Tick
   **Keep me signed in** on your own device to stay signed in for 4 weeks.
-- Forgot it? Press **Forgot password?**, enter your email, and press **Send reset link**. Open the
-  link in the email, choose a **New password**, and press **Save password and sign in**. If the
-  link has expired, press **Request a new one**.
+- Tick **Show password** to see what you've typed.
+- Forgot it? Press **Forgot password?**, enter your email, and press **Send reset link**. The page
+  then says **Check your email**. Open the link in the email, choose a **New password**, and press
+  **Save password and sign in**. You land on your Home page. If the link has expired, press
+  **Request a new one**.
+- After 10 wrong tries the sign-in page says "Too many attempts. We've emailed you a link to unlock
+  it". Open that link, or wait an hour and try again.
 
 ## Change your name, email or password
 

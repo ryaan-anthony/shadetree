@@ -501,6 +501,7 @@ Rails.application.routes.draw do
       post "users/sign_in", to: "users/sessions#create", as: :user_session
       get "users/password/new", to: "users/passwords#new", as: :new_user_password
       post "users/password", to: "users/passwords#create", as: :user_password
+      get "users/password/sent", to: "users/passwords#sent", as: :sent_user_password # #647: "check your email", on the page
     end
   end
   get "robots.txt", to: "seo#robots", as: :robots, format: false # MKT-04
