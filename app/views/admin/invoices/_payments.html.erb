@@ -41,10 +41,10 @@
       <div class="font-semibold text-ink"><dt>Balance</dt><dd class="money"><%= money(invoice.balance) %></dd></div>
     <% end %>
   </dl>
-  <% if invoice.deposit? && invoice.quote && !invoice.void? && invoice.balance.positive? &&
-        (ledger = invoice.quote.progress.deposits) && (entry = ledger.deposits.find { _1.invoice.id == invoice.id }) && ledger.releasable?(entry) %>
+  <% if invoice.deposit? && (source = invoice.deposit_source) && !invoice.void? && invoice.balance.positive? &&
+        (ledger = source.is_a?(Job) ? QuoteDeposits.for(source) : source.progress.deposits) && (entry = ledger.deposits.find { _1.invoice.id == invoice.id }) && ledger.releasable?(entry) %>
     <div class="border-t border-line px-5 py-3 text-sm" id="payments-deposit-release">
-      <p class="text-muted">Nothing is left to bill on <%= invoice.quote.number %>, so the rest of this deposit has nothing to come off.</p>
+      <p class="text-muted">Nothing is left to bill on <%= source.number %>, so the rest of this deposit has nothing to come off.</p>
       <div class="mt-2"><%= render "admin/invoices/release_deposit", deposit: invoice, owed: entry.owed %></div>
     </div>
   <% end %>

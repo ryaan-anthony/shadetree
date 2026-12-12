@@ -28,6 +28,8 @@
 #
 # Read under PAY-06's lock (the quote's) wherever it decides money: taking a deposit, a take-back,
 # a work invoice's credits at each save and at send, a payment.
+#
+# #645 (owner, D1): a job without a quote takes deposits the same way (JobDeposits): `for` picks.
 class QuoteDeposits
   class Refused < StandardError; end
 
@@ -55,6 +57,9 @@ class QuoteDeposits
   # except: the invoice being worked out or checked (its own credits and amount aren't counted).
   # progress: the page's QuoteProgress, when it has one already (never under a lock: it's read fresh).
   # series_progress: the same for a recurring quote's SeriesProgress.
+  # A quote's deposits, or a job's without a quote (#645).
+  def self.for(source, **) = source.is_a?(Job) ? JobDeposits.new(source, **) : new(source, **)
+
   def initialize(quote, except: nil, progress: nil, series_progress: nil)
     @quote = quote
     @except_id = except&.id
@@ -65,7 +70,7 @@ class QuoteDeposits
   # The quote's deposits that aren't void, drafts too (they hold room under the cap), oldest first.
   def deposits
     @deposits ||= begin
-      invoices = Invoice.where(quote_id: quote.id, kind: "deposit").where.not(status: "void").where.not(id: @except_id).order(:id).to_a
+      invoices = deposit_invoices.where.not(status: "void").where.not(id: @except_id).order(:id).to_a
       ids = invoices.map(&:id)
       credits = InvoiceCredit.counted.where(source_invoice_id: ids, kind: InvoiceCredit::AFTER_TAX).where.not(invoice_id: @except_id)
                              .group(:source_invoice_id, :kind).sum(:amount_cents)
@@ -81,15 +86,20 @@ class QuoteDeposits
 
   def any? = deposits.any?
 
+  def deposit_invoices = Invoice.where(quote_id: quote.id, kind: "deposit")
+
   def summary
     @summary ||= begin
       sent = deposits.select { _1.invoice.sent_at }
       left = sent.sum(&:left)
-      done = quote.closed? || (quote.recurring? && left.positive? && !work_to_come?)
+      done = finished?(left)
       Summary.new(count: sent.size, asked: sent.sum(&:amount), paid: sent.sum(&:paid), applied: sent.sum(&:applied), taken_off: sent.sum(&:gross),
                   taken_back: sent.sum(&:taken_back), left:, over_applied: sent.sum(&:over_applied), owed: sent.sum(&:owed), unused: done ? left : 0)
     end
   end
+
+  # Nothing more will come off the deposits: the quote closed, or a series with nothing left to bill.
+  def finished?(left) = quote.closed? || (quote.recurring? && left.positive? && !work_to_come?)
 
   # --- The cap ----------------------------------------------------------------------------
 
@@ -132,13 +142,14 @@ class QuoteDeposits
 
   # --- Taking a deposit and taking one back --------------------------------------------------
 
-  # "30" or "30%" of the quote's total (one visit's, for a recurring quote), or dollars ("300", "1,250.00"), as cents.
+  # "30" or "30%" of the quote's total (one visit's, for a recurring quote; #645: a job's own), or
+  # dollars ("300", "1,250.00"), as cents.
   def self.amount_cents(quote, kind, value)
     text = value.to_s.strip
     if kind == "percent"
       text = text.delete_suffix("%").strip
       percent = text.match?(/\A\d{1,3}(\.\d{1,2})?\z/) ? text.to_d : nil
-      raise Refused, "Take from 1% to 100% of #{quote.recurring? ? "one visit" : "the quote's total"}, like 30." unless percent&.between?(1, 100) && percent.positive?
+      raise Refused, "Take from 1% to 100% of #{whole_label(quote)}, like 30." unless percent&.between?(1, 100) && percent.positive?
 
       (quote.totals.total.cents * percent / 100).round(0, BigDecimal::ROUND_HALF_UP).to_i
     else
@@ -148,33 +159,46 @@ class QuoteDeposits
     end
   end
 
+  def self.whole_label(source) = source.is_a?(Job) ? "the job's total" : (source.recurring? ? "one visit" : "the quote's total")
+
   def self.limit_message(quote, room)
     return "Nothing is left to take a deposit for on #{quote.number}: its deposits already cover what's still expected." unless room.positive?
 
     "A deposit on #{quote.number} can be at most #{Money.new(room, quote.currency).format}: what's still expected, minus deposits not yet taken off an invoice."
   end
 
-  # Take a deposit: a draft deposit invoice for the quote, held to the cap under the quote's lock.
+  # Take a deposit: a draft deposit invoice for the quote (#645: or a job without one), held to the
+  # cap under PAY-06's lock.
   def self.take!(quote, kind:, value:, by: nil)
+    job = quote if quote.is_a?(Job)
     Invoice.transaction do
-      QuoteWork.lock!(quote.id)
+      job ? WorkBilling.lock!(jobs: [ job ]) : QuoteWork.lock!(quote.id)
       quote.reload
-      raise Refused, "Only an approved quote can take a deposit." unless quote.approved?
+      refuse_take!(quote)
 
       cents = amount_cents(quote, kind, value)
       raise Refused, "A deposit can't be $0.00." unless cents.positive?
 
-      room = new(quote).room_cents
+      room = self.for(quote).room_cents
       raise Refused, limit_message(quote, room) if cents > room
 
-      invoice = Invoice.new(kind: "deposit", client: quote.client, property: quote.property, quote:, created_by: by, currency: quote.currency,
+      invoice = Invoice.new(kind: "deposit", client: quote.client, property: quote.property, quote: (quote unless job), job:, created_by: by, currency: quote.currency,
                             title: "Deposit for #{quote.title || quote.number}", tax_rates: [], prices_include_tax: false).due_on_receipt! # #645
       item = invoice.line_items.build(key: SecureRandom.uuid, position: 0, name: "Deposit for #{quote.number}", quantity: 1, taxable: false)
       item.unit_price_cents = cents
       invoice.save!
-      invoice.record!(:created, by:, from: "quote", number: quote.number)
+      invoice.record!(:created, by:, from: job ? "job" : "quote", number: quote.number)
       invoice
     end
+  end
+
+  def self.refuse_take!(source)
+    unless source.is_a?(Job)
+      raise Refused, "Only an approved quote can take a deposit." unless source.approved?
+      return
+    end
+    raise Refused, "#{source.number} is from quote #{source.quote.number}: take the deposit on the quote." if source.quote
+    raise Refused, "#{source.number} is #{source.status_label.downcase}: a deposit is for work still to do." unless source.open?
   end
 
   # Take back: with no work invoice left to come, a take-back invoice for each deposit a refund

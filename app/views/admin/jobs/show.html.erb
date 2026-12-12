@@ -130,10 +130,13 @@
     <% progress_blocked = job.open? && ledger.progress_blocked? %><%# B11: nothing it could bill would leave room for the discount %>
     <% progress_ok = job.open? && !job.quote&.recurring? && !progress_blocked && ledger.progress_left?(job:) %><%# nothing left: a draft may bill it all %>
     <%# PAY-07: as on the quote page, billing a quote's work before any of it is under way is a
-        deposit (on the quote); progress billing comes once work is under way. %>
-    <% deposits = (QuoteDeposits.new(job.quote) if job.quote&.approved? && progress_ok) %>
+        deposit (on the quote); progress billing comes once work is under way. #645: a job without a
+        quote takes its own deposits the same way. %>
+    <% deposit_source = job.quote ? (job.quote if job.quote.approved?) : job %>
+    <% deposits = (QuoteDeposits.for(deposit_source) if deposit_source && progress_ok) %>
     <% under_way = deposits.nil? || deposits.work_under_way? %>
-    <% deposit_button = (render("admin/quotes/take_deposit", quote: job.quote, room: deposits.room_cents, button_class: button_classes(:tertiary, :sm)) if !under_way && deposits.room_cents.positive?) %>
+    <% deposit_button = (render("admin/quotes/take_deposit", quote: deposit_source, room: deposits.room_cents, button_class: button_classes(:tertiary, :sm),
+                                url: (job.quote ? admin_quote_deposits_path(job.quote) : admin_job_deposits_path(job))) if !under_way && deposits.room_cents.positive?) %>
     <% progress_ok &&= under_way %>
     <%# #506 (owner, 2026-12-01): it asks "Bill N% of what's left", with the discount when some is left. %>
     <% progress_button = (render("admin/invoices/create_with_discount", url: admin_job_invoices_path(job, progress: 1), label: "Create progress invoice", left: discount_left, currency: job.currency, percent: true,
@@ -152,6 +155,10 @@
       <% if progress_blocked %><p class="border-t border-line px-5 py-3 text-sm2 text-muted" id="job-progress-blocked"><%= BillingLedger::PROGRESS_BLOCKED %></p><% end %>
       <%= render "admin/invoices/progress_summary", summary: ledger.summary(job:), currency: job.currency, id: "job-progress" %>
       <%= render "admin/invoices/unused_discount", ledger: (ledger if job.quote&.approved?), currency: job.currency, id: "job-discount-unused" %>
+      <% if !job.quote && (taken = QuoteDeposits.for(job).summary).any? %><%# #645: a job's own deposits (a quote's are on the quote) %>
+        <p class="border-t border-line px-5 py-3 text-sm2 text-muted" id="job-deposits">Deposits: <%= money(Money.new(taken.paid, job.currency)) %> paid,
+          <%= money(Money.new(taken.taken_off, job.currency)) %> taken off invoices, <%= money(Money.new(taken.left, job.currency)) %> left<%= taken.unused.positive? ? " and not used: refund it from where it was paid" : "" %>.</p>
+      <% end %>
       <% job_payments = Payment.where(invoice_id: invoices.map(&:id)).includes(:invoice).chronological.to_a %>
       <% if job_payments.any? %><%# PAY-05: what's been paid on them; Stripe's reference is only on the invoice (PLT-18) %>
         <ul class="list border-t border-line" id="job-payments" aria-label="Payments">

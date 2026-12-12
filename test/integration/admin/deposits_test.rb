@@ -282,4 +282,47 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_not_found_across_businesses { post admin_quote_deposits_path(theirs), params: { amount: "1", deposit_kind: "amount" } }
     assert_not_found_across_businesses { post admin_quote_take_back_path(theirs) }
   end
+  # #645 (owner, D1): a job without a quote takes its own deposits.
+  def lone_job(business = @business) = as_business(business) do
+    client = Client.create!(display_name: "Sam Ray", contact_methods_attributes: [ { kind: "phone", value: "5550100101" } ])
+    Job.create!(client:, title: "Water heater", line_items_attributes: [ { name: "Water heater", quantity: 1, unit_price: "2070" } ])
+  end
+
+  test "#645: a job without a quote takes a deposit before the work; the client sees it as a deposit; progress after" do
+    job = lone_job
+    get admin_job_path(job)
+    assert_select "#job-progress-invoice", 0
+    assert_select "#quote-take-deposit-dialog form[action=?]", admin_job_deposits_path(job) do
+      assert_select "select#deposit-kind option[value=percent][selected]", /% of the job's total/
+      assert_select ".help", /The job's total is \$2,070\.00\. At most \$2,070\.00/
+    end
+    post admin_job_deposits_path(job), params: { amount: "3000", deposit_kind: "amount" }
+    assert_redirected_to admin_job_path(job)
+    assert_equal "3000", flash[:deposit]["value"], "too much comes back to the dialog"
+    post admin_job_deposits_path(job), params: { amount: "50", deposit_kind: "percent" }
+    deposit = latest
+    assert_redirected_to edit_admin_invoice_path(deposit)
+    assert_equal "Deposit invoice #{deposit.number} started for job #{job.number}. Send it when it's ready.", flash[:notice]
+    send!(deposit)
+    pay!(deposit)
+    get admin_job_path(job)
+    assert_select "#job-deposits", /Deposits: \$1,035\.00 paid,\s*\$0\.00 taken off invoices, \$1,035\.00 left/
+    get admin_invoice_path(deposit)
+    assert_select "#invoice-deposit", /money up front for the job/
+    get client_link_path(as_business(@business) { deposit.client_link! }.token)
+    assert_select "#invoice-deposit-note", /A deposit for this work/
+
+    as_business(@business) { job.reload.update_columns(status: "in_progress") }
+    get admin_job_path(job)
+    assert_select "button#job-progress-invoice", /Create progress invoice/
+    assert_select "#job-progress-invoice-deposit-note", /Deposits paid: \$1,035\.00/
+  end
+
+  test "#645: office roles take a job's deposit; technicians can't; another business's job isn't found; a quote's job uses the quote" do
+    job = lone_job
+    assert_not_found_across_businesses { post admin_job_deposits_path(lone_job(businesses(:two))), params: { amount: "1", deposit_kind: "amount" } }
+    post admin_job_deposits_path(make), params: { amount: "1", deposit_kind: "amount" }
+    assert_match "take the deposit on the quote", flash[:alert]
+    assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_job_deposits_path(job), params: { amount: "1", deposit_kind: "amount" } }
+  end
 end

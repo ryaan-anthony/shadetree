@@ -26,8 +26,11 @@ module DepositInvoice
     validate :deposit_is_one_untaxed_line, if: -> { deposit_kind? && status_in_database.in?([ nil, "draft" ]) }
     validate :deposit_within_the_cap, if: -> { deposit? && status_in_database.in?([ nil, "draft" ]) && errors.empty? }
     validate :take_back_within_what_is_over_applied, if: -> { take_back? && status_in_database.in?([ nil, "draft" ]) && errors.empty? }
-    after_save :settle_deposits!, if: -> { kind.in?(%w[work take_back]) && quote_id && (saved_change_to_sent_at? || (saved_change_to_status? && void?)) }
+    after_save :settle_deposits!, if: -> { kind.in?(%w[work take_back]) && (quote_id || job_id) && (saved_change_to_sent_at? || (saved_change_to_status? && void?)) }
   end
+
+  # What a deposit is for: its quote, or (#645) a job without a quote.
+  def deposit_source = quote || job
 
   # PAY-07: each deposit this invoice applies or takes back (a take-back invoice: its deposit)
   # works out what covers it again, and its status with it.
@@ -65,9 +68,9 @@ module DepositInvoice
       rest = balance.cents
       raise ArgumentError, "#{number} isn't asking for anything." unless rest.positive?
 
-      ledger = QuoteDeposits.new(quote)
+      ledger = QuoteDeposits.for(deposit_source)
       entry = ledger.deposits.find { _1.invoice.id == id }
-      raise ArgumentError, "#{quote.number} still has work to bill: what's paid of #{number} comes off it." unless entry && ledger.releasable?(entry)
+      raise ArgumentError, "#{deposit_source.number} still has work to bill: what's paid of #{number} comes off it." unless entry && ledger.releasable?(entry)
 
       update_columns(deposit_released_cents: deposit_released_cents + rest)
       record!(:deposit_released, by:, amount_cents: rest, currency:)
@@ -84,7 +87,7 @@ module DepositInvoice
 
   # "Deposit" on staff and client pages, beside its number.
   def kind_note
-    if deposit? then "Deposit for #{quote&.number}"
+    if deposit? then "Deposit for #{deposit_source&.number}"
     elsif take_back? then "Deposit refunded on #{deposit_invoice&.number}"
     end
   end
@@ -100,8 +103,8 @@ module DepositInvoice
 
   def deposit_is_one_untaxed_line
     noun = deposit? ? "A deposit" : "A take-back"
-    errors.add(:base, "#{noun} needs an approved quote.") if quote.nil? || (deposit? && !quote.approved?)
-    errors.add(:base, "A take-back names the deposit it takes back.") if take_back? && (deposit_invoice.nil? || deposit_invoice.quote_id != quote_id || !deposit_invoice.deposit?)
+    errors.add(:base, "#{noun} needs an approved quote, or a job without one.") if deposit_source.nil? || (deposit? && quote && !quote.approved?) || (job && quote.nil? && job.quote_id)
+    errors.add(:base, "A take-back names the deposit it takes back.") if take_back? && (deposit_invoice.nil? || deposit_invoice.deposit_source != deposit_source || !deposit_invoice.deposit?)
     lines = current_line_items
     return errors.add(:base, "#{noun} has one line, its amount.") unless lines.one?
 
@@ -112,14 +115,14 @@ module DepositInvoice
   end
 
   def deposit_within_the_cap
-    QuoteWork.lock!(quote_id)
-    room = QuoteDeposits.new(quote, except: self).room_cents
-    errors.add(:base, QuoteDeposits.limit_message(quote, room)) if totals.total.cents > room
+    lock_billing!
+    room = QuoteDeposits.for(deposit_source, except: self).room_cents
+    errors.add(:base, QuoteDeposits.limit_message(deposit_source, room)) if totals.total.cents > room
   end
 
   def take_back_within_what_is_over_applied
-    QuoteWork.lock!(quote_id)
-    over = QuoteDeposits.new(quote, except: self).deposits.find { _1.invoice.id == deposit_invoice_id }&.over_applied.to_i
+    lock_billing!
+    over = QuoteDeposits.for(deposit_source, except: self).deposits.find { _1.invoice.id == deposit_invoice_id }&.over_applied.to_i
     return if totals.total.cents <= over
 
     errors.add(:base, "Only #{Money.new(over, currency).format} of #{deposit_invoice.number} is over-applied, so that's the most to take back.")
