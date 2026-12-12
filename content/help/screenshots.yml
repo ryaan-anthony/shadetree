@@ -24,8 +24,8 @@ change-order-builder:
   digest: b5094edb5f56852ec2aedfb52ccfe9f5ee85f882af32f7a9a255a4f4fbbeebce
   captured_on: '2026-12-03'
 change-order-client:
-  digest: 86e9b07ae78d9ad3b52cc26222ab1dbf56ad78cc29987114f76b3b8b9a3adf70
-  captured_on: '2026-12-02'
+  digest: '0832572edc9b1affd52e084d015849da3beab507eb30e504d4c1d9713f226c33'
+  captured_on: '2026-12-12'
 client-invoice-page:
   digest: 452bb7ddffed2dfef82abe85ead03948ba36a4657ef56f1a9a39076b7ac18579
   captured_on: '2026-12-02'
