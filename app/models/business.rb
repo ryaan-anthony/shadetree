@@ -159,6 +159,7 @@ class Business < ApplicationRecord
   # #580: no payment, bank or platform brand in the name or handle (BrandBlocklist), on sign-up and
   # on rename; names already saved aren't re-checked until they change.
   validate :not_a_brand
+  include CheckedContactDetails # #673: no Shadetree or brand email; the phone checked like a client's
 
   # A free handle based on a business name ("Oakline Lawn & Care" -> "oakline-lawn-care"). #498:
   # apostrophes go, rather than becoming dashes ("Big Sal's" -> "big-sals"); existing handles stay.

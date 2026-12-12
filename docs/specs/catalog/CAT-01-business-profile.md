@@ -59,6 +59,15 @@ current multi-tab setup screen with one clear settings area.
   distinctive brands match anywhere in the letters; ordinary words (Square, Chase, Stripe, Visa,
   Citi) only beside or run together with a money word ("Chase Bank", "VisaPay"), so "Chase Lawn
   Care" passes; Shadetree only as the word "shadetree", so "Shade Tree Lawn" passes.
+- #673 (owner, D3, 2026-12-12): the list also has tech-support and phone/cable brands (Microsoft,
+  Apple, Amazon, Google, Geek Squad, Best Buy, Norton, McAfee, Comcast/Xfinity, AT&T, Verizon,
+  T-Mobile, Spectrum). Those that are also surnames or ordinary words (Apple, Amazon, Norton,
+  McAfee, Spectrum) match only beside a money word or in a name that says "support" or "help desk",
+  so "Apple Valley Plumbing" and "Norton Electric" pass; AT&T and T-Mobile only as words. The
+  business email (and a location's) can't be a Shadetree address, a listed brand's own domain or an
+  address that passes for a brand; free mailboxes (Gmail, Outlook, iCloud, AT&T, Comcast…) are
+  fine. The business and location phone is checked like a client's (7 to 15 digits). Each is
+  checked when it changes. A test keeps a list of real trade names that must pass.
 - #289, 2026-11-22: Settings has one entry point (/admin/settings, the first page the member can
   open) and four groups: Business (details, hours, locations, branding, request form), Money
   (quotes, jobs & invoices; taxes; card payments), Messages (emails to clients, automations) and

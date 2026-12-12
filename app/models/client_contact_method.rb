@@ -60,9 +60,17 @@ class ClientContactMethod < ApplicationRecord
   private
 
   def phone_has_enough_digits
+    problem = self.class.phone_problem(value)
+    errors.add(:value, problem) if problem
+  end
+
+  public
+
+  # What's wrong with a phone number, or nil. #673: business and location phones use it too.
+  def self.phone_problem(value)
     digits = value.to_s.gsub(/\D/, "").length
     return if value.blank? || digits.between?(MIN_PHONE_DIGITS, MAX_PHONE_DIGITS)
 
-    errors.add(:value, "needs #{MIN_PHONE_DIGITS} to #{MAX_PHONE_DIGITS} digits")
+    "needs #{MIN_PHONE_DIGITS} to #{MAX_PHONE_DIGITS} digits"
   end
 end
