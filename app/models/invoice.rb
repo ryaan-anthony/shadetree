@@ -11,6 +11,7 @@ class Invoice < ApplicationRecord
   include AtLocation # CAT-07
   include LocationRepricing # CAT-08
   include PricedDocument
+  include PoReference # #656
   include BuiltDocument
   include DocumentAttachments
   include HasPdf
@@ -80,6 +81,7 @@ class Invoice < ApplicationRecord
   end
 
   normalizes :title, with: ->(value) { value.to_s.squish.presence }
+  before_validation(on: :create) { self.po_reference ||= job&.po_reference || quote&.po_reference } # #656
   normalizes :message, :internal_notes, :terms, with: ->(value) { value.to_s.strip.presence }
 
   validates :number, presence: true
@@ -276,7 +278,7 @@ class Invoice < ApplicationRecord
   # What the client was sent, for the revision record.
   def snapshot
     {
-      "title" => title, "issued_on" => issued_on.iso8601, "due_on" => due_on.iso8601, "payment_terms" => payment_terms,
+      "title" => title, "po_reference" => po_reference, "issued_on" => issued_on.iso8601, "due_on" => due_on.iso8601, "payment_terms" => payment_terms,
       "message" => message, "terms" => terms, "currency" => currency, "tax_rates" => tax_rates, "prices_include_tax" => prices_include_tax,
       "discount" => discount_value&.to_s, "discount_kind" => discount_kind, "subtotal_cents" => subtotal_cents, "tax_cents" => tax_cents,
       "total_cents" => total_cents, "quote_discount_share_cents" => quote_discount_share_cents, "quote_discount_parts" => quote_discount_parts, "tax_prior" => tax_prior, "credits" => credits.map(&:snapshot),
@@ -709,7 +711,7 @@ class Invoice < ApplicationRecord
 
   # Puts back what a revision recorded (Invoice#snapshot), for discard_revision!.
   def restore_snapshot(data)
-    assign_attributes(data.slice(*%w[title issued_on due_on payment_terms message terms tax_rates prices_include_tax]))
+    assign_attributes(data.slice(*%w[title po_reference issued_on due_on payment_terms message terms tax_rates prices_include_tax]))
     set_discount(data["discount_kind"], data["discount"])
     # PAY-06: a line keeps its key (so it's the same row, with its claim) and what it bills.
     lines = data["lines"].map { _1.slice(*%w[name description quantity unit taxable discount_kind]).merge("key" => _1["key"] || SecureRandom.uuid, "discount_value" => _1["discount"]) }

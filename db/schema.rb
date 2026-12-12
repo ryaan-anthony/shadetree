@@ -890,6 +890,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
     t.bigint "deposit_released_cents", default: 0, null: false
     t.jsonb "sent_details", default: {}, null: false
     t.boolean "upfront", default: false, null: false
+    t.string "po_reference"
     t.index ["business_id", "location_id"], name: "index_invoices_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_invoices_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "due_on"], name: "index_invoices_on_business_id_and_status_and_due_on"
@@ -1042,6 +1043,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
     t.bigint "series_id"
     t.integer "occurrence"
     t.bigint "service_request_id"
+    t.string "po_reference"
     t.index ["business_id", "location_id"], name: "index_jobs_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_jobs_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "created_at"], name: "index_jobs_on_business_id_and_status_and_created_at"
@@ -1534,6 +1536,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
     t.integer "lines_finished_count", default: 0, null: false
     t.bigint "rest_of_quote_id"
     t.jsonb "sent_details", default: {}, null: false
+    t.string "po_reference"
     t.index ["business_id", "archived_at", "created_at"], name: "index_quotes_on_business_id_and_archived_at_and_created_at"
     t.index ["business_id", "location_id"], name: "index_quotes_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_quotes_on_business_id_and_number", unique: true

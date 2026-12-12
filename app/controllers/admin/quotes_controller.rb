@@ -232,7 +232,7 @@ class Admin::QuotesController < Admin::BaseController
 
   def builder_params
     params.require(:quote).permit(
-      :lock_version, :lines_present, :client, :property, :location, :title, :message, :internal_notes, :terms, :expires_on, :prices_include_tax,
+      :lock_version, :lines_present, :client, :property, :location, :title, :po_reference, :message, :internal_notes, :terms, :expires_on, :prices_include_tax,
       :discount_kind, :discount_value, :recurring,
       series: [ :frequency, :interval_months, :starts_on, :ends, :occurrences_count, :ends_on, :timing, :start_time, :window_end_time, :duration_hours, { crew_ids: [] } ],
       tax_rates: [], lines: [ %i[key catalog_item name description quantity unit unit_price taxable discount_kind discount_value confirm_large] ],
@@ -249,7 +249,7 @@ class Admin::QuotesController < Admin::BaseController
     assign_property(attrs[:property]) if attrs.key?(:property)
     @quote.location = picked_location(attrs[:location]) || @quote.location if attrs.key?(:location)
     @location_changed = @quote.location_id_changed? # CAT-08: offer the new location's prices
-    @quote.assign_attributes(attrs.slice(:title, :message, :internal_notes, :terms, :expires_on, :prices_include_tax))
+    @quote.assign_attributes(attrs.slice(:title, :po_reference, :message, :internal_notes, :terms, :expires_on, :prices_include_tax))
     @quote.set_discount(attrs[:discount_kind], attrs[:discount_value]) if attrs.key?(:discount_kind)
     # After a client change the ticks were for the old client; change_client chose the taxes.
     @quote.tax_rate_list = chosen_tax_rates(attrs[:tax_rates]) if attrs.key?(:tax_rates) && !@client_changed # #586: @tax_rate_note

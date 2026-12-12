@@ -65,6 +65,7 @@ class QuoteResponse < ApplicationRecord
       "totals" => { "subtotal_cents" => totals.subtotal.cents, "discount_cents" => quote.discount_total_cents,
                     "tax_cents" => totals.tax_total.cents, "total_cents" => totals.total.cents },
       "terms" => quote.terms,
+      **(quote.po_reference ? { "po_reference" => quote.po_reference } : {}), # #656, only when there is one
       # JOB-10: how a repeating quote repeats, as approved (only on repeating quotes).
       **(quote.recurring? ? { "schedule" => schedule_of(quote.series, totals.total) } : {})
     }

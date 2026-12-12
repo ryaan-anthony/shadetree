@@ -7,7 +7,7 @@
 class QuoteRevisionDiff
   LINE_FIELDS = { "description" => "description", "quantity" => "quantity", "unit" => "unit", "unit_price_cents" => "price",
                   "taxable" => "tax", "discount_value" => "discount" }.freeze
-  FIELDS = { "title" => "Title", "message" => "Message", "terms" => "Terms", "property" => "Property", "discount" => "Discount",
+  FIELDS = { "title" => "Title", "po_reference" => "PO / reference", "message" => "Message", "terms" => "Terms", "property" => "Property", "discount" => "Discount",
              "tax_rates" => "Taxes", "prices_include_tax" => "Tax-inclusive pricing", "files" => "Files" }.freeze
 
   def initialize(before, after)
