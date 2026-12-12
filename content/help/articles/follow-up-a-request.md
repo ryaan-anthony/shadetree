@@ -3,7 +3,7 @@ title: Send someone to look at a request
 summary: Give a request to a teammate for a site visit or a call, and what they see and do on their phone.
 category: clients-requests
 topics: []
-reviewed: 2026-12-09
+reviewed: 2026-12-12
 screenshots:
   - name: assign-follow-up
     path: /admin/requests/:request/follow-up/edit
@@ -39,7 +39,8 @@ and press **Move or reassign**, or **Unassign**.
 ## What they see and do
 
 On their phone, the follow-up is on **My day**. They open it to see what the client asked for,
-the address with **Directions**, and **Call** and **Text** buttons.
+the address with **Directions** (the request's, or else the client's billing or only address), **Call**
+and **Text** for each phone number, and **Email** for each email address.
 
 ![A follow-up on My day: add site photos and what you found, then press Mark site visit done](my-day-request)
 
