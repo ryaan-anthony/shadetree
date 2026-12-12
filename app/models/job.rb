@@ -276,21 +276,25 @@ class Job < ApplicationRecord
 
   # Status changes take the row lock and look again, so two people pressing at once (or a visit
   # changing it, JOB-02) can't both win.
-  # Finishing a job finishes its visits too (JOB-02): a visit under way is done, and ones not
-  # started are cancelled. Cancelling a job cancels all its open visits.
+  # Finishing a job finishes its visits too (JOB-02). #643: `visit_choices` ({ visit id => "done" or
+  # "not_needed" }) is the Complete dialog's choice; by default a visit under way or dated today or
+  # earlier is done (finished now, with no start time if nobody tapped Start), and a later one is
+  # not needed (cancelled, "Not needed: job completed", #496). Cancelling a job cancels all its open visits.
   # Completing a job doesn't email the client about visits it cancels (the work is done); they
   # simply count as what the client knows.
   #
   # JOB-09: completing confirms what was done (`done`: { job line id =>
   # quantity }, else each line's logged total, else what it booked); it's final. Lines added on
   # site without a price get one first (`prices`: { job line id => amount }; $0 typed on purpose).
-  def complete!(by:, notify_client: false, done: nil, prices: nil, confirm_large: false)
+  # #643: `hours` ({ job line id => hours }): the hourly lines' figures (TimeTracking.hours_at_completion!).
+  def complete!(by:, notify_client: false, done: nil, prices: nil, confirm_large: false, visit_choices: nil, hours: nil)
     under_quote_lock do
       raise NotOpen, "#{number} is already #{status_label.downcase}." unless open?
 
       price_site_lines!(prices.to_h.transform_keys(&:to_i))
       TimeTracking.stop_visits!(self, visits.open.to_a, by:) # JOB-11: the time counts (the visits' locks come later)
-      confirmed, extra_hours = TimeTracking.for_completion(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)))
+      typed = TimeTracking.hours_at_completion!(self, hours.to_h.transform_keys(&:to_i), by:) # #643: hourly lines' hours, as office time
+      confirmed, extra_hours = TimeTracking.for_completion(self, done_so_far.merge(done.to_h.transform_keys(&:to_i)).merge(typed))
       overrun = QuoteWork.confirm!(self, confirmed, quote_lines, confirm_large:)
       line_items.reset
       TimeTracking.completed!(self, extra_hours, overrun) # JOB-11: "Bill actual hours" past the estimate
@@ -298,7 +302,11 @@ class Job < ApplicationRecord
       QuoteWork.refresh!(quote_id, by:) if quote_id # QTE-09: the quote may close
       offer_work_done!(by:, extras: overrun) if quote_id # QTE-10: overrun work and lines added on site
       ActiveRecord.after_all_transactions_commit { Automation.trigger("job_completed", self) } unless Current.automation_run # NTF-04
-      ended = visits.open.lock.to_a.each { _1.finish!(_1.status == "in_progress" ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false, by_job: true) }
+      choices = visit_choices.to_h
+      ended = visits.open.lock.to_a.each do |visit|
+        finished = choices.key?(visit.id) ? choices[visit.id] == "done" : visit_done_by_default?(visit)
+        visit.finish!(finished ? "completed" : "cancelled", by:, reason: Visit::JOB_COMPLETED, notify: false, by_job: true)
+      end
       tell_crew_job_ended(ended, "completed", by:)
       ended.find { _1.status == "cancelled" }&.tell_client(notify_client, ended, by:)
     end
@@ -373,6 +381,9 @@ class Job < ApplicationRecord
 
     upcoming.first.notify_crew("visit_cancelled", crew, "#{title} (#{number}) was #{how}: your #{upcoming.size == 1 ? "visit is" : "#{upcoming.size} visits are"} cancelled", by:)
   end
+
+  # #643: what the Complete dialog ticks: a visit under way, or one dated today or earlier.
+  def visit_done_by_default?(visit) = visit.status == "in_progress" || visit.scheduled_on <= business.today
 
   # JOB-04 (#496): the crew has finished: nothing left to happen and some of it was done. An open
   # job then waits for the office's Complete.

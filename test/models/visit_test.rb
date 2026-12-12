@@ -86,7 +86,7 @@ class VisitTest < ActiveSupport::TestCase
 
   test "completing a job finishes its visits; cancelling cancels them; finished jobs take no new visits" do
     under_way = visit.tap { _1.update_columns(status: "in_progress") }
-    later = visit(scheduled_on: Date.new(2026, 12, 1))
+    later = visit(scheduled_on: @business.today + 30) # #643: a past one would be done
     as_business(@business) { @job.reload.complete!(by: @owner) }
     assert_equal [ "completed", "cancelled" ], [ under_way.reload.status, later.reload.status ]
     assert_equal "Job completed", later.cancel_reason

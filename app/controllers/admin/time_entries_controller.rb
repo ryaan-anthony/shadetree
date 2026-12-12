@@ -13,7 +13,7 @@ class Admin::TimeEntriesController < Admin::BaseController
     @job = @visit&.job || jobs.find_by_param!(params[:job])
     @entry = TimeEntry.new(job: @job, visit: @visit || @job.visits.order(:scheduled_on, :id).first, user: (current_user unless office?),
                            job_line_item: TimeTracking.default_line(@job))
-    @date = (@entry.visit&.scheduled_on || current_business.today)
+    @date = default_day(@entry.visit)
   end
 
   def create
@@ -89,6 +89,15 @@ class Admin::TimeEntriesController < Admin::BaseController
   end
 
   def chosen_line(job) = TimeTracking.hourly_lines(job).find { _1.id.to_s == params.dig(:time_entry, :job_line_item_id).to_s }
+
+  # #643: the day the visit started, else its date, never a day still to come: a visit worked early
+  # (Start anyway) has its time today, and a later day would only be refused as in the future.
+  def default_day(visit)
+    today = current_business.today
+    return today unless visit
+
+    visit.started_at&.in_time_zone(visit.time_zone)&.to_date || [ visit.scheduled_on, today ].min
+  end
 
   def form_date
     Date.iso8601(params.dig(:time_entry, :date).to_s)

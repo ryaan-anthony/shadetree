@@ -1,0 +1,13 @@
+<%# locals: (job:) -%>
+<%# #643: before Create invoice, what may bill wrong: an hourly item at 0 hours, or time marked "Check
+    this time". Nothing is blocked: a completed job's time changes until it's invoiced (JOB-11). %>
+<% zero = WorkBilling.unbilled_lines(job).select { TimeTracking.hourly?(_1) && _1.quantity.to_d.zero? && _1.unit_price_cents.positive? } %>
+<% checks = TimeEntry.kept.where(job_id: job.id, check_time: true).count %>
+<% if zero.any? || checks.positive? %>
+  <div class="banner banner-warning mb-4" id="job-invoice-checks"><%= icon "alert-triangle" %>
+    <p class="flex-1">Before you invoice:
+      <%= [ ("#{zero.map(&:name).to_sentence} would bill 0 hours" if zero.any?),
+            ("#{pluralize(checks, "time entry")} #{checks == 1 ? "is" : "are"} marked Check this time" if checks.positive?) ].compact.join(", and ") %>.
+      <%= link_to "Check the time", admin_job_path(job, anchor: "job-time"), class: "text-action" %></p>
+  </div>
+<% end %>

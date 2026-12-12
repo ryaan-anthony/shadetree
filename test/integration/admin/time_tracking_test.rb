@@ -153,6 +153,45 @@ class Admin::TimeTrackingTest < ActionDispatch::IntegrationTest
     assert_equal [ 6, "bill_actual" ], as_business(@business) { @business.reload.slice(:time_rounding_minutes, :time_over_estimate).values }
   end
 
+  # #643 (Summit): a visit started ahead of its date gets its time on the day it was worked.
+  test "Add time on a visit started early starts on that day, and the real times can be saved" do
+    later = as_business(@business) do
+      @job.visits.new(scheduled_on: @business.today + 3, timing: "anytime", assignee_ids: [ @marcus.id ]).tap { _1.schedule!(by: @owner) }
+    end
+    @visit.update_columns(scheduled_on: @business.today + 2) # the job's first visit is still to come
+    as(@marcus) { patch start_admin_my_visit_path(later), params: { timer: "1" } }
+    as(@owner) do
+      get new_admin_time_entry_path(job: @job.uid)
+      assert_select "input[name='time_entry[date]'][value='#{@business.today.iso8601}']", 1, "never a day still to come"
+      get new_admin_time_entry_path(visit: later.uid)
+      assert_select "input[name='time_entry[date]'][value='#{@business.today.iso8601}']", 1, "the day it was started"
+      entry = as_business(@business) { TimeEntry.running.sole }
+      travel 1.minute
+      patch admin_time_entry_path(entry), params: { time_entry: { date: @business.today.iso8601, start: "00:00", stop: "00:01" } }
+      assert_redirected_to admin_job_path(@job, anchor: "job-time")
+      assert_equal 60, as_business(@business) { entry.reload.seconds }
+    end
+  end
+
+  # #643: no timer, then the invoice: hours start at what was booked; 0 h or a time to check warns.
+  test "Complete shows tracked and booked hours with a box; Create invoice warns about 0 hours and time to check" do
+    as(@owner) do
+      get admin_job_path(@job)
+      assert_select "#hours_note_#{@pruning.id}", /Tracked 0 h · Booked 5 hours/
+      assert_select "input[name='hours[#{@pruning.id}]'][value='5']"
+      patch complete_admin_job_path(@job), params: { hours: { @pruning.id => "0" } }
+      assert_equal "completed", @job.reload.status
+      get admin_job_path(@job)
+      assert_select "#job-invoice-checks", /Pruning would bill 0 hours/
+      as_business(@business) { TimeEntry.create!(job: @job, visit: @visit, user: @marcus, job_line_item: @pruning, started_at: 2.hours.ago, stopped_at: 1.hour.ago, source: "timer", check_time: true) }
+      get admin_job_path(@job)
+      assert_select "#job-invoice-checks", /1 time entry is marked Check this time/
+      post admin_job_invoices_path(@job)
+      assert_response :redirect
+      assert as_business(@business) { @job.invoices.exists? }, "a warning, not a block"
+    end
+  end
+
   test "Settings → Jobs shows the time tracking choices" do
     as(@owner) do
       get edit_admin_business_path(tab: "documents")

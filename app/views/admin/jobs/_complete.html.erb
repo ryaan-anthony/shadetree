@@ -7,25 +7,43 @@
 <div class="contents" data-controller="modal"<%= tag.attributes(data: { modal_open_value: ("true" if asked) }) %>>
   <button type="button" class="<%= button_classes(rank, *size) %>" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog"><%= icon "check" %> Complete</button>
   <%= modal id: "job-complete", title: "Complete #{job.number}?",
-            description: "Confirm what was done. Completing is final: anything not done stays off this job, and visits not started yet are marked not needed." do %>
+            description: "Confirm what was done and which visits happened. Completing is final: anything not done stays off this job." do %>
     <%= form_with url: complete_admin_job_path(job), method: :patch, class: "space-y-4" do %>
+      <% open_visits = job.visits.open.includes(:assignees).order(:scheduled_on, :id).to_a %>
+      <% if open_visits.any? %><%# #643: ticked by default when under way or dated today or earlier; the rest aren't needed %>
+        <fieldset class="space-y-2" id="job-complete-visits">
+          <legend class="text-sm font-semibold text-ink">Visits</legend>
+          <p class="text-sm2 text-muted">Ticked visits are marked done. The others are marked not needed.</p>
+          <% open_visits.each do |visit| %>
+            <% chosen = asked&.dig("visits", visit.id.to_s) %>
+            <%= hidden_field_tag "visits[#{visit.uid}]", "not_needed", id: nil %>
+            <label class="flex min-h-11 items-center gap-3 text-sm text-ink" for="visit_done_<%= visit.uid %>">
+              <%= check_box_tag "visits[#{visit.uid}]", "done", chosen ? chosen == "done" : job.visit_done_by_default?(visit), class: "checkbox", id: "visit_done_#{visit.uid}" %>
+              <span class="min-w-0 flex-1">Done: <%= visit.when_label %>
+                <span class="block text-sm2 text-muted"><%= safe_join([ visit.status_label, visit.assignees.map(&:full_name).to_sentence.presence ].compact, " · ") %></span></span>
+            </label>
+          <% end %>
+        </fieldset>
+      <% end %>
       <% if job.line_items.any? %>
         <ul class="space-y-3" aria-label="What was done">
           <% job.line_items.each do |line| %>
             <li class="flex items-center gap-3">
-              <% if TimeTracking.time_driven?(line) %><%# JOB-11: hours come from tracked time; change the time to change them %>
-                <% tracked = TimeTracking.tracked_hours(line) %>
+              <% if TimeTracking.hourly?(line) %><%# #643: tracked hours, else what was booked; a change is written as office time %>
+                <% tracked = TimeTracking.time_driven?(line) ? TimeTracking.tracked_hours(line) : 0 %>
                 <% over = tracked - TimeTracking.estimate(line, quote_lines) %>
-                <p class="min-w-0 flex-1 text-sm text-ink"><%= line.name %>
-                  <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %> · from tracked time</span>
+                <label class="min-w-0 flex-1 text-sm text-ink" for="hours_<%= line.id %>"><%= line.name %>
+                  <span class="block text-sm2 text-muted" id="hours_note_<%= line.id %>">Tracked <%= TimeTracking.hours_label(tracked) %> · Booked <%= line.quantity_label %></span>
                   <% if over.positive? %>
                     <span class="block text-sm2 text-muted" id="done_over_<%= line.id %>"><%= TimeTracking.hours_label(over) %> past the estimate:
                       <%= if current_business.time_over_estimate == "bill_actual" then "billed as extra hours"
                           elsif line.claim then "offered to the client on a change order"
                           else "won't be billed (not from a quote, so there's no change order)"
                           end %>.</span>
-                  <% end %></p>
-                <p class="w-24 text-right text-sm font-medium tabular-nums text-ink" id="done_<%= line.id %>"><%= TimeTracking.hours_label(tracked) %></p>
+                  <% end %></label>
+                <%= number_field_tag "hours[#{line.id}]", asked&.dig("hours", line.id.to_s) || QuoteWork.number(TimeTracking.completion_hours(line, done[line.id])),
+                                     min: QuoteWork.number(tracked), step: "any", inputmode: "decimal", class: "input w-24 text-right", id: "hours_#{line.id}",
+                                     "aria-describedby": "hours_note_#{line.id}" %>
               <% else %>
                 <label class="min-w-0 flex-1 text-sm text-ink" for="done_<%= line.id %>"><%= line.name %>
                   <span class="block text-sm2 text-muted">Booked <%= line.quantity_label %></span></label>
@@ -35,6 +53,9 @@
             </li>
           <% end %>
         </ul>
+      <% end %>
+      <% if job.line_items.any? { TimeTracking.hourly?(_1) } %>
+        <p class="text-sm2 text-muted" id="job-complete-hours-help">Hours start at the time tracked, or what was booked when none was. A different figure is added as your time, in steps of <%= current_business.time_rounding_minutes %> minutes, and shows under Time.</p>
       <% end %>
       <% if asked %>
         <div class="banner banner-warning" id="job-complete-confirm"><%= icon "alert-triangle" %>

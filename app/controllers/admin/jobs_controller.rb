@@ -69,15 +69,16 @@ class Admin::JobsController < Admin::BaseController
 
   def complete
     prices = prices_param # read before completing: a refusal rolls back, but not the loaded lines
-    @job.complete!(by: current_user, done: done_param, prices:, confirm_large: params[:confirm_large] == "1")
+    @job.complete!(by: current_user, done: done_param, prices:, confirm_large: params[:confirm_large] == "1", visit_choices: visits_param, hours: hours_param)
     # QTE-10: work beyond the quote waits for the client in a change order, or says why not yet.
     offer = if @job.work_done_refusal then " More was done than the quote has: ask the client once this is sorted. #{@job.work_done_refusal}"
     elsif @job.work_done_order then " Work beyond the quote is drafted as #{@job.work_done_order.label.downcase}: check it and send it to the client."
     end
     redirect_to admin_job_path(@job), notice: "Job #{@job.number} completed.#{offer}"
-  rescue Job::NotOpen, QuoteWork::Refused => error
+  rescue Job::NotOpen, QuoteWork::Refused, TimeTracking::Refused => error
     # #587: a quantity past the large limit opens the dialog again, as typed, to confirm.
-    flash[:job_complete] = { "done" => done_param.to_h.transform_keys(&:to_s), "prices" => prices.to_h.transform_keys(&:to_s), "message" => error.message } if error.is_a?(QuoteWork::LargeUnconfirmed)
+    flash[:job_complete] = { "done" => done_param.to_h.transform_keys(&:to_s), "prices" => prices.to_h.transform_keys(&:to_s), "visits" => visits_param.to_h.transform_keys(&:to_s), "hours" => hours_param.to_h.transform_keys(&:to_s),
+                             "message" => error.message } if error.is_a?(QuoteWork::LargeUnconfirmed)
     redirect_to admin_job_path(@job), alert: (error.message unless error.is_a?(QuoteWork::LargeUnconfirmed))
   end
 
@@ -105,6 +106,22 @@ class Admin::JobsController < Admin::BaseController
     return unless rows.respond_to?(:key?)
 
     @job.line_items.each_with_object({}) { |line, done| (value = rows[line.id.to_s].to_s.strip).match?(/\A-?\d*\.?\d+\z/) && done[line.id] = value }
+  end
+
+  # #643: the hourly lines' hours from the Complete dialog ({ job line id => hours }).
+  def hours_param
+    rows = params[:hours]
+    return unless rows.respond_to?(:key?)
+
+    TimeTracking.hourly_lines(@job).each_with_object({}) { |line, hours| (value = rows[line.id.to_s].to_s.strip).match?(/\A\d*\.?\d+\z/) && hours[line.id] = value }
+  end
+
+  # #643: each open visit Done or Not needed, from the Complete dialog ({ visit id => choice }).
+  def visits_param
+    rows = params[:visits]
+    return unless rows.respond_to?(:key?)
+
+    @job.visits.open.each_with_object({}) { |visit, choices| (choice = rows[visit.uid].to_s).in?(%w[done not_needed]) && choices[visit.id] = choice }
   end
 
   # JOB-09: prices typed at completion for lines added on site ({ job line id => amount }).

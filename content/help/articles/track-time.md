@@ -3,7 +3,7 @@ title: Track time on a visit
 summary: "Start and stop a timer from My day, type time you forgot, and bill hourly work on the hours actually spent, rounded the way you choose."
 category: schedule-jobs
 topics: [time_tracking]
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: track-time-visit
     path: /admin/my-day/visits/:visit
@@ -46,7 +46,8 @@ Start and is marked **Recorded offline**.
 ## Add or fix your time
 
 1. Under **Time**, press **Add time**, or **Edit** next to an entry.
-2. Set the **Day**, when it **Started** and when it **Stopped**.
+2. Set the **Day**, when it **Started** and when it **Stopped**. The day starts as the day the
+   visit was started, so time on a visit done ahead of its date goes on the day it was worked.
 3. Press **Add time** or **Save changes**.
 
 Each change is kept: **History** shows who changed it, when, and what it was before. **Remove this
@@ -70,6 +71,15 @@ extra hours is waiting for your client, withdraw it before lowering the time.
 
 Hours typed under **The work** before an item had tracked time aren't counted once it has: the
 item bills its tracked time.
+
+When you press **Complete** on the job, each item priced by the hour shows **Tracked** and
+**Booked**, with a box for the hours. It starts at the tracked hours, or at what was booked when
+nobody tracked any. If you change it, the difference is added as your time on the job's last
+visit, so it shows under **Time** with its history. To bill less than was tracked, change the
+time entries instead.
+
+Before you invoice a completed job, it warns you if an item would bill 0 hours, or if a time is
+marked **Check this time**. You can still create the invoice.
 
 ## Choose the rounding, and what happens past the estimate
 
