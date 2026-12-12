@@ -48,8 +48,8 @@ deactivate-member:
   digest: 7a986aedc234d1d25e4d29d1b065c0843cc8bd1b279c98267b56d3835810c4dc
   captured_on: '2026-12-03'
 email-settings:
-  digest: d4b024a2563cf0a94ee11ce663910e77df00d9ae739de5a0156368cbf70c12ad
-  captured_on: '2026-12-03'
+  digest: 80c6d0bee83a79ccd0d48a572834338ecacb8e9de5b9a16d79cfd8e574744a03
+  captured_on: '2026-12-10'
 emails-to-clients:
   digest: 8f51b1fd30b2b3ed6a45bacb26959af2769455fa21ca54f309c82abd7071555a
   captured_on: '2026-12-09'
@@ -93,7 +93,7 @@ location-prices:
   digest: 1d15f80ab4cff1491271c31d3d74fbd79c3e1a5ae687764e47a52fd6ca202a2f
   captured_on: '2026-12-02'
 locations-list:
-  digest: ba65637947100fa36a6fc8782d6bf84abcedc2a71fadad7287b8c1a6b8000c5a
+  digest: 6ece0ae5fff6238645400478b32dc8688a12d254acfec6c8c91887f9aa7c4139
   captured_on: '2026-12-09'
 my-day:
   digest: f75aea3e98ab061be47eea00e2752718fcdef7f0869610fa32bb6fc4dbd1c761
@@ -113,6 +113,9 @@ new-job:
 notifications:
   digest: 7611a51da163d31d97dd7302f6ebab611cf8788e972e443beeb78247d56f307a
   captured_on: '2026-12-02'
+plan-change-summary:
+  digest: cf63382572116d37856e6dd98de8a66c259bd44ba1e0a2cd899ca405116cb767
+  captured_on: '2026-12-10'
 plan-page:
   digest: 5ab9c73c4b3dc96aee7da42452ef53039b1486b267163d18d6d50d6521a1a470
   captured_on: '2026-12-09'

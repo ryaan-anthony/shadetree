@@ -6,7 +6,7 @@ class Admin::LocationsController < Admin::BaseController
   include BookedVisitsReview
   impersonation :allowed
   requires_permission :business_settings
-  before_action :set_location, only: %i[edit update archive restore]
+  before_action :set_location, only: %i[edit update archive restore activate]
 
   def index
     unless current_business.multiple_locations?
@@ -59,7 +59,7 @@ class Admin::LocationsController < Admin::BaseController
   def archive
     moved = @location.archive!.select(&:active?).map { _1.user.full_name }.sort_by(&:downcase)
     # #583: whose new documents now start somewhere else, said rather than changed silently
-    moved_note = " New documents from #{moved.to_sentence} now start at #{current_business.primary_location.name}." if moved.any?
+    moved_note = " New documents from #{moved.to_sentence} now start at #{current_business.working_location.name}." if moved.any?
     redirect_to admin_locations_path, notice: "#{@location.name} archived. Its quotes, jobs and invoices stay as they are.#{moved_note}"
   rescue ActiveRecord::RecordInvalid
     redirect_to admin_locations_path, alert: @location.errors.full_messages.to_sentence
@@ -68,6 +68,15 @@ class Admin::LocationsController < Admin::BaseController
   def restore
     @location.restore!
     redirect_to admin_locations_path, notice: "#{@location.name} restored."
+  rescue ArgumentError => error
+    redirect_to admin_locations_path, alert: error.message
+  end
+
+  # #622: on a plan with one location, swap which one takes new work.
+  def activate
+    moved = @location.make_active!.select(&:active?).map { _1.user.full_name }.sort_by(&:downcase)
+    moved_note = " New documents from #{moved.to_sentence} now start here." if moved.any?
+    redirect_to admin_locations_path, notice: "#{@location.name} is now the location taking new work. Work already booked at the others carries on.#{moved_note}"
   rescue ArgumentError => error
     redirect_to admin_locations_path, alert: error.message
   end

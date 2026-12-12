@@ -1,0 +1,8 @@
+<%# locals: (changes:, skip: [], closing: true) -%>
+<%# #622: what a lower plan changed (PlanDowngrade::Changes#sections). -%>
+<% changes.sections.reject { skip.include?(_1.first) }.each do |heading, sentence, items| %>
+<%= heading %>: <%= sentence %>
+<% items.each do |item| %>- <%= item %>
+<% end %>
+<% end %>
+<% if closing %>Nothing has been deleted. Upgrading switches paused automations back on and makes inactive locations active again.<% end %>

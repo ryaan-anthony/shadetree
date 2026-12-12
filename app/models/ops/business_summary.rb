@@ -41,6 +41,11 @@ class Ops::BusinessSummary
   # PAY-03: the connected payment account, or the last one if it was disconnected.
   def payment_account = as_business { PaymentAccount.current || PaymentAccount.order(:id).last }
 
+  # #622: what a smaller plan paused, kept for when it goes up again: automations paused over its
+  # limit and locations made inactive (deactivated members say why on their own row).
+  def paused_automations = as_business { AutomationRule.paused_over_limit.order(:name).to_a }
+  def inactive_locations = as_business { Location.inactive.ordered.to_a }
+
   # Clients served per usage period (BIL-02, #615), newest first.
   def usage_history(count: 6) = entitlements.period.history(count:).map { [ _1, _1.clients_served ] }
 

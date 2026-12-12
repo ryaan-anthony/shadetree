@@ -20,5 +20,19 @@ class Admin::PlansController < Admin::BaseController
     @subscription = Tenancy.with_business(@business) { @business.subscription }
     # #617: "Need more time? Add 7 days", for Owners while the business qualifies.
     @extension_offer = can?(:billing) && !impersonation && Billing::TrialExtension.eligible?(@business)
+    forget_abandoned_choices
+  end
+
+  private
+
+  # #622: downgrade choices saved on the summary but not followed by a change (the owner backed
+  # out of Stripe's page) are forgotten once Stripe has had time to tell us. A change that's
+  # scheduled, or a cancellation at the period's end for Free, keeps them.
+  def forget_abandoned_choices
+    choices = @business.downgrade_choices
+    return if impersonation || choices.blank? || Time.zone.parse(choices["chosen_at"].to_s).to_i > 10.minutes.ago.to_i
+
+    pending = @subscription&.scheduled_plan&.key || ("free" if @subscription&.live? && @subscription.cancel_at_period_end)
+    @business.update_columns(downgrade_choices: {}) unless pending == choices["plan"]
   end
 end

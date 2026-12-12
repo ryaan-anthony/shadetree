@@ -6,6 +6,8 @@
 #   checkout.portal                   # card, invoices, plan and interval, cancelling
 #   checkout.portal(flow: :payment)   # straight to updating the card
 #   checkout.complete!(session_id)    # back from Checkout: applies the new subscription at once
+#   checkout.schedule_downgrade!(plan, "monthly") # #622: a lower plan from the end of the paid period
+#   checkout.keep_current_plan!       # #622: undo a scheduled downgrade
 class Billing::Checkout
   class Unavailable < StandardError; end
   # The plan or interval can't be chosen (unknown, hidden, no such price, Free with nothing to cancel).
@@ -58,6 +60,46 @@ class Billing::Checkout
     subscription && Billing::SubscriptionSync.refresh!(@business, subscription)
   end
 
+  # #622: whether choosing `plan` waits for the end of the paid period. Decided here, by the plans'
+  # rank (their position), not by Stripe's price comparison: a lower paid plan, on a live
+  # subscription that isn't cancelled, is scheduled; anything else (an upgrade, another interval
+  # of the same plan, Free through the portal's cancel-at-period-end) goes through the portal.
+  def self.scheduled_switch?(business, plan, subscription = Tenancy.with_business(business) { business.subscription })
+    subscription&.live? && !subscription.cancel_at_period_end && subscription.plan && !plan.free? &&
+      plan.position < subscription.plan.position
+  end
+
+  # #622: moves a live subscription to `plan` at the end of the paid period, with a Stripe
+  # subscription schedule (no proration: the current period is already paid for). Choosing again
+  # replaces the scheduled change. Returns the mirrored subscription.
+  def schedule_downgrade!(plan, interval)
+    raise NotOffered unless plan.offers?(interval)
+
+    subscription = live_subscription or raise NotOffered
+    remote = gateway.retrieve_subscription(subscription.stripe_subscription_id)
+    item = remote.items.data.first
+    schedule_id = remote.respond_to?(:schedule) && remote.schedule
+    schedule_id = schedule_id.id if schedule_id.respond_to?(:id)
+    schedule = schedule_id.present? ? gateway.retrieve_subscription_schedule(schedule_id) : gateway.create_subscription_schedule(from_subscription: remote.id)
+    gateway.update_subscription_schedule(schedule.id, {
+      end_behavior: "release", proration_behavior: "none", metadata: { business_uid: @business.uid },
+      phases: [ { items: [ { price: item.price.id, quantity: 1 } ], start_date: schedule.phases.first.start_date, end_date: item.current_period_end },
+                { items: [ { price: price_id(plan, interval), quantity: 1 } ], duration: { interval: Plan::INTERVALS.fetch(interval), interval_count: 1 } } ]
+    })
+    Billing::SubscriptionSync.refresh!(@business, remote.id)
+  end
+
+  # #622: the owner keeps the plan they're on: the scheduled change is released (the subscription
+  # carries on as it is) and the saved downgrade choices are cleared.
+  def keep_current_plan!
+    subscription = live_subscription
+    if subscription&.stripe_schedule_id
+      gateway.release_subscription_schedule(subscription.stripe_schedule_id)
+      Billing::SubscriptionSync.refresh!(@business, subscription.stripe_subscription_id)
+    end
+    @business.update_columns(downgrade_choices: {})
+  end
+
   # BIL-05: subscribing during the business's trial keeps the rest of it (billing starts when it
   # ends) if at least TRIAL_KEPT_MIN is left, Stripe's minimum; otherwise the trial ends on paying.
   TRIAL_KEPT_MIN = 48.hours
@@ -101,6 +143,8 @@ class Billing::Checkout
   # A live subscription changes in the portal, on a page confirming the new plan and its prorated
   # cost (the portal only offers our public plans' prices).
   def switch(subscription, plan, interval)
+    # #622: an upgrade replaces a scheduled downgrade (Stripe won't update a scheduled subscription).
+    gateway.release_subscription_schedule(subscription.stripe_schedule_id) if subscription.stripe_schedule_id
     remote = gateway.retrieve_subscription(subscription.stripe_subscription_id)
     item = remote.items.data.first
     session = gateway.create_portal_session(

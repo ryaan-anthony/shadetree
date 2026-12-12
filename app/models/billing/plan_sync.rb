@@ -87,7 +87,9 @@ class Billing::PlanSync
   end
 
   # Owners can update their card, see invoices, switch between public paid plans and intervals
-  # (prorated), and cancel at the end of the period. Hidden plans can't be chosen there.
+  # (prorated), and cancel at the end of the period. Hidden plans can't be chosen there. A switch
+  # to a cheaper price (Business → Pro, yearly → monthly) waits for the end of the paid period
+  # (#622, BIL-05): until then everything keeps working; upgrades start straight away.
   def sync_portal
     products = Plan.listed.reject(&:free?).filter_map do |plan|
       prices = Plan::INTERVALS.keys.filter_map { Billing.price_id(plan, _1) if plan.offers?(_1) }
@@ -102,7 +104,8 @@ class Billing::PlanSync
         payment_method_update: { enabled: true },
         subscription_cancel: { enabled: true, mode: "at_period_end" },
         subscription_update: { enabled: products.any?, default_allowed_updates: products.any? ? %w[price] : [],
-                               products: products.presence, proration_behavior: "create_prorations" }.compact
+                               products: products.presence, proration_behavior: "create_prorations",
+                               schedule_at_period_end: ({ conditions: [ { type: "decreasing_item_amount" } ] } if products.any?) }.compact
       },
       default_return_url: @return_url
     }.compact

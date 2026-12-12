@@ -63,8 +63,9 @@ class Business < ApplicationRecord
   def accepts_online_payments? = payment_account&.accepts_payments? == true
 
   def reload(...)
-    @entitlements = @primary_location = nil
+    @entitlements = @primary_location = @working_location = nil
     remove_instance_variable(:@payment_account) if defined?(@payment_account)
+    remove_instance_variable(:@locations_paused) if defined?(@locations_paused)
     remove_instance_variable(:@multiple_locations) if defined?(@multiple_locations)
     super
   end
@@ -216,6 +217,30 @@ class Business < ApplicationRecord
 
   # Locations new work can go to, main first.
   def active_locations = Tenancy.with_business(self) { Location.active.ordered.to_a }
+
+  # #622: where new work starts when nothing else says: the main location, unless a smaller plan
+  # left another one active instead (the owner's choice on the downgrade summary).
+  def working_location
+    @working_location ||= primary_location&.taking_work? ? primary_location : (active_locations.first || primary_location)
+  end
+
+  # Forgets the cached working location and paused state (after #622 changes the locations).
+  def reload_working_location
+    @working_location = nil
+    remove_instance_variable(:@locations_paused) if defined?(@locations_paused)
+  end
+
+  # #622: whether a smaller plan has made some locations inactive. The business then works as a
+  # one-location business: no location filter or choice on forms, new work at the active one.
+  def locations_paused?
+    return @locations_paused if defined?(@locations_paused)
+
+    @locations_paused = multiple_locations? && Tenancy.with_business(self) { Location.inactive.exists? }
+  end
+
+  # Whether lists can be filtered, and documents placed, by location (CAT-07): once there's a
+  # second location, unless the plan has paused all but one (#622).
+  def location_choices? = multiple_locations? && !locations_paused?
 
   # What a quote or invoice copies when it's created, so later profile changes never alter it
   # (CAT-01). QTE-01 and INV-01 store this on the document.

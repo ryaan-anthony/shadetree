@@ -61,13 +61,17 @@ module BillingHelper
 
   # #579: what a smaller team size would do on the day it applies (TeamLimit#preview), in words:
   # invitations withdrawn, then the most recently joined deactivated, never an Owner.
-  def team_reduction_sentence(outcome)
+  # choose: :summary when the owner picks who stays on the downgrade summary (#622), :team when
+  # only deactivating others first can (a trial ending).
+  def team_reduction_sentence(outcome, choose: :team)
     parts = []
     parts << "#{pluralize(outcome.withdraw.size, "pending invitation")} (#{outcome.withdraw.map(&:email).to_sentence}) would be withdrawn" if outcome.withdraw.any?
     parts << "#{outcome.deactivate.map { _1.user.full_name }.to_sentence} would be deactivated, as the most recently joined" if outcome.deactivate.any?
     sentence = parts.any? ? "On that day #{parts.join(", and ")}#{"; their open visits would be left unassigned" if outcome.deactivate.any?}." : ""
     sentence += " Owners are never deactivated, so new quotes and visits would wait until there's room." if outcome.still_over
-    sentence += " To choose who stays, deactivate others on the Team page first." if outcome.deactivate.any?
+    if outcome.deactivate.any?
+      sentence += choose == :summary ? " You choose who stays when you switch." : " To choose who stays, deactivate others on the Team page first."
+    end
     sentence.strip
   end
 

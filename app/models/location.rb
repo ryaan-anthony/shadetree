@@ -3,6 +3,11 @@
 # are the business profile's (Settings → Business and Hours), so a single-location business never
 # sees locations. Other locations have their own, and adding one needs the plan's "locations"
 # feature (BIL-01). A location is archived, never deleted: its documents keep pointing at it.
+#
+# #622: a move to a plan without the "locations" feature leaves one location active (the owner's
+# choice, else the main one); the others become inactive, which is not archived: their open work
+# (jobs, visits already booked, invoices, payments) carries on to the end, but no new request,
+# quote, job or visit starts there. Upgrading makes them active again (PlanDowngrade).
 class Location < ApplicationRecord
   include BusinessOwned
 
@@ -35,10 +40,23 @@ class Location < ApplicationRecord
 
   after_update :keep_booked_clock_times, if: -> { saved_change_to_timezone? && !primary? } # owner, 2026-12-01
 
-  scope :active, -> { where(archived_at: nil) }
+  # Locations new work can go to: not archived, and not inactive on the plan (#622).
+  scope :active, -> { where(archived_at: nil, inactive_at: nil) }
+  scope :inactive, -> { where(archived_at: nil).where.not(inactive_at: nil) }
   scope :ordered, -> { order(primary: :desc).order(Arel.sql("lower(locations.name)"), :id) }
 
   def archived? = archived_at.present?
+  # #622: kept, finishing its open work, but taking no new work on the business's plan.
+  def inactive? = inactive_at.present? && !archived?
+  def taking_work? = !archived? && inactive_at.nil?
+
+  # The plain sentence for new work refused here (#622).
+  def not_taking_work_message(what = "new work")
+    working = business.working_location
+    instead = working && working != self ? "Use #{working.name} instead, or upgrade" : "Upgrade"
+    "#{name} isn't taking new work on your #{business.plan.name} plan, so #{what} can't start there. Work already booked there carries on. " \
+      "#{instead} on Settings → Plan to use #{name} again."
+  end
 
   # Where clients reach this location. The primary location's come from the business profile.
   def address_lines = primary? ? business.address_lines : AddressLines.for(self)
@@ -69,17 +87,44 @@ class Location < ApplicationRecord
   # rather than falling back silently. Returns those members (active ones first need naming).
   def archive!
     transaction do
+      # #622: never leave a business with no location taking new work.
+      if taking_work? && business.locations_paused? && Location.active.where.not(id:).none?
+        errors.add(:base, "Make another location active first.")
+        raise ActiveRecord::RecordInvalid, self
+      end
       update!(archived_at: Time.current)
-      moved = business.business_users.where(default_location_id: id).includes(:user).to_a
-      moved.each { _1.update!(default_location: business.primary_location) }
-      moved
+      business.reload_working_location
+      move_members_to(business.working_location)
     end
+  end
+
+  # #622: on a plan with one location, the owner can swap which one takes new work: this one
+  # becomes active and the active one inactive. Open work everywhere carries on; members whose
+  # default was the one going inactive start at this one. Returns them.
+  def make_active!
+    raise ArgumentError, "#{name} is already taking new work." if taking_work?
+    raise ArgumentError, "#{name} is archived. Restore it first." if archived?
+
+    transaction do
+      was = Location.active.lock.to_a
+      Location.where(id: was.map(&:id)).update_all(inactive_at: Time.current, updated_at: Time.current)
+      update!(inactive_at: nil)
+      business.reload_working_location
+      was.flat_map { _1.move_members_to(self) }
+    end
+  end
+
+  # #622: members whose default location this was start new documents at `to` instead. Returns them.
+  def move_members_to(to)
+    moved = business.business_users.where(default_location_id: id).includes(:user).to_a
+    moved.each { _1.update!(default_location: to) }
+    moved
   end
 
   def restore!
     raise ArgumentError, Location.plan_message unless business.entitlements.feature?(:locations)
 
-    update!(archived_at: nil)
+    update!(archived_at: nil, inactive_at: nil) # #622: a plan with locations has none inactive
   end
 
   def self.plan_message = "More than one location isn't included in your plan. Your locations stay as they are, but you can't add more."

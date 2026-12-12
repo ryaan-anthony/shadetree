@@ -34,6 +34,13 @@ module HelpCentre::Screenshots
     "change_order" => ->(value) { QuoteChangeOrder.joins(:quote).where(quotes: { title: value }).order(:id).last! } # QTE-10: by its quote's title
   }.freeze
 
+  # A screenshot's `scenario:`: the demo set up another way for that picture only, put back after.
+  SCENARIOS = {
+    # #622: the demo business as a plain Pro business, without the extra people and locations
+    # Shadetree gave it, so moving to Free has people, automations and locations to choose.
+    "no_overrides" => ->(business) { business.update_columns(plan_overrides: {}) }
+  }.freeze
+
   ID_ATTRIBUTES = %w[id for aria-controls aria-labelledby aria-describedby aria-owns aria-activedescendant form list headers].freeze
   # What changes between two runs on the same screens.
   VOLATILE = [
@@ -120,10 +127,12 @@ module HelpCentre::Screenshots
     shots.to_h do |shot|
       session = sessions[shot.as]
       path = path_for(shot)
-      status = session.get(path)
-      raise "#{shot.name}: #{path} answered #{status}" unless status == 200
+      with_scenario(shot) do
+        status = session.get(path)
+        raise "#{shot.name}: #{path} answered #{status}" unless status == 200
 
-      [ shot.name, digest(session.response.body, shot.region, name: shot.name) ]
+        [ shot.name, digest(session.response.body, shot.region, name: shot.name) ]
+      end
     end
   end
 
@@ -147,6 +156,18 @@ module HelpCentre::Screenshots
     names.each { |name| entries[name] = { "digest" => current.fetch(name), "captured_on" => captured_on.iso8601 } }
     digests_file.write("# OPS-06: written by #{COMMAND}; each screenshot's screen digest when it was captured.\n" +
                        entries.sort.to_h.to_yaml.delete_prefix("---\n"))
+  end
+
+  # Runs the block with the shot's scenario set up, then puts the demo back.
+  def with_scenario(shot)
+    return yield unless shot.scenario
+
+    business = Business.find_by!(name: BUSINESS)
+    saved = business.plan_overrides
+    SCENARIOS.fetch(shot.scenario).call(business)
+    yield
+  ensure
+    business&.update_columns(plan_overrides: saved) if shot.scenario
   end
 
   def own_database? = !Rails.env.production? && ActiveRecord::Base.connection_db_config.database.to_s.end_with?("_help")
@@ -199,7 +220,7 @@ module HelpCentre::Screenshots
         context = browser.contexts.create
         page = context.create_page
         sign_in(page, base, as)
-        list.each { |shot| HelpCentre::WIDTHS.each { |width| save(page, base + yield(shot), shot, width) } }
+        list.each { |shot| HelpCentre::Screenshots.with_scenario(shot) { HelpCentre::WIDTHS.each { |width| save(page, base + yield(shot), shot, width) } } }
         context.dispose
       end
     ensure

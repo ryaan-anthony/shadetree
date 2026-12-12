@@ -16,7 +16,7 @@
   </div>
 <% end %>
 
-<% if @business.multiple_locations? %><%# CAT-07: a link per location fixes the location; the main link lets clients choose %>
+<% if @business.location_choices? %><%# CAT-07: a link per location fixes the location; the main link lets clients choose (#622: not while one is active) %>
   <%= card title: "A link for each location", subtitle: "Requests from these go straight to that location. Your main link asks clients which location is nearest." do %>
     <ul class="space-y-2">
       <% @business.active_locations.each do |location| %>

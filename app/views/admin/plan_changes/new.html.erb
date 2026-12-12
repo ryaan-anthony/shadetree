@@ -1,0 +1,98 @@
+<%# #622: before a lower plan, one summary of everything over its limits, with the owner's choices. %>
+<% content_for :title, "Switch to #{@plan.name}" %>
+<% summary = @summary %>
+<% live = @subscription&.live? && !@subscription.cancel_at_period_end %>
+<%# By the plans' rank: a lower paid plan, or cancelling to Free, waits for the paid period's end. %>
+<% ends = @subscription.current_period_end if live && (@plan.free? || Billing::Checkout.scheduled_switch?(current_business, @plan, @subscription)) %>
+<%= page_header "Switch to #{@plan.name}", lede: "Here's what changes. Nothing is deleted, and upgrading again puts paused automations and inactive locations back." do %>
+  <%= link_to admin_plan_path, class: button_classes(:tertiary) do %><%= icon "arrow-left" %> Plans<% end %>
+<% end %>
+
+<%= form_with url: admin_plan_change_path, method: :post, class: "mt-6 space-y-4", id: "plan-change", data: { turbo: false } do %>
+  <%= hidden_field_tag :plan, @plan.key, id: nil %>
+  <%= hidden_field_tag :interval, @interval, id: nil %>
+
+  <div class="banner banner-info" id="plan-change-when"><%= icon "calendar" %>
+    <p class="flex-1"><% if ends %>The change takes effect at the end of your paid period, on <strong class="font-semibold"><%= local_date(ends) %></strong>. Until then everything keeps working as it does now.<% else %>The change takes effect as soon as you confirm it on the next page.<% end %>
+      On that day Owners get an email listing exactly what changed.</p>
+  </div>
+
+  <% unless summary.anything_over? %>
+    <%= card title: "Nothing to choose", id: "plan-change-nothing-over" do %>
+      <p class="text-sm text-subtle">Nothing you use now is over <%= @plan.name %>'s limits.</p>
+    <% end %>
+  <% end %>
+
+  <% if summary.team_over? %>
+    <% team = summary.team %>
+    <% owners, others = summary.members.partition(&:owner?) %>
+    <% room = [ summary.team_limit - owners.size, 0 ].max %>
+    <% kept = @keep || (others.map(&:uid) - team.deactivate.map(&:uid)) %><%# the owner's ticks, else who #579's rule keeps %>
+    <%= card title: "People", id: "plan-change-people", data: { controller: "tick-count", tick_count_max_value: room },
+             subtitle: "#{@plan.name} includes #{pluralize(summary.team_limit, "person")}, counting owners and invitations not yet accepted. You have #{pluralize(summary.members.size, "person")}#{" and #{pluralize(team.withdraw.size, "invitation")}" if team.withdraw.any?}." do %>
+      <% if others.any? && room.positive? %>
+        <p class="text-sm text-subtle">Tick who stays: up to <%= pluralize(room, "person") %> besides the owners. Anyone you don't tick is deactivated when <%= @plan.name %> starts, and the visits nobody else is on are left unassigned. If you don't choose, the people who joined most recently go first.</p>
+        <p class="mt-2 text-sm2 font-medium text-ink" id="plan-change-ticked" aria-live="polite" data-tick-count-target="output" data-over-class="text-danger"><%= kept.size %> of <%= room %> places ticked</p>
+      <% elsif others.any? %>
+        <p class="text-sm text-subtle">Your owners alone fill <%= @plan.name %>'s places, so everyone else is deactivated when it starts, and new quotes and visits wait until there's room.</p>
+      <% end %>
+      <%= hidden_field_tag "keep[]", "", id: nil %>
+      <ul class="mt-3 space-y-2" id="plan-change-members">
+        <% owners.each do |member| %>
+          <li class="text-sm text-ink"><%= icon "lock", class: "mr-1 inline size-4 align-[-0.15em] text-muted" %><%= member.user.full_name %> <span class="text-muted">· Owner, always stays</span></li>
+        <% end %>
+        <% others.each do |member| %>
+          <li><label class="check"><%= check_box_tag "keep[]", member.uid, kept.include?(member.uid), id: "keep_#{member.uid}", disabled: room.zero?, data: { tick_count_target: "box", action: "tick-count#update" } %>
+            <span><%= member.user.full_name %> <span class="text-muted">· <%= member.role_name %>, joined <%= local_date(member.created_at) %></span></span></label></li>
+        <% end %>
+      </ul>
+      <% if team.withdraw.any? %>
+        <p class="mt-3 text-sm2 text-muted" id="plan-change-invitations"><%= pluralize(team.withdraw.size, "invitation") %> not yet accepted (<%= team.withdraw.map(&:email).to_sentence %>) <%= team.withdraw.one? ? "is" : "are" %> withdrawn, and each person is told by email.</p>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if summary.automations_over? %>
+    <% none = summary.automation_limit.zero? %>
+    <%= card title: "Automations", id: "plan-change-automations",
+             subtitle: "#{none ? "#{@plan.name} doesn't include automations" : "#{@plan.name} includes #{pluralize(summary.automation_limit, "active automation")}"}. You have #{summary.automations.size} on." do %>
+      <p class="text-sm text-subtle">When <%= @plan.name %> starts, all of them pause and are marked “<%= AutomationRule::OVER_LIMIT %>”. Nothing they would have sent is sent later.
+        <%= none ? "A plan with room for them all switches them back on." : "You can then switch on up to #{summary.automation_limit} again in Settings → Automations." %></p>
+      <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-ink"><% summary.automations.each do |rule| %><li><%= rule.name %></li><% end %></ul>
+    <% end %>
+  <% end %>
+
+  <% if summary.locations_over? %>
+    <%= card title: "Locations", id: "plan-change-locations", subtitle: "#{@plan.name} includes one location. Choose the one that stays active." do %>
+      <div class="space-y-2">
+        <% summary.locations.each do |location| %>
+          <label class="check"><%= radio_button_tag :location, location.uid, location == summary.kept_location, id: "location_#{location.uid}" %>
+            <span><%= location.name %><%= " (main)" if location.primary? %></span></label>
+        <% end %>
+      </div>
+      <p class="mt-3 text-sm text-subtle">At the others, work already booked (jobs, visits, invoices and payments) carries on to the end, so no client is left waiting, but no new requests, quotes, jobs or visits start there. Their records, contact details and taxes stay as they are on existing documents. People whose default is one of them move to the one you keep. Upgrading makes them all active again.</p>
+    <% end %>
+  <% end %>
+
+  <% if summary.storage_over? %>
+    <%= card title: "Photos and attachments", id: "plan-change-storage" do %>
+      <p class="text-sm text-subtle">You're using <%= number_to_human_size(summary.storage_used) %> and <%= @plan.name %> includes <%= plan_limit_label("storage_bytes", summary.storage_limit) %>. Nothing is deleted, but new uploads wait until you're under it.</p>
+    <% end %>
+  <% end %>
+
+  <% if summary.features_lost.any? %>
+    <%= card title: "What turns off", id: "plan-change-features" do %>
+      <ul class="list-disc space-y-1 pl-5 text-sm text-ink">
+        <% summary.features_lost.each do |key| %>
+          <li><%= Plan::FEATURES[key] %><% if (note = PlanDowngrade::FEATURE_NOTES[key]) %><span class="block text-sm2 text-muted"><%= note %></span><% end %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-end gap-2">
+    <%= link_to "Keep #{current_business.plan.name}", admin_plan_path, class: button_classes(:tertiary) %>
+    <%= submit_tag (@plan.free? ? "Continue to cancel" : "Continue to switch"), class: button_classes(:primary), name: nil, id: "plan-change-confirm" %>
+  </div>
+  <p class="text-right text-sm2 text-muted">You confirm on Stripe's secure page.</p>
+<% end %>

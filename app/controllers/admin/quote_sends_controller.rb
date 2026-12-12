@@ -26,6 +26,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   before_action -> { require_reachable_business(@quote, new_admin_quote_send_path(@quote)) }, only: :create # #519
   before_action :require_quote_allowance, only: :create
   before_action :require_team_within_plan, only: :create # #579
+  before_action :require_location_taking_work, only: :create # #622
   zero_total_guard :@quote, path: :new_admin_quote_send_path
 
   def new
@@ -71,6 +72,15 @@ class Admin::QuoteSendsController < Admin::BaseController
     return if !@quote.counts_toward_usage? || !TeamLimit.frozen?(current_business)
 
     redirect_to (without_review? ? edit_admin_quote_path(@quote) : new_admin_quote_send_path(@quote)), alert: TeamLimit.frozen_message(current_business)
+  end
+
+  # #622: a new quote doesn't go out from a location a smaller plan made inactive (resends and
+  # revisions of quotes already sent do: that work is under way). Moving it to the active location
+  # lets it go.
+  def require_location_taking_work
+    return if !@quote.counts_toward_usage? || !@quote.location&.inactive?
+
+    redirect_to (without_review? ? edit_admin_quote_path(@quote) : new_admin_quote_send_path(@quote)), alert: @quote.location.not_taking_work_message("a new quote")
   end
 
   # Re-checked inside the send's transaction with the business row locked, so two first sends

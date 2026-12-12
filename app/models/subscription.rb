@@ -13,6 +13,7 @@ class Subscription < ApplicationRecord
   }.freeze
 
   belongs_to :plan, optional: true
+  belongs_to :scheduled_plan, class_name: "Plan", optional: true # #622: a downgrade at the period's end
 
   validates :stripe_subscription_id, :status, presence: true
 

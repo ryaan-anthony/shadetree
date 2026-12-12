@@ -22,8 +22,10 @@
 # only decides whose settings list it.
 class NotificationType
   # danger: PLT-17's one severity per event: an undelivered email shows the danger icon.
-  Definition = Data.define(:kind, :label, :hint, :permission, :email_by_default, :icon, :audience, :danger) do
-    def initialize(audience: :permission, danger: false, **) = super
+  # settable: false keeps a type off Email settings: it's in-app only, its email always going out
+  # another way (#622: the billing email that lists a smaller plan's changes goes to every Owner).
+  Definition = Data.define(:kind, :label, :hint, :permission, :email_by_default, :icon, :audience, :danger, :settable) do
+    def initialize(audience: :permission, danger: false, settable: true, **) = super
     def named? = audience == :named
   end
 
@@ -62,7 +64,9 @@ class NotificationType
     Definition.new(kind: "invitation_accepted", label: "Someone joins the team", hint: "An invitation you or a teammate sent is accepted.",
                    permission: :manage_team, email_by_default: false, icon: "user-plus"),
     # BIL-05 (#579): a smaller plan took effect and the team was brought within it.
-    Definition.new(kind: "team_limit_applied", label: "Team changed to fit your plan", hint: "A smaller plan deactivates people or withdraws invitations.",
+    # #622: also automations paused and locations made inactive. In-app only: the billing email
+    # (BillingMailer#plan_lowered) always goes to every Owner, so it isn't on Email settings.
+    Definition.new(kind: "team_limit_applied", label: "Changes to fit your plan", hint: "A smaller plan deactivates people, pauses automations or makes locations inactive.", settable: false,
                    permission: :billing, email_by_default: true, icon: "users"),
     # JOB-02: to the people going on a visit.
     Definition.new(kind: "visit_assigned", label: "You're put on a visit", hint: "A visit is booked with you on it, or you're added to one.",
@@ -109,7 +113,8 @@ class NotificationType
   def self.fetch(kind) = ALL.fetch(kind.to_s) { raise UnknownKind, "No notification type #{kind.inspect}" }
 
   # The types a member can receive, for their settings.
-  def self.for(membership) = ALL.values.select { allowed?(membership, _1) }
+  # The types a member chooses emails for on Email settings.
+  def self.for(membership) = ALL.values.select { _1.settable && allowed?(membership, _1) }
 
   # A type's permission, or any one of several (NTF-04's notices go to office or schedule staff).
   def self.allowed?(membership, type) = Array(type.permission).any? { membership.can?(_1) }
@@ -137,6 +142,7 @@ class NotificationType
     Tenancy.with_business(business) do
       next if Notification.repeat?(membership.user, type.kind, attributes) # #588 (E-MAIL-32): not twice in a few minutes
       notification = Notification.create!(user: membership.user, kind: type.kind, **attributes)
+      next if email == false # in-app only: the caller emails its own way
       next unless membership.email_notification?(type.kind) && membership.user.confirmed?
 
       (email ? email.call(membership.user) : NotificationMailer.with(notification_id: notification.id, business_id: business.id).notice).deliver_later

@@ -5,9 +5,10 @@
 #
 # 1. Pending invitations that no longer fit are withdrawn: the oldest keep their places, and each
 #    person whose invitation goes is emailed.
-# 2. If members alone are still over, the most recently joined are deactivated (never an Owner).
+# 2. If members alone are still over, the most recently joined are deactivated (never an Owner),
+#    except those the owner ticked to stay on the downgrade summary (#622, `keep:`), who go last.
 #    Their open visits lose them (BusinessUser#deactivate!: nobody is put on in their place).
-# 3. The Owners hear what changed, with the list (notification and email).
+# 3. The Owners hear what changed, with the list, in PlanDowngrade's one email (#622).
 #
 # Whenever a business is still over (its Owners alone are more than the plan, or Shadetree lowered
 # its limit), new work is frozen (#frozen?): new quotes can't be sent and new visits can't be
@@ -24,12 +25,14 @@ class TeamLimit
     def any? = withdraw.any? || deactivate.any?
   end
 
-  def initialize(business, limit: :plan)
+  # keep: uids of members the owner chose to keep (#622): the others go first.
+  def initialize(business, limit: :plan, keep: [])
     @business = business
     @limit = limit == :plan ? Entitlements.for(business).limit(:team_members) : limit
+    @keep = Array(keep).map(&:to_s).to_set
   end
 
-  attr_reader :business, :limit
+  attr_reader :business, :limit, :keep
 
   # Who a limit would deactivate and which invitations it would withdraw (nothing for unlimited).
   def preview
@@ -40,13 +43,15 @@ class TeamLimit
       invitations = Invitation.pending.order(:created_at, :id).to_a
       room = [ limit - members.size, 0 ].max
       extra = members.size - limit
-      deactivate = extra.positive? ? members.reject(&:owner?).sort_by { [ _1.created_at, _1.id ] }.reverse.first(extra) : []
+      candidates = members.reject(&:owner?).sort_by { [ keep.include?(_1.uid) ? 0 : 1, _1.created_at, _1.id ] }.reverse
+      deactivate = extra.positive? ? candidates.first(extra) : []
       Outcome.new(limit:, withdraw: invitations.drop(room), deactivate:, still_over: members.size - deactivate.size > limit)
     end
   end
 
   # Brings the team within the plan. Call with the business locked (Billing::PlanResolver holds
-  # it). Returns the outcome.
+  # it, through PlanDowngrade, which tells the Owners). Returns the outcome; #deactivated then
+  # lists who was deactivated ([{ "name", "visits" }]).
   def enforce!
     outcome = preview
     return outcome unless outcome.any? || outcome.still_over # Owners alone over: they still hear why work is on hold
@@ -54,15 +59,18 @@ class TeamLimit
     Tenancy.with_business(business) do
       outcome.withdraw.each { withdraw!(_1) }
       deactivated = outcome.deactivate.map do |member|
-        visits = member.deactivate!(by: nil)
+        visits = member.deactivate!(by: nil, reason: "plan_limit")
         { "name" => member.user.full_name, "visits" => visits.size }
       end
       BillingEvent.record!("team_reduced", details: { "deactivated" => deactivated.size, "withdrawn" => outcome.withdraw.size,
                                                       "limit" => limit, "still_over" => (true if outcome.still_over) })
-      notify_owners(outcome, deactivated)
+      @deactivated = deactivated
     end
     outcome
   end
+
+  # After enforce!: who was deactivated, [{ "name", "visits" }].
+  def deactivated = @deactivated || []
 
   # Whether moving from one plan to another lowers this business's team size: the plan's own limit
   # goes down (nil is unlimited) and no operator override decides it instead. Only then does a
@@ -121,21 +129,5 @@ class TeamLimit
     invitation.revoke!
     mail = InvitationMailer.with(email: invitation.email, business_name: business.name, role_name: invitation.role_name)
     ActiveRecord.after_all_transactions_commit { mail.withdrawn.deliver_later }
-  end
-
-  def notify_owners(outcome, deactivated)
-    withdrawn = outcome.withdraw.map(&:email)
-    plan_name = Entitlements.for(business).plan.name
-    parts = [ (deactivated.size == 1 ? "1 person deactivated" : "#{deactivated.size} people deactivated" if deactivated.any?),
-              ("#{withdrawn.size} #{"invitation".pluralize(withdrawn.size)} withdrawn" if withdrawn.any?) ].compact
-    title = if outcome.still_over
-      "Your owners are more than #{plan_name} includes: new quotes and visits are on hold#{": #{parts.to_sentence}" if parts.any?}"
-    else
-      "Your team now fits #{plan_name}: #{parts.to_sentence}"
-    end
-    NotificationType.deliver("team_limit_applied", business:, title:,
-                             body: deactivated.map { _1["name"] }.to_sentence.presence,
-                             path: Rails.application.routes.url_helpers.admin_team_path,
-                             email: ->(user) { BillingMailer.with(business:, user:, plan_name:, limit:, deactivated:, withdrawn:, still_over: outcome.still_over).team_reduced })
   end
 end

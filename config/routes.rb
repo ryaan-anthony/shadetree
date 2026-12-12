@@ -396,6 +396,8 @@ Rails.application.routes.draw do
     resource :plan, only: :show, controller: "plans" # BIL-01
     resource :trial_extension, only: %i[show create], path: "plan/extend-trial" # #617
     # BIL-04: Stripe Checkout and the customer portal (Owners)
+    # #622: the summary before choosing a lower plan, then on to Stripe.
+    resource :plan_change, only: %i[new create destroy], path: "plan/change", controller: "plan_changes"
     scope "plan/billing", controller: "billing", as: :billing do
       post "checkout", action: :checkout, as: :checkout
       post "portal", action: :portal, as: :portal
@@ -424,6 +426,7 @@ Rails.application.routes.draw do
       member do
         patch :archive
         patch :restore
+        patch :activate # #622: on a one-location plan, make this the one taking new work
       end
       patch "members/:member", on: :collection, action: :default_for, as: :member_default
     end

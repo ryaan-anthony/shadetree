@@ -13,6 +13,10 @@ class Admin::VisitsController < Admin::BaseController
   # putting a cancelled one back); existing ones still change, and a recurring quote's series keeps
   # booking what the client agreed to.
   before_action(only: %i[new create restore]) { redirect_to admin_job_path(@job), alert: TeamLimit.frozen_message(current_business) if TeamLimit.frozen?(current_business) }
+  # #622: a location a smaller plan made inactive takes no new visits (booked ones carry on; a
+  # recurring quote's series keeps booking what the client agreed to). Moving the job to the active
+  # location, or upgrading, lets it book again.
+  before_action(only: %i[new create restore]) { redirect_to admin_job_path(@job), alert: @job.location.not_taking_work_message("a new visit") if @job.location&.inactive? }
   # #615: booking a visit serves the job's client; at the plan's limit, a client not yet served this
   # period waits (a recurring quote's series still books what the client agreed to).
   before_action :require_client_allowance, only: %i[new create] # a restored visit is on a booked job: follow-on (owner, SF3)

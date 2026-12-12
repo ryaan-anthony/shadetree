@@ -39,7 +39,7 @@ module StatusHelper
     request: { "new" => [ :warning, "New" ], "in_progress" => [ :warning, "In progress" ], "quoted" => [ :success, "Quoted" ], "job_created" => [ :success, "Job made" ],
                "archived" => [ :neutral, "Archived" ] },
     follow_up: { "done" => [ :success, "Done" ], "overdue" => [ :danger, "Overdue" ] },
-    automation: { "on" => [ :success, "On" ], "off" => [ :neutral, "Off" ] },
+    automation: { "on" => [ :success, "On" ], "off" => [ :neutral, "Off" ], "paused" => [ :warning, "Paused" ] }, # #622: paused over the plan's limit
     automation_run: { "scheduled" => [ :info, "Waiting" ], "done" => [ :success, "Done" ], "skipped" => [ :neutral, "Skipped" ],
                       "failed" => [ :danger, "Didn't finish" ] },
     support_ticket: { "open" => [ :info, "Open" ], "waiting" => [ :warning, "Waiting on you" ], "resolved" => [ :success, "Resolved" ] },

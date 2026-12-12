@@ -48,6 +48,9 @@ module AutomationsHelper
 
   def automation_run_badge(run) = status_badge(:automation_run, run.status)
 
+  # On, Off, or Paused when a smaller plan switched it off (#622).
+  def automation_badge(rule) = status_badge(:automation, rule.enabled? ? "on" : (rule.paused_over_limit? ? "paused" : "off"))
+
   # The record a run was about, linked where staff can see it.
   def automation_run_subject(run)
     subject = run.subject

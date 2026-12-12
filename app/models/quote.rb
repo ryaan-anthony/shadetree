@@ -271,7 +271,7 @@ class Quote < ApplicationRecord
       # Pressed again (or by someone else): the draft already started for it, not another.
       existing = Quote.where(rest_of_quote_id: id, status: "draft").order(:id).first
       next existing if existing
-      copy = Quote.start(client:, property:, created_by: by, location: (location unless location.archived?))
+      copy = Quote.start(client:, property:, created_by: by, location: (location if location.taking_work?))
       copy.assign_attributes(title: "Rest of #{title.presence || number}".truncate(120), terms:, prices_include_tax:, rest_of_quote_id: id)
       copy.tax_rate_list = tax_rate_list
       copy.priced_for_location = pricing_location
@@ -365,7 +365,7 @@ class Quote < ApplicationRecord
   def duplicate!(client: self.client, by: nil)
     same_client = client.id == client_id
     transaction do
-      copy = Quote.start(client:, property: (property if same_client), created_by: by, location: (location unless location.archived?))
+      copy = Quote.start(client:, property: (property if same_client), created_by: by, location: (location if location.taking_work?))
       copy.assign_attributes(title:, terms:, prices_include_tax:, discount_kind:, discount_percent:, discount_amount_cents:)
       copy.priced_for_location = pricing_location # CAT-08: copied prices; a different location offers its own
       copy.assign_attributes(message:, internal_notes:) if same_client

@@ -95,6 +95,6 @@ limits are part of the brand.
   and payable, and the request form keeps working (tested over the limit).
 - The count is claimed inside the send transaction under a row lock on the business, so two
   first sends at the boundary can't both take the last one.
-- A downgrade turns features off ("Powered by" returns) and deletes nothing. No content is
-  over-limit today; gated features keep their data and stop growing: edited messages still send,
-  automations pause, custom roles stay with their members (#616).
+- A downgrade turns features off ("Powered by" returns) and deletes nothing: edited messages keep
+  sending (NTF-03), custom roles stay with their members (ACC-07), automations over a lower limit
+  pause and locations beyond one become inactive (#616, #622, BIL-05).

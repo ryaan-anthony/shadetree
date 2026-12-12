@@ -36,7 +36,7 @@
       <p class="font-semibold text-ink">Your team is bigger than some plans include.</p>
       <ul class="mt-1 list-disc space-y-1 pl-5">
         <% downgrades.each do |option, outcome| %>
-          <li id="team-downgrade-<%= option.key %>"><%= option.name %> includes <%= pluralize(outcome.limit, "person") %>, <%= pluralize(@entitlements.used(:team_members) - outcome.limit, "person") %> fewer than you have now. <%= team_reduction_sentence(outcome).sub("On that day", "If you move to it,") %></li>
+          <li id="team-downgrade-<%= option.key %>"><%= option.name %> includes <%= pluralize(outcome.limit, "person") %>, <%= pluralize(@entitlements.used(:team_members) - outcome.limit, "person") %> fewer than you have now. <%= team_reduction_sentence(outcome, choose: :summary).sub("On that day", "If you move to it,") %></li>
         <% end %>
       </ul>
     </div>

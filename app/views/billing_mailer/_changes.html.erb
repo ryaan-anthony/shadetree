@@ -1,0 +1,12 @@
+<%# locals: (changes:, skip: [], closing: true) -%>
+<%# #622: what a lower plan changed (PlanDowngrade::Changes#sections). %>
+<% changes.sections.reject { skip.include?(_1.first) }.each do |heading, sentence, items| %>
+  <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#0f172a;"><%= heading %></p>
+  <p style="margin:0 0 8px;font-size:14px;color:#334155;"><%= sentence %></p>
+  <% if items.any? %>
+    <ul style="margin:0 0 12px;padding-left:20px;font-size:14px;color:#334155;">
+      <% items.each do |item| %><li><%= item %></li><% end %>
+    </ul>
+  <% end %>
+<% end %>
+<% if closing %><p style="margin:0 0 12px;font-size:14px;color:#334155;">Nothing has been deleted. Upgrading switches paused automations back on and makes inactive locations active again.</p><% end %>

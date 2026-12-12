@@ -2,7 +2,7 @@
 <%# CAT-07: which location a list, the calendar or the dashboard shows; saved per member by a
     PATCH (LocationFilter), then back to the same page with its other filters. Only with more
     than one location. %>
-<% if current_business.multiple_locations? %>
+<% if current_business.location_choices? %><%# #622: none while the plan leaves one location active %>
   <% return_to = [ path, keep.compact_blank.to_query.presence ].compact.join("?") %>
   <%= form_with url: admin_location_filter_path, method: :patch, class: "w-full sm:w-56" do %>
     <%= hidden_field_tag :return_to, return_to, id: nil %>

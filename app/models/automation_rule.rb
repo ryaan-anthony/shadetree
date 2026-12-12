@@ -61,6 +61,14 @@ class AutomationRule < ApplicationRecord
   validate :within_active_limit, if: -> { enabled? && (new_record? || will_save_change_to_enabled?) }
 
   scope :active, -> { where(enabled: true) }
+  # #622: switched off because a smaller plan allows fewer active automations. Kept as they were;
+  # the owner can switch on up to the limit again, and upgrading switches them all back on.
+  scope :paused_over_limit, -> { where(enabled: false).where.not(paused_over_limit_at: nil) }
+  OVER_LIMIT = "Paused: over your plan's limit".freeze
+
+  before_save { self.paused_over_limit_at = nil if enabled? } # switched on again: no longer paused by the plan
+
+  def paused_over_limit? = !enabled? && paused_over_limit_at.present?
 
   # #621: the workflow stage a trigger belongs to. A rule whose stage the business switched off
   # (Settings → How you work) is paused: nothing starts, and runs that come due are skipped.

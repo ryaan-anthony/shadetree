@@ -43,7 +43,7 @@ build custom rules from a fixed list of triggers, conditions and actions.
 - [x] Safeguards: a client never receives the same automated message more than once per
       document. Rules can't trigger each other in loops. Automations pause for suspended
       businesses and respect bounce suppression.
-- [x] Automations are a plan feature (BIL-01) with a limit on active rules per plan.
+- [x] Automations are a plan feature (BIL-01) with a limit on active rules per plan; over a lower plan's limit they pause (#622).
 - [x] Tests cover delays, condition re-checks, idempotency, loop prevention, logs and tenancy.
 
 ## Out of scope
@@ -54,8 +54,7 @@ build custom rules from a fixed list of triggers, conditions and actions.
 ## Decisions
 
 - #509 (b): invoicing a completed job can keep a draft to check, not email it (owner, 2026-12-01).
-- **Four recipes at launch** (recommendation accepted): quote follow-up, overdue invoice
-  reminder, auto-invoice on completion, review request after payment.
+- **Four recipes at launch** (recommendation accepted): quote follow-up, overdue invoice reminder, auto-invoice on completion, review request after payment.
 - **Auto-create job on approval becomes a recipe** (accepted), beside the four. The JOB-01
   setting stays for plans without automations; with both on there's still one job (unique
   index). Retiring the setting on paid plans is the owner's call.
@@ -66,6 +65,7 @@ build custom rules from a fixed list of triggers, conditions and actions.
 - **An overdue rule chases invoices that fall due after it's made**, not ones already overdue.
 - **Logs and notices name the record (Q-1042), never the client**, so client erasure (INS-02)
   has nothing to scrub there; runs for an erased client are skipped.
+- **Over a plan's limit** (#622, owner, 2026-12-09): on any plan change that leaves more on than the new plan's own limit (none without automations), all pause, marked "Paused: over your plan's limit"; runs that come due are skipped and logged; the owner switches on up to the limit; a later plan with room for all switches them back on. A lower operator limit only stops turning more on.
 - **While a business is suspended**, new events start nothing and waiting runs stay waiting.
   On reactivation, runs that came due meanwhile (and invoices that fell overdue meanwhile) are
   skipped with a note; later runs go ahead as usual (owner's decision, OPS-04).

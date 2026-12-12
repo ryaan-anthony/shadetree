@@ -74,6 +74,7 @@ nobody loses data because a card expired.
   "Stop these tips" (NTF-01). "Add 7 days": once, while trialing and open, after a first client served,
   via a confirm page; refused with a live subscription, open Checkouts expired first; moves when a
   card added in the trial is first charged; "Trial Extended" event (MKT-04). "Keep Pro" picks the cycle.
+- Downgrades (#622, owner, 2026-12-09): choosing a lower plan opens one summary of what's over its limits (people, automations, locations, storage) and what turns off, with the owner's choices, before Stripe. A lower paid plan (by rank) is scheduled in Stripe for the end of the paid period, shown on Settings → Plan with a way to keep the current plan; upgrades are immediate. Then the team follows the owner's ticks, then the rule above; on any plan change, automations over the new plan's own limit (none without automations) all pause ("Paused: over your plan's limit", runs skipped and logged; the owner switches on up to the limit; a later plan with room for all switches them back on); on one location, the owner's choice (default main) stays active and the others become inactive (CAT-07). One email lists what changed. Upgrading restores locations, never people (#579). Choices apply only to the change they were made for (same plan, within 45 days); a trial ending or a lapse uses the defaults. Operator overrides pause new work only; storage over a cap only stops uploads (#625).
 
 ## Implementation notes
 
@@ -92,9 +93,8 @@ nobody loses data because a card expired.
   which always decides the plan), set a trial's end, apply a Stripe coupon; each needs a reason and
   a recent code, is audited and in the billing history. The directory filters Trial and Past due.
 - Subscribing during a trial with 48 hours or more left keeps billing until the trial's end.
-  Reminders go out from 9 am business time; grace starts at the invoice's first failed attempt;
-  emails are queued after the business's lock commits; the hourly check re-cancels a closed
-  business's live subscription. The migration keeps a paid plan set before billing as a comp.
-- Dev seeds: the demo business's subscription sets its status; new businesses start the trial.
-- Tests: `test/models/billing/`, `test/integration/ops/billing_actions_test.rb`,
-  `test/integration/admin/billing_test.rb` and `trial_extension_test.rb`.
+  Reminders go out from 9 am business time; grace starts at the first failed attempt; emails are queued
+  after the business's lock commits; the hourly check re-cancels a closed business's live subscription.
+  The migration keeps a paid plan set before billing as a comp. Dev seeds: the demo's subscription sets its status.
+- #622: `PlanDowngrade` (`summary`, `choose!` into `businesses.downgrade_choices`, `apply!` from `Billing::PlanResolver`, `restore!`), `Admin::PlanChangesController`, `Location#inactive?`, `AutomationRule#paused_over_limit?`, `business_users.deactivated_reason`, `BillingMailer#plan_lowered`; the console's business page lists what's paused. Run `bin/rails stripe:sync_plans` after deploy.
+- Tests: `test/models/{billing/,plan_downgrade_test.rb}`, `test/integration/ops/billing_actions_test.rb`, `test/integration/admin/{billing,trial_extension,plan_changes,inactive_locations}_test.rb`.

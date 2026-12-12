@@ -31,9 +31,13 @@
             <div class="min-w-0 flex-1">
               <p class="font-semibold text-ink">
                 <%= @editable ? link_to(rule.name, edit_admin_automation_path(rule), class: "hover:underline") : rule.name %>
-                <%= status_badge(:automation, rule.enabled? ? "on" : "off") %>
+                <%= automation_badge(rule) %>
               </p>
               <p class="text-sm2 text-muted"><%= automation_summary(rule, templates) %></p>
+              <% if rule.paused_over_limit? %><%# #622 %>
+                <p class="mt-1 text-sm2 text-warning" id="automation-<%= rule.uid %>-over-limit"><%= icon "pause-circle", class: "mr-1 inline size-4 align-[-0.15em]" %><%= AutomationRule::OVER_LIMIT %>.
+                  <%= limit ? "Turn on up to #{limit} again." : "Turn it on again." %></p>
+              <% end %>
               <% if rule.enabled? && (paused = rule.paused_reason(current_business)) %><%# #621 %>
                 <p class="mt-1 text-sm2 text-warning" id="automation-<%= rule.uid %>-paused"><%= icon "pause-circle", class: "mr-1 inline size-4 align-[-0.15em]" %><%= paused %>
                   <% if can?(:business_settings) %><%= link_to "Change how you work", edit_admin_workflow_path, class: "font-semibold underline-offset-2 hover:underline" %><% end %></p>
@@ -61,7 +65,7 @@
               <p class="text-sm2 text-muted"><%= recipe.description %><%= " Adds the email “#{recipe.template[:name]}” to your templates." if recipe.template && !templates.values.any? { _1.name.casecmp?(recipe.template[:name]) } %></p>
             </div>
             <% if (rule = installed[recipe.key]) %><%# #501: whether it's on, and a way to it %>
-              <%= link_to edit_admin_automation_path(rule), class: "shrink-0", "aria-label": "#{recipe.name} is #{rule.enabled? ? "on" : "off"}: open it" do %><%= status_badge(:automation, rule.enabled? ? "on" : "off") %><% end %>
+              <%= link_to edit_admin_automation_path(rule), class: "shrink-0", "aria-label": "#{recipe.name} is #{rule.enabled? ? "on" : "off"}: open it" do %><%= automation_badge(rule) %><% end %>
             <% else %>
               <%= button_to "Turn on", recipe_admin_automations_path(key: recipe.key), class: button_classes(:secondary, :sm), form: { class: "shrink-0" },
                             "aria-label": "Turn on #{recipe.name}", disabled: !current_user.can_send_to_clients? %>

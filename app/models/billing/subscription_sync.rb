@@ -17,10 +17,19 @@ class Billing::SubscriptionSync
     fetched_at = Time.current
     remote = Billing.gateway.retrieve_subscription(id)
     remote = other_live(business, remote) || remote unless Subscription::LIVE_STATUSES.include?(remote.status)
-    apply!(business, remote, fetched_at:, failed_at:)
+    apply!(business, remote, fetched_at:, failed_at:, schedule: schedule_for(remote))
   end
 
-  def self.apply!(business, remote, fetched_at: Time.current, failed_at: nil) = new(business, remote, fetched_at, failed_at).apply!
+  def self.apply!(business, remote, fetched_at: Time.current, failed_at: nil, schedule: nil) = new(business, remote, fetched_at, failed_at, schedule).apply!
+
+  # #622: a scheduled change of plan (a downgrade at the end of the paid period), fetched with the
+  # subscription so nothing calls Stripe under the lock.
+  def self.schedule_for(remote)
+    id = remote.respond_to?(:schedule) ? remote.schedule : nil
+    id = id.id if id.respond_to?(:id)
+    schedule = id.present? && Billing.gateway.retrieve_subscription_schedule(id)
+    schedule if schedule && schedule.status == "active"
+  end
 
   # When the subscription mirrored here has ended, another live one on the same customer (a
   # second checkout) takes its place rather than the business dropping to Free.
@@ -31,11 +40,12 @@ class Billing::SubscriptionSync
            .find { _1.id != remote.id && Subscription::LIVE_STATUSES.include?(_1.status) }
   end
 
-  def initialize(business, remote, fetched_at, failed_at = nil)
+  def initialize(business, remote, fetched_at, failed_at = nil, schedule = nil)
     @business = business
     @remote = remote
     @fetched_at = fetched_at
     @failed_at = failed_at
+    @schedule = schedule
   end
 
   def apply!
@@ -88,8 +98,16 @@ class Billing::SubscriptionSync
       stripe_subscription_id: @remote.id, status: @remote.status, plan:, interval:, synced_at: @fetched_at,
       current_period_start: time(item&.current_period_start), current_period_end: time(item&.current_period_end),
       cancel_at_period_end: @remote.cancel_at_period_end == true || @remote.cancel_at.present?,
-      canceled_at: time(@remote.canceled_at), ended_at: time(@remote.ended_at), billing_cycle_anchor: time(@remote.billing_cycle_anchor)
+      canceled_at: time(@remote.canceled_at), ended_at: time(@remote.ended_at), billing_cycle_anchor: time(@remote.billing_cycle_anchor),
+      **scheduled_change
     }
+  end
+
+  # #622: the plan the schedule's next phase moves to, and when; all nil without one.
+  def scheduled_change
+    phase = @schedule&.phases&.find { _1.start_date.to_i > Time.current.to_i }
+    plan, interval = Billing.plan_for_price(phase&.items&.first&.price) if phase
+    { stripe_schedule_id: (@schedule.id if plan), scheduled_plan: plan, scheduled_interval: (interval if plan), scheduled_change_at: (time(phase.start_date) if plan) }
   end
 
   def record_changes(before, row)

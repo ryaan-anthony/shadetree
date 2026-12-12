@@ -40,7 +40,7 @@ module LocationFilter
     return @location_filter if defined?(@location_filter)
 
     @location_filter = nil
-    return unless current_membership && current_business.multiple_locations?
+    return unless current_membership && current_business.location_choices? # #622: one-location while the plan pauses the rest
 
     choice = params[:location].to_s
     choice = current_membership.location_filter unless valid_location_choice?(choice) # a GET never saves it (#590)
