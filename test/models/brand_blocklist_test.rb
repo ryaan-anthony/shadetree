@@ -82,7 +82,7 @@ class BrandBlocklistTest < ActiveSupport::TestCase
       "support@getshadetree.com" => "Shadetree", "Support@Staging.GetShadetree.com" => "Shadetree", "shadetree@gmail.com" => "Shadetree",
       "microsoft.support@gmail.com" => "Microsoft", "paypal.billing@outlook.com" => "PayPal", "help@micros0ft-support.net" => "Microsoft",
       "office@apple-support.co" => "Apple", "renewals@geeksquad.com" => "Geek Squad", "care@t-mobile.com" => "T-Mobile",
-      "team@att.com" => "AT&T"
+      "team@att.com" => "AT&T", "billing@squareup.com" => "Square"
     }.each { |address, brand| assert_equal brand, BrandBlocklist.email_match(address), address }
 
     [ "office@oaklinelawn.com", "dale@gmail.com", "mike@comcast.net", "bob@att.net", "jo@icloud.com", "info@googlemail.com",

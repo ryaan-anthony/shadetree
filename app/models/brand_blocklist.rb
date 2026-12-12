@@ -49,7 +49,7 @@ module BrandBlocklist
   # (gmail.com, outlook.com, icloud.com, att.net, comcast.net…): owners use those every day.
   OWN_DOMAINS = %w[getshadetree.com].freeze
   BRAND_DOMAINS = {
-    "PayPal" => %w[paypal.com], "Venmo" => %w[venmo.com], "Cash App" => %w[cash.app squareup.com square.com], "Wells Fargo" => %w[wellsfargo.com],
+    "PayPal" => %w[paypal.com], "Venmo" => %w[venmo.com], "Cash App" => %w[cash.app], "Square" => %w[squareup.com square.com], "Wells Fargo" => %w[wellsfargo.com],
     "Bank of America" => %w[bankofamerica.com bofa.com], "Capital One" => %w[capitalone.com], "American Express" => %w[americanexpress.com aexp.com],
     "Mastercard" => %w[mastercard.com], "Zelle" => %w[zellepay.com zelle.com], "IRS" => %w[irs.gov], "Stripe" => %w[stripe.com],
     "Chase" => %w[chase.com jpmorgan.com], "Visa" => %w[visa.com], "Citi" => %w[citi.com citibank.com],
