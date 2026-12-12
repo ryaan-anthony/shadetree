@@ -79,8 +79,25 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   def before_setup
     if Capybara::Session.instance_created? && page.driver.browser.respond_to?(:execute_cdp)
       page.driver.browser.execute_cdp("Network.clearBrowserCookies")
+      clear_session_storage
     end
     super
+  end
+
+  # Start every test with empty session storage too. Capybara clears it on the page before going
+  # to about:blank, but leaving that page fires `pagehide`, and the guided tour saves its place
+  # there (so a reload resumes it). The next test to open the same page soon after then got the
+  # tour back, open over the page: the phone drawer test found the drawer opened by the tour
+  # (not inert) whenever the test before it ended mid-tour on Home. A static page of the app's
+  # origin, with no scripts of its own, is the only way to reach that origin's storage.
+  def clear_session_storage
+    server = Capybara.current_session.server
+    return unless server
+
+    browser = page.driver.browser
+    browser.navigate.to("#{server.base_url}/404.html")
+    browser.execute_script("sessionStorage.clear()")
+    browser.navigate.to("about:blank")
   end
 
   # When a test fails, show what the server did meanwhile (requests, status, timing) and the
