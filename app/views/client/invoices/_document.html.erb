@@ -51,7 +51,7 @@
     this one never reads as paying everything. Not on a void invoice. %>
 <% if !invoice.void? && (owed = invoice.still_owed) %>
   <div class="quote-doc-totals" id="invoice-still-owed">
-    <p class="quote-doc-kicker">Other invoices still open for this work</p>
+    <p class="quote-doc-kicker">Still owed for this work</p>
     <dl class="quote-totals mt-1">
       <% owed.others.each do |other| %>
         <div><dt><%= other.kind_label %> <%= other.number %>, due <%= local_date(other.due_on) %></dt><dd class="money"><%= money(other.balance) %></dd></div>
