@@ -33,9 +33,10 @@ class ClientQuoteSystemTest < ApplicationSystemTestCase
     within("#quote-approve") do
       fill_in "Type your full name to sign", with: "Maria Lopez"
       check "I agree to this quote." # no terms on this quote (#490)
-      click_on "Approve quote"
     end
-    assert_text "Thanks, Maria Lopez. You're all set."
+    # On CI the press on the dialog's button was sometimes lost: the dialog stayed open, filled in,
+    # and nothing was sent. Press again only while it's still open (the shared dialog helper).
+    press_in_dialog_until "Approve quote", "Thanks, Maria Lopez. You're all set."
     assert_equal "approved", as_business(@business) { @quote.reload.status }
   end
 
@@ -44,9 +45,8 @@ class ClientQuoteSystemTest < ApplicationSystemTestCase
     click_on "Ask for changes"
     within("#quote-request-changes") do
       fill_in "Your changes", with: "Can you skip the side yard?"
-      click_on "Send to #{@business.name}"
     end
-    assert_text "You asked for changes on"
+    press_in_dialog_until "Send to #{@business.name}", "You asked for changes on" # as above
     assert_selector "#change-request blockquote", text: "Can you skip the side yard?" # #490: their own words back
     assert_equal "changes_requested", as_business(@business) { @quote.reload.status }
   end
