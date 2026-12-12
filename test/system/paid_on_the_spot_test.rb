@@ -11,10 +11,10 @@ class PaidOnTheSpotSystemTest < ApplicationSystemTestCase
       job = Job.create!(client:, title: "Mowing", line_items_attributes: [ { name: "Lawn mowing", quantity: 1, unit_price: 45 } ])
       Invoice.from_job!(job.tap { _1.complete!(by: users(:one)) }, by: users(:one))
     end
-    page.current_window.resize_to(360, 740)
     visit new_user_session_path
     sign_in_with_form(users(:one).email)
     assert_text "Home"
+    page.current_window.resize_to(360, 740) # signed in at desktop width: on a phone, Home is in the menu
   end
 
   teardown do
