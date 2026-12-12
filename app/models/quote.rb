@@ -16,6 +16,8 @@ class Quote < ApplicationRecord
   include SentDetails # #581
   include RevisionNotice # #582
   include EmailedDocument # QTE-04, PAY-02: delivery warnings
+  include ScamWordingCheck
+  checks_wording :message, :terms, where: -> { "quote #{number}" } # #673
 
   # QTE-04 sends (draft → sent); QTE-05 records the client's answer. "Viewed" comes from the
   # client link and "expired" from expires_on, so neither is stored.

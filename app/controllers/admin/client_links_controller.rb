@@ -22,7 +22,7 @@ class Admin::ClientLinksController < Admin::BaseController
   end
 
   def reissue
-    return redirect_back_or_to(admin_root_path, alert: Business::SEND_REVIEW_LINK_ALERT) if links_held? # #580
+    return redirect_back_or_to(admin_root_path, alert: current_business.send_review_link_alert) if links_held? # #580, #673
 
     new_link = @client_link.reissue!(by: current_user)
     redirect_back_or_to admin_root_path, notice: "New link created. The old one no longer works.",

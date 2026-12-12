@@ -1,5 +1,6 @@
 # #580: keeping clients safe from businesses posing as someone else. One page, three lists:
-# - Held sends: a business renamed after it had sent documents has its client email held
+# - Held sends: a business renamed after it had sent documents (#673: or with scam wording in its
+#   first 14 days, or reported about twice; Business#request_send_review!) has its client email held
 #   (ClientMailer.send_later) until an operator releases it (it goes out as it would have) or
 #   suspends the business (it never goes; client links stop working, OPS-04).
 # - Reports: what clients sent through "Report this email/page" (AbuseReport).
@@ -36,11 +37,12 @@ class Ops::SendReviewsController < Ops::BaseController
       redirect_to ops_send_reviews_path, notice: "#{business.name} is suspended. Its held emails won't be sent, and its client links show as unavailable."
     else
       previous_name = business.send_review_previous_name
+      reason, detail = business.send_review_reason || "rename", business.send_review_detail
       count = Business.transaction do
         # #673: a new account's emails beyond today's limit wait for tomorrow (ReleaseHeldEmailsJob).
         emails = Tenancy.with_business(business) { EmailMessage.release_held!(business, EmailMessage.held_for_review) }
         business.clear_send_review!
-        audit!("business.sends_released", business:, count: emails.size, previous_name:)
+        audit!("business.sends_released", business:, count: emails.size, previous_name:, held_for: reason, detail:)
         emails.size
       end
       waiting = Tenancy.with_business(business) { EmailMessage.held_for_limit.count }

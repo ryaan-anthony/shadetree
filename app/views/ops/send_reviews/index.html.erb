@@ -1,5 +1,5 @@
 <% content_for :title, "Trust" %>
-<%= page_header "Trust", lede: "Keeping clients safe from businesses posing as someone else: emails held after a rename, what clients reported, and email templates that link away from Shadetree." %>
+<%= page_header "Trust", lede: "Keeping clients safe from businesses posing as someone else: emails held for a check (after a rename, scam wording in a new account, or clients' reports), what clients reported, and email templates that link away from Shadetree." %>
 
 <%= card title: "Held sends", flush: true, class: "mt-4", id: "held-sends" do %>
   <% if @held.any? %>
@@ -9,8 +9,8 @@
         <li id="held-<%= business.uid %>" class="flex-wrap items-start gap-3">
           <div class="min-w-0 flex-1">
             <p class="font-medium text-ink"><%= link_to business.name, ops_business_path(business), class: "hover:underline" %>
-              <span class="font-normal text-muted">was <%= business.send_review_previous_name.presence || "unnamed" %></span></p>
-            <p class="text-sm2 text-muted">Renamed <%= local_time(business.send_review_requested_at) %> · <%= emails.empty? ? "nothing held yet: the next client email will be" : pluralize(emails.size, "email") + " held" %></p>
+              <span class="font-normal text-muted"><%= business.renamed_for_review? ? "was #{business.send_review_previous_name.presence || "unnamed"}" : business.send_review_detail %></span></p>
+            <p class="text-sm2 text-muted"><%= { "wording" => "Scam wording", "reports" => "Reported" }.fetch(business.send_review_reason, "Renamed") %> <%= local_time(business.send_review_requested_at) %> · <%= emails.empty? ? "nothing held yet: the next client email will be" : pluralize(emails.size, "email") + " held" %></p>
             <% emails.each do |email| %>
               <p class="text-sm2 text-subtle"><%= EmailCatalog.find(email.kind).name %> to <%= email.to %><%= " · #{email.related.try(:number)}" if email.related.try(:number) %> · <%= local_time(email.created_at) %></p>
             <% end %>
@@ -29,7 +29,7 @@
       <% end %>
     </ul>
   <% else %>
-    <p class="px-5 py-4 text-sm text-muted">Nothing held. A business renamed after it has sent documents shows here until you release it.</p>
+    <p class="px-5 py-4 text-sm text-muted">Nothing held. A business shows here until you release it when it's renamed after sending documents, uses scam wording in its first 14 days, or is reported about twice.</p>
   <% end %>
 <% end %>
 

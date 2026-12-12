@@ -24,6 +24,10 @@ counts every email to a client: quotes, invoices, visit emails, receipts and aut
 over the limit isn't lost: it shows **Goes out tomorrow**, and it goes the next day. Any email can
 copy in up to 3 other people (**CC**).
 
+Now and then Shadetree checks an account's emails before they go, for example after a change of
+business name. A banner says so. Your emails wait and go out as soon as it's checked, usually
+within a few hours.
+
 ![Emails to clients: choose your visit emails, then press Edit beside an email to read or change it](emails-to-clients)
 
 ## See and change the emails

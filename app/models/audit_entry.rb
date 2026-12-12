@@ -23,7 +23,7 @@ class AuditEntry < ApplicationRecord
     "impersonation.ended" => "Stopped viewing as a member",
     "business.suspended" => "Suspended a business",
     "business.reactivated" => "Reactivated a business",
-    "business.sends_released" => "Released a renamed business's held emails",
+    "business.sends_released" => "Released a business's held emails",
     "abuse_report.handled" => "Marked a client's report handled",
     "message_template.links_reviewed" => "Marked a template's links reviewed",
     "business.deletion_scheduled" => "Scheduled a business for deletion",

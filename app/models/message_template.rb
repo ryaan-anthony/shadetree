@@ -13,6 +13,8 @@
 #   MessageTemplate.render("Hi {{client_first_name}}", { "client_first_name" => "Maria" })
 class MessageTemplate < ApplicationRecord
   include BusinessOwned
+  include ScamWordingCheck
+  checks_wording :subject, :body, where: -> { "an email template" } # #673
 
   Definition = Data.define(:kind, :subject, :body, :placeholders, :hint)
 

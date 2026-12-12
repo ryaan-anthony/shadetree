@@ -26,6 +26,7 @@ class ClientMailer < ApplicationMailer
     EmailCatalog.find(kind)
     # #580: held for Shadetree's quick check (after a rename); #673: or, for a new account, until
     # tomorrow once today's limit is used (NewAccountLimits). Never the owner's test email.
+    business.check_wording!("an email", params[:subject], params[:message]) unless kind.to_s == "test_message" # #673
     if kind.to_s != "test_message" && (business.send_review_pending? || NewAccountLimits.reached?(business))
       hold_reason = ("daily_limit" unless business.send_review_pending?)
       held = { "mailer" => name, "action" => action.to_s, "params" => ActiveJob::Arguments.serialize([ params ]) }
