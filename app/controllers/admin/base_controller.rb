@@ -31,6 +31,15 @@ class Admin::BaseController < ApplicationController
 
   def refuse_links_during_review(path) = redirect_to(path, alert: Business::SEND_REVIEW_LINK_ALERT)
 
+  # What staff are told after emailing a document: on its way, held for Shadetree's check (#580),
+  # or over a new account's daily limit, so it goes tomorrow (#673).
+  def email_sent_notice(email, what, to)
+    if email&.daily_limit? then NewAccountLimits.held_notice(what, to)
+    elsif email&.status == "held" then "#{Business::SEND_REVIEW_NOTICE} #{what} goes to #{to} once it's checked."
+    else "#{what} is on its way to #{to}."
+    end
+  end
+
   # ACC-05: a page opened from the setup checklist (from=setup) goes back to it when done.
   helper_method def from_setup? = params[:from] == "setup"
 

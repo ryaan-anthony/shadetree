@@ -13,6 +13,9 @@ production:
   automations_due: # NTF-04: overdue invoices, and runs a restart dropped
     class: AutomationsDueJob
     schedule: every hour at minute 23
+  release_held_emails: # #673: new accounts' client email held over a day's limit
+    class: ReleaseHeldEmailsJob
+    schedule: every hour at minute 7
   prune_notifications: # NTF-02
     class: PruneNotificationsJob
     schedule: every day at 4:20am

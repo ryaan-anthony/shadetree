@@ -622,11 +622,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_410000) do
     t.datetime "updated_at", null: false
     t.jsonb "cc_problems", default: [], null: false
     t.jsonb "held_delivery"
+    t.string "hold_reason"
+    t.datetime "released_at"
     t.index ["business_id", "created_at"], name: "index_email_messages_on_business_id_and_created_at"
     t.index ["business_id"], name: "index_email_messages_on_business_id"
     t.index ["provider_message_id"], name: "index_email_messages_on_provider_message_id", unique: true
     t.index ["related_type", "related_id"], name: "index_email_messages_on_related"
     t.index ["uid"], name: "index_email_messages_on_uid", unique: true
+    t.check_constraint "hold_reason IS NULL OR hold_reason::text = 'daily_limit'::text", name: "email_messages_hold_reason"
     t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'held'::character varying, 'sent'::character varying, 'delivered'::character varying, 'bounced'::character varying, 'complained'::character varying, 'failed'::character varying, 'suppressed'::character varying]::text[])", name: "email_messages_status"
   end
 

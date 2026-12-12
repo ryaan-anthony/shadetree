@@ -101,9 +101,9 @@ class Admin::InvoiceSendsController < Admin::BaseController
       email = InvoiceMailer.send_later(:sent, business: current_business, to: @form.to, kind: "invoice_sent", related: @invoice,
                                               invoice_id: @invoice.id, revision: @invoice.revision, link_id: link.id, subject: @form.subject, message: @form.message, cc: @form.cc_header)
       invoice_send.update!(email_message: email)
-      @held = email.status == "held"
+      @email = email
     end
-    notice = @held ? "#{Business::SEND_REVIEW_NOTICE} Invoice #{@invoice.number} goes to #{@form.to} once it's checked." : "Invoice #{@invoice.number} is on its way to #{@form.to}."
+    notice = email_sent_notice(@email, "Invoice #{@invoice.number}", @form.to)
     redirect_after_setup_step admin_invoice_path(@invoice), notice: # #618: from the checklist, back Home
   end
 
