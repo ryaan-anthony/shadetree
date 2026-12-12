@@ -53,6 +53,8 @@ class Admin::VisitsController < Admin::BaseController
       Visit.schedule_all!(visits, by: current_user, notify_client: notify_client?)
     end
     notice = visits.one? ? "Visit scheduled for #{@visit.when_label}." : "#{visits.size} visits scheduled, #{visits.first.scheduled_on.strftime("%b %-d")} to #{visits.last.scheduled_on.strftime("%b %-d")}."
+    return redirect_after_setup_step(after_visit_path, notice:) if from_setup? # #618: from the checklist, back Home
+
     redirect_to(from_schedule? ? back_to_schedule(date: @visit.scheduled_on, focus: @visit.uid) : after_visit_path, notice:)
   rescue Visit::BadDates => error
     @visit.errors.add(:base, error.message)

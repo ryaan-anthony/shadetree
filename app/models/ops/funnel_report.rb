@@ -52,6 +52,24 @@ class Ops::FunnelReport
 
   def steps = rows(STEPS)
 
+  # #618 (#621's follow-up to #614): the same funnel split by the workflow each business has now
+  # (Requests and Quotes on or off), so activation and paid rates compare across workflows.
+  # Business-level counts, in one grouped query; percentages of each workflow's sign-ups.
+  WorkflowRow = Data.define(:key, :label, :created, :served, :served_percent, :paid, :paid_percent)
+
+  def workflows
+    @workflows ||= begin
+      counts = businesses.group(:requests_enabled, :quotes_enabled)
+                         .pluck(:requests_enabled, :quotes_enabled, Arel.sql("COUNT(*)"), Arel.sql("COUNT(businesses.first_client_served_at)"),
+                                Arel.sql("COUNT(businesses.subscribed_at)"))
+                         .each_with_object(Hash.new([ 0, 0, 0 ])) { |(requests, quotes, *n), all| all[Business.workflow_key(requests:, quotes:)] = n }
+      Business::WORKFLOWS.map do |key, label|
+        created, served, paid = counts[key]
+        WorkflowRow.new(key:, label:, created:, served:, served_percent: percent(served, created), paid:, paid_percent: percent(paid, created))
+      end
+    end
+  end
+
   def first_steps = rows(FIRST_STEPS)
 
   # Businesses in the period that started a trial, and how it went: paid (whenever, during the

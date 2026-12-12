@@ -60,6 +60,8 @@ class Billing::PlanResolver
       downgrade.apply!(from:, to: result.plan, reason: result.reason)
       downgrade.restore!(from:, to: result.plan)
       Funnel.moved_to_free!(@business, reason: result.reason) if result.plan.default && !from.free? # #614
+      # BIL-08: a business's 6 months without activity start no earlier than its move to Free.
+      @business.update_columns(inactivity_counted_from: @now) if result.plan.default
     end
     TeamLimit.sync!(@business)
     result.plan

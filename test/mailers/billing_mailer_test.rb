@@ -75,7 +75,11 @@ class BillingMailerTest < ActionMailer::TestCase
       assert_match "Automations", body
       assert_match "Quote follow-up", body
       assert_no_match "Turned off", body # the plan's own list says what's off
+      assert_no_match "hadn't turned any on", body # the automations' own section says they were paused (#636 review)
+      assert_no_match "Automations are off", body
+      assert_match "“Powered by Shadetree” is back", body # features the sections don't cover stay in the list
       assert_equal 1, body.scan("Nothing has been deleted").size
+      assert_match "switches paused automations back on when they all fit", body
     end
   end
 

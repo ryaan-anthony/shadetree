@@ -62,7 +62,18 @@ module ClientLinkAccess
   # the client sees) gets a banner, isn't counted as a view and can't answer for the client. A
   # narrow, deliberate exception to "client pages ignore sign-in" (ACC-06, #317): nothing else on
   # these pages reads it, and a browser whose session has ended is signed out here as before.
-  def staff_viewer? = staff_viewer_membership.present?
+  #
+  # #618: except the member a test client is, on its documents: they're trying it on themselves
+  # from their inbox, so they're the client there (counted, and their answer recorded). Any other
+  # member is still only a staff viewer.
+  def staff_viewer? = staff_viewer_membership.present? && !test_member_viewer?
+
+  def test_member_viewer?
+    return @test_member_viewer if defined?(@test_member_viewer)
+
+    client = @document.try(:client) || @document.try(:quote)&.client || @document.try(:job)&.client
+    @test_member_viewer = staff_viewer_membership.present? && TestClient.mine?(client, current_user)
+  end
 
   # Whether that member can open the staff pages the banner links to (the quote, invoice or job,
   # and Mark approved there); technicians can't.

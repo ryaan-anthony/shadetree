@@ -1,4 +1,4 @@
-<%# locals: (changes:, skip: [], closing: true) -%>
+<%# locals: (changes:, skip: []) -%>
 <%# #622: what a lower plan changed (PlanDowngrade::Changes#sections). %>
 <% changes.sections.reject { skip.include?(_1.first) }.each do |heading, sentence, items| %>
   <p style="margin:0 0 4px;font-size:14px;font-weight:600;color:#0f172a;"><%= heading %></p>
@@ -9,4 +9,4 @@
     </ul>
   <% end %>
 <% end %>
-<% if closing %><p style="margin:0 0 12px;font-size:14px;color:#334155;">Nothing has been deleted. Upgrading switches paused automations back on and makes inactive locations active again.</p><% end %>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Nothing has been deleted. A plan with room for them makes inactive locations active again, and switches paused automations back on when they all fit.</p>

@@ -9,7 +9,7 @@ class Admin::QuoteApprovalsController < Admin::BaseController
     @quote = Quote.find_by_param!(params[:quote_id])
     @quote.record_response!(:approve, by: current_user, **params.expect(quote_response: %i[signer_name message]).to_h.symbolize_keys)
     note = " #{Quote::JOB_NEEDS_PROPERTY}" if @quote.reload.automatic_job_waiting_for_property? # #495
-    redirect_to admin_quote_path(@quote), notice: "Quote #{@quote.number} marked approved.#{note}"
+    redirect_after_setup_step admin_quote_path(@quote), notice: "Quote #{@quote.number} marked approved.#{note}" # #618
   rescue ActiveRecord::RecordInvalid => error
     # The quote page again, with the dialog open on what they typed.
     @approval_form = error.record

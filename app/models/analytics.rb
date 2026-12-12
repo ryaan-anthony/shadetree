@@ -24,13 +24,16 @@ module Analytics
     "First Payment Recorded" => "/app/first-payment-recorded",
     "Plan Subscribed" => "/app/plan-subscribed",
     "Moved to Free" => "/app/moved-to-free",
-    "Trial Extended" => "/app/trial-extended" # #617: the Owner's one self-serve extension
+    "Trial Extended" => "/app/trial-extended", # #617: the Owner's one self-serve extension
+    "Test Sent" => "/app/test-sent" # #618: a member tried it on themselves
   }.freeze
 
   # The only properties an event may carry, and the values each allows: words from a fixed list
   # (plan keys are an operator's, so a pattern), never personal data.
   PROPS = {
     "via" => %w[quote_approved visit_scheduled invoice_sent],
+    "workflow" => Business::WORKFLOWS.keys, # #618
+    "kind" => %w[quote invoice], # #618: what a test sent was
     "plan" => /\A[a-z0-9_]{1,40}\z/,
     "cycle" => %w[monthly yearly],
     "trial" => %w[during after none],

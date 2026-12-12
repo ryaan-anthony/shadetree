@@ -38,15 +38,27 @@
     <%# #621: with Quotes off, the first job from creation to payment %>
     <% when "job" %>
       <%= link_to step.action, new_admin_job_path, class: button_classes(:secondary, :sm) %>
+    <%# #618: with Quotes on, the quote waiting for an answer, then the approved quote's job. Each
+        passes from=setup, so saving there comes back Home; "Invoice the job" carries on on the job
+        page, where the invoice is made. %>
+    <% when "approved" %>
+      <% quote = checklist.quote_waiting %>
+      <%= link_to step.action, quote ? admin_quote_path(quote, from: "setup") : admin_quotes_path, class: button_classes(:secondary, :sm) %>
     <% when "schedule" %>
-      <% job = checklist.job_to_schedule %>
-      <%= link_to step.action, job ? new_admin_job_visit_path(job) : admin_jobs_path, class: button_classes(:secondary, :sm) %>
+      <% job, quote = checklist.job_to_schedule, checklist.quote_to_book %>
+      <%= link_to step.action, if job then new_admin_job_visit_path(job, from: "setup")
+                               elsif quote then new_admin_quote_job_path(quote, from: "setup")
+                               else admin_jobs_path end, class: button_classes(:secondary, :sm) %>
     <% when "invoice" %>
       <% invoice, job = checklist.invoice_to_send, checklist.job_to_invoice %>
-      <%= link_to step.action, invoice ? new_admin_invoice_send_path(invoice) : (job ? admin_job_path(job) : new_admin_invoice_path), class: button_classes(:secondary, :sm) %>
+      <%= link_to step.action, invoice ? new_admin_invoice_send_path(invoice, from: "setup") : (job ? admin_job_path(job) : new_admin_invoice_path), class: button_classes(:secondary, :sm) %>
     <% when "payment" %>
-      <% invoice = checklist.invoice_to_pay %>
-      <%= link_to step.action, invoice ? admin_invoice_path(invoice) : admin_invoices_path, class: button_classes(:secondary, :sm) %>
+      <% to_pay, to_send = checklist.invoice_to_pay, (checklist.invoice_to_send if checklist.quotes?) %>
+      <% job = checklist.job_to_invoice if checklist.quotes? %>
+      <%= link_to step.action, if to_pay then new_admin_invoice_payment_path(to_pay, from: "setup")
+                               elsif to_send then new_admin_invoice_send_path(to_send, from: "setup")
+                               elsif job then admin_job_path(job)
+                               else admin_invoices_path end, class: button_classes(:secondary, :sm) %>
     <% when "payments" %>
       <% if can?(:billing) %>
         <%= link_to step.action, admin_payment_account_path, class: button_classes(:secondary, :sm) %>

@@ -34,6 +34,7 @@ class Client < ApplicationRecord
   validate :has_a_contact_method
   validate :tags_are_short
   validate :one_billing_property
+  validate :test_email_unchanged, if: -> { test_client? && persisted? } # #618
 
   # Ticking "billing" on one property moves it there: the others are cleared, in memory before
   # validation and in the database before the properties save (a unique index allows one).
@@ -50,6 +51,7 @@ class Client < ApplicationRecord
   MAX_SEARCH_TERMS = 8
 
   scope :active, -> { where(archived_at: nil) }
+  scope :test_clients, -> { where(test_client: true) } # #618: the member who tried it on themselves
   scope :archived, -> { where.not(archived_at: nil) }
   scope :alphabetical, -> { order(Arel.sql("lower(clients.display_name)"), :id) }
   scope :sorted, ->(sort) {
@@ -216,6 +218,14 @@ class Client < ApplicationRecord
   def untouched_new_property?(attributes)
     attributes["id"].blank? && (Property::ADDRESS_FIELDS + %w[label access_notes]).all? { attributes[_1].blank? } &&
       !ActiveModel::Type::Boolean.new.cast(attributes["billing"])
+  end
+
+  # #618: a test client's email is the member's sign-in email, where its documents go: it can't be
+  # changed, added to or removed.
+  def test_email_unchanged
+    kept = kept(contact_methods).select(&:email?).map { ClientContactMethod.normalize("email", _1.value) }.sort
+    saved = ClientContactMethod.where(client_id: id, kind: "email").pluck(:normalized).sort
+    errors.add(:base, "A test client's email is your sign-in email, so it can't be changed.") unless kept == saved
   end
 
   def has_a_contact_method

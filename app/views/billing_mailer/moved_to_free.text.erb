@@ -1,12 +1,13 @@
 Hi <%= @user.first_name.presence || "there" %>,
 
 <%= @business.name %> moved from <%= @from_plan %> to <%= @free.name %> because <%= Billing::LAPSES.fetch(@reason, "its paid plan ended") %>.<%= " There's nothing to pay on #{@free.name}." unless @reason == "unpaid" %>
-<%# #616: what Free means against the plan it left; #622: what was done to fit it (its features are #616's list's). -%>
-<% if @changes&.any? -%>
+<%# #616: what Free means against the plan it left; #622: what was done to fit it (people, automations, locations, storage; the other features are #616's list's). -%>
+<% change_lines = @changes ? plan_change_lines(@changes, tense: :done, except: @done&.covered_keys || [], nothing_deleted: !@done) : [] -%>
+<% if change_lines.any? -%>
 
 What changed:
 
-<% plan_change_lines(@changes, tense: :done).each do |line| -%>
+<% change_lines.each do |line| -%>
 - <%= line %>
 <% end -%>
 <% elsif !@done -%>
@@ -15,7 +16,7 @@ Nothing has been deleted: your clients, quotes, jobs and invoices are all there.
 <% end -%>
 <% if @done -%>
 
-<%= render "changes", changes: @done, skip: (@changes&.any? ? [ "Turned off" ] : []), closing: !@changes&.any? %>
+<%= render "changes", changes: @done, skip: (@changes&.any? ? [ "Turned off" ] : []) %>
 <% end -%>
 
 <% if @reason == "unpaid" -%>

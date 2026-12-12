@@ -23,6 +23,14 @@ class GuidedTourTest < ActiveSupport::TestCase
     assert_match "your plan", owner_tour.stops.last.text
     assert_equal [ "Next: Add your services and prices", "setup-services" ], owner_tour.next_step # #289: the four-step checklist
     assert_equal admin_sample_quote_path, owner_tour.stops.find { _1.key == "quotes" }.link.last
+    assert_match "test quote to your own email", owner_tour.stops.first.text # #618
+  end
+
+  test "with Quotes off, Home's stop speaks of jobs and a test invoice (#618)" do
+    @business.update!(quotes_enabled: false)
+    text = tour(business_users(:one)).stops.first.text
+    assert_match "from your first job to getting paid", text
+    assert_match "test invoice", text
   end
 
   test "Admins get the office stops without billing" do

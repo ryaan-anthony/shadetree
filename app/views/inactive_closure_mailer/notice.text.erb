@@ -1,0 +1,5 @@
+Hi <%= @user.first_name.presence || "there" %>,
+
+Nobody has used <%= @business.name %> on Shadetree for 6 months, so it will be closed on <%= @closes_on.to_fs(:long) %>. Free businesses are closed after 6 months without anyone signing in or a client paying.
+
+<%= render "what_goes" %>

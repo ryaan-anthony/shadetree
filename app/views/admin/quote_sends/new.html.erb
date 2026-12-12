@@ -55,9 +55,13 @@
       <% @form.errors[:base].each do |error| %>
         <p class="mb-3 text-sm2 font-medium text-danger" role="alert"><%= error %></p>
       <% end %>
+      <% if test_send?(@quote) %><%# #618: a test goes only to the member's own sign-in email %>
+        <%= f.field :to, as: :email, label: "To", required: true, readonly: true, value: current_user.email, help: "A test goes only to your own sign-in email." %>
+      <% else %>
       <%= f.field :to, as: :email, label: "To", required: true, autocomplete: "off",
                   help: ("#{@quote.client.display_name} has no email address yet." if @quote.client.primary_email.nil?) %>
       <%= f.field :cc, label: "CC", optional: true, help: "Up to #{QuoteSendForm::MAX_CC} addresses, separated by commas." %>
+      <% end %>
       <div data-controller="template-picker" class="mt-4 space-y-4">
         <% if @template_choices.to_a.any? %><%= render "admin/shared/template_picker", choices: @template_choices %><% end %>
         <%= f.field :subject, required: true, data: { template_picker_target: "subject" } %>
@@ -68,6 +72,7 @@
   <% end %>
 
   <div class="form-split-aside space-y-4">
+    <% unless test_send?(@quote) %><%# #618: a test has no link to hand out %>
     <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone.#{" Getting the link counts the quote as sent." unless @quote.approved?}" do %>
       <% if @link %>
         <div data-controller="clipboard" class="space-y-2">
@@ -83,6 +88,14 @@
         <% unless @quote.contact_reachable? %><%# #519 %>
           <p class="mt-2 text-sm2 text-muted">Add your phone or email in Settings to get the link.</p>
         <% end %>
+      <% end %>
+    <% end %>
+    <% end %>
+
+    <%# #618: before the business's first quote goes out, a copy can go to the member first. %>
+    <% if @quote.draft? && !@quote.revising? && !@quote.recurring? && !Quote.where.not(sent_at: nil).exists? && !@quote.client.test_client? && !own_quotes_only? %>
+      <%= card title: "Try it on yourself first", subtitle: "We'll make a copy of this quote for you, to #{current_user.email}. Approve it from your inbox to see what #{@quote.client.greeting_name} will.", id: "try-it-yourself" do %>
+        <%= button_to admin_test_quote_path, params: { like: @quote.uid }, class: button_classes(:secondary, extra: "w-full"), form: { class: "contents" } do %><%= icon "send" %> Send a test quote to yourself<% end %>
       <% end %>
     <% end %>
 

@@ -267,6 +267,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.datetime "send_review_requested_at"
     t.string "send_review_previous_name"
     t.datetime "team_over_limit_since"
+    t.datetime "inactivity_counted_from"
+    t.datetime "inactivity_notice_at"
+    t.datetime "inactivity_closes_at"
+    t.integer "inactivity_reminded_days"
+    t.datetime "inactivity_reminded_at"
+    t.datetime "inactivity_closing_at"
     t.datetime "first_quote_approved_at"
     t.datetime "first_visit_scheduled_at"
     t.datetime "first_invoice_sent_at"
@@ -290,6 +296,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.index ["created_at"], name: "index_businesses_on_created_at"
     t.index ["deletion_due_at"], name: "index_businesses_on_deletion_due_at", where: "(deletion_due_at IS NOT NULL)"
     t.index ["handle"], name: "index_businesses_on_handle", unique: true
+    t.index ["inactivity_closes_at"], name: "index_businesses_on_inactivity_closes_at", where: "(inactivity_closes_at IS NOT NULL)"
     t.index ["industry"], name: "index_businesses_on_industry"
     t.index ["owner_id"], name: "index_businesses_on_owner_id"
     t.index ["plan_id"], name: "index_businesses_on_plan_id"
@@ -466,10 +473,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.datetime "last_activity_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.bigint "client_import_id"
     t.datetime "erased_at"
+    t.boolean "test_client", default: false, null: false
     t.index "business_id, lower((display_name)::text), id", name: "index_clients_on_business_and_name"
     t.index ["business_id", "created_at"], name: "index_clients_on_business_id_and_created_at"
     t.index ["business_id", "last_activity_at"], name: "index_clients_on_business_id_and_last_activity_at"
     t.index ["business_id"], name: "index_clients_on_business_id"
+    t.index ["business_id"], name: "index_clients_on_business_id_test", where: "test_client"
     t.index ["client_import_id"], name: "index_clients_on_client_import_id"
     t.index ["search_text"], name: "index_clients_on_search_text", opclass: :gin_trgm_ops, using: :gin
     t.index ["tags"], name: "index_clients_on_tags", using: :gin

@@ -61,7 +61,7 @@ class GuidedTour
 
   def office_stops
     [
-      (checklist? ? stop(:home, %w[checklist home], copy: :home_checklist) : stop(:home, %w[home])),
+      (checklist? ? stop(:home, %w[checklist home], copy: (business.quotes_on? ? :home_checklist : :home_checklist_jobs)) : stop(:home, %w[home])), # #618
       (stop(:requests) if can?(:office) && business.requests_on?), # #621: only the stages the business uses
       (stop(:quotes, link: (sample_quote_link if can?(:business_settings))) if can?(:office) && business.quotes_on?),
       (stop(:schedule) if can?(:schedule)),

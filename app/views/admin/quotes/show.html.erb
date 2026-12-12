@@ -5,7 +5,7 @@
 <% deposits = (quote.progress(ledger:).deposits if quote.approved?) %><%# PAY-07: read once for the page %>
 <% jobs = quote.jobs.to_a %>
 <% content_for :title, "#{quote.number}#{" #{quote.title}" if quote.title}" %>
-<%= page_header (quote.title || "Quote #{quote.number}"), lede: safe_join([ "#{quote.number} for ", link_to(quote.client.display_name, admin_client_path(quote.client), class: "font-medium text-ink hover:underline"), (" (#{quote.client.company_name})" if quote.client.company_name.present? && quote.client.company_name != quote.client.display_name), (", #{quote.property.one_line}" if quote.property), location_badge(quote) ].compact) do %>
+<%= page_header (quote.title || "Quote #{quote.number}"), lede: safe_join([ "#{quote.number} for ", link_to(quote.client.display_name, admin_client_path(quote.client), class: "font-medium text-ink hover:underline"), (" (#{quote.client.company_name})" if quote.client.company_name.present? && quote.client.company_name != quote.client.display_name), (", #{quote.property.one_line}" if quote.property), test_badge(quote.client), location_badge(quote) ].compact) do %>
   <%# PLT-14: the Primary is the next step, then Create invoice; links to them are Secondary.
       JOB-09: Create job opens the picker while work is to do; the jobs are linked, several
       through the Jobs card. PAY-06's order below. %>

@@ -85,7 +85,7 @@ nobody loses data because a card expired.
   businesses that are due and sends trial reminders (3 days and 1 day before, once each,
   `Billing::TrialReminders`) and tips (`Billing::TrialTips`); `Billing::TrialExtension` (#617).
 - A move to Free is in the billing history with its reason and emailed to each Owner
-  (`BillingMailer#moved_to_free`); BIL-03's rules apply and nothing is deleted. Paying again
+  (`BillingMailer#moved_to_free`); BIL-03's rules apply and nothing is deleted (a Free business unused for 6 months from its move to Free is closed after 30 days' notice, BIL-08, #626). Paying again
   (Stripe's retry, or a new Checkout) restores the plan as soon as the event or return arrives.
 - Owners see the trial's days left and a failing renewal on Settings → Plan ("Update payment
   method") and a banner on every page while past due and in a trial's last three days.

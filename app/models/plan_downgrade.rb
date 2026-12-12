@@ -55,6 +55,14 @@ class PlanDowngrade
     def to_h = super.transform_keys(&:to_s)
 
     # What changed, in words, for the email: [[heading, sentence, items]].
+    # The plans' limits and features these sections speak for, so the moved-to-Free email's list of
+    # what changed (#616) doesn't say them a second time.
+    def covered_keys
+      [ ("team_members" if deactivated.any? || withdrawn.any? || still_over),
+        ("automations" if automations_paused.any?), ("active_automations" if automations_paused.any?),
+        ("locations" if inactive_locations.any?), ("storage_bytes" if storage_over) ].compact
+    end
+
     def sections
       list = []
       if deactivated.any? || withdrawn.any? || still_over
@@ -81,7 +89,7 @@ class PlanDowngrade
       end
       lost = features_lost.filter_map { Plan::FEATURES[_1] }
       if lost.any?
-        notes = features_lost.filter_map { FEATURE_NOTES[_1] }
+        notes = (features_lost - (automations_paused.any? ? [ "automations" ] : [])).filter_map { FEATURE_NOTES[_1] } # automations have their own section
         list << [ "Turned off", notes.join(" ").presence || "These aren't part of #{to_plan}.", lost ]
       end
       if storage_over

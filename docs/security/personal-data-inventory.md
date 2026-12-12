@@ -14,6 +14,7 @@ erasing a client (INS-02, `ClientErasure`) removes or scrubs everything listed u
 | --- | --- | --- |
 | Client | `clients`: display_name, company_name, notes, tags, search_text | Until erased or the business is deleted (OPS-04) |
 | Client | `client_contact_methods`: value, normalized (emails, phones), label | Same |
+| Member | A test client (#618, `clients.test_client`): the member's name in `display_name` and their sign-in email in `client_contact_methods`, copied when they send a test to themselves; the test documents' sends and responses hold them too, as for any client | The name and email are removed and the client archived when the member leaves the business or deletes their account (`TestClient.retire_for!`); documents already sent keep what was sent, as for any client |
 | Client | `properties`: address lines, city, region, postal_code, access_notes | Same |
 | Client | `client_notes.body`, `client_events.data`, `client_link_events.device` (coarse, e.g. "Phone · Safari") | Same |
 | Client | `service_requests`: contact_name, contact_email, contact_phone, address, description, timing; `service_request_notes.body`; `request_follow_ups.instructions` (CLI-07, removed on erasure) | Same |

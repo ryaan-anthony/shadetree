@@ -415,7 +415,7 @@ class Quote < ApplicationRecord
       save!(validate: false)
       QuoteEvent.record!(self, :unarchived, by:) if unarchived
       ClientEvent.record!(client, "quote_#{kind}", subject: self, by:, revision:, via: link && !by ? "client" : "staff") # CLI-05
-      Funnel.reached!(business, :quote_approved) if kind == "approved" # #614
+      Funnel.reached!(business, :quote_approved, client:) if kind == "approved" # #614; #618: not a test client's
       response
     end.tap { (recurring? ? start_series_after_approval(by) : create_job_after_approval(by)) if kind == "approved" }
   end
@@ -466,7 +466,9 @@ class Quote < ApplicationRecord
       update!(status: "sent", sent_at: Time.current, sent_by: by, ready_for_review_at: nil, ready_for_review_by: nil) if draft?
       unless copy
         # ACC-05: when the business sent its first quote, for time-to-first-quote (no PII).
-        @first_quote_sent = Business.where(id: business_id, first_quote_sent_at: nil).update_all(first_quote_sent_at: Time.current) == 1
+        # #618: a test quote to yourself isn't the first quote (the funnel counts real clients).
+        @first_quote_sent = !client.test_client? && Business.where(id: business_id, first_quote_sent_at: nil).update_all(first_quote_sent_at: Time.current) == 1
+        Funnel.test_sent!("quote") if client.test_client? && sends.none?
         UsageEvent.record!("quote_sent", self, client:, at: sent_at || Time.current) # #615: its client is served
       end
       ClientEvent.record!(client, :quote_sent, subject: self, by:, channel:, revision:, **(copy ? { copy: true } : {})) # CLI-05

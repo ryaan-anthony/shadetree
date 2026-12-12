@@ -8,6 +8,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
   include ConfirmedSender
   include ZeroTotalGuard
   include ClientAllowance
+  include TestSendGuard
 
   requires_permission :office
   # Emails per business per hour (shared with quotes' limit), and per invoice per day.
@@ -19,6 +20,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
   before_action :require_sendable
   before_action :require_named_lines
   before_action :require_confirmed_sender, only: :create
+  before_action -> { refuse_test_send_elsewhere(@invoice, :invoice_send, new_admin_invoice_send_path(@invoice, from: ("setup" if from_setup?))) }, only: :create # #618
   before_action -> { require_reachable_business(@invoice, new_admin_invoice_send_path(@invoice)) }, only: :create # #519
   before_action :require_client_allowance, only: :create # #615
   zero_total_guard :@invoice, path: :new_admin_invoice_send_path
@@ -102,7 +104,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
       @held = email.status == "held"
     end
     notice = @held ? "#{Business::SEND_REVIEW_NOTICE} Invoice #{@invoice.number} goes to #{@form.to} once it's checked." : "Invoice #{@invoice.number} is on its way to #{@form.to}."
-    redirect_to admin_invoice_path(@invoice), notice:
+    redirect_after_setup_step admin_invoice_path(@invoice), notice: # #618: from the checklist, back Home
   end
 
   def too_many_today? = @invoice.sends.unscope(:order).where(channel: "email", created_at: 1.day.ago..).count >= EMAILS_PER_INVOICE_PER_DAY

@@ -73,6 +73,18 @@ client's own link while you're signed in to Shadetree, the page says **You're si
 business: opening it isn't counted as a view, and the answer buttons are off, so you can't approve
 by mistake. If your client said yes on the phone, press **Mark approved** on the quote instead.
 
+## Try it on yourself first
+
+Before your first quote goes out, the send page has **Try it on yourself first**. Press **Send a
+test quote to yourself**: Shadetree makes a copy of the quote for a test client that is you, with
+the email you sign in with, and opens its send page. Press **Send quote**, then open the email and
+approve the quote as your client would. A test goes only to your own sign-in email, and on it the
+answer buttons work for you even while you're signed in (not for anyone else on your team).
+
+A test quote counts like any other quote, toward your plan too. Lists mark it **Test**. When
+you're done, press **Archive test client** on the test client's page. See
+[Find your way around Shadetree](find-your-way-around) for the rest of the first steps.
+
 ## Sent the wrong price?
 
 Open the quote and press **Revise**. The quote opens as a new revision you can edit. Until you

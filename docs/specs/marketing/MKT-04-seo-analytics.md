@@ -44,9 +44,9 @@ cookie banner.
 
 - **Analytics: Plausible, self-hosted** (owner's choice, M5 planning): cookieless, no personal
   data, so no banner.
-- **Business request pages are indexable only by choice**, per business, default off
-  (recommendation accepted).
-- **The funnel is the operator console's** (#614); **activation is "First Client Served"** (owner).
+- **Business request pages are indexable only by choice**, per business, default off (accepted).
+- **The funnel is the operator console's** (#614); **activation is "First Client Served"** (owner);
+  #618 adds the workflow (Requests/Quotes on or off) to it and splits the funnel by it.
 
 ## Implementation notes
 

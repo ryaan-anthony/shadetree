@@ -30,7 +30,7 @@ class Admin::PlansController < Admin::BaseController
   # scheduled, or a cancellation at the period's end for Free, keeps them.
   def forget_abandoned_choices
     choices = @business.downgrade_choices
-    return if impersonation || choices.blank? || Time.zone.parse(choices["chosen_at"].to_s).to_i > 10.minutes.ago.to_i
+    return if impersonation || !can?(:billing) || choices.blank? || Time.zone.parse(choices["chosen_at"].to_s).to_i > 10.minutes.ago.to_i
 
     pending = @subscription&.scheduled_plan&.key || ("free" if @subscription&.live? && @subscription.cancel_at_period_end)
     @business.update_columns(downgrade_choices: {}) unless pending == choices["plan"]

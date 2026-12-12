@@ -39,6 +39,8 @@ starter services, optional branding, and their first quote — with every step s
 - [x] Time from sign-up to first quote sent is measured (as a product metric, no PII).
       *`businesses.first_quote_sent_at`, from the business's setup (backfilled);
       `bin/rails onboarding:time_to_first_quote` summarizes it.*
+- [x] #618: past the first send: Get a quote approved → Schedule the job → Record a payment (or
+      get paid online), counted in "done", each to the next action; a test quote to yourself.
 - [x] The existing step-based setup flow is replaced; its onboarding fields are migrated or
       removed. *`onboarding_step` is ignored now and dropped in a later migration; `onboarded_at`
       means the checklist was finished.*
@@ -56,6 +58,9 @@ starter services, optional branding, and their first quote — with every step s
 
 - #621: setup asks "How do you work?" (ACC-11). With Quotes off the quote step becomes Create a
   job → Schedule it → Send the invoice → Record a payment; with Requests off, no request step.
+- #618 (owner, 2026-12-09): **Send a test quote to yourself** (Quotes off: a test job and invoice)
+  goes only to the member's sign-in email; they answer on the real link. Labelled Test; counts for
+  limits, not funnel milestones (Claude). **Archive test client**: one click; anonymised on leaving.
 - #289, 2026-11-22: the checklist is four steps on Home: add services and prices, add a client,
   send your first quote, get paid online (Stripe). The business details a quote needs open first
   from the quote step; branding moved out of the checklist (it's in Settings, and ACC-08's tour
@@ -90,11 +95,6 @@ starter services, optional branding, and their first quote — with every step s
 
 ## Implementation notes
 
-- #289: why staging showed no checklist: it's remembered as finished (`onboarded_at`) once its
-  steps are done, and that business had already sent a quote. `SetupChecklist#complete?` means
-  the required ones; `#extras_only?` switches the card to the optional ones. `/admin/setup` (a guessed address) goes to it on Home.
-- It has a progress bar, "Hide" per member, and ticks from real data. ACC-08's tour relies on
-  `data-tour="checklist"` on the card and `id="setup-<key>"` on each step: keep both.
-- Without the platform's Stripe key the optional payments step is left out; its
-  action follows the account ("Finish setting up" while Stripe needs details). An `onboarded_at`
-  stamped before #289 means the old five steps were done; operators see it as Complete.
+- `SetupChecklist` ticks from real data; `onboarded_at` remembers it finished (one stamped before
+  #289 shows Complete). Keep `data-tour="checklist"` and `id="setup-<key>"` (ACC-08). No platform
+  Stripe key: no payments step. `/admin/setup` goes to it. #618: `TestClient`, `TestSendGuard`.

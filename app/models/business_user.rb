@@ -104,6 +104,7 @@ class BusinessUser < ApplicationRecord
           visit.reschedule!({ assignee_ids: crew }, by:, notify_client: false)
         end
         update!(active: false, deactivated_at: Time.current, deactivated_reason: reason)
+        TestClient.retire_for!(user, business) # #618: their test client goes with them
         visits
       end.tap { stop_timers!(by:) }
     end

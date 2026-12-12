@@ -19,7 +19,7 @@
 <li>
   <div class="min-w-0 flex-1">
     <%= link_to title, path, class: "block truncate font-medium text-ink hover:underline" %>
-    <span class="block truncate text-sm2 text-muted"><%= item.client.display_name %></span>
+    <span class="block truncate text-sm2 text-muted"><%= item.client.display_name %><%= test_badge(item.client) %></span>
   </div>
   <span class="shrink-0 text-right text-sm2 tabular-nums <%= key == :overdue ? "font-semibold text-danger" : "text-muted" %>"><%= meta %></span>
   <% if key == :erased_unpaid %><%= render "admin/invoices/erased_unpaid_actions", invoice: item %><% end %>

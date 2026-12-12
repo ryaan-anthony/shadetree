@@ -18,6 +18,7 @@
   <% end %>
 </aside>
 <%= form_with model: @payment, scope: :payment, url: admin_invoice_payments_path(@invoice), method: :post, class: "min-w-0" do |f| %>
+  <%= hidden_field_tag :from, "setup", id: nil if from_setup? %><%# #618: from the checklist, back Home %>
   <%= card title: @invoice.client.display_name, subtitle: "Invoice #{@invoice.number}" do %><%# the amounts are beside it (#289) %>
     <%= render "fields", f:, payment: @payment %>
     <% if (email = @invoice.client.primary_email&.value) && current_user.can_send_to_clients? %>
