@@ -231,6 +231,12 @@ class Ops::ImpersonationTest < ActionDispatch::IntegrationTest
     patch admin_business_path, params: { business: { email: "support-took-over@example.com" } }
     assert_match "the business's email", flash[:alert]
     assert_equal "business2@example.com", @business.reload.email
+
+    @business.update!(plan_overrides: { "features" => { "locations" => true } })
+    north = as_business(@business) { Location.create!(name: "North yard").tap { _1.update_columns(email: "north@example.com") } }
+    patch admin_location_path(north), params: { location: { name: "North yard", email: "support-took-over@example.com" } }
+    assert_match "a location's email", flash[:alert] # #673: a change would email a confirmation link in the member's name
+    assert_equal "north@example.com", north.reload.email
   end
 
   test "allowing changes needs a fresh code; a timed-out session counts to its last request" do
