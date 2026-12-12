@@ -500,4 +500,18 @@ class JobSeriesTest < ActiveSupport::TestCase
       assert_equal 0, JobSeries.make_all_due!
     end
   end
+
+  test "#649: a new series starts with the only member who works visits, and with several, no one" do
+    as_business(@business) do
+      assert_equal [ @owner.id ], JobSeries.default_crew_ids(@business)
+      assert_equal [ @owner.id ], JobSeries.new(business: @business).use_default_crew.crew_ids
+      kept = JobSeries.new(business: @business, crew_ids: [ 42 ]).use_default_crew
+      assert_equal [ 42 ], kept.crew_ids, "a crew already chosen is kept"
+
+      tech = User.create!(email: "tech-#{SecureRandom.hex(4)}@example.com", password: "password123", first_name: "Tech", confirmed_at: Time.current)
+      BusinessUser.create!(user: tech, business: @business, role: "technician")
+      assert_equal [], JobSeries.default_crew_ids(@business)
+      assert JobSeries.new(business: @business).use_default_crew.unassigned?
+    end
+  end
 end

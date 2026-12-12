@@ -23,6 +23,12 @@
   <p class="-mt-2 mb-4 text-sm2 text-muted" id="hours-not-set">Your hours aren't set, so the schedule can't show when you're closed.
     <%= link_to "Set your hours", admin_hours_path(location: (location_filter unless location_filter.nil? || location_filter.primary?)), class: "font-medium text-ink underline underline-offset-2" %></p>
 <% end %>
+<%# #649: visits no one is on show on no one's day, so the office hears how many are coming (office access). %>
+<% unassigned, first_unassigned = s.unassigned_ahead if can?(:office) %>
+<% if unassigned.to_i.positive? %>
+  <p class="-mt-2 mb-4 text-sm2 text-warning-ink" id="unassigned-ahead"><%= pluralize(unassigned, "visit") %> with no one assigned, the first on <%= local_date(first_unassigned) %>.
+    <%= link_to "Show them", admin_schedule_path(schedule_link_params(s, member: "unassigned", date: first_unassigned.iso8601)), class: "font-medium text-ink underline underline-offset-2" %></p>
+<% end %>
 <%# PLT-21: every empty period says so, on every screen, with the next visit when there is one. %>
 <% if s.items.empty? %>
   <p class="-mt-2 mb-4 text-sm2 text-muted" id="next-visit">Nothing booked <%= s.view == "day" ? "this day" : "this week" %>. <%= render "next_visit", s: %></p>

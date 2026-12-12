@@ -1,0 +1,8 @@
+<%# locals: (quote:) -%>
+<%# #649: a repeating quote whose visits would be booked with no one on them, before it's sent or approved. %>
+<% if quote.recurring? && quote.status.in?(%w[draft sent changes_requested]) && quote.series.unassigned? %>
+  <div class="banner banner-warning mb-4" id="quote-no-crew"><%= icon "alert-triangle" %>
+    <p class="flex-1"><%= JobSeries::NO_CREW %>, so they won't show on anyone's day.
+      <% if quote.draft? %><%= link_to "Choose who's going", edit_admin_quote_path(quote, anchor: "quote-repeat-card"), class: "font-medium underline underline-offset-2" %><% else %>Revise the quote to choose who's going, or assign each visit once it's booked.<% end %></p>
+  </div>
+<% end %>

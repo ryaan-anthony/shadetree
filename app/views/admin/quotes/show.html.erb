@@ -120,6 +120,7 @@
   <div class="banner banner-warning mb-4" id="quote-schedule-passed"><%= icon "calendar" %>
     <p>The first visit date (<%= local_date(quote.series.starts_on) %>) has passed, so this quote can't be approved as is. Revise it with new dates.</p></div>
 <% end %>
+<%= render "admin/quotes/no_crew", quote: quote unless quote.draft? %>
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="min-w-0 space-y-6">
     <%# PLT-23: the summary as a figure strip (#434). %>

@@ -68,6 +68,30 @@ class Admin::QuoteSeriesTest < ActionDispatch::IntegrationTest
     assert_equal 0, as_business(@business) { JobSeries.count }
   end
 
+  test "#649: the only member who works visits is ticked; with several, no one is, and the builder, send page and quote page warn" do
+    get edit_admin_quote_path(@quote)
+    assert_select "input#repeat_crew_#{@owner.id}[checked]"
+    save_builder
+    assert_select "turbo-stream[target=quote-repeat-summary] template", text: /No one is assigned/, count: 0
+
+    tech = member_with_role(:technician)
+    as_business(@business) { @quote.reload.series.destroy! }
+    get edit_admin_quote_path(@quote)
+    assert_select "input#repeat_crew_#{@owner.id}:not([checked])"
+    assert_select "input#repeat_crew_#{tech.id}:not([checked])"
+    save_builder(series: series_params(crew_ids: [ "" ]))
+    assert_select "turbo-stream[target=quote-repeat-summary] template", /No one is assigned to these visits, so they won't show on anyone's day/
+    get new_admin_quote_send_path(@quote)
+    assert_select "#quote-no-crew a[href=?]", edit_admin_quote_path(@quote, anchor: "quote-repeat-card")
+    as_business(@business) { @quote.reload.mark_sent!(by: @owner, channel: "link") }
+    get admin_quote_path(@quote)
+    assert_select "#quote-no-crew", /No one is assigned to these visits.*Revise the quote/m
+
+    as_business(@business) { @quote.series.update!(crew_ids: [ tech.id ]) }
+    get admin_quote_path(@quote)
+    assert_select "#quote-no-crew", 0
+  end
+
   test "a repeating draft with no first date can't be sent" do
     save_builder(series: series_params(starts_on: ""))
     get new_admin_quote_send_path(@quote)

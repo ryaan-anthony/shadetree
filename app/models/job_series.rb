@@ -81,6 +81,20 @@ class JobSeries < ApplicationRecord
     end
   end
 
+  # #649: a new series starts with the only member who works visits on its crew, as a single
+  # visit's form does (#289), so a one-person business's visits show on their day. Every place
+  # that sets up a series starts from this (the quote's Repeat card; #650 a job's).
+  def self.default_crew_ids(business) = Array(business.sole_member_who_can(:field_work)&.user_id)
+
+  def use_default_crew
+    self.crew_ids = self.class.default_crew_ids(business || quote.business) if crew_ids.empty?
+    self
+  end
+
+  # Visits made with no one on them show on no one's day (#649): the office is warned.
+  NO_CREW = "No one is assigned to these visits"
+  def unassigned? = crew_ids.empty?
+
   # A new series for `quote` with this one's settings (Duplicate).
   def copy_for(quote)
     quote.build_series(attributes.slice(*%w[frequency interval_months starts_on ends occurrences_count ends_on timing start_time window_end_time duration_minutes crew_ids]))

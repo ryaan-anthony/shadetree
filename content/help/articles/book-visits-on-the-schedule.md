@@ -23,6 +23,9 @@ the visits they're on in **My day** on their phone.
   On a phone, the schedule is a list, day by day; press **New visit** to book.
 - **Crew** lists your team with the hours booked for each. Choose a person to see only their
   visits, or **Not assigned** for visits nobody has yet.
+- When visits from today on have no one assigned, a line above the schedule says how many and
+  when the first is. Press **Show them** to see them. Visits with no one on them aren't on
+  anyone's day, so assign each one.
 - **Color by** colors visits by **Person** or by **Status**: **Scheduled**, **In progress** or
   **Completed**.
 - Days you're closed are shaded, from **Settings**, **Hours**.
