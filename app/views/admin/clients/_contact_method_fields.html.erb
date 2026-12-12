@@ -12,6 +12,10 @@
                 autocomplete: (method.email? ? "off" : "off"),
                 placeholder: method.email? ? "name@example.com" : "(555) 010-0100",
                 data: { client_matches_target: method.kind, action: "input->client-matches#check" } %>
+    <% if method.email? && !inline %><%# #656: which of several emails invoices and receipts go to %>
+      <div class="mt-2"><%= f.check :send_invoices, label: "Send invoices to this email",
+                                    data: { action: "exclusive#pick", exclusive_target: "box" } %></div>
+    <% end %>
   </div>
   <% unless inline %>
     <div class="w-32 shrink-0">

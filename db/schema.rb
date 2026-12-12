@@ -358,6 +358,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_420000) do
     t.datetime "updated_at", null: false
     t.datetime "undeliverable_at"
     t.string "undeliverable_reason"
+    t.boolean "send_invoices", default: false, null: false
     t.index ["business_id", "kind", "normalized"], name: "idx_on_business_id_kind_normalized_9d4b32aefd"
     t.index ["business_id"], name: "index_client_contact_methods_on_business_id"
     t.index ["client_id"], name: "index_client_contact_methods_on_client_id"

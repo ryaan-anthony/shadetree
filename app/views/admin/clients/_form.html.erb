@@ -30,7 +30,7 @@
         </div>
       </div>
 
-      <div class="space-y-3" data-controller="nested-fields">
+      <div class="space-y-3" data-controller="nested-fields exclusive">
         <% unless inline %><h2 class="section-title">How to reach them</h2><% end %>
         <p class="text-sm2 text-muted" id="client-contact-rule">Email or phone (at least one)</p>
         <%= f.fields_for :contact_methods do |cf| %><%= render "contact_method_fields", f: cf, inline: %><% end %>

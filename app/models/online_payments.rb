@@ -173,7 +173,7 @@ module OnlinePayments
 
   def send_receipt(payment)
     client = payment.invoice.client
-    to = client.primary_email&.value
+    to = client.invoice_email&.value # #656
     return if to.nil? || client.erased? || !payment.business.owner&.can_send_to_clients?
     return OnlineReceiptJob.set(wait: RECEIPT_WAIT).perform_later(payment.id) if EmailMessage.hourly_limit_reached?
 

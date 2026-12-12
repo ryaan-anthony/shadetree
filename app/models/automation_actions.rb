@@ -55,7 +55,7 @@ module AutomationActions
     return [ "skipped", SENDER_BLOCKED ] if sender_blocked?(run)
     template = MessageTemplate.custom.find_by(uid: action["template"]) or return [ "skipped", "The template was deleted." ]
     client = client_for(subject)
-    email = client&.primary_email&.value or return [ "skipped", "The client has no email address." ]
+    email = (document_for(subject).is_a?(Invoice) ? client&.invoice_email : client&.primary_email)&.value or return [ "skipped", "The client has no email address." ]
     document = document_for(subject)
     delivery = AutomationDelivery.create_or_find_by!(message_template: template, subject: document)
     return [ "skipped", "The client already got “#{template.name}” about #{label_for(document)}." ] unless delivery.previously_new_record?
@@ -94,7 +94,7 @@ module AutomationActions
 
     invoice = Invoice.from_job!(job)
     return [ "done", "Created #{invoice.number} as a draft for you to check." ] if action["mode"] == "draft" # #509
-    email = job.client.primary_email&.value
+    email = job.client.invoice_email&.value # #656
     return [ "done", "Created #{invoice.number} as a draft: the client has no email address." ] unless email && invoice.sendable?
     return [ "done", "Created #{invoice.number} as a draft. #{SENDER_BLOCKED}" ] if sender_blocked?(run)
     # #519: a client must be able to reach the business before anything is sent.

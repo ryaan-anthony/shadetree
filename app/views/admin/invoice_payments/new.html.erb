@@ -21,7 +21,7 @@
   <%= hidden_field_tag :from, "setup", id: nil if from_setup? %><%# #618: from the checklist, back Home %>
   <%= card title: @invoice.client.display_name, subtitle: "Invoice #{@invoice.number}" do %><%# the amounts are beside it (#289) %>
     <%= render "fields", f:, payment: @payment %>
-    <% if (email = @invoice.client.primary_email&.value) && current_user.can_send_to_clients? %>
+    <% if (email = @invoice.client.invoice_email&.value) && current_user.can_send_to_clients? %>
       <label class="check mt-4">
         <%# ticked at first (owner, 2026-11-22), except for support viewing as them; after a mistake, as they left it %>
         <%= check_box_tag :send_receipt, "1", params.key?(:payment) ? params[:send_receipt] == "1" : impersonation.nil?, id: "send_receipt" %>

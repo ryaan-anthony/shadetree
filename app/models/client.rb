@@ -34,6 +34,7 @@ class Client < ApplicationRecord
   validate :has_a_contact_method
   validate :tags_are_short
   validate :one_billing_property
+  validate :one_invoice_email
   validate :test_email_unchanged, if: -> { test_client? && persisted? } # #618
 
   # Ticking "billing" on one property moves it there: the others are cleared, in memory before
@@ -178,6 +179,8 @@ class Client < ApplicationRecord
   def emails = contact_methods.select(&:email?)
   def phones = contact_methods.select(&:phone?)
   def primary_email = emails.first
+  # #656: where invoices and receipts go: the email marked "Send invoices to", else the first.
+  def invoice_email = emails.find(&:send_invoices) || primary_email
   def primary_phone = phones.first
   def primary_contact = primary_phone || primary_email
   def billing_property = properties.find(&:billing)
@@ -261,6 +264,10 @@ class Client < ApplicationRecord
 
   def one_billing_property
     errors.add(:base, "Only one property can be the billing address.") if kept(properties).count(&:billing) > 1
+  end
+
+  def one_invoice_email
+    errors.add(:base, "Only one email can be the one invoices go to.") if kept(contact_methods).count { _1.email? && _1.send_invoices } > 1
   end
 
   def newly_chosen_billing_property
