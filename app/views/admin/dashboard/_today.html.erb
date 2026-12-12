@@ -3,13 +3,14 @@
     request follow-ups (JOB-06), with "Your day" (My day, the phone-first view) one tap away;
     otherwise the team's day, by person. %>
 <% zone = time_zone_label(current_business.time_zone) %>
+<% fix = time_zone_fix(current_business.time_zone) %><%# #646 %>
 <% if my_day && (my_day.today.any? || my_day.earlier.any?) %>
   <% mine = my_day.today %>
   <%# Other people's visits today, on the business's day as the team's card counts them. %>
   <% others = dashboard.visits_today_count - dashboard.visits_today_for(current_user).size %>
   <%# My day for people who have it; an office-only role (follow-ups, no My day) opens each one. %>
   <% field = can?(:field_work) %>
-  <%= card title: "Your visits today", subtitle: "#{day_items_count(mine)} · times in #{zone}", id: "todays-visits", flush: true,
+  <%= card title: "Your visits today", subtitle: safe_join([ "#{day_items_count(mine)} · times in #{zone}", fix ].compact, ". "), id: "todays-visits", flush: true,
            actions: (link_to(admin_my_day_path, class: button_classes(:tertiary, :sm), id: "your-day-link") { safe_join([ "Your day", icon("arrow-right") ], " ") } if field) do %>
     <% if mine.empty? %>
       <p class="px-5 py-4 text-sm text-muted">Nothing booked for you today.</p>
@@ -29,7 +30,7 @@
     <% end %>
   <% end %>
 <% else %>
-  <%= card title: "Today's visits", subtitle: "#{pluralize(dashboard.visits_today_count, "visit")} · times in #{zone}", id: "todays-visits", flush: true,
+  <%= card title: "Today's visits", subtitle: safe_join([ "#{pluralize(dashboard.visits_today_count, "visit")} · times in #{zone}", fix ].compact, ". "), id: "todays-visits", flush: true,
            actions: safe_join([ (link_to("Schedule", admin_schedule_path, class: button_classes(:tertiary, :sm)) if can?(:schedule)),
                                 (link_to(admin_my_day_path, class: button_classes(:tertiary, :sm), id: "your-day-link") { safe_join([ "Your day", icon("arrow-right") ], " ") } if can?(:field_work)) ].compact) do %>
     <% if dashboard.todays_visits.empty? %>

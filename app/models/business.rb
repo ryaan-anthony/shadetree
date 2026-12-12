@@ -291,6 +291,11 @@ class Business < ApplicationRecord
     ActiveSupport::TimeZone[timezone.to_s] || ActiveSupport::TimeZone["UTC"]
   end
 
+  # #646: no zone, or UTC (what a privacy browser reports): times show in UTC, so Home and every
+  # "Times in UTC" ask the owner to set it.
+  UTC_ZONES = %w[UTC Etc/UTC].freeze
+  def time_zone_unset? = ActiveSupport::TimeZone[timezone.to_s].nil? || time_zone.tzinfo.identifier.in?(UTC_ZONES)
+
   # Run a block (a job, a mailer, a PDF render) in the business's zone.
   def use_time_zone(&) = Time.use_zone(time_zone, &)
 

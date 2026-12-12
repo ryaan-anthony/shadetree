@@ -3,10 +3,9 @@
 <div class="form-split">
   <%# #589: an account without a business always lands here, so the page says the account is ready and only this is left. %>
   <%= page_header (first ? "Name your business" : "Create another business"),
-                  lede: (first ? "Your account is ready. Two quick answers set up your business. Everything else can wait." : "You'll be its owner. Switch between businesses from the menu at the top of the sidebar.") %>
+                  lede: (first ? "Your account is ready. Three quick answers set up your business. Everything else can wait." : "You'll be its owner. Switch between businesses from the menu at the top of the sidebar.") %>
 
-  <%= form_with model: @business, url: admin_business_path, method: :post, data: { controller: "browser-timezone" } do |f| %>
-    <%= f.hidden_field :timezone, data: { browser_timezone_target: "field" } %>
+  <%= form_with model: @business, url: admin_business_path, method: :post do |f| %>
     <%= card do %>
       <% if @business.errors.any? %><%# #589: never a silent re-render; what was typed stays %>
         <div class="banner banner-danger mb-4" role="alert" id="business-not-created"><%= icon "alert-circle" %>
@@ -23,6 +22,11 @@
       <%= f.field :industry, as: :select, label: "What kind of work do you do?", required: true,
                   include_blank: "Choose one", choices: Industry.options,
                   help: "Used to suggest services and wording. You can change it later." %>
+      <%# #646: visible, US zones first, the browser's guess picked (unless it says UTC); without JavaScript the owner chooses. %>
+      <%= f.field :timezone, as: :select, label: "Time zone", include_blank: "Choose your time zone",
+                  choices: grouped_options_for_select(time_zone_options(@business.timezone), time_zone_identifier(@business.timezone)),
+                  help: "Visit times and due dates use it. You can change it later in Settings.",
+                  data: { controller: "browser-timezone" } %>
       <div class="mt-6 flex flex-wrap items-center justify-end gap-2">
         <% unless first %><%= link_to "Cancel", admin_root_path, class: button_classes(:tertiary) %><% end %>
         <%= f.submit_button(first ? "Create business" : "Create business and switch to it", size: :lg) %>

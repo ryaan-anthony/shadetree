@@ -1,16 +1,26 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Fills a hidden field with the browser's time zone (e.g. "America/Chicago") so a new business
-// starts in the right zone. The server ignores values it doesn't recognise.
+// #646: picks the browser's time zone (e.g. "America/Chicago") in the "Name your business" step's
+// Time zone picker, so a new business starts in the right zone and the owner can see and change
+// it. A zone the list doesn't name is added as its own option. UTC, which privacy browsers report
+// whatever the real zone, is never picked: the owner chooses, and Home asks until they do.
 export default class extends Controller {
-  static targets = ["field"]
-
   connect() {
-    if (this.fieldTarget.value) return
+    const select = this.element
+    if (select.value) return
+
+    let zone
     try {
-      this.fieldTarget.value = Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone
     } catch {
-      // Older browsers: leave blank, the owner can set it in settings.
+      return // older browsers: the owner chooses
     }
+    if (!zone || ["UTC", "Etc/UTC", "Etc/GMT", "GMT"].includes(zone)) return
+
+    if (![...select.options].some((option) => option.value === zone)) {
+      // At the top, outside "United States" and "Everywhere else", whichever it belongs to.
+      select.insertBefore(new Option(zone.replaceAll("_", " "), zone), select.querySelector("optgroup"))
+    }
+    select.value = zone
   }
 }

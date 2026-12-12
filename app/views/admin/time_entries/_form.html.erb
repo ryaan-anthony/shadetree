@@ -33,7 +33,7 @@
         <%= f.field :stop, as: :time, label: "Stopped", value: (entry.stopped_at&.in_time_zone(zone)&.strftime("%H:%M")), required: !(entry.persisted? && entry.running?),
                     help: (entry.persisted? && entry.running? ? "Leave empty while it runs." : nil) %>
       </div>
-      <p class="help mt-0">Times in <%= time_zone_label(zone) %>.<%= " Hours only: the office sees what they bill." unless office %></p>
+      <p class="help mt-0">Times in <%= time_zone_label(zone) %>.<% if (fix = time_zone_fix(zone)) %> <%= fix %><% end %><%= " Hours only: the office sees what they bill." unless office %></p>
     </div>
   <% end %>
   <div class="flex flex-wrap justify-end gap-2">

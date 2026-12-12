@@ -27,7 +27,7 @@ current multi-tab setup screen with one clear settings area.
 - [ ] Settings → Business lets Owners/Admins edit: name, industry, description, email, phone,
       website, structured address (street, unit, city, region, postal code, country), time zone
       and currency.
-- [ ] Time zone defaults from the browser at creation; currency defaults from country; both
+- [x] Time zone defaults from the browser at creation; currency defaults from country; both
       validated against supported lists.
 - [ ] Document defaults: quote expiry (days), default quote terms, default invoice payment terms
       and invoice terms, and document number prefixes. (Consumers: QTE-01, PAY-01.)
@@ -65,3 +65,7 @@ current multi-tab setup screen with one clear settings area.
   Plan and data. Each page keeps its URL and its permission; the groups live in SettingsHelper.
 - #493, 2026-12-01: a number prefix is saved without trailing dashes ("ABC-Q-" becomes "ABC-Q"),
   since numbers add their own; numbers already given out are never changed.
+- #646, 2026-12-12: the "Name your business" step shows the time zone picker (US zones first) with
+  the browser's zone picked; a browser that reports UTC picks nothing. A business with no zone, or
+  UTC, gets a Home banner for those who can change settings ("Your times show in UTC. Set your time
+  zone"), and every "Times in UTC" carries the same link (others are told the owner can set it).
