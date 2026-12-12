@@ -392,6 +392,8 @@ class QuoteChangeOrder < ApplicationRecord
     end
     existing.each do |id, proposed|
       line = by_id[id] or next
+      # #642: a "Billed as used" line approves a price each; a job bills what it uses (CAT-03).
+      found << "#{line.name.presence || "Item"} is billed as used, so its quantity stays as it is." if line.billed_as_used && proposed.quantity.to_d != line.quantity.to_d
       floor = line.claimed_quantity.to_d + line.not_going_ahead_quantity.to_d
       if proposed.quantity.to_d < floor
         found << "#{line.name.presence || "Item"} can't go below #{QuoteWork.number(floor)}: that much is booked, done, billed or not going ahead. " \

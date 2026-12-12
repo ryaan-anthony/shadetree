@@ -437,6 +437,10 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     assert_equal [ dearer.id ], as_business(@business) { order.line_items.filter_map(&:job_line_item_id) }
     assert_equal [ "Tree removal", "Chemicals", "Chemicals" ], billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) })
     assert_one_figure("as used")
+
+    order = as_business(@business) { order.reload }
+    as_business(@business) { order.line_items.find { _1.quote_line_item_id == chemicals.id }.quantity = 2 }
+    assert_includes as_business(@business) { order.problems }, "Chemicals is billed as used, so its quantity stays as it is."
   end
 
   test "#642 D2: a job without a quote bills as entered" do
