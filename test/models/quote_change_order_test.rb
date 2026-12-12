@@ -307,6 +307,108 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     assert_one_figure
   end
 
+  # #642 (Summit Air): refrigerant added on site from the catalog, offered, declined.
+  def refrigerant_job(**picks)
+    approved_quote(tax: nil)
+    job = make(**picks.presence || { t: 10 })
+    item = as_business(@business) { CatalogItem.create!(name: "Refrigerant", unit: "each", unit_price: "95") }
+    site = as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 2, catalog_item: item) }
+    order = as_business(@business) { QuoteChangeOrder.draft_work_done!(job.reload, by: @owner) || @quote.reload.waiting_change_order } # drafted once added
+    [ job, site, order ]
+  end
+
+  def billed_names(invoice) = as_business(@business) { invoice.reload.line_items.map(&:name) }
+
+  test "#642: declined, a line added on site is on no invoice and not in Still expected" do
+    job, site, order = refrigerant_job
+    assert_equal [ site.id ], as_business(@business) { order.line_items.filter_map(&:job_line_item_id) }
+    assert_equal 1_390_00, totals.still_expected, "a draft isn't asked yet: billed as entered"
+
+    as_business(@business) { order.reload.mark_sent!(by: @owner, channel: "link") }
+    assert_equal 1_200_00, totals.still_expected, "waiting: not billed until approved"
+    assert_empty as_business(@business) { @quote.reload.progress.added }
+    assert_equal 0, as_business(@business) { job.reload.above_quote_cents }, "it's asked, not above the quote unasked"
+    assert_one_figure("waiting")
+
+    as_business(@business) { order.reload.record_response!(:decline, link:, version: order.lock_version, message: "Nobody asked me") }
+    complete(job)
+    invoice = as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) }
+    assert_equal [ "Tree removal" ], billed_names(invoice)
+    send!(invoice)
+    assert_equal 200_00, totals.still_expected, "the gutters only"
+    assert_equal 0, totals.changes
+    assert_one_figure("declined")
+    error = assert_raises(WorkBilling::Refused) { as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) } }
+    assert_match "the client hasn't approved", error.message
+    assert_not as_business(@business) { WorkBilling.billable?(job.reload) }
+
+    # Asked again and approved: it's claimed onto the quote and bills.
+    again = as_business(@business) { QuoteChangeOrder.draft_work_done!(job.reload, by: @owner, asked_again: true) }
+    assert_includes as_business(@business) { QuoteChangeOrder.held_job_line_ids([ site.id ]) }, site.id, "declined stays held while the new ask is a draft"
+    approve!(again)
+    assert as_business(@business) { WorkBilling.billable?(job.reload) }
+    assert_equal [ "Refrigerant" ], billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) })
+    assert_one_figure("approved")
+  end
+
+  test "#642: approved by the client, or marked approved by staff, the line bills with the job" do
+    job, _site, order = refrigerant_job
+    approve!(order)
+    complete(job)
+    assert_equal [ "Tree removal", "Refrigerant" ], billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) })
+    assert_one_figure
+
+    job, _site, order = refrigerant_job
+    as_business(@business) do
+      @business.update!(staff_approve_change_orders: true)
+      order.reload.mark_sent!(by: @owner, channel: "link")
+      order.reload.record_response!(:approve, by: @owner, version: order.lock_version, signer_name: "Pat Lee", message: "Agreed on the phone")
+    end
+    complete(job)
+    assert_equal [ "Tree removal", "Refrigerant" ], billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) })
+    assert_one_figure
+  end
+
+  test "#642: expired or withdrawn, the line isn't billed; the quote's Create invoice and progress leave it out too" do
+    job, site, order = refrigerant_job(t: 10, g: 1)
+    as_business(@business) { order.reload.mark_sent!(by: @owner, channel: "link") }
+    assert_equal 0, as_business(@business) { BillingLedger.new(quote: @quote.reload).left_cents(site.reload) }, "no progress on it"
+    travel 31.days do
+      assert as_business(@business) { order.reload.expired? }
+      complete(job)
+      invoice = as_business(@business) { WorkBilling.bill_quote!(@quote.reload, by: @owner) }
+      assert_equal [ "Tree removal", "Gutters" ], billed_names(invoice)
+      assert_equal 1_200_00, totals.still_expected, "the draft, without the refrigerant"
+      send!(invoice)
+      assert_equal 0, totals.still_expected
+      assert_one_figure("expired")
+    end
+
+    job, site, order = refrigerant_job
+    as_business(@business) { order.reload.mark_sent!(by: @owner, channel: "link") && order.reload.withdraw!(by: @owner) }
+    complete(job)
+    assert_not_includes billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) }), "Refrigerant"
+    assert_includes as_business(@business) { QuoteChangeOrder.held_job_line_ids([ site.id ]) }, site.id
+  end
+
+  test "#642: a line nobody asked the client about bills as entered (06-jobs D8, the Edit items path until D2)" do
+    approved_quote(tax: nil)
+    job = make(t: 10)
+    as_business(@business) { job.reload.line_items.create!(name: "Haul away", quantity: 1, unit_price: "50", position: 9) }
+    complete(job)
+    assert_includes billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) }), "Haul away"
+    assert_one_figure
+  end
+
+  test "#642: another business's lines are never held or offered from here" do
+    _job, site, order = refrigerant_job
+    as_business(@business) { order.reload.mark_sent!(by: @owner, channel: "link") }
+    as_business(businesses(:two)) do
+      assert_empty QuoteChangeOrder.held_job_line_ids([ site.id ])
+      assert_empty QuoteChangeOrder.offers_for([ site.id ])
+    end
+  end
+
   test "logging more than the quote has drafts the overrun change order" do
     approved_quote(tax: nil)
     job = make(t: 10)

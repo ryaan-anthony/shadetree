@@ -3,7 +3,7 @@ title: Change a quote after it's approved
 summary: When the work changes, change the quote. Your client approves anything added or raised from their phone; a lower price applies straight away and they're told.
 category: quotes
 topics: [change_orders]
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: change-order-builder
     path: /admin/quotes/:quote/changes/:change_order/edit
@@ -51,11 +51,11 @@ send it, and only one can wait for an answer at a time.
 
 ## What your client sees
 
-Your client opens the same link as their quote. At the top it says what changed and the new total,
-with **Approve change** and **Decline change**. To approve, they type their name and agree, as they
+Your client opens the same link as their quote. At the top it says what changed, the total they've
+approved so far and what the change proposes (like **Proposed +$240.00**), with **Approve change** and **Decline change**. To approve, they type their name and agree, as they
 did for the quote. We keep their name, the time and exactly what they approved.
 
-![The client's quote page: what changed, the new total, and Approve change or Decline change](change-order-client)
+![The client's quote page: what changed, the approved total and what's proposed, and Approve change or Decline change](change-order-client)
 
 Once they approve, the quote is updated at once. Their page lists every change since they
 approved, like "Dec 4: Tree removal: 10 to 12, +$240.00, approved by Pat Lee". If they decline, or
@@ -98,6 +98,13 @@ on site. Nothing extra is billed until your client approves it.
 When your client approves, the extra is added to that job as done work if the job hasn't been
 billed yet. If it has, the extra goes on its own invoice for that job, as a draft for you to check
 and send. If they decline, nothing is billed for it.
+
+Once you send a change order for extra work, what it offers isn't billed until your client
+approves it: **Create invoice** leaves it out, and so does what your client sees as **Still
+expected**. An item that was declined, or whose change order expired or was withdrawn, is only
+billed if you ask again and your client approves it. While the change order is still a draft,
+an item added on site is billed with the job as usual. Under **Added during the work**, the job
+page says where each added item stands.
 
 ## Keep track of changes
 

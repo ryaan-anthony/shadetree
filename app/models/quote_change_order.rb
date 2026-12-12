@@ -149,6 +149,34 @@ class QuoteChangeOrder < ApplicationRecord
     WorkDone.new(raises:, site_lines:)
   end
 
+  # #642: a line the client was asked about in an overrun change order (one the quote doesn't have)
+  # is theirs to decide. It bills once approved, by them or by staff recording their approval, which
+  # claims it onto the quote's new line. While it waits, and once declined, expired or withdrawn,
+  # it's held off every invoice and off Still expected (PAY-06, QTE-09). A line never sent to the
+  # client (not offered, or only in a draft) bills as entered (06-jobs D8; D2 is the owner's).
+  # Of these job line ids, the ones held: asked, never approved, unclaimed, with no final bill (one
+  # already billed stays billed).
+  ASKED = %w[sent declined expired withdrawn].freeze
+
+  def self.held_job_line_ids(ids)
+    ids = Array(ids).compact.uniq.sort
+    return Set.new if ids.empty?
+
+    offered = QuoteChangeOrderLine.where(job_line_item_id: ids).joins(:change_order)
+    approved = offered.where(quote_change_orders: { status: %w[approved applied] }).select(:job_line_item_id)
+    JobLineItem.where(id: offered.where(quote_change_orders: { status: ASKED }).select(:job_line_item_id)).where.not(id: approved).where.missing(:claim)
+               .where.not(id: InvoiceLineItem.final_bills.where(job_line_item_id: ids).select(:job_line_item_id)).pluck(:id).to_set
+  end
+
+  # The latest change order that offered each of these job lines: { job line id => change order }.
+  def self.offers_for(ids)
+    ids = Array(ids).compact.uniq
+    return {} if ids.empty?
+
+    QuoteChangeOrderLine.where(job_line_item_id: ids).includes(:change_order).group_by(&:job_line_item_id)
+                        .transform_values { |lines| lines.map(&:change_order).max_by(&:number) }
+  end
+
   # Drafts (or brings up to date) the job's overrun change order. `extras` ({ quote line id =>
   # quantity }): more confirmed at completion than the quote had. Nil when there's nothing to offer;
   # Refused when another change order waits.

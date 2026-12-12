@@ -625,8 +625,14 @@ class Job < ApplicationRecord
   # #505 (owner, 2026-12-01): how much more the job's items come to than its approved quote has for
   # the same work, before tax and the quote's discount. Change orders (QTE-10, #368) will ask the
   # client. 0 without an approved quote.
+  # #642: lines a change order offered aren't billed until the client approves them, so they aren't
+  # above the quote: the job page says where each stands (admin/jobs/_site_priced_lines).
   def above_quote_cents(value = quote_value)
-    quote&.approved? && value ? value.above_quote_cents(self) : 0
+    return 0 unless quote&.approved? && value
+
+    lines = current_line_items
+    held = QuoteChangeOrder.held_job_line_ids(lines.filter_map(&:id))
+    [ value.above_quote_cents(self) - lines.select { held.include?(_1.id) }.sum { BillingLedger.subtotal_cents(_1, currency) }, 0 ].max
   end
 
   def above_quote(value = quote_value) = Money.new(above_quote_cents(value), currency)

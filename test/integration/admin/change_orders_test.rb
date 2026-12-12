@@ -120,7 +120,7 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     end
     sign_out @owner
     get client_link_path(link.token)
-    assert_select "#change-order", /asks you to approve a change.*two by the shed.*Tree removal: 10 to 12.*New total\s*\$1,400\.00/m
+    assert_select "#change-order", /asks you to approve a change.*two by the shed.*Tree removal: 10 to 12.*Approved total\s*\$1,200\.00\s*Proposed\s*\+\$200\.00/m
     post approve_client_change_order_path(link.token), params: { change_order: order.uid, version: order.lock_version, quote_response: { signer_name: "" } }
     assert_response :unprocessable_content
     assert_select "#change-order-approve .error-text, #change-order-approve [aria-invalid=true]"
@@ -213,6 +213,42 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "h1", "Extra work done on #{job.number}"
     assert_match "Fence repair added", response.body
+  end
+
+  test "#642: work added on site that the client declines isn't billed, and the job and client pages agree" do
+    job = as_business(@business) { Job.from_quote!(@quote.reload, by: @owner, picks: { line("t").id => "10" }) }
+    item = as_business(@business) { CatalogItem.create!(name: "Refrigerant", unit: "each", unit_price: "95") }
+    site = as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 2, catalog_item: item) }
+    as_business(@business) { QuoteChangeOrder.draft_work_done!(job.reload, by: @owner) }
+    get admin_job_path(job)
+    assert_select "#site-line-#{site.id} [data-status]", /In a draft change order 1: billed with the job unless you send it/
+    as_business(@business) { order.mark_sent!(by: @owner, channel: "link") }
+    get admin_job_path(job)
+    assert_select "#site-line-#{site.id} [data-status]", /Waiting for Pat Lee to approve change order 1: not billed until they do/
+    assert_select "#job-above-quote", false, "asked, so not above the quote unasked"
+
+    sign_out @owner
+    get client_link_path(link.token)
+    assert_select "#change-order-figures", /Approved total\s*\$1,200\.00\s*Proposed\s*\+\$190\.00/m
+    assert_select "#quote-still-expected", "$1,200.00"
+    assert_select "#quote-progress-added", false
+    post decline_client_change_order_path(link.token), params: { change_order: order.uid, version: order.lock_version, quote_response: { message: "Nobody asked me" } }
+    follow_redirect!
+    assert_select "#quote-still-expected", "$1,200.00"
+    assert_select "#quote-progress-added", false
+
+    sign_in @owner
+    post switch_admin_business_path, params: { business: @business.uid }
+    as_business(@business) { job.reload.complete!(by: @owner) }
+    get admin_job_path(job)
+    assert_select "#site-line-#{site.id} [data-status]", /Pat Lee declined it: not billed/
+    assert_select "#job-work-done", /declined change order 1.*nothing is billed/m
+    post admin_job_invoices_path(job)
+    invoice = as_business(@business) { job.reload.invoices.sole }
+    assert_equal [ "Tree removal" ], as_business(@business) { invoice.line_items.map(&:name) }
+
+    other = as_business(businesses(:two)) { Job.create!(client: Client.create!(display_name: "Other", contact_methods_attributes: [ { kind: "phone", value: "5550100" } ]), title: "Theirs") }
+    assert_not_found_across_businesses { post admin_job_invoices_path(other) }
   end
 
   test "extra found once the job is complete can be offered from the job" do
@@ -384,7 +420,7 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     sign_out @owner
     get client_link_path(link.token)
     assert_select "#change-order [data-kept]", /Tree removal: 4 done or billed keep their price of \$100\.00/
-    assert_select "#change-order", /New total\s*\$1,320\.00/m
+    assert_select "#change-order-figures", /Approved total\s*\$1,200\.00\s*Proposed\s*\+\$120\.00/m
     assert_equal [ "Tree removal: 4 done or billed keep their price of $100.00" ], as_business(@business) { order.snapshot["kept"] }
   end
 
