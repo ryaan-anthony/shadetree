@@ -2,6 +2,7 @@
 <%# JOB-04 (#654): every way to reach the client from the visit or site visit: Call and Text for each phone, Email for each address. %>
 <% if phones.any? || emails.any? %>
   <div class="mt-4 space-y-3" id="client-contact">
+    <% if name && phones.empty? %><p class="text-sm2 text-muted"><%= name %></p><% end %>
     <% phones.each_with_index do |phone, index| %>
       <div>
         <p class="text-sm2 text-muted"><%= [ (name if index.zero?), phone_number(phone) ].compact.join(" · ") %></p>

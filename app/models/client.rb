@@ -170,8 +170,13 @@ class Client < ApplicationRecord
   def billing_property = properties.find(&:billing)
   def primary_property = billing_property || properties.first
   # #654: where a visit or site visit with no property of its own goes: the billing property, or
-  # the client's only one. With several and none for billing, nil: the office has to say.
-  def visit_property = billing_property || (properties.first if properties.size == 1)
+  # the client's only one. With several and none for billing, nil: the office has to say. Two
+  # small queries when the properties aren't loaded (a property manager may have hundreds).
+  def visit_property
+    return billing_property || (properties.first if properties.size == 1) if properties.loaded?
+
+    properties.find_by(billing: true) || properties.limit(2).to_a.then { _1.first if _1.one? }
+  end
 
   # Called by later specs (quotes, jobs, invoices) when something happens for this client.
   def touch_activity!(at = Time.current) = update_column(:last_activity_at, at)
