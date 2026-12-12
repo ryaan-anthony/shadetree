@@ -72,7 +72,9 @@ which quote it came from.
   a banner with **Complete**. The job doesn't complete itself.
 - When the work is done, press **Complete**. It asks how much of each item was done, starting from
   what the crew logged. Completing is final: work not done stays off this job. If your crew added
-  something on site, give it a price here.
+  something on site, give it a price here. Anything the quote doesn't have is listed under
+  **Added during the work** and isn't billed until your client approves it in a change order (see
+  [Change a quote after it's approved](change-orders)).
 - Then **Create invoice** bills what was done. See
   [Invoice finished work and record a payment](invoice-finished-work).
 

@@ -70,6 +70,7 @@ completed.
 Did something the job didn't list? Open **Add something done on site**. Pick a **Service**, or
 type **What was done**, like "Removed a wasp nest". Set **How many**, and press **Add it**. A
 service comes with its usual price, and the office is told so they can check it before invoicing.
+On a job from a quote, the client approves it before it's billed, unless the quote has it as used.
 For something you typed, the office adds the price before it's invoiced.
 
 Made a mistake? **Reopen it** puts the visit back so you can change it.
