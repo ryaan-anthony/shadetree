@@ -155,7 +155,7 @@
       <% if progress_blocked %><p class="border-t border-line px-5 py-3 text-sm2 text-muted" id="job-progress-blocked"><%= BillingLedger::PROGRESS_BLOCKED %></p><% end %>
       <%= render "admin/invoices/progress_summary", summary: ledger.summary(job:), currency: job.currency, id: "job-progress" %>
       <%= render "admin/invoices/unused_discount", ledger: (ledger if job.quote&.approved?), currency: job.currency, id: "job-discount-unused" %>
-      <% if !job.quote && (taken = QuoteDeposits.for(job).summary).any? %><%# #645: a job's own deposits (a quote's are on the quote) %>
+      <% if !job.quote && (taken = QuoteDeposits.for(job).then { _1.summary if _1.any? })&.any? %><%# #645: a job's own deposits (a quote's are on the quote) %>
         <p class="border-t border-line px-5 py-3 text-sm2 text-muted" id="job-deposits">Deposits: <%= money(Money.new(taken.paid, job.currency)) %> paid,
           <%= money(Money.new(taken.taken_off, job.currency)) %> taken off invoices, <%= money(Money.new(taken.left, job.currency)) %> left<%= taken.unused.positive? ? " and not used: refund it from where it was paid" : "" %>.</p>
       <% end %>
