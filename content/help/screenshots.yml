@@ -3,8 +3,8 @@ add-a-service:
   digest: cfc3226d6a428ffb0024eb25b48c8ab3ac1bd4a454e0cf74b8408aa9431a6e90
   captured_on: '2026-12-03'
 add-client-form:
-  digest: 3bad384ed22a840cb64659d91ee275a951c5617a93d8d1f9f26c9f81d61ce334
-  captured_on: '2026-12-03'
+  digest: 9a6a63fd6e2bea3cfbb8ce14201edfb9c1044814658575979f40c9c54e87602b
+  captured_on: '2026-12-12'
 ask-for-help-form:
   digest: e5cfe1fdb56ee5a76a207c8b0d55f8cb6ecca85f8ddab027e901dd071ea2eb45
   captured_on: '2026-12-02'
@@ -108,8 +108,8 @@ my-visit-work:
   digest: dff97c84f95335dd36408716d106cf301e4ee0ee3d75f00ffbb590340aed55f8
   captured_on: '2026-12-02'
 new-job:
-  digest: '041769d347fdb00089d1727c23516d2c63afc52303d99f366668fede25549c1f'
-  captured_on: '2026-12-03'
+  digest: cd66521c407bb9b3d574112db12168f0a403ff7121bb2746797f7415f8742e6d
+  captured_on: '2026-12-12'
 notifications:
   digest: 7611a51da163d31d97dd7302f6ebab611cf8788e972e443beeb78247d56f307a
   captured_on: '2026-12-02'
