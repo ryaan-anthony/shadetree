@@ -368,7 +368,8 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     assert_select "#invoice-above-quote-#{job.uid}", /\$200\.00 more than the client approved/
     get edit_admin_job_path(job, items: 1)
     assert_select "#job-items", 1
-    assert_match "a price above the quote&#39;s is billed on the final invoice", response.body
+    assert_match "A price above the quote&#39;s is billed on the final invoice", response.body
+    assert_match "An item the quote doesn&#39;t have isn&#39;t billed until the client approves it in a change order", response.body # #642
   end
 
   test "#473: a job completed short shows what was done on the quote's Jobs card" do
