@@ -33,6 +33,7 @@ class ServiceRequest < ApplicationRecord
     attachable.variant :web, resize_to_limit: [ 1600, 1600 ]
   end
   include SitePhotos
+  include StorageUsage::Cap # #625: new photos must fit the plan's storage
 
   # JOB-06: set while the assignee passes it back (the note), for the history and notice.
   attr_accessor :passing_back

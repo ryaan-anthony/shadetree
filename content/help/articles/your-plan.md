@@ -27,7 +27,8 @@ A client counts once in a period when they get a quote, a visit booked or an inv
 however many they get. Drafts, requests, and payments on invoices you've already sent never count
 (a payment recorded on a draft sends it, so it counts as an invoice). You can keep as many
 clients on file as you like. Quotes, invoices and receipts (the PDFs Shadetree makes) never count
-toward photos and attachments.
+toward photos and attachments. **Photos and attachments** shows the space you use; **Storage**,
+next to **Plan**, explains it and frees space (see [Storage and keeping files](storage-and-keeping-files)).
 
 ## At the limit
 
@@ -61,7 +62,8 @@ name and price: **Choose** and its name, or **Switch to** and its name once you'
 plan. **Monthly** and **Yearly** beside the heading show the price and button for each. When you're paying,
 **Manage billing** changes your card or cancels. Only the business owner can change the
 plan and its billing. Moving to a smaller plan turns off features it doesn't include, but
-deletes nothing.
+deletes nothing. If your photos and attachments take more space than it includes, **Plan** says so
+first: new ones can't be added until you're under it.
 
 ## A plan with fewer places for your team
 

@@ -16,7 +16,7 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_select "#current-plan", /You're on Free/
     assert_select "#limit-team_members", /1 of 2/
     assert_select "#limit-clients_served", /0 of 10/
-    assert_select "#limit-storage_bytes", 0, "storage isn't metered yet (#625): only in Compare plans"
+    assert_select "#current-plan #limit-storage_bytes", /0 Bytes of 1 GB/ # #625: metered
     assert_select "#compare-plans th", /Pro.*\$49\.00\/month/m
     assert_select "#compare-plans th", { text: /Starter/, count: 0 }, "retired (#615)"
     assert_select "#compare-plans tr", /Photos and attachments\s*1 GB\s*50 GB\s*150 GB/

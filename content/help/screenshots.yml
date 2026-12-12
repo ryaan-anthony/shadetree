@@ -114,7 +114,7 @@ notifications:
   digest: 7611a51da163d31d97dd7302f6ebab611cf8788e972e443beeb78247d56f307a
   captured_on: '2026-12-02'
 plan-page:
-  digest: abeef0a9e3cbf4555122d638dacc46baae4622cc2052586ab84bdd80f81ebfce
+  digest: 5ab9c73c4b3dc96aee7da42452ef53039b1486b267163d18d6d50d6521a1a470
   captured_on: '2026-12-09'
 progress-client-summary:
   digest: 6d55c5acc6a73de852e4eb0671fe71ba88e18cc3b1fdf3198859ce5c205d3fc6
@@ -179,6 +179,9 @@ services-list:
 set-your-prices:
   digest: 8fa09b5762900e6892f1dc1762d22059f9d6de52d0e9b8f67209ce2c5c2cd7f9
   captured_on: '2026-12-02'
+storage-page:
+  digest: fb0c1e37a8f0a209fb79aec3149868db27bac615182793591e13f0fed5493d41
+  captured_on: '2026-12-10'
 support-access:
   digest: 0c2d42f92d77840af596cc4de2abe652ad65aa4559a15509aa67171ecbdf574c
   captured_on: '2026-12-02'
@@ -195,7 +198,7 @@ track-time-visit:
   digest: f1a9635971a75d10cc8071372f7cb9a06d4de3f3b23ab54be288963b7516a714
   captured_on: '2026-12-03'
 your-data:
-  digest: d61c9917ec48fde54693f85f3540bc5570244774e992c63e81c97d19e229c76f
+  digest: 61c2dbe258e2678d3803fe367353b5a69a15c3b8a8b392065290e073bc3f33ae
   captured_on: '2026-12-09'
 your-profile:
   digest: a053626b6af15e4ae0f203ff54f7e6d073cea137408511710320390b686971d8

@@ -18,4 +18,12 @@ namespace :storage do
       puts "Nothing changed. Run again with APPLY=1 to forget them."
     end
   end
+
+  # #625: run once after deploy, so businesses show their use before the first daily run
+  # (StorageDailyJob does it every day after that). Idempotent.
+  desc "Count every business's photos and attachments again (storage use, #625)"
+  task reconcile: :environment do
+    corrected = StorageUsage.reconcile_all!
+    puts "Storage use counted for every business; #{corrected} corrected."
+  end
 end

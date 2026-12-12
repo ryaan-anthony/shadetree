@@ -4,7 +4,12 @@ module BillingHelper
 
   # BIL-01: a limit and what's used of it. A limit of none means the plan doesn't include it,
   # which "0 of 0" doesn't say.
-  def plan_limit_usage(limit, used, plan)
+  def plan_limit_usage(limit, used, plan, key: nil)
+    if Plan::SIZE_LIMITS.include?(key.to_s) # #625: "350 MB of 1 GB"
+      used = StorageUsage.size(used)
+      return limit.nil? ? "#{used}, no limit" : "#{used} of #{plan_limit_label(key, limit)}"
+    end
+
     if limit.nil? then "#{used}, no limit"
     elsif limit.zero? then used.zero? ? "Not included on #{plan.name}" : "#{used}, not included on #{plan.name}"
     else "#{used} of #{limit}"
@@ -21,6 +26,17 @@ module BillingHelper
 
   # #615: the row beside storage: generated documents never count toward it.
   PLAN_DOCUMENTS_LABEL = "Quotes, invoices and receipts (PDFs)"
+
+  # #625: plans whose space is less than the business uses now. Moving to one deletes nothing;
+  # new photos and attachments wait until it's back under.
+  def storage_downgrades(business, plans)
+    entitlements = business.entitlements
+    used = entitlements.used(:storage_bytes)
+    plans.reject { _1 == business.plan }.filter_map do |option|
+      limit = entitlements.limit(:storage_bytes, plan: option)
+      [ option, limit ] if limit && limit < used
+    end
+  end
 
   # The plan a business moves to when nothing else applies (BIL-05), looked up once a request.
   def free_plan = @free_plan ||= Plan.default!

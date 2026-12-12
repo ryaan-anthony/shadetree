@@ -47,6 +47,7 @@ class Job < ApplicationRecord
   has_many_attached :attachments do |attachable|
     attachable.variant :web, resize_to_limit: [ 640, 640 ], preprocessed: true
   end
+  include StorageUsage::Cap # #625: new files must fit the plan's storage
 
 
   normalizes :title, with: ->(value) { value.to_s.squish }

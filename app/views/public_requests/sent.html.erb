@@ -3,5 +3,8 @@
   <span class="empty-icon bg-success-50 text-success"><%= icon "check" %></span>
   <h1 class="text-lg font-bold text-ink">Request sent</h1>
   <p class="mx-auto mt-2 max-w-sm text-sm text-subtle">Thanks! <%= @business.name %> will be in touch soon.<%= " We've emailed you a confirmation." if flash[:emailed] %></p>
+  <% if (left_out = Array(flash[:photos_left_out])).any? %><%# #625 %>
+    <p class="mx-auto mt-3 max-w-sm text-sm text-subtle" id="photos-left-out">There wasn't room to add <%= left_out.size == 1 ? "this photo" : "these photos" %>: <%= left_out.to_sentence %>. <%= @business.name %> can ask you for <%= left_out.size == 1 ? "it" : "them" %> if they need <%= left_out.size == 1 ? "it" : "them" %>.</p>
+  <% end %>
   <%= render "client_links/business_contact" %>
 </div>

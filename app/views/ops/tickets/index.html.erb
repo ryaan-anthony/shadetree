@@ -8,6 +8,20 @@
   <div class="field"><label class="label" for="assignee">Assignee</label><%= select_tag :assignee, options_for_select([ [ "Me", "me" ], [ "Nobody", "none" ], *@operators.map { [ _1.email, _1.id.to_s ] } ], @filters[:assignee]), include_blank: "Anyone", class: "select", id: "assignee" %></div>
   <div class="flex gap-2"><%= submit_tag "Filter", class: button_classes(:secondary), name: nil %><%= link_to "Clear", ops_tickets_path, class: button_classes(:tertiary) %></div>
 <% end %>
+<%# #625: screenshots on tickets count toward no business; operators choose how long they're kept. %>
+<%= card class: "mt-4", id: "support-files" do %>
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-sm text-ink" id="support-files-total">Support files: <strong><%= pluralize(@support_files.first, "file") %></strong>, <%= StorageUsage.size(@support_files.last) %></p>
+      <p class="text-sm2 text-muted">Older files are deleted daily.<% if (run = @support_file_runs.first) %> Last run <%= local_date(run.created_at) %>: <%= run.detail %>.<% end %></p>
+    </div>
+    <%= form_with url: ops_support_files_path, method: :patch, class: "flex flex-wrap items-end gap-2" do %>
+      <div class="field"><label class="label" for="support_file_retention_days">Keep them for</label>
+        <%= select_tag :support_file_retention_days, options_for_select(SupportFileRetention::OPTIONS.invert, SupportFileRetention.days), class: "select", id: "support_file_retention_days" %></div>
+      <%= submit_tag "Save", class: button_classes(:secondary), name: nil %>
+    <% end %>
+  </div>
+<% end %>
 <%= card flush: true, class: "mt-4" do %>
   <% if @tickets.any? %>
     <ul class="list" id="tickets">

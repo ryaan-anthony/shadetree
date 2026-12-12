@@ -385,6 +385,19 @@ StoredFilePurge.where(business_id: Business.find_by!(uid: "<uid>").id).order(cre
 Tenancy.with_business(Business.find_by!(uid: "<uid>")) { Job.find(<record_id>).attachments.attach(ActiveStorage::Blob.find(<blob_id>)) }
 ```
 
+### Storage caps and retention (#625)
+
+Each business's photos and attachments are counted against its plan (BIL-07). The count is kept
+as files come and go and counted again daily (`StorageDailyJob`, 3:10am), which also runs each
+business's retention policy and the support-file policy (set in the console's Support page; each
+run is in the audit log). Deletions go through the 30-day wait above, so a file the policy or a
+clean-up deleted can be got back the same way within 30 days. After the release that adds caps,
+count every business once so the figures show before the first daily run:
+
+```sh
+kamal app exec -d production --reuse "bin/rails storage:reconcile"
+```
+
 ### Lifecycle rules
 
 Export archives (`exports/`), client import files (`imports/`) and raw support email

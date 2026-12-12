@@ -73,7 +73,7 @@ class Ops::BusinessDirectoryTest < ActionDispatch::IntegrationTest
     assert_select "#member-#{business_users(:one).uid}", /Owner/
     assert_select "#former-members", 0
     assert_select "#usage-clients_served", /0 of 10/
-    assert_select "#usage-storage_bytes", "Photos and attachments1 GB"
+    assert_select "#usage-storage_bytes", "Photos and attachments0 Bytes of 1 GB" # #625: metered
     assert_select "#count-clients", /1/
     assert_select "#setup-progress", /of [34] steps/
     assert_select "#payments-account", /Not connected/

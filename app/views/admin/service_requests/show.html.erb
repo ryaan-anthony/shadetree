@@ -46,6 +46,10 @@
         <h2 class="section-title mt-5">What they need</h2>
         <p class="mt-1 whitespace-pre-line text-sm text-body"><%= request_record.description %></p>
       <% end %>
+      <% if (left_out = request_record.events.find { _1.kind == "photos_left_out" }) %><%# #625 %>
+        <div class="banner banner-warning mt-5" role="note" id="photos-left-out"><%= icon "alert-triangle" %>
+          <p class="flex-1"><%= request_event_text(left_out, {}) %></p></div>
+      <% end %>
       <% if request_record.photos.attached? %>
         <h2 class="section-title mt-5">Photos</h2>
         <ul class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">

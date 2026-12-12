@@ -39,6 +39,8 @@ class Visit < ApplicationRecord
     attachable.variant :web, resize_to_limit: [ 1600, 1600 ]
   end
 
+  include StorageUsage::Cap # #625: new photos must fit the plan's storage
+
   MAX_PHOTOS = 30
   PHOTO_MAX_BYTES = 20.megabytes
 

@@ -49,6 +49,9 @@ production:
   purge_stored_files: # ADR 0033: files deleted 30 days ago leave the storage bucket
     class: PurgeStoredFilesJob
     schedule: every day at 5:55am
+  storage_daily: # #625: storage use counted again, retention policies (businesses' and support files')
+    class: StorageDailyJob
+    schedule: every day at 3:10am
   series_jobs: # JOB-10: recurring quotes make the jobs now due (60 days ahead plus the next)
     class: SeriesJobsJob
     schedule: every day at 2:50am

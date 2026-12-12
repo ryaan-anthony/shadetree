@@ -48,7 +48,9 @@ class AuditEntry < ApplicationRecord
     "ticket.replied" => "Replied to a support ticket",
     "ticket.noted" => "Added a note to a support ticket",
     "ticket.status_changed" => "Changed a support ticket's status",
-    "ticket.auto_resolved" => "Support ticket resolved automatically"
+    "ticket.auto_resolved" => "Support ticket resolved automatically",
+    "support_files.retention_changed" => "Changed how long support files are kept", # #625
+    "support_files.purged" => "Ran the support-file clean-up"
   }.freeze
 
   belongs_to :operator_user, class_name: "User", optional: true
@@ -97,6 +99,9 @@ class AuditEntry < ApplicationRecord
     case action
     when "contact_message.deleted" then "Message #{data["message"]}#{" (spam)" if data["spam"]}"
     when "contact_message.erased" then ActionController::Base.helpers.pluralize(data["count"].to_i, "message")
+    when "support_files.retention_changed" then "#{FileRetention.label(data["from"])} to #{FileRetention.label(data["to"])}"
+    when "support_files.purged"
+      data["files"].to_i.zero? ? "nothing older than #{FileRetention.label(data["days"])}" : "deleted #{ActionController::Base.helpers.pluralize(data["files"].to_i, "file")} older than #{FileRetention.label(data["days"])}, #{StorageUsage.size(data["bytes"].to_i)}"
     end
   end
 

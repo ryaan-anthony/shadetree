@@ -52,8 +52,8 @@ change without a deploy, and give the whole app one way to ask "can this busines
   year, badged "Recommended": unlimited clients, 5 people, 1 location, branding removed,
   editable message templates, custom roles, up to 10 active automations, 50 GB) and **Business**
   ($99 / $990: unlimited clients and people, unlimited locations and automations, priority
-  support, 150 GB). Generated PDFs never count toward storage, on any plan; storage is shown on
-  the plans now and metered and enforced by #625. Quotes, jobs, invoices, visits and payments are
+  support, 150 GB). Generated PDFs never count toward storage, on any plan; storage is metered
+  and enforced by BIL-07 (#625). Quotes, jobs, invoices, visits and payments are
   never metered on Pro or Business.
 - (#615) Starter is retired: hidden, so it's no longer listed, compared or offered. A business
   still on it (staging and demo data only) keeps working on it until it changes plan, as with any
@@ -84,7 +84,7 @@ change without a deploy, and give the whole app one way to ask "can this busines
 - `Entitlements.for(business)` (also `business.entitlements`): `feature?`, `limit`,
   `unlimited?`, `used`, `remaining`, `within?(adding:)`. Unknown keys raise, so a typo can't
   silently gate. Clients served count the usage period (BIL-02). `storage_bytes` is a limit
-  with no usage yet (#625), shown as a size ("1 GB").
+  in bytes, shown as a size ("1 GB"), used as BIL-07 counts it.
 - Gates wired: "Powered by Shadetree" on client pages and emails (`remove_powered_by`); team
   size (above); free businesses per owner (a Business validation on create, counted with the
   owner's row locked). A business's `plan_overrides` and a plan's limits and features are

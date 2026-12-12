@@ -15,6 +15,7 @@ class PublicRequestsController < ApplicationController
 
   before_action :load_business
   around_action :as_business
+  before_action(only: %i[new create]) { @photos_open = !StorageUsage.full?(@business) } # #625: hidden while storage is full
 
   def new
     @submission = RequestSubmission.new(business: @business, location: params[:location].presence)
@@ -38,7 +39,9 @@ class PublicRequestsController < ApplicationController
     saved = @submission.save
     return render(:new, status: :unprocessable_content) unless saved
 
-    redirect_to public_request_sent_path(@business.handle), flash: { emailed: saved.acknowledgment_queued? }
+    # #625: photos that didn't fit the business's storage, named on the sent page.
+    left_out = @submission.photos_left_out.first(10)
+    redirect_to public_request_sent_path(@business.handle), flash: { emailed: saved.acknowledgment_queued?, photos_left_out: left_out.presence }.compact
   end
 
   def sent; end

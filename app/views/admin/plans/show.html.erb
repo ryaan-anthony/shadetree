@@ -8,9 +8,10 @@
 <%= card title: "You're on #{plan.name}", subtitle: plan.description, id: "current-plan", flush: true do %>
   <%# PLT-23's figure strip: what's used of each limit. %>
   <dl class="figures" aria-label="What you've used" id="plan-usage">
-    <% Plan::LIMITS.except(*Plan::SIZE_LIMITS).each do |key, label| %><%# storage isn't metered yet (#625): in Compare plans below %>
+    <% Plan::LIMITS.each do |key, label| %>
       <div id="limit-<%= key %>"><dt><%= label %></dt>
-        <dd class="figure"><%= plan_limit_usage(@entitlements.limit(key), @entitlements.used(key), plan) %></dd>
+        <dd class="figure"><%= plan_limit_usage(@entitlements.limit(key), @entitlements.used(key), plan, key:) %></dd>
+        <% if key == "storage_bytes" %><dd class="figure-note"><%= link_to "See Storage", admin_storage_path, class: "text-action" %></dd><% end %>
         <% if key == "team_members" %><dd class="figure-note">Counting you and pending invitations</dd><% end %>
         <%# #495: what counts, so archiving one to "get it back" isn't tried. %>
         <% if key == "clients_served" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.
@@ -36,6 +37,20 @@
       <ul class="mt-1 list-disc space-y-1 pl-5">
         <% downgrades.each do |option, outcome| %>
           <li id="team-downgrade-<%= option.key %>"><%= option.name %> includes <%= pluralize(outcome.limit, "person") %>, <%= pluralize(@entitlements.used(:team_members) - outcome.limit, "person") %> fewer than you have now. <%= team_reduction_sentence(outcome).sub("On that day", "If you move to it,") %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>
+<% if choosing && (smaller = storage_downgrades(@business, @plans)).any? %>
+  <%# #625: a smaller plan's space: nothing is deleted, new uploads wait (also for #622's summary). %>
+  <div class="banner banner-warning mt-6" id="storage-downgrade-warning">
+    <%= icon "alert-triangle" %>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold text-ink">Your photos and attachments take more space than some plans include.</p>
+      <ul class="mt-1 list-disc space-y-1 pl-5">
+        <% smaller.each do |option, limit| %>
+          <li id="storage-downgrade-<%= option.key %>"><%= option.name %> includes <%= plan_limit_label(:storage_bytes, limit) %>; you use <%= StorageUsage.size(@entitlements.used(:storage_bytes)) %>. If you move to it, nothing is deleted, but new photos and attachments can't be added until you're under it.</li>
         <% end %>
       </ul>
     </div>

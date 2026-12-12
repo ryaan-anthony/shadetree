@@ -1,0 +1,15 @@
+<%# #625: where staff add photos or files, while the business's space is full: why new ones are
+    refused, and links to free space, export or upgrade for those who can (others ask an Owner). %>
+<% entitlements = Entitlements.for(current_business) %>
+<% if entitlements.storage_state == :full %>
+  <div class="banner banner-danger <%= local_assigns[:class] %>" role="note" id="storage-full-notice">
+    <%= icon "alert-circle" %>
+    <p class="flex-1">
+      Storage is full: photos and attachments use <%= StorageUsage.size(entitlements.used(:storage_bytes)) %> of <%= StorageUsage.size(entitlements.limit(:storage_bytes)) %>, so new ones can't be added.
+      <% links = [ (link_to("Free up space", admin_storage_path, class: "font-semibold underline-offset-2 hover:underline") if can?(:business_settings)),
+                   (link_to("Export your data", admin_data_exports_path, class: "font-semibold underline-offset-2 hover:underline") if can?(:export_data)),
+                   (link_to("See plans", admin_plan_path, class: "font-semibold underline-offset-2 hover:underline") if can?(:billing)) ].compact %>
+      <% if links.any? %><%= safe_join(links, " · ") %><% else %>Ask an Owner to free up space.<% end %>
+    </p>
+  </div>
+<% end %>

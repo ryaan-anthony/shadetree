@@ -11,6 +11,7 @@
     <div class="flex flex-wrap items-center gap-4">
       <%= member_avatar @member, size: :lg, decorative: false %>
       <div class="min-w-0 flex-1 space-y-2">
+        <%= render "admin/storage/full_notice" %>
         <% photo_errors = @member.errors[:photo] %>
         <div class="field">
           <%= f.label :photo, @member.photo_saved? ? "Replace photo" : "Add a photo", class: "label" %>

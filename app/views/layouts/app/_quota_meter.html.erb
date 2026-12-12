@@ -1,4 +1,4 @@
-<%# BIL-06: clients served this usage period (#615: a quote sent, a visit scheduled or an invoice sent), at the foot of the sidebar (and the phone drawer), for
+<%# BIL-06 (#625: and photos and attachments from 80% full): clients served this usage period (#615: a quote sent, a visit scheduled or an invoice sent), at the foot of the sidebar (and the phone drawer), for
     people with office access or business settings. Assistive technology reads its text, in a
     "Client usage" region: the label, "6 of 5 used · Limit reached" (the real count) and the reset
     date. The bar is decoration and hidden from it: a role=meter's value text (needed for "6 of 5"
@@ -33,6 +33,20 @@
       <span class="quota-count" id="quota-count"><%= used %> of <%= limit %></span><span class="sr-only"> used</span><% if word %> · <span class="quota-state"><%= word %></span><% end %>
     </p>
     <p class="quota-text" id="quota-resets">Resets <%= l(period.resets_on, format: "%b %-d") %><% if trial_ends %> · Trial ends <%= l(trial_ends, format: "%b %-d") %><% end %></p>
+  <% end %>
+  <%# #625: photos and attachments, only from 80% of the plan's space. %>
+  <% storage = entitlements.storage_state %>
+  <% if storage != :ok %>
+    <% storage_limit, storage_used = entitlements.limit(:storage_bytes), entitlements.used(:storage_bytes) %>
+    <% storage_tone = status_tone(:quota, storage == :full ? :blocked : :approaching) %>
+    <div class="mt-3" id="quota-storage">
+      <p class="quota-label">Photos and attachments</p>
+      <div class="quota-bar quota-<%= storage == :full ? "blocked" : "approaching" %> quota-tone-<%= storage_tone %>" aria-hidden="true">
+        <span class="<%= inline_style("width: #{storage_limit.positive? ? [ storage_used * 100 / storage_limit, 100 ].min : 100}%") %>"></span>
+      </div>
+      <p class="quota-text"><span id="quota-storage-count"><%= StorageUsage.size(storage_used) %> of <%= StorageUsage.size(storage_limit) %></span><span class="sr-only"> used</span> · <span class="quota-state"><%= storage == :full ? "Full" : "Nearly full" %></span>
+        <% if can?(:business_settings) %> · <%= link_to "Storage", admin_storage_path, class: "quota-link", id: "quota-storage-link" %><% end %></p>
+    </div>
   <% end %>
 </section>
 <%= inline_styles_tag %>

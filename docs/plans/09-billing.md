@@ -26,8 +26,8 @@ invoice generation, dunning, payment-method storage, proration and financial rep
 | Pro (Recommended) | $49 / $490 a year | Unlimited | 5 | 1 | 50 GB | Branding removed, message templates, custom roles, up to 10 automations |
 | Business | $99 / $990 a year | Unlimited | Unlimited | Unlimited | 150 GB | Unlimited automations, priority support |
 
-  Generated PDFs (quotes, invoices, receipts) never count toward storage; storage is metered by
-  #625. New businesses get a 14-day Pro trial (BIL-05).
+  Generated PDFs (quotes, invoices, receipts) never count toward storage; storage is metered
+  and enforced by BIL-07 (#625). New businesses get a 14-day Pro trial (BIL-05).
 
 ### Usage metering
 - **R4** Billable usage (clients served, decided G3 and changed by #615) is counted per business
@@ -43,6 +43,12 @@ invoice generation, dunning, payment-method storage, proration and financial rep
 - **R7** Limits never interrupt anything a client is doing: approvals, payments, and links for
   already-sent documents always work, even on a lapsed or downgraded account.
 - **R8** Downgrading never deletes data; features above the plan become read-only.
+
+### Storage
+- **R15** Photos and attachments count toward the plan's space; at the cap new uploads stop and
+  nothing is deleted. Owners see their use, its trend, and can free space (BIL-07).
+- **R16** Each business chooses how long photos and attachments are kept (30 days to 3 years);
+  financial records and other documents are never deleted by it (BIL-07).
 
 ### Subscriptions
 - **R9** Owners upgrade, downgrade, switch monthly/annual, update payment method, view and
@@ -76,6 +82,7 @@ invoice generation, dunning, payment-method storage, proration and financial rep
 | [BIL-04](../specs/billing/BIL-04-subscriptions.md) | Subscriptions via hosted checkout | M5 | BIL-01 |
 | [BIL-05](../specs/billing/BIL-05-subscription-lifecycle.md) | Trials, failed payments & downgrades | M5 | BIL-04, BIL-03 |
 | [BIL-06](../specs/billing/BIL-06-quota-meter.md) | Quota meter | M6 | BIL-03, BIL-05 |
+| [BIL-07](../specs/billing/BIL-07-storage.md) | Storage caps, retention and the Storage page | M5 | BIL-01, BIL-03 |
 
 ## Backlog (M6)
 

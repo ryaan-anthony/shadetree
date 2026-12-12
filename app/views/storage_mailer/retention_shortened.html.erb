@@ -1,0 +1,6 @@
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Hi <%= @user.first_name.presence || "there" %>,</p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;"><%= @by_name.presence || "Someone" %> changed how long <%= @business.name %> keeps photos and attachments to <strong><%= FileRetention.label(@days) %></strong>.</p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">From <strong><%= l(@starts_on, format: "%A, %B %-d") %></strong>, photos and attachments older than that are deleted every day.<% if @files.positive? %> On that day that's about <%= pluralize(@files, "file") %> (<%= StorageUsage.size(@bytes) %>) at today's count.<% end %> Deleted files can't be got back.</p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Quotes, invoices, payments, clients and jobs are never deleted, nor are team profile photos or files on work that's still open.</p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">To keep a copy, export your data before then. To cancel, choose a longer time on the Storage page.</p>
+<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_storage_url %>" style="color:#047857;font-weight:600;">Open Storage</a> · <a href="<%= admin_data_exports_url %>" style="color:#047857;font-weight:600;">Export your data</a></p>

@@ -108,6 +108,7 @@ Rails.application.routes.draw do
     end
     resource :funnel, only: :show, controller: "funnel" # #614: sign-ups to activation, payment and subscription
     resource :help, only: :show, controller: "help" # OPS-06: searches with no results, "Was this helpful?"
+    resource :support_files, only: :update # #625: how long support ticket files are kept
     resources :tickets, only: %i[index show] do # OPS-05: the support inbox
       member do
         patch :assign
@@ -121,6 +122,11 @@ Rails.application.routes.draw do
 
   namespace :admin do
     # Clients (CLI-01)
+    # Storage (#625): space used, the retention policy, cleaning up the oldest 10%
+    resource :storage, only: %i[show update], controller: "storage" do
+      get :cleanup
+      post :cleanup, action: :clean_up
+    end
     # Your data (INS-02): CSV downloads and the export log
     resources :data_exports, only: %i[index show create], path: "data" do
       get "download/:table", action: :download, on: :collection, as: :download, constraints: { table: /[a-z_]+/ }

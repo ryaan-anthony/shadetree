@@ -41,6 +41,8 @@
       <%= f.field :description, as: :textarea, label: "Tell us about the job", optional: services.any?, rows: 4, maxlength: 5_000,
                   placeholder: "What needs doing, how big it is, anything we should know." %>
 
+      <%# #625: hidden while the business's storage is full; the request itself still works. %>
+      <% if @photos_open %>
       <div class="field">
         <label class="label" for="request_submission_photos">Photos <span class="label-optional">(optional, helps us quote faster)</span></label>
         <% photo_errors = f.object.errors.full_messages_for(:photos) %>
@@ -51,6 +53,7 @@
           <% if request.post? && params.dig(:request_submission, :photos).present? %><strong class="font-semibold text-ink">Add your photos again before sending.</strong><% end %></p>
         <% if photo_errors.any? %><p class="error-text" id="request_submission_photos_error"><%= icon "alert-circle" %><%= photo_errors.to_sentence %></p><% end %>
       </div>
+      <% end %>
 
       <fieldset>
         <legend class="label">When would you like it done? <span class="label-optional">(optional)</span></legend>

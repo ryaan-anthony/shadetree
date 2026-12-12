@@ -261,4 +261,39 @@ class PublicRequestsTest < ActionDispatch::IntegrationTest
     get public_request_path("oakline")
     assert_response :not_found
   end
+
+  test "#625: with the business's storage full the photos field is hidden and a request still goes through, without photos" do
+    limit_storage!(@business, 1)
+    Business.where(id: @business.id).update_all(storage_bytes_used: 1)
+    get public_request_path("oakline")
+    assert_select "input[type=file]", 0
+    assert_select "label", { text: /Photos/, count: 0 }
+
+    submit(photos: [ Rack::Test::UploadedFile.new(file_fixture("logo.png"), "image/png", original_filename: "yard.png") ]) # an old page
+    assert_equal 1, requests.size, "the request itself works"
+    assert_equal 0, as_business(@business) { requests.sole.photos.count }
+
+    limit_storage!(@business, nil)
+    get public_request_path("oakline")
+    assert_select "input[type=file][name='request_submission[photos][]']", 1
+  end
+
+  test "#625: photos that would go over the storage are left out, the client is told which, and the request says so" do
+    photo = ->(name) { Rack::Test::UploadedFile.new(file_fixture("logo.png"), "image/png", original_filename: name) }
+    size = LogoUpload.clean_photo(photo.("x.png"), max_bytes: 10.megabytes).attachable[:io].size
+    limit_storage!(@business, size + 10) # room for one
+    submit(photos: [ photo.("front.png"), photo.("back.png") ])
+    request_record = requests.sole
+    assert_equal 1, as_business(@business) { request_record.photos.count }
+    assert_equal [ "back.png" ], flash[:photos_left_out]
+    follow_redirect!
+    assert_select "#photos-left-out", /There wasn't room to add this photo: back\.png/
+
+    event = as_business(@business) { request_record.events.sole }
+    assert_equal [ "photos_left_out", 1 ], [ event.kind, event.data["count"] ]
+    sign_in users(:one)
+    post switch_admin_business_path, params: { business: @business.uid }
+    get admin_service_request_path(request_record)
+    assert_select "#photos-left-out", /1 photo sent with the request wasn't added: your storage was full/
+  end
 end

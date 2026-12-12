@@ -58,7 +58,8 @@ I mark it done. Build a fast, phone-first "My day" that works with gloves on and
 
 ## Open questions
 
-- Photo storage/retention per plan (BIL-01) and storage ADR (PLT-01).
+- ~~Photo storage/retention per plan~~ *Decided (#625): visit photos count toward the plan's
+  storage, are refused at the cap, and follow the business's retention policy (BIL-07).*
 - ~~Should a technician be able to un-complete a visit?~~ *Decided: yes, the same day (business time).*
 
 ## Decisions
