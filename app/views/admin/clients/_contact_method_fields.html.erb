@@ -6,7 +6,8 @@
   <%= f.hidden_field :kind %>
   <%= f.hidden_field :_destroy, value: method.marked_for_destruction? ? "1" : "0", data: { nested_fields_target: "destroy" } %>
   <div class="min-w-0 flex-1">
-    <%= f.field :value, as: (method.email? ? :email : :phone), optional: true,
+    <%# #652: neither alone is optional; the line above the rows says one of them is needed %>
+    <%= f.field :value, as: (method.email? ? :email : :phone), required: false,
                 label: method.email? ? "Email" : "Phone",
                 autocomplete: (method.email? ? "off" : "off"),
                 placeholder: method.email? ? "name@example.com" : "(555) 010-0100",

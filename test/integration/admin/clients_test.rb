@@ -159,6 +159,45 @@ class Admin::ClientsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "#652: the form says one of email or phone is needed, without calling either optional" do
+    as_member(@owner)
+    get new_admin_client_path
+    assert_select "#client-contact-rule", "Email or phone (at least one)"
+    assert_select "input[name='client[contact_methods_attributes][0][value]']:not([required])"
+    assert_select "label", { text: /Email.*optional|Phone.*optional/m, count: 0 }
+  end
+
+  test "#652: Add client sent twice within a minute opens the first client instead of making a twin" do
+    as_member(@owner)
+    post admin_clients_path, params: { client: client_params }
+    first = as_business(@business) { Client.find_by!(display_name: "Maria Lopez") }
+    post admin_clients_path, params: { client: client_params(display_name: " Maria  Lopez ") }
+    assert_redirected_to admin_client_path(first)
+    assert_equal "Maria Lopez was already added a moment ago.", flash[:notice]
+    post admin_clients_path(inline: 1), params: { client: client_params }
+    assert_redirected_to picked_admin_client_path(first, inline: 1)
+    assert_equal 1, as_business(@business) { Client.where(display_name: "Maria Lopez").count }
+
+    # Different details, or a minute later, is a new client (CLI-01 R4 still suggests the match).
+    post admin_clients_path, params: { client: client_params(contact_methods_attributes: { "0" => { kind: "phone", value: "(555) 010-0100" } }) }
+    travel 2.minutes do
+      post admin_clients_path, params: { client: client_params }
+    end
+    assert_equal 3, as_business(@business) { Client.where(display_name: "Maria Lopez").count }
+  end
+
+  test "#652: a twin is only ever looked for in the same business" do
+    theirs = as_business(businesses(:two)) do
+      Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "email", value: "maria@example.com" }, { kind: "phone", value: "(555) 010-0100" } ])
+    end
+    as_member(@owner)
+    post admin_clients_path, params: { client: client_params }
+    mine = as_business(@business) { Client.find_by!(display_name: "Maria Lopez") }
+    assert_not_equal theirs.id, mine.id
+    assert_redirected_to admin_client_path(mine)
+    assert_not_found_across_businesses { get admin_client_path(theirs) }
+  end
+
   test "another business's clients are not reachable" do
     theirs = create_client("Theirs", business: businesses(:two))
     as_member(@owner)

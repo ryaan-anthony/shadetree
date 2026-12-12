@@ -125,6 +125,19 @@ class Client < ApplicationRecord
     where(id: methods.select(:client_id))
   end
 
+  # #652: the client this unsaved one repeats, when the same details (name, company, every email
+  # and phone) were added in the last minute: a double-tapped Add client, or one sent twice from
+  # a slow tab. Adding it again then opens the first, rather than making a twin.
+  def self.recent_twin(client, within: 1.minute)
+    contacts = ->(record) { record.contact_methods.reject(&:marked_for_destruction?).filter_map { |row| [ row.kind, ClientContactMethod.normalize(row.kind, row.value) ] if row.value.present? }.sort }
+    wanted = contacts.(client)
+    return if wanted.empty?
+
+    where(display_name: client.display_name || client.company_name, company_name: client.company_name, archived_at: nil, erased_at: nil, created_at: within.ago..)
+      .matching(emails: wanted.filter_map { _2 if _1 == "email" }, phones: wanted.filter_map { _2 if _1 == "phone" })
+      .includes(:contact_methods).order(:created_at).find { contacts.(_1) == wanted }
+  end
+
   # #588: how an email greets a client ({{client_first_name}}). A person by the first word of
   # their name ("Maria"); a company by its whole name ("Stonecraft LLC", not "Stonecraft"). It's
   # a company when its name is the company name (no person's name was given), or the name ends

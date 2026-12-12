@@ -3,7 +3,7 @@ title: Add a client and keep their details
 summary: Add the people and businesses you work for, with their contact details and properties, and find everything about a client in one place.
 category: clients-requests
 topics: []
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: add-client-form
     path: /admin/clients/new
@@ -23,8 +23,8 @@ their quotes and invoices.
    **Company** if there is one. For a business with no contact name, fill in just **Company**:
    it becomes their name. Names are kept exactly as you type them, so "MARGE HILL" or "marge
    hill" is how your client sees it in emails; a note says so, and **OK** hides it.
-3. Under **How to reach them**, add an email or a phone number. **Add email** and **Add phone**
-   add more.
+3. Under **How to reach them**, add an email or a phone number: at least one. **Add email** and
+   **Add phone** add more.
 4. Under **Properties**, add the **Street address** where the work happens. **Add property**
    adds another.
 5. Add **Tags** if you group your clients, like "commercial, weekly", and any **Notes** for your
@@ -35,7 +35,13 @@ their quotes and invoices.
 ![Add client: type their name, how to reach them and their street address, then press Add client](add-client-form)
 
 If the email or phone matches someone you already have, Shadetree shows them before you save,
-so you don't end up with the same client twice.
+so you don't end up with the same client twice. And if **Add client** goes through twice (a
+double tap, or a slow connection), the second one opens the client you just added rather than
+making a copy.
+
+Adding a client while you make a job, quote, invoice or request? Search for them first. If they
+aren't there, press **New client**: a phone number or email you typed in the search is already
+filled in.
 
 ## Find a client
 

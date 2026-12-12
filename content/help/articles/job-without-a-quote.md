@@ -3,7 +3,7 @@ title: Make a job without a quote, and change its items
 summary: For work agreed by phone or in person, make a job straight away, and change what it covers before you invoice.
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: new-job
     path: /admin/jobs/new
@@ -23,8 +23,9 @@ yourself.
 3. Give it a **Title**, like "Storm cleanup".
 4. Add **Instructions for the crew**: everyone on its visits sees these. **Internal notes** are for
    Owners and Admins only.
-5. Under **Work to do**, add what you'll do: pick from your services, or press
-   **Add a line**. It's optional, but the invoice uses these items.
+5. Under **Work to do**, add what you'll do: type in **Add a service** and pick one (the best
+   match is highlighted, so **Enter** or your phone's **Go** adds it), or press **Add a line**.
+   It's optional, but the invoice uses these items. **Total before tax** adds them up as you go.
 6. Press **Create job**.
 
 Then book it: press **Schedule visit** on the job. See

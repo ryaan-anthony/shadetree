@@ -21,6 +21,18 @@ class Users::EmailConfirmationTest < ActionDispatch::IntegrationTest
     assert_select "#user_email_help", /Not confirmed yet. If it's wrong, enter the right one/
   end
 
+  test "#652: the banner is open the first time, then one line that opens on a tap, and open again for a new address" do
+    sign_in @user
+    get admin_root_path
+    assert_select "#confirm-email-banner details[open]", 1
+    get admin_clients_path
+    assert_select "#confirm-email-banner details:not([open]) summary", /Confirm your email to start sending\./
+    assert_select "#confirm-email-banner details", /nothing goes to clients or teammates yet/, "the rest is a tap away"
+    put user_registration_path, params: { user: { email: "fixed@example.com", current_password: "password123" } }
+    get admin_root_path
+    assert_select "#confirm-email-banner details[open]", /We sent a link to fixed@example.com/
+  end
+
   test "a never-confirmed address is replaced straight away: the new one gets a fresh link, the old one is off the account" do
     sign_in @user
     old_token = @user.confirmation_token
