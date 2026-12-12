@@ -6,7 +6,7 @@ The rules are in [PLT-24](../specs/platform/PLT-24-internationalization.md).
 
 **Where the words are:** `config/locales/marketing.es.yml` (pages, header, footer),
 `users.es.yml` (sign-up), `contact.es.yml` (contact form errors), `forms.es.yml` (form
-labels like "(opcional)"), `marketing_data.es.yml` (industries, plan features and descriptions)
+labels like "(opcional)"), `marketing_data.es.yml` (industries, plan features, limits and descriptions)
 and `formats.es.yml` (dates, numbers). Each line sits under the same key as its English in the
 matching `.en.yml`. To change a word, edit the Spanish file only; the key test checks that both
 files still have the same keys.
@@ -113,6 +113,10 @@ files still have the same keys.
 | Try Pro free (nav button) | Prueba Pro gratis | Prueba el plan Pro | #615; the short form the header has room for, with a bare plan name. |
 | One extra job a month covers Pro. | Con un trabajo extra al mes, el plan Pro se paga solo. | Un trabajo extra al mes cubre el plan Pro | #615; echoes "Gratis hasta que se pague solo". |
 | Visit reminders and “On my way” | Recordatorios de visitas y aviso de “Voy en camino” | “En camino” | #615; the app's button is still English ("On my way") until phase 2. |
+| What happens after the 14-day trial? (pricing question, #616) | ¿Qué pasa después de la prueba de 14 días? | ¿Qué pasa cuando termina la prueba de 14 días? | #616; matches "¿Qué pasa cuando llego a mi límite?". |
+| clients served a month from unlimited to 10 | clientes atendidos al mes, de sin límite a 10 | …pasan de ilimitados a 10 | #616; built per limit from the plans. "Sin límite" fits every limit's gender ("automatizaciones" is feminine), but "de sin límite" may read oddly. |
+| … turn off / “Powered by Shadetree” returns | se desactivan … / vuelve a aparecer “Powered by Shadetree” | dejan de estar incluidas / regresa | #616; the features are listed without articles. |
+| a bigger team is brought within Free’s size | un equipo más grande se ajusta al tamaño del plan Free | se reduce al tamaño | #616; refers to “¿Cobran por persona?” for how. |
 | (new, Spanish only) Prefer Spanish? View in Spanish | ¿Prefieres español? Ver en español | ¿Hablas español? Ver esta página en español | Shown to Spanish browsers on English pages. |
 
-39 strings in this table.
+43 strings in this table.

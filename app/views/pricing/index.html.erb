@@ -101,15 +101,17 @@
 <section class="mx-auto max-w-3xl px-5 py-20 sm:px-8" aria-labelledby="faq">
   <h2 id="faq" class="text-center text-3xl font-extrabold tracking-[-0.035em] text-ink sm:text-4xl"><%= t(".faq") %></h2>
   <% free = @plans.find(&:free?) %>
+  <% trial_end = trial_end_faq(free) %><%# #616 %>
   <div class="mt-10 divide-y divide-line border-y border-line">
     <% [
          [ t(".clients_question"), t(".clients_answer") ],
          [ t(".limit_question"), t(".limit_answer") ],
+         trial_end,
          [ t(".people_question"), t(".people_answer", free_plan: free ? t(".people_free_plan", team: plan_team(free).downcase, plan: free.name) : "") ],
          [ t(".cancel_question"), t(".cancel_answer") ],
          [ t(".storage_question"), t(".storage_answer", sizes: @plans.filter_map { t(".storage_size", size: plan_storage_size(_1), plan: _1.name) if plan_storage_size(_1) }.to_sentence) ],
          [ t(".data_question"), t(".data_answer") ]
-       ].each_with_index do |(question, answer), index| %>
+       ].compact.each_with_index do |(question, answer), index| %>
       <details class="group py-1" <%= "open" if index.zero? %>>
         <%# QA #274: a focus ring around the whole question, and the open one is shown by a minus and green text. %>
         <summary class="-mx-2 flex cursor-pointer list-none items-center justify-between gap-4 rounded-control px-2 py-4 font-semibold text-ink hover:text-canopy focus-visible:outline-offset-0 group-open:text-canopy [&::-webkit-details-marker]:hidden">

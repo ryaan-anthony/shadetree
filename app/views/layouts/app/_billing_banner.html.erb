@@ -15,9 +15,17 @@
     <%= link_to "Update payment", admin_plan_path(anchor: "billing"), class: "#{button_classes(:secondary, :sm)} shrink-0" %>
   </div>
 <% elsif business.billing_status == "trialing" && business.trial_ends_at && business.trial_ends_at <= 3.days.from_now %>
+  <%# #616: the trial's last days say what changes on Free (from the plans), calmly: the date, no countdown. %>
+  <% trial = business.trial_plan || business.plan %>
   <div class="banner banner-info mb-5 flex-wrap items-center" id="billing-banner">
     <%= icon "clock" %>
-    <p class="min-w-0 flex-1">Your <%= business.trial_plan&.name %> trial ends on <%= local_date(business.trial_ends_at) %>. Choose a plan to keep it.</p>
-    <%= link_to "See plans", admin_plan_path, class: "#{button_classes(:secondary, :sm)} shrink-0" %>
+    <%# On phones, the date and a link to the list on Settings → Plan; the summary from wider screens up (#637 review). No usage is counted here. %>
+    <p class="min-w-0 flex-1"><span class="font-semibold">Your <%= trial.name %> trial ends on <%= local_date(business.trial_ends_at) %>.</span>
+      <span class="max-sm:hidden" id="billing-banner-summary">If you don't choose a plan, you move to <%= free_plan.name %> that day, with nothing to pay. <%= plan_change_summary(trial_changes(business, usage: false)) %></span>
+      Nothing is deleted. <%= link_to "What changes", admin_plan_path(anchor: "trial-on-free"), class: "text-action sm:hidden", id: "billing-banner-what-changes" %></p>
+    <div class="flex shrink-0 flex-wrap gap-2">
+      <%= link_to "Keep #{trial.name}", admin_plan_path(anchor: "choose-plan"), class: button_classes(:primary, :sm) %>
+      <%= link_to "See plans", admin_plan_path(anchor: "compare-plans"), class: button_classes(:secondary, :sm) %>
+    </div>
   </div>
 <% end %>

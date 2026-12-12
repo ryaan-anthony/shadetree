@@ -53,10 +53,11 @@ class LocaleFilesTest < ActiveSupport::TestCase
     end
   end
 
-  test "Spanish for data has every industry, plan feature and seeded plan, and nothing else" do
+  test "Spanish for data has every industry, plan feature, plan limit and seeded plan, and nothing else" do
     data = load(LOCALES.join("marketing_data.es.yml"), "es")
     assert_equal Industry.keys.sort, data["industries"].keys.sort
     assert_equal Plan::FEATURES.keys.sort, data["plan_features"].keys.sort
+    assert_equal Plan::LIMITS.keys.sort, data["plan_limits"].keys.sort
     assert_equal YAML.safe_load_file(Plan::SOURCE).keys.sort, data["plan_descriptions"].keys.sort
   end
 end

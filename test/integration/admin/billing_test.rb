@@ -253,36 +253,61 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
     assert_select "#trial-status", /the trial ends and billing starts straight away/
   end
 
-  test "a trial says what changes on Free, in this business's own numbers and overrides (#484)" do
+  test "a trial says what changes on Free, from the plans, in this business's own numbers and overrides (#484, #616)" do
     plans(:business).update!(features: plans(:business).features.merge("automations" => true, "message_templates" => true, "custom_roles" => true))
     travel_to Time.utc(2026, 11, 10, 15) do
       @business.update_columns(trial_plan_id: plans(:business).id, trial_ends_at: 5.days.from_now)
       Billing::PlanResolver.apply!(@business)
       get admin_plan_path
-      assert_select "#trial-on-free li", "Clients: you've served 0 this month, and Free allows 10 a month."
-      assert_select "#trial-on-free li", "Team: just you so far; Free allows 2."
-      assert_select "#trial-on-free li", /\AThese turn off: no “Powered by Shadetree” on client pages and emails; editable message templates; automations; custom roles; unlimited locations; priority support\. Your automations stop running until you choose a plan with them\. Nothing scheduled meanwhile is sent later\. Messages you've already edited still send\.\z/
-      assert_select "#trial-on-free li", /Nothing is deleted/
+      assert_select "#trial-on-free > p", /What changes on Free on Nov 15, 2026, if you don't choose a plan/
+      assert_select "#trial-on-free li", "Clients served a month: unlimited on Business, 10 on Free. You've served 0 this month."
+      assert_select "#trial-on-free li", "Team members: unlimited on Business, 2 on Free. It's just you so far."
+      assert_select "#trial-on-free li", "Photos and attachments: 150 GB on Business, 1 GB on Free. You haven't added any yet."
+      assert_select "#trial-on-free li", "“Powered by Shadetree” returns on your client pages and emails."
+      assert_select "#trial-on-free li", "Automations turn off. You haven't turned any on."
+      assert_select "#trial-on-free li", /\ACustom roles turn off\. People who have one keep it/
+      assert_select "#trial-on-free li", "Unlimited locations: not included on Free."
+      assert_select "#trial-on-free li", { text: /Active automations/, count: 0 }, "said once, with automations"
+      assert_select "#trial-on-free li", /\ANothing is deleted/
       assert_select "#choose-free form", 0, "Free starts by itself; there's no way to leave the trial early (owner, 2026-12-01)"
+      assert_select "#choose-business form button", { text: "Keep Business", count: 2 }, "the trial's plan can be kept (#616)"
+      assert_select "#choose-plan button.btn-primary", { count: 2 }, "only Keep is primary, once per interval"
 
       as_business(@business) { 2.times { |i| Invitation.create!(email: "crew#{i}@example.com", role: "technician", invited_by: users(:one)) } }
       as_business(@business) { UsageEvent.insert_all(Array.new(10) { |i| { business_id: @business.id, kind: "quote_sent", subject_type: "Quote", subject_id: i + 1, client_id: i + 1, occurred_at: Time.current, created_at: Time.current, updated_at: Time.current } }) }
+      Business.where(id: @business.id).update_all(storage_bytes_used: 3.gigabytes)
       get admin_plan_path
-      assert_select "#trial-on-free li", "Clients: you've served 10 this month, and Free allows 10 a month. New clients wait for next month; the ones you've served keep working."
+      assert_select "#trial-on-free li", "Clients served a month: unlimited on Business, 10 on Free. You've served 10 this month. New clients would wait until Dec 1, 2026; the ones you've served keep working."
       # #579: what the day would do: invitations go first, newest first; owners never.
-      assert_select "#trial-on-free li", "Team: 3 people, counting you and pending invitations, and Free allows 2. On that day 1 pending invitation (crew1@example.com) would be withdrawn."
+      assert_select "#trial-on-free li", "Team members: unlimited on Business, 2 on Free. You have 3, counting you and pending invitations. On that day 1 pending invitation (crew1@example.com) would be withdrawn."
+      assert_select "#trial-on-free li", "Photos and attachments: 150 GB on Business, 1 GB on Free. You use 3 GB. New ones couldn't be added until there's room for them."
+      # #637 review: Free starts by itself, so the downgrade warnings leave it to the list above
+      assert_select "#team-downgrade-free", 0
+      assert_select "#storage-downgrade-free", 0
 
       # a trial ending next month: Free's count starts afresh then
       @business.update_columns(trial_ends_at: 25.days.from_now)
       get admin_plan_path
-      assert_select "#trial-on-free li", "Clients: you've served 10 this month. Free allows 10 a month, counted from the 1st."
+      assert_select "#trial-on-free li", "Clients served a month: unlimited on Business, 10 on Free. You've served 10 this month; Free counts each month from the 1st."
 
       # overrides apply on Free too, as Entitlements resolves them
       @business.update!(plan_overrides: { "limits" => { "team_members" => 5 }, "features" => { "automations" => true } })
       get admin_plan_path
-      assert_select "#trial-on-free li", "Team: 3 people, counting you and pending invitations, and Free allows 5."
-      assert_select "#trial-on-free li", { text: /automations/, count: 0 }
+      assert_select "#trial-on-free li", { text: /Team members/, count: 0 }, "an override is this business's size on any plan, so nothing changes"
+      assert_select "#trial-on-free li", { text: /automations/i, count: 0 }
     end
+  end
+
+  test "the banner in a trial's last days says what changes on Free, with Keep and See plans (#616)" do
+    @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: 2.days.from_now)
+    Billing::PlanResolver.apply!(@business)
+    get admin_root_path
+    assert_select "#billing-banner p", /Your Pro trial ends on .+ If you don't choose a plan, you move to Free that day, with nothing to pay\. On Free: 10 clients a month, 2 people, and 1 GB of photos and attachments\. Editable message templates, automations, and custom roles turn off, and “Powered by Shadetree” returns\. Nothing is deleted\./
+    assert_select "#billing-banner a[href='#{admin_plan_path(anchor: "choose-plan")}']", "Keep Pro"
+    assert_select "#billing-banner a[href='#{admin_plan_path(anchor: "compare-plans")}']", "See plans"
+    assert_select "#billing-banner", { text: /hurry|only \d+ days|last chance/i, count: 0 }, "calm: the date, no countdown"
+    assert_select "#billing-banner #billing-banner-summary.max-sm\\:hidden"
+    assert_select "#billing-banner a#billing-banner-what-changes.sm\\:hidden[href='#{admin_plan_path(anchor: "trial-on-free")}']", "What changes"
   end
 
   test "a failing renewal shows a banner on every page for Owners, with a way to update the card" do

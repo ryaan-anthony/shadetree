@@ -22,6 +22,46 @@ module MarketingHelper
     I18n.t("marketing.trial_cta.#{key}", days: Billing.trial_days, plan: trial.name)
   end
 
+  # #616: the pricing question on what happens after the trial, in the page's language
+  # (marketing.trial_end, PLT-24). One string per piece; the list is built from the plans' own
+  # limits and features (Billing::PlanChanges), never fixed numbers. [question, answer], or nil
+  # without a trial (or when the trial is of Free).
+  def trial_end_faq(free)
+    trial = Billing.trial_plan
+    return unless trial && free && trial != free
+
+    changes = trial_end_changes(Billing::PlanChanges.new(from: trial, to: free))
+    answer = [ I18n.t("marketing.trial_end.moves", free: free.name),
+               (I18n.t("marketing.trial_end.compared", trial: trial.name, changes:) if changes),
+               I18n.t("marketing.trial_end.nothing_deleted", free: free.name, people_question: I18n.t("pricing.index.people_question")),
+               I18n.t("marketing.trial_end.any_time") ].compact.join(" ")
+    [ I18n.t("marketing.trial_end.question", days: Billing.trial_days), answer ]
+  end
+
+  # "clients served a month from unlimited to 10; team members from 5 to 2; …; editable message
+  # templates, automations, and custom roles turn off; and “Powered by Shadetree” returns", or nil.
+  def trial_end_changes(changes)
+    items = changes.limits.map do |change|
+      I18n.t("marketing.trial_end.limit", label: plan_limit_name(change.key).downcase_first,
+                                          from: trial_end_limit(change.key, change.from), to: trial_end_limit(change.key, change.to))
+    end
+    off = changes.features.reject { _1.key == "remove_powered_by" }.map { in_language(Plan::FEATURES.fetch(_1.key), "plan_features.#{_1.key}").downcase_first }
+    items << I18n.t("marketing.trial_end.features_off", count: off.size, features: off.to_sentence) if off.any?
+    items << I18n.t("marketing.trial_end.powered_by") if changes.lost?("remove_powered_by")
+    last = I18n.t("marketing.trial_end.last_connector")
+    items.to_sentence(words_connector: "; ", last_word_connector: last, two_words_connector: last) if items.any?
+  end
+
+  # A limit's name in the page's language: "Clients served a month".
+  def plan_limit_name(key) = in_language(Plan::LIMITS.fetch(key), "plan_limits.#{key}")
+
+  # One side of a limit in the list: "unlimited", "10", "50 GB".
+  def trial_end_limit(key, limit)
+    return I18n.t("marketing.trial_end.unlimited") if limit.nil?
+
+    Plan::SIZE_LIMITS.include?(key) ? number_to_human_size(limit, precision: 3, strip_insignificant_zeros: true) : number_with_delimiter(limit)
+  end
+
   # The nav's button on a phone, where the full wording doesn't fit: "Try Pro free".
   def trial_cta_short
     trial = Billing.trial_plan or return I18n.t("marketing.trial_cta.start_free")

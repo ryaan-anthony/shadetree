@@ -21,7 +21,8 @@ class Entitlements
 
   def plan = business.plan
 
-  def feature?(key)
+  # `plan:` asks about another plan, with this business's overrides still on top (#616).
+  def feature?(key, plan: self.plan)
     key = key.to_s
     raise ArgumentError, "Unknown feature #{key.inspect}" unless Plan::FEATURES.key?(key)
 

@@ -32,10 +32,16 @@ module BillingHelper
   def storage_downgrades(business, plans)
     entitlements = business.entitlements
     used = entitlements.used(:storage_bytes)
-    plans.reject { _1 == business.plan }.filter_map do |option|
+    downgrade_options(business, plans).filter_map do |option|
       limit = entitlements.limit(:storage_bytes, plan: option)
       [ option, limit ] if limit && limit < used
     end
+  end
+
+  # The plans a downgrade warning is about: not the business's own, and during a trial not Free,
+  # which the trial's own list covers (it starts by itself and can't be chosen; #637 review).
+  def downgrade_options(business, plans)
+    plans.reject { _1 == business.plan || (business.billing_status == "trialing" && _1 == free_plan) }
   end
 
   # The plan a business moves to when nothing else applies (BIL-05), looked up once a request.
@@ -47,7 +53,7 @@ module BillingHelper
   def team_downgrades(business, plans)
     entitlements = business.entitlements
     used = entitlements.used(:team_members)
-    plans.reject { _1 == business.plan }.filter_map do |option|
+    downgrade_options(business, plans).filter_map do |option|
       limit = entitlements.limit(:team_members, plan: option)
       [ option, TeamLimit.new(business, limit:).preview ] if limit && limit < used
     end
@@ -65,40 +71,47 @@ module BillingHelper
     sentence.strip
   end
 
-  # #484: what changes when a trial ends on Free, in the owner's own numbers for clients served
-  # (#615) and team (owner, 2026-12-01), and a general sentence for the rest. Free's limits and
-  # features with the business's overrides on top, as Entitlements resolves them. A trial counts
-  # clients by calendar month, as Free does.
-  def trial_free_changes(business)
-    free = free_plan
-    overrides = business.plan_overrides
-    free_limit = ->(key) { business.entitlements.limit(key, plan: free) }
-    free_feature = ->(key) { overrides.fetch("features", {}).fetch(key) { free.features[key] == true } }
-    entitlements = business.entitlements
-    lines = []
-    if (limit = free_limit.call("clients_served"))
-      served = entitlements.used(:clients_served)
-      lines << if entitlements.period.range.cover?(business.trial_ends_at)
-        "Clients: you've served #{served} this month, and #{free.name} allows #{limit} a month.#{" New clients wait for next month; the ones you've served keep working." if served >= limit}"
-      else
-        "Clients: you've served #{served} this month. #{free.name} allows #{limit} a month, counted from the 1st."
-      end
-    end
-    if (limit = free_limit.call("team_members"))
-      people = entitlements.used(:team_members)
-      lines << if people == 1 then "Team: just you so far; #{free.name} allows #{limit}."
-      elsif people > limit then "Team: #{pluralize(people, "person")}, counting you and pending invitations, and #{free.name} allows #{limit}. #{team_reduction_sentence(TeamLimit.new(business, limit:).preview)}"
-      else "Team: #{pluralize(people, "person")}, counting you and pending invitations, and #{free.name} allows #{limit}.#{" You can't invite more." if people >= limit}"
-      end
-    end
-    lost = Plan::FEATURES.keys.select { entitlements.feature?(_1) && !free_feature.call(_1) }
-    if lost.any?
-      lines << [ "These turn off: #{lost.map { Plan::FEATURES[_1].downcase_first }.join("; ")}.",
-                 ("Your automations stop running until you choose a plan with them. Nothing scheduled meanwhile is sent later." if lost.include?("automations")),
-                 ("Messages you've already edited still send." if lost.include?("message_templates")) ].compact.join(" ")
-    end
-    lines << "Your clients, quotes, jobs and invoices all stay. Nothing is deleted."
+  # #616: what a trial's end changes, Pro against Free (Billing::PlanChanges), for the trial
+  # emails, the banner and Settings → Plan.
+  # Memoized per request; usage: false (the banner) counts nothing.
+  def trial_changes(business, usage: true)
+    (@trial_changes ||= {})[[ business.id, usage ]] ||= Billing::PlanChanges.new(from: business.trial_plan || business.plan, to: free_plan, business:, usage:)
   end
+
+  # #616 (from #484): what changes moving to a smaller plan, one line per limit that gets smaller
+  # and per feature that goes, with the business's own numbers (clients served this month, team,
+  # photos and attachments, active automations), then that nothing is deleted. tense: :ahead (a
+  # trial's last days: "would") or :done (the moved-to-Free email: what changed).
+  def plan_change_lines(changes, tense: :ahead)
+    done = tense == :done
+    lines = changes.limits.map { plan_limit_change(changes, _1, done:) }
+    lines += changes.features.map { plan_feature_change(changes, _1, done:) }
+    lines << (done ? "Nothing has been deleted: your clients, quotes, jobs, invoices, photos and attachments are all still there." :
+                     "Nothing is deleted: your clients, quotes, jobs, invoices, photos and attachments all stay.")
+  end
+
+  # #616: the same changes in one sentence, for the banner in a trial's last days:
+  # "On Free: 10 clients a month, 2 people and 1 GB of photos and attachments. Automations, … turn
+  # off, and “Powered by Shadetree” returns."
+  def plan_change_summary(changes)
+    parts = []
+    parts << "On #{changes.to.name}: #{changes.limits.map { plan_limit_short(_1.key, _1.to) }.to_sentence}." if changes.limits.any?
+    parts << plan_features_sentence(changes) if changes.features.any?
+    parts.join(" ")
+  end
+
+  # #616: how each feature that goes is said: [ahead, done]. One not listed gets a general sentence.
+  PLAN_FEATURE_LOSSES = {
+    "remove_powered_by" => [ "“Powered by Shadetree” returns on your client pages and emails.",
+                             "“Powered by Shadetree” is back on your client pages and emails." ],
+    "message_templates" => [ "Editable message templates turn off. Messages you've already edited still send as you wrote them.",
+                             "Editable message templates are off. Messages you'd already edited still send as you wrote them." ],
+    "custom_roles" => [ "Custom roles turn off. People who have one keep it, but nobody new can be given one, and anyone invited with one who hasn't joined yet joins as a Technician.",
+                        "Custom roles are off. People who have one keep it, but nobody new can be given one, and anyone invited with one who hasn't joined yet joins as a Technician." ]
+  }.freeze
+
+  # The words for a feature in a list of what goes ("automations", "“Powered by Shadetree” returns").
+  def plan_feature_name(key) = key == "remove_powered_by" ? nil : Plan::FEATURES.fetch(key).downcase_first
 
   # #289, #615: what "1 of 10" means, where it's shown: which plan's clients, which period. nil
   # without a limit (or with none included). count: false leaves the number out, for beside a big
@@ -147,5 +160,84 @@ module BillingHelper
   def comes_with(feature)
     plan = plan_with(feature)
     plan ? "#{plan.name} and up" : "a bigger plan"
+  end
+
+  private
+
+  # "Clients served a month: unlimited on Pro, 10 on Free. You've served 4 this month."
+  def plan_limit_change(changes, change, done:)
+    from, to = changes.from.name, changes.to.name
+    label = Plan::LIMITS.fetch(change.key)
+    before, after = plan_limit_label(change.key, change.from).downcase_first, plan_limit_label(change.key, change.to).downcase_first
+    head = done ? "#{label}: #{after} on #{to}, down from #{before} on #{from}." : "#{label}: #{before} on #{from}, #{after} on #{to}."
+    return head if change.used.nil?
+
+    used = change.used
+    detail = case change.key
+    when "clients_served"
+      entitlements = changes.entitlements
+      waits = " New clients #{done ? "wait" : "would wait"} until #{l(entitlements.period.resets_on)}; the ones you've served keep working." if change.at_or_over?
+      if done || entitlements.period.range.cover?(changes.business.trial_ends_at)
+        "You've served #{used} this month.#{waits}"
+      else
+        "You've served #{used} this month; #{to} counts each month from the 1st."
+      end
+    when "team_members"
+      if used == 1 then "It's just you so far."
+      elsif done
+        "You have #{used}, counting you and pending invitations.#{" New quotes and visits wait until there's room." if change.over?}"
+      elsif change.over?
+        "You have #{used}, counting you and pending invitations. #{team_reduction_sentence(TeamLimit.new(changes.business, limit: change.to).preview)}"
+      else
+        "You have #{used}, counting you and pending invitations.#{" There'd be no room to invite more." if used == change.to}"
+      end
+    when "storage_bytes"
+      if used.zero? then "You haven't added any yet."
+      else "You use #{StorageUsage.size(used)}.#{" New ones #{done ? "can't" : "couldn't"} be added until there's room for them." if change.at_or_over?}"
+      end
+    else
+      "You have #{number_with_delimiter(used)}."
+    end
+    "#{head} #{detail}"
+  end
+
+  def plan_feature_change(changes, feature, done:)
+    if feature.key == "automations"
+      count = feature.used.to_i
+      if count.zero?
+        done ? "Automations are off. You hadn't turned any on." : "Automations turn off. You haven't turned any on."
+      else
+        which = "your #{pluralize(count, "active automation")}"
+        done ? "Automations are off: #{which} won't run until you choose a plan with them. Nothing that came due meanwhile is sent later." :
+               "Automations turn off: #{which} would stop running until you choose a plan with them. Nothing that comes due meanwhile is sent later."
+      end
+    elsif (words = PLAN_FEATURE_LOSSES[feature.key])
+      done ? words.last : words.first
+    else
+      "#{Plan::FEATURES.fetch(feature.key)}: not included on #{changes.to.name}."
+    end
+  end
+
+  # "10 clients a month", "2 people", "1 GB of photos and attachments".
+  def plan_limit_short(key, limit)
+    case key
+    when "clients_served" then "#{number_with_delimiter(limit)} #{"client".pluralize(limit)} a month"
+    when "team_members" then pluralize(limit, "person")
+    when "storage_bytes" then "#{plan_limit_label(key, limit)} of photos and attachments"
+    when "active_automations" then limit.zero? ? "no automations" : pluralize(limit, "active automation")
+    else "#{Plan::LIMITS.fetch(key).downcase_first}: #{plan_limit_label(key, limit).downcase_first}"
+    end
+  end
+
+  # "Automations, editable message templates and custom roles turn off, and “Powered by Shadetree” returns."
+  def plan_features_sentence(changes)
+    off = changes.features.filter_map { plan_feature_name(_1.key) }
+    returns = changes.lost?("remove_powered_by")
+    off_text = ("#{off.to_sentence.upcase_first} #{off.one? ? "turns" : "turn"} off" if off.any?)
+    returns_text = "“Powered by Shadetree” returns"
+    sentence = if off_text && returns then "#{off_text}, and #{returns_text}"
+    else off_text || returns_text
+    end
+    "#{sentence}."
   end
 end

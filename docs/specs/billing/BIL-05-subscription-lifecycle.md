@@ -65,9 +65,10 @@ nobody loses data because a card expired.
   emailed), then the most recently joined members are deactivated, never an Owner, their open
   visits left unassigned; the Owners get the list. Settings → Plan warns beforehand who a smaller
   plan (or the trial's end) would deactivate, and that the owner can deactivate others first.
-- Owners can't leave the trial early; while it runs, Settings → Plan says Free starts by itself
-  on the end date with no card needed, and what changes on Free: live numbers for quotes this
-  month and team size, a general sentence for the other features (#484) (owner, 2026-12-01).
+- Owners can't leave the trial early; Settings → Plan says Free starts by itself (owner, 2026-12-01).
+- What changes at the trial's end is one list built from the plans' limits and features, with the
+  business's numbers, in both reminders, the last-3-days banner ("Keep Pro", "See plans"), Settings
+  → Plan, the moved-to-Free email (as what changed) and the pricing FAQ; calm, no countdown (#616).
 
 ## Implementation notes
 
