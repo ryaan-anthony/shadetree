@@ -14,6 +14,8 @@
 #       region: "#send-form"           # what's captured (default: main)
 #       as: owner                      # who's signed in: owner (default), admin, technician, or
 #                                      # new (the owner of the new, empty demo business)
+#       scenario: no_overrides         # optional: the demo set up another way for this picture
+#                                      # (HelpCentre::Screenshots::SCENARIOS)
 #   ---
 #
 # The files go live with the deploy: HelpArticle.sync! copies them into a table at boot for
@@ -54,12 +56,13 @@ module HelpCentre
   BRANDS = /\b(?:Stripe|WhatsApp|Apple\s+Pay|Google\s+Pay|Google|PayPal|Venmo|Zelle|Gmail|Outlook|iPhone|Android|Chrome|Safari|Microsoft|Excel|QuickBooks|Facebook|Instagram|Mastercard|Visa)\b/
   TOPIC = /\A[a-z0-9_]+\z/
   FIELDS = %w[title summary category topics reviewed screenshots].freeze
-  SCREENSHOT_FIELDS = %w[name path as region].freeze
+  SCREENSHOT_FIELDS = %w[name path as region scenario].freeze
   # Placeholders a screenshot's path may use, each filled from a demo record named in the same
   # entry (`quote: Spring cleanup`): see HelpScreenshots::RECORDS.
   PLACEHOLDER = /:([a-z_]+)/
 
-  Screenshot = Data.define(:name, :path, :as, :region, :records) do
+  Screenshot = Data.define(:name, :path, :as, :region, :records, :scenario) do
+    def initialize(scenario: nil, **) = super
     def files = HelpCentre::WIDTHS.map { "#{name}-#{_1}.webp" }
   end
 
@@ -172,8 +175,10 @@ module HelpCentre
       fail_with(file, "screenshot #{name}'s path needs #{(wanted - records.keys).join(", ")}") if (wanted - records.keys).any?
       as = entry.fetch("as", "owner").to_s
       fail_with(file, "screenshot #{name}: as must be #{HelpCentre::Screenshots::USERS.keys.join(", ")}") unless HelpCentre::Screenshots::USERS.key?(as)
+      scenario = entry["scenario"]&.to_s
+      fail_with(file, "screenshot #{name}: scenario must be #{HelpCentre::Screenshots::SCENARIOS.keys.join(", ")}") if scenario && !HelpCentre::Screenshots::SCENARIOS.key?(scenario)
       Screenshot.new(name:, path:, as:, region: entry.fetch("region", "main").to_s,
-                     records: records.transform_values(&:to_s).freeze)
+                     records: records.transform_values(&:to_s).freeze, scenario:)
     end
 
     def self.fail_with(file, problem) = raise(InvalidArticle, "#{Pathname(file).basename}: #{problem}")

@@ -712,6 +712,9 @@ class Invoice < ApplicationRecord
 
   def location_source = job || quote
 
+  # #622: invoicing finishes work, so it carries on at an inactive location.
+  def continues_work_at_location? = true
+
   def changes_quote_work? = quote_id && persisted? && association(:line_items).loaded? && line_items.any?(&:changed_for_autosave?)
 
   def keeps_invoiced_work

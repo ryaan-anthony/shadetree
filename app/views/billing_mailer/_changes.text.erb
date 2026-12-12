@@ -1,0 +1,8 @@
+<%# locals: (changes:, skip: []) -%>
+<%# #622: what a lower plan changed (PlanDowngrade::Changes#sections). -%>
+<% changes.sections.reject { skip.include?(_1.first) }.each do |heading, sentence, items| %>
+<%= heading %>: <%= sentence %>
+<% items.each do |item| %>- <%= item %>
+<% end %>
+<% end %>
+Nothing has been deleted. A plan with room for them makes inactive locations active again, and switches paused automations back on when they all fit.

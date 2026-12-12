@@ -47,9 +47,9 @@ class TeamLimitTest < ActiveSupport::TestCase
       [ [ latest, early ], [ latest ] ].map { |crew| job.visits.new(scheduled_on: Date.new(2026, 11, 30), assignee_ids: crew.map(&:id)).tap { _1.schedule!(by: @owner) } }
     end
 
-    # One "withdrawn" per invitation, and for the owner "moved to Free" and the team's changes.
+    # One "withdrawn" per invitation, and for the owner one "moved to Free" listing the changes (#622).
     assert_enqueued_email_with InvitationMailer, :withdrawn, params: { email: "new@example.com", business_name: @business.name, role_name: "Technician" } do
-      assert_enqueued_emails(4) { resolve!(at: 1.day.from_now + 1.minute) }
+      assert_enqueued_emails(3) { resolve!(at: 1.day.from_now + 1.minute) }
     end
     assert_equal plans(:free), @business.reload.plan
     assert_equal [ true, true, false, false, false ], [ @owner, early, middle, late, latest ].map { membership(_1).active? }
@@ -94,7 +94,7 @@ class TeamLimitTest < ActiveSupport::TestCase
     assert @business.business_users.active.owners.count == 3
     assert TeamLimit.frozen?(@business)
     notice = as_business(@business) { Notification.where(user: @owner, kind: "team_limit_applied").sole }
-    assert_equal "Your owners are more than Free includes: new quotes and visits are on hold", notice.title
+    assert_equal "Test Business One is now on Free. Your owners are more than it includes, so new quotes and visits are on hold", notice.title
     assert_equal "Test Business One has more people than its Free plan includes (3 of 2), so new quotes and new visits wait. Deactivate someone on the Team page, or upgrade on Settings → Plan.",
                  TeamLimit.frozen_message(@business)
     assert @business.reload.team_over_limit_since

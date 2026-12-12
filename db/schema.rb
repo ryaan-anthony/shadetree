@@ -122,6 +122,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.bigint "created_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "paused_over_limit_at"
     t.index ["business_id", "trigger"], name: "index_automation_rules_on_business_id_and_trigger", where: "enabled"
     t.index ["business_id"], name: "index_automation_rules_on_business_id"
     t.index ["created_by_id"], name: "index_automation_rules_on_created_by_id"
@@ -188,6 +189,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.text "bio"
     t.string "work_phone"
     t.string "tour_resumed_from"
+    t.string "deactivated_reason"
     t.index ["business_id", "active"], name: "index_business_users_on_business_id_and_active"
     t.index ["business_id"], name: "index_business_users_on_business_id"
     t.index ["default_location_id"], name: "index_business_users_on_default_location_id"
@@ -287,6 +289,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.datetime "file_retention_next_at"
     t.string "trial_tips_sent", default: [], null: false, array: true
     t.datetime "trial_extended_at"
+    t.jsonb "downgrade_choices", default: {}, null: false
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -1084,6 +1087,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "tax_rate_ids", array: true
+    t.datetime "inactive_at"
     t.index ["business_id", "name"], name: "index_locations_on_business_id_and_name", unique: true
     t.index ["business_id"], name: "index_locations_one_primary", unique: true, where: "\"primary\""
     t.index ["uid"], name: "index_locations_on_uid", unique: true
@@ -1709,8 +1713,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "past_due_since"
+    t.bigint "scheduled_plan_id"
+    t.string "scheduled_interval"
+    t.datetime "scheduled_change_at"
+    t.string "stripe_schedule_id"
     t.index ["business_id"], name: "index_subscriptions_on_business_id", unique: true
     t.index ["plan_id"], name: "index_subscriptions_on_plan_id"
+    t.index ["scheduled_plan_id"], name: "index_subscriptions_on_scheduled_plan_id"
     t.index ["stripe_subscription_id"], name: "index_subscriptions_on_stripe_subscription_id", unique: true
     t.index ["uid"], name: "index_subscriptions_on_uid", unique: true
   end
@@ -2191,6 +2200,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
   add_foreign_key "stored_file_purges", "clients", on_delete: :nullify
   add_foreign_key "subscriptions", "businesses"
   add_foreign_key "subscriptions", "plans"
+  add_foreign_key "subscriptions", "plans", column: "scheduled_plan_id"
   add_foreign_key "support_messages", "businesses", on_delete: :cascade
   add_foreign_key "support_messages", "support_tickets", on_delete: :cascade
   add_foreign_key "support_messages", "users", column: "author_id", on_delete: :nullify

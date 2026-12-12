@@ -101,7 +101,10 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     assert_equal stripe.portal_configurations.sole.id, portal[:configuration]
     assert_empty stripe.checkout_sessions
 
+    # #622: a lower plan goes through its summary first, however it's asked for.
     post admin_billing_checkout_path, params: { plan: "free", interval: "monthly" }
+    assert_redirected_to new_admin_plan_change_path(plan: "free", interval: "monthly")
+    post admin_plan_change_path, params: { plan: "free", interval: "monthly" }
     assert_equal({ type: "subscription_cancel", subscription_cancel: { subscription: id },
                    after_completion: { type: "redirect", redirect: { return_url: admin_plan_url } } }, stripe.portal_sessions.last[:flow_data])
   end

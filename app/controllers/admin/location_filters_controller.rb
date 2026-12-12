@@ -11,7 +11,7 @@ class Admin::LocationFiltersController < Admin::BaseController
     choice = params[:location].to_s
     return redirect_to(return_path(location: choice), status: :see_other) if impersonation
 
-    current_membership.update_column(:location_filter, choice) if current_business.multiple_locations? && valid_location_choice?(choice)
+    current_membership.update_column(:location_filter, choice) if current_business.location_choices? && valid_location_choice?(choice)
     redirect_to return_path, status: :see_other
   end
 

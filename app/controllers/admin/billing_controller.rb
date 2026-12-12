@@ -15,9 +15,15 @@ class Admin::BillingController < Admin::BaseController
     redirect_to admin_plan_path, alert: "Billing isn't available right now. Please try again in a few minutes, or contact us."
   end
 
-  # POST: plan and interval chosen on Settings → Plan.
+  # POST: plan and interval chosen on Settings → Plan. A lower plan goes through its summary first
+  # (#622), however the request was made.
   def checkout
-    redirect_to billing.choose(Plan.find_by(key: params[:plan].to_s), params[:interval].to_s), allow_other_host: true, status: :see_other
+    plan = Plan.find_by(key: params[:plan].to_s)
+    if plan && PlanDowngrade.lower?(current_business, from: current_business.plan, to: plan)
+      return redirect_to(new_admin_plan_change_path(plan: plan.key, interval: params[:interval].to_s.presence_in(Plan::INTERVALS.keys) || "monthly"))
+    end
+
+    redirect_to billing.choose(plan, params[:interval].to_s), allow_other_host: true, status: :see_other
   end
 
   # POST: "Manage billing" or "Update payment method".

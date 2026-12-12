@@ -64,12 +64,13 @@ class BusinessUser < ApplicationRecord
   def home_location
     Tenancy.with_business(business) do
       active = Location.active.where(id: LocationMember.where(user_id:).select(:location_id)).to_a
-      (default_location unless default_location&.archived?) || (active.first if active.one?)
+      (default_location if default_location&.taking_work?) || (active.first if active.one?)
     end
   end
 
-  # Where documents this member creates start: their home location, else the main location.
-  def document_location = home_location || business.primary_location
+  # Where documents this member creates start: their home location, else the main location (or
+  # the one a smaller plan left active, #622).
+  def document_location = home_location || business.working_location
 
   # Check if user is owner of this business
   def owner?
@@ -90,7 +91,8 @@ class BusinessUser < ApplicationRecord
   # history records the change and the person now on it is notified (JOB-02); the person
   # leaving isn't, since they have no access by then. One transaction: a refusal (the last Owner)
   # changes nothing. Returns the visits handed over.
-  def deactivate!(by: nil, reassign_to: nil)
+  # reason: why, for the operator console ("plan_limit" when a smaller plan's team size did it, #622).
+  def deactivate!(by: nil, reassign_to: nil, reason: nil)
     raise ArgumentError, "Reassign to an active member of this business" if reassign_to && !reassignable_to?(reassign_to)
 
     Tenancy.with_business(business) do
@@ -101,7 +103,7 @@ class BusinessUser < ApplicationRecord
           crew = (visit.assignments.map(&:user_id) - [ user_id ]) | [ reassign_to&.user_id ].compact
           visit.reschedule!({ assignee_ids: crew }, by:, notify_client: false)
         end
-        update!(active: false, deactivated_at: Time.current)
+        update!(active: false, deactivated_at: Time.current, deactivated_reason: reason)
         TestClient.retire_for!(user, business) # #618: their test client goes with them
         visits
       end.tap { stop_timers!(by:) }
@@ -119,7 +121,10 @@ class BusinessUser < ApplicationRecord
     end
   end
 
-  def reactivate! = update!(active: true, deactivated_at: nil)
+  def reactivate! = update!(active: true, deactivated_at: nil, deactivated_reason: nil)
+
+  DEACTIVATED_REASONS = { "plan_limit" => "Over the plan's team size" }.freeze # #622
+  def deactivated_reason_label = DEACTIVATED_REASONS[deactivated_reason]
 
   # #583: the visits not yet done or cancelled that this member is on, soonest first.
   def open_visits

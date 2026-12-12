@@ -130,6 +130,6 @@ class Admin::TeamFreezeTest < ActionDispatch::IntegrationTest
     @business.with_lock { Billing::PlanResolver.apply!(@business) }
     get admin_plan_path
     assert_select "#team-downgrade-starter", false # 3 of 3: it fits
-    assert_select "#team-downgrade-free", "Free includes 2 people, 1 person fewer than you have now. If you move to it, Technician would be deactivated, as the most recently joined; their open visits would be left unassigned. To choose who stays, deactivate others on the Team page first."
+    assert_select "#team-downgrade-free", "Free includes 2 people, 1 person fewer than you have now. If you move to it, Technician would be deactivated, as the most recently joined; their open visits would be left unassigned. You choose who stays when you switch."
   end
 end

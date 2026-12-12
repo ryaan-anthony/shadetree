@@ -718,6 +718,9 @@ class Job < ApplicationRecord
 
   def location_source = quote
 
+  # #622: the client approved this work, so its job is made even where no new work starts.
+  def continues_work_at_location? = quote&.approved? == true
+
   def forget_values = remove_instance_variable_if(:@totals, :@quote_value)
 
   def remove_instance_variable_if(*names) = names.each { remove_instance_variable(_1) if instance_variable_defined?(_1) }

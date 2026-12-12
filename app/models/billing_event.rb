@@ -9,7 +9,8 @@ class BillingEvent < ApplicationRecord
     "cancel_withdrawn" => "Cancellation withdrawn", "past_due" => "Renewal payment failing", "ended" => "Subscription ended",
     "payment_succeeded" => "Payment received", "payment_failed" => "Payment failed", "plan_changed" => "Plan changed",
     "trial_started" => "Trial started", "trial_extended" => "Trial changed", "trial_self_extended" => "Trial extended by the owner", "trial_ended_early" => "Trial ended early", "comped" => "Plan comped", "comp_cleared" => "Comp removed",
-    "coupon_applied" => "Coupon applied", "team_reduced" => "Team brought within plan"
+    "coupon_applied" => "Coupon applied", "team_reduced" => "Team brought within plan",
+    "plan_lowered" => "Changes to fit a smaller plan" # #622
   }.freeze
 
   validates :kind, inclusion: { in: KINDS.keys }
@@ -45,6 +46,7 @@ class BillingEvent < ApplicationRecord
     when "cancel_scheduled" then d["ends_on"] && "ends #{d["ends_on"]}"
     when "team_reduced" then [ ("#{d["deactivated"]} deactivated" if d["deactivated"].to_i.positive?), ("#{d["withdrawn"]} invitations withdrawn" if d["withdrawn"].to_i.positive?),
                                ("still over (owners)" if d["still_over"]) ].compact.join(", ")
+    when "plan_lowered" then [ ("#{d["paused"]} automations paused" if d["paused"].to_i.positive?), ("#{d["inactive"]} locations inactive" if d["inactive"].to_i.positive?) ].compact.join(", ")
     else d["note"]
     end
   end

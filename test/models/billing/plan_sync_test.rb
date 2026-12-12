@@ -18,6 +18,8 @@ class Billing::PlanSyncTest < ActiveSupport::TestCase
     switchable = config.features.subscription_update.products.map(&:product)
     assert_equal Plan.listed.reject(&:free?).map(&:stripe_product_id), switchable
     assert_equal "at_period_end", config.features.subscription_cancel.mode
+    # #622: a downgrade waits for the end of the paid period; an upgrade doesn't.
+    assert_equal [ "decreasing_item_amount" ], config.features.subscription_update.schedule_at_period_end.conditions.map(&:type)
     assert_equal config.id, Billing::PlanSync.portal_configuration_id
   end
 

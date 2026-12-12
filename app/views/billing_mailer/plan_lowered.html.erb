@@ -1,0 +1,4 @@
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">Hi <%= @user.first_name.presence || "there" %>,</p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;"><%= @business.name %> moved from <%= @changes.from_plan %> to <%= @changes.to_plan %>.<%= @changes.sections.any? ? " Here's what changed." : " Nothing you use is over its limits." %></p>
+<%= render "changes", changes: @changes %>
+<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_plan_url %>" style="color:#047857;font-weight:600;">See plans</a></p>

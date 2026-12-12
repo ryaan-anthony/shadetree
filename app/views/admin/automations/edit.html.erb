@@ -1,5 +1,5 @@
 <% content_for :title, @rule.name_was %>
-<%= page_header @rule.name_was, lede: (@rule.enabled? ? "On." : "Off: nothing runs until you turn it on.") do %>
+<%= page_header @rule.name_was, lede: (if @rule.enabled? then "On." elsif @rule.paused_over_limit? then "#{AutomationRule::OVER_LIMIT}: nothing runs until you turn it on." else "Off: nothing runs until you turn it on." end) do %>
   <%= link_to admin_automations_path, class: button_classes(:tertiary) do %><%= icon "arrow-left" %> Automations<% end %>
 <% end %>
 <%= render "form", rule: @rule, url: admin_automation_path(@rule), method: :patch %>

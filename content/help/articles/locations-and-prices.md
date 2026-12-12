@@ -74,3 +74,25 @@ clock times in the new time zone.
 
 If you archive a location, work that was already there keeps it. Its **Location** field and its
 lists say **(archived)** beside the name, and nothing else can be moved onto it.
+
+## When your plan includes one location
+
+If you move to a plan with one location, you choose which one stays active when you switch (it
+starts on your main location). The others become **inactive**, which isn't the same as archived:
+
+- Work already booked there carries on to the end: its visits, finishing the job, invoices and
+  payments. No client is left waiting.
+- Nothing new starts there: no new requests, quotes, jobs or visits. A quote that hasn't been
+  sent yet waits too. Shadetree says so and names the active location. To book more visits for a
+  job there, move the job to the active location in its **Location** field.
+- Their records, contact details and taxes stay as they are on existing documents.
+- Everything else works as it does for a business with one location: there's no location filter,
+  and new work starts at the active location. Requests, including ones sent from a link to an
+  inactive location, come in at the active one.
+- People whose default location was inactive now start their new documents at the active one.
+
+**Settings**, **Locations** marks them **Inactive on your plan**. To change which location takes
+new work, open the menu beside an inactive one and press **Make this the active location**: the
+active one becomes inactive, and work already booked at both carries on. The active location can't
+be archived while the others are inactive: make another one active first. Upgrading to a plan
+with more locations makes them all active again.

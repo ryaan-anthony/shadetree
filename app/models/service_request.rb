@@ -153,6 +153,7 @@ class ServiceRequest < ApplicationRecord
       end
 
       property = self.property || property_matching_address
+      location = work_location
       quote = Quote.start(client:, property:, created_by: by, location:)
       items = CatalogItem.where(id: services.map { _1["catalog_item_id"] }).index_by(&:id)
       overrides = LocationPrice.cents_at(location, items.values) # CAT-08: this location's prices
@@ -185,6 +186,7 @@ class ServiceRequest < ApplicationRecord
       raise ArgumentError, "This request was archived meanwhile." if status == "archived"
 
       property = self.property || property_matching_address
+      location = work_location
       job = Job.new(client:, property:, created_by: by, location:, service_request: self, internal_notes: description,
                     title: service_names.first(3).join(", ").presence || description.to_s.squish.truncate(80).presence || "Work for #{client.display_name}")
       items = CatalogItem.where(id: services.map { _1["catalog_item_id"] }).index_by(&:id)
@@ -243,6 +245,12 @@ class ServiceRequest < ApplicationRecord
   end
 
   private
+
+  def new_work_label = "a new request" # #622
+
+  # #622: where a quote or job from this request starts: the request's location, unless a smaller
+  # plan made it inactive (no new work starts there), then the location still taking work.
+  def work_location = location.nil? || location.taking_work? ? location : business.working_location
 
   # The team hears about it. The person who sent it gets an acknowledgment if they gave an
   # email, the business's owner has confirmed their account (so a throwaway sign-up can't use

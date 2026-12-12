@@ -1,0 +1,6 @@
+Hi <%= @user.first_name.presence || "there" %>,
+
+<%= @business.name %> moved from <%= @changes.from_plan %> to <%= @changes.to_plan %>.<%= @changes.sections.any? ? " Here's what changed." : " Nothing you use is over its limits." %>
+
+<%= render "changes", changes: @changes %>
+See plans: <%= admin_plan_url %>

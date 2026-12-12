@@ -3,11 +3,11 @@
 # Stripe::StripeObjects built from hashes, so code reads them as it reads Stripe's.
 class FakeStripeGateway
   attr_reader :products, :prices, :customers, :checkout_sessions, :portal_sessions,
-              :subscriptions, :invoices, :calls
+              :subscriptions, :invoices, :calls, :schedules
   attr_accessor :fail_with, :configured
 
   def initialize
-    @products, @customers, @checkout_sessions, @subscriptions, @invoices = {}, {}, {}, {}, {}
+    @products, @customers, @checkout_sessions, @subscriptions, @invoices, @schedules = {}, {}, {}, {}, {}, {}
     @prices, @portal_configurations, @portal_sessions, @calls = [], [], [], []
     @configured = true
     @ids = Hash.new(0)
@@ -100,6 +100,51 @@ class FakeStripeGateway
 
   def retrieve_invoice(id) = record(:retrieve_invoice, id) { object(invoices.fetch(id)) }
 
+  # #622: subscription schedules, as Stripe makes them from a subscription: one phase, the current
+  # period at its price. Phases' prices are given as ids and read back expanded.
+  def create_subscription_schedule(params)
+    record(:create_subscription_schedule, params) do
+      sub = subscriptions.fetch(params.fetch(:from_subscription))
+      item = sub[:items][:data].first
+      id = next_id("sub_sched")
+      schedules[id] = { object: "subscription_schedule", id:, subscription: sub[:id], status: "active", end_behavior: "release",
+                        phases: [ { start_date: item[:current_period_start], end_date: item[:current_period_end], items: [ { price: item[:price][:id], quantity: 1 } ] } ] }
+      sub[:schedule] = id
+      schedule_object(id)
+    end
+  end
+
+  def retrieve_subscription_schedule(id) = record(:retrieve_subscription_schedule, id) { schedule_object(id) }
+
+  def update_subscription_schedule(id, params)
+    record(:update_subscription_schedule, id, params) do
+      schedule = schedules.fetch(id).merge!(params.deep_dup)
+      schedule[:phases].each_cons(2) { |before, after| after[:start_date] ||= before[:end_date] } # as Stripe works them out
+      schedule_object(id)
+    end
+  end
+
+  def release_subscription_schedule(id)
+    record(:release_subscription_schedule, id) do
+      schedule = schedules.fetch(id).merge!(status: "released")
+      subscriptions[schedule[:subscription]]&.delete(:schedule)
+      schedule_object(id)
+    end
+  end
+
+  # Test data: the end of the period comes, and the schedule's next phase starts.
+  def run_schedule!(id)
+    schedule = schedules.fetch(id)
+    sub = subscriptions.fetch(schedule[:subscription])
+    price = price_by_id(schedule[:phases].last[:items].first[:price])
+    plan, interval = Plan.for_lookup_key(price[:lookup_key])
+    start = Time.zone.at(sub[:items][:data].first[:current_period_end])
+    add_subscription(customer: sub[:customer], plan:, interval:, id: sub[:id], period_start: start)
+    schedule[:status] = "released"
+  end
+
+  def price_by_id(id) = prices.find { _1[:id] == id } || raise(KeyError, "no price #{id}")
+
   # Test data: a subscription as Stripe would return it (the period lives on its item).
   def add_subscription(customer:, plan:, interval: "monthly", status: "active", id: next_id("sub"), period_start: Time.current,
                        cancel_at_period_end: false, metadata: {}, **extra)
@@ -146,6 +191,12 @@ class FakeStripeGateway
   def next_id(prefix) = "#{prefix}_test#{@ids[prefix] += 1}"
 
   def object(hash) = Stripe::Util.convert_to_stripe_object(hash.deep_dup, {})
+
+  def schedule_object(id)
+    schedule = schedules.fetch(id).deep_dup
+    schedule[:phases].each { |phase| phase[:items].each { |item| item[:price] = price_by_id(item[:price]).merge(object: "price") if item[:price].is_a?(String) } }
+    object(schedule)
+  end
 
   public
 

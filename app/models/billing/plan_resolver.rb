@@ -8,7 +8,7 @@
 # 2. A plan an operator comped (OPS-04), until its end date if it has one.
 # 3. The business's own trial (BIL-05), until it ends.
 # 4. Otherwise the default plan (Free). Nothing is deleted; BIL-03's downgrade rules apply, and a
-#    smaller team size is applied at once (TeamLimit, #579).
+#    lower plan's limits are applied at once (PlanDowngrade, #622; TeamLimit, #579).
 #
 # It also keeps businesses.billing_status (for the operator directory) and billing_check_at
 # (when this must run again because time alone changes the answer: a trial, comp, grace period
@@ -50,16 +50,18 @@ class Billing::PlanResolver
       Tenancy.with_business(@business) do
         BillingEvent.record!("plan_changed", details: { "from" => from.name, "to" => result.plan.name, "note" => result.reason }.compact)
       end
-      if result.plan.default && !from.free?
-        BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, from_plan_key: from.key, reason: result.reason) if result.reason
-        Funnel.moved_to_free!(@business, reason: result.reason) # #614
-      end
+      # #622 (#579): a new plan's limits apply now, with no grace period: a lower team size
+      # (the owner's ticks first, when they were made for this change), automations over its own
+      # limit paused, locations beyond one made inactive. The Owners get one email listing what
+      # changed (a move to Free says why). Then whatever the new plan allows more of comes back:
+      # inactive locations, and paused automations when they all fit. Only the plans' own limits
+      # do this: an operator's override changes nothing here.
+      downgrade = PlanDowngrade.new(@business)
+      downgrade.apply!(from:, to: result.plan, reason: result.reason)
+      downgrade.restore!(from:, to: result.plan)
+      Funnel.moved_to_free!(@business, reason: result.reason) if result.plan.default && !from.free? # #614
       # BIL-08: a business's 6 months without activity start no earlier than its move to Free.
       @business.update_columns(inactivity_counted_from: @now) if result.plan.default
-      # #579: a smaller team size applies now (no grace period): invitations that don't fit are
-      # withdrawn and the most recently joined members deactivated. Only when the plan's own team
-      # size went down (never on an upgrade, nor when an operator's override sets it either way).
-      TeamLimit.new(@business).enforce! if TeamLimit.reduced?(@business, from:, to: result.plan)
     end
     TeamLimit.sync!(@business)
     result.plan

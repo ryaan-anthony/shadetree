@@ -65,6 +65,24 @@ class BillingMailerTest < ActionMailer::TestCase
     assert_no_match(/would|read-only/, text)
   end
 
+  test "the moved-to-Free email lists the plan's changes and what was done to fit it, once each (#616 with #622)" do
+    @business.update_columns(plan_id: plans(:free).id, billing_status: "free")
+    done = PlanDowngrade::Changes.none(from_plan: "Pro", to_plan: "Free").to_h
+                                 .merge("automations_paused" => [ "Quote follow-up" ], "automation_limit" => 0, "features_lost" => [ "automations" ])
+    mail = BillingMailer.with(business: @business.reload, user: users(:one), from_plan: "Pro", from_plan_key: "pro", reason: "trial_ended", changes: done).moved_to_free
+    [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
+      assert_match "What changed:", body
+      assert_match "Automations", body
+      assert_match "Quote follow-up", body
+      assert_no_match "Turned off", body # the plan's own list says what's off
+      assert_no_match "hadn't turned any on", body # the automations' own section says they were paused (#636 review)
+      assert_no_match "Automations are off", body
+      assert_match "“Powered by Shadetree” is back", body # features the sections don't cover stay in the list
+      assert_equal 1, body.scan("Nothing has been deleted").size
+      assert_match "switches paused automations back on when they all fit", body
+    end
+  end
+
   test "after an unpaid renewal, the email says to update the card, not that there's nothing to pay (#637 review)" do
     @business.update_columns(plan_id: plans(:free).id, billing_status: "past_due")
     mail = BillingMailer.with(business: @business, user: users(:one), from_plan: "Pro", from_plan_key: "pro", reason: "unpaid").moved_to_free

@@ -1,6 +1,6 @@
-# BIL-05: telling a business's Owners about its plan: a trial about to end, and a move to Free
-# (trial over, subscription ended, renewal unpaid after the grace period, comp ended). One email
-# per Owner. Stripe sends receipts and failed-payment emails itself.
+# BIL-05: telling a business's Owners about its plan: a trial about to end, a move to Free
+# (trial over, subscription ended, renewal unpaid after the grace period, comp ended) and a move
+# to another lower plan, each with what changed (#622). One email per Owner. Stripe sends receipts and failed-payment emails itself.
 class BillingMailer < ApplicationMailer
   helper BillingHelper # #616: what changes on Free, in the business's own numbers
   # Queued once the surrounding transaction (the business's lock) commits, never before.
@@ -49,20 +49,22 @@ class BillingMailer < ApplicationMailer
   def moved_to_free
     @business, @user, @from_plan, @reason = params.values_at(:business, :user, :from_plan, :reason)
     @free = Plan.default!
-    # #616: what changed, against the plan it left (an email queued before from_plan_key says it generally).
+    # #616: what the plan change means, against the plan it left (an email queued before
+    # from_plan_key says it generally). #622: what was done to fit Free (people, automations,
+    # locations, storage), worked out when it happened; its features are #616's list's.
     from = Plan.find_by(key: params[:from_plan_key]) if params[:from_plan_key]
     @changes = Billing::PlanChanges.new(from:, to: @free, business: @business) if from
+    @done = PlanDowngrade::Changes.from_h(params[:changes]) if params[:changes].present?
     mail to: @user.email, subject: "#{@business.name} is now on #{@free.name}"
   end
 
-  # BIL-05 (#579): a smaller plan took effect and the team was brought within it: who was
-  # deactivated (and how many open visits each left unassigned) and which invitations were
-  # withdrawn. Plain values, worked out when it happened.
-  def team_reduced
-    @business, @user, @plan_name, @limit, @deactivated, @withdrawn, @still_over =
-      params.values_at(:business, :user, :plan_name, :limit, :deactivated, :withdrawn, :still_over)
-    subject = @still_over ? "New quotes and visits are on hold for #{@business.name}" : "#{@business.name}'s team now fits your #{@plan_name} plan"
-    mail to: @user.email, subject:
+  # #622 (#579): a lower plan took effect: what changed, in plain values worked out when it
+  # happened (PlanDowngrade::Changes): people deactivated and invitations withdrawn, automations
+  # paused, locations made inactive, features off, storage over the new cap.
+  def plan_lowered
+    @business, @user = params.values_at(:business, :user)
+    @changes = PlanDowngrade::Changes.from_h(params[:changes])
+    mail to: @user.email, subject: "#{@business.name} is now on #{@changes.to_plan}: what changed"
   end
 
   private

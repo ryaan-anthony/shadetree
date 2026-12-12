@@ -38,8 +38,7 @@ by location, while single-location businesses never see any of it.
 - [x] Scheduling warnings and reminders use the location's hours and time zone.
 - [x] Document numbering stays sequential per business (an optional per-location prefix is
       allowed). *Unchanged; no per-location prefix was added.*
-- [x] Multiple locations are a plan feature (BIL-01). On downgrade, existing locations stay
-      readable but no new ones can be added.
+- [x] Multiple locations are a plan feature (BIL-01). On downgrade, existing locations stay readable but no new ones can be added; beyond one, they become inactive (#622).
 - [x] Tests cover the hidden single-location experience, per-location hours and time zones,
       filtering and tenancy.
 
@@ -66,6 +65,7 @@ by location, while single-location businesses never see any of it.
 - Moving a job, or changing a time zone, moves only open visits (and follow-ups not yet done);
   completed and cancelled visits keep the moment they happened (owner, 2026-12-01).
 - NTF-04's deferred "location" condition is added to automations.
+- Downgrades (#622, owner, 2026-12-09): on a one-location plan the owner's choice (default main) stays active; the others are **inactive**, not archived: booked work (jobs, visits, invoices, payments) carries on, nothing new starts there, records stay; the business works as one-location (no filter or choice, request links land at the active one); members' defaults move. The owner can swap which one is active; the active one can't be archived while others are inactive. Upgrading restores them.
 - Scope after QA (owner, 2026-12-01, #515): clients keep no location (they can be served by
   several); the data export stays one file with a Location column on document tables; only
   accepted members can be placed at a location (an invitation carrying one waits for owners to

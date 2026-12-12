@@ -121,6 +121,7 @@ module Automation
 
   def skip_reason(run, rule)
     return "The automation was deleted." unless rule
+    return "#{AutomationRule::OVER_LIMIT}." if rule.paused_over_limit? # #622: skipped, never sent late
     return "The automation is switched off." unless rule.enabled?
     return "Automations aren't included in the plan any more." unless run.business.entitlements.feature?(:automations)
     return "The automation now starts on something else." if run.trigger != rule.trigger

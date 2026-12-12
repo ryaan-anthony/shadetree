@@ -3,11 +3,15 @@ title: Your plan and its limits
 summary: What your plan includes, how many clients you've served this period, what happens at the limit, and how to change plans.
 category: plan-billing
 topics: []
-reviewed: 2026-12-09
+reviewed: 2026-12-10
 screenshots:
   - name: plan-page
     path: /admin/plan
     region: "#plan-usage"
+  - name: plan-change-summary
+    path: /admin/plan/change/new?plan=free&interval=monthly
+    region: "#plan-change"
+    scenario: no_overrides
 ---
 
 Your plan sets how many clients you can serve a month (on a paid plan, each month counted from
@@ -64,7 +68,7 @@ aren't charged. Nothing is deleted:
   count resets on the 1st.
 - If your photos and attachments take more space than Free includes, they all stay, but new ones
   can't be added until there's room for them.
-- Automations stop running. Messages you've already edited still send as you wrote them, and
+- Automations are paused (see **Switch to a smaller plan** below). Messages you've already edited still send as you wrote them, and
   people with a custom role keep it. Anyone invited with a custom role who hasn't joined yet joins
   as a Technician.
 - Your team is brought within Free's size (see below).
@@ -97,24 +101,55 @@ On **Plan**, under **Compare plans**, each plan's button is at the top of its co
 name and price: **Choose** and its name, or **Switch to** and its name once you're paying for a
 plan. **Monthly** and **Yearly** beside the heading show the price and button for each. When you're paying,
 **Manage billing** changes your card or cancels. Only the business owner can change the
-plan and its billing. Moving to a smaller plan turns off features it doesn't include, but
-deletes nothing. If your photos and attachments take more space than it includes, **Plan** says so
-first: new ones can't be added until you're under it.
+plan and its billing. Moving to a smaller plan deletes nothing (see below). If your photos and
+attachments take more space than it includes, **Plan** says so first: new ones can't be added
+until you're under it.
 
-## A plan with fewer places for your team
+## Switch to a smaller plan
 
-If your team is bigger than a plan includes, **Plan** says so before you move, and who would lose
-access. On the day the smaller plan starts (a switch, a cancelled plan ending, or the trial
-ending):
+Choosing a smaller plan opens one page first that lists everything over its limits, with your
+choices, before anything changes.
 
-1. Invitations that don't fit are withdrawn, newest first. Each person invited gets an email.
-2. If there are still too many people, those who joined most recently are deactivated. The owner
-   never is. Their visits that aren't done are left unassigned, under **Not assigned** on the
-   **Schedule**.
-3. You get a notification and an email listing what changed.
+![Switch to a smaller plan: what's over its limits and what turns off, with Continue to switch at the bottom](plan-change-summary)
 
-To choose who stays, deactivate others on **Team** before you move. Upgrading again never gives
-anyone their access back by itself: reactivate them on **Team**.
+1. On **Plan**, press **Switch to** and the smaller plan's name.
+2. Read the page. It says when the change happens: at the end of the period you've paid for.
+   Until then everything keeps working. **Plan** then says "Moving to" the plan and the date, with
+   **Change who stays** and a button to keep the plan you're on.
+3. Under **People**, if your team is bigger than the plan, tick who stays. Owners always stay.
+   If you don't choose, the people who joined most recently go first.
+4. Under **Locations**, if you have more than one and the plan includes one, choose the one that
+   stays active. It starts on your main location.
+5. Press **Continue to switch** (or **Continue to cancel** for Free), then confirm on the secure
+   payment page.
+
+On the day the smaller plan starts, you get an email listing exactly what changed. Nothing is
+deleted. Your choices count for that change only: if your trial ends, or a payment or a plan
+Shadetree gave you runs out, the defaults apply instead. If you change plans from **Manage
+billing** instead of this page, the defaults apply too.
+
+- **People:** invitations that don't fit are withdrawn, newest first, and each person invited
+  gets an email. Then anyone you didn't tick is deactivated. Their visits that aren't done are
+  left unassigned, under **Not assigned** on the **Schedule**. Upgrading again doesn't give anyone
+  their access back by itself: reactivate them on **Team**.
+- **Automations:** if you have more switched on than the plan includes (Free includes none), all
+  of them pause and say **Paused: over your plan's limit**. Nothing they would have sent is sent
+  later. Switch on the ones you want again, up to the plan's limit, under **Settings**,
+  **Automations**.
+- **Locations:** the one you chose stays active. At the others, work already booked (jobs,
+  visits, invoices and payments) carries on to the end, but no new requests, quotes, jobs or
+  visits start there. See [Work from more than one location](locations-and-prices).
+- **Features** the plan doesn't include turn off. Messages you've already edited keep sending,
+  and people on a custom role keep it, but you can't change them.
+- **Photos and attachments:** if you're over the plan's space, nothing is deleted, but new
+  uploads wait until you're under it.
+
+Upgrading again makes inactive locations active again, and switches paused automations back on
+if the new plan has room for all of them. If it doesn't, they stay paused for you to choose.
+
+When your trial ends, there's no page to choose on: the people who joined most recently go
+first, and the email lists what changed. To choose who stays, deactivate others on **Team**
+before the trial ends.
 
 While your team is still bigger than your plan (for example, when you have more owners than it
 includes), new quotes can't be sent and new visits can't be booked. Visits already booked,

@@ -50,6 +50,35 @@ stripe:sync_plans` on the VM. Stripe prices can't be edited, so a new price take
 lookup key and the old one is archived; existing subscribers keep the old price until they
 change plan (move them in the dashboard if needed).
 
+### Downgrades (#622)
+
+Choosing a lower plan on Settings → Plan goes through Shadetree's summary page first. The app
+decides when it happens by the plans' rank (their position), not by Stripe's price comparison:
+
+- **A lower paid plan** (Business → Pro, either interval): the app makes a Stripe **subscription
+  schedule** from the subscription, with the current price until `current_period_end` and the new
+  price after it (`proration_behavior: none`, `end_behavior: release`). Settings → Plan shows
+  "Moving to Pro on <date>", with **Keep Business** (releases the schedule). Upgrading meanwhile
+  releases the schedule first. The webhook's `customer.subscription.updated` at the period's end
+  applies the new plan; the app reads the schedule with each subscription it fetches.
+- **Free**: the portal's cancel flow, at the period's end (unchanged).
+- **An upgrade, or the other interval of the same plan**: the portal's confirm page, straight
+  away and prorated.
+- **Manage billing** (the portal) can still switch plans directly. There, `sync_plans` sets the
+  portal to schedule any switch to a cheaper item amount for the period's end; anything else is
+  immediate. Downgrades made there use the defaults (no summary choices).
+
+**Verify in Stripe test mode before launch** (the fake gateway can't prove these):
+
+1. Business monthly → Pro yearly through the summary: a schedule is made and the switch happens
+   at the end of the current month, not at once; the second phase's `duration` (one year) is
+   accepted by the API version in `config/initializers/stripe.rb`.
+2. Pro yearly → Business monthly through the plan's button (the portal): it switches at once.
+   If the portal delays it as a "decreasing" amount, change `schedule_at_period_end` in
+   `Billing::PlanSync#sync_portal` (or route that case through the app).
+3. Keep Business releases the schedule and the subscription renews on Business.
+4. The same two switches made in **Manage billing**, to see what owners get there.
+
 ### Suspended businesses
 
 Suspending a business (OPS-04) doesn't pause its subscription. Its Owners can still open

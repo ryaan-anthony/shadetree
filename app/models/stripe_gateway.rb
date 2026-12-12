@@ -48,6 +48,12 @@ class StripeGateway
   def cancel_subscription(id) = call { Stripe::Subscription.cancel(id) }
   def retrieve_invoice(id) = call { Stripe::Invoice.retrieve(id) }
 
+  # #622: a switch to a lower plan waits for the end of the paid period, as a subscription schedule.
+  def create_subscription_schedule(params) = call { Stripe::SubscriptionSchedule.create(params) }
+  def retrieve_subscription_schedule(id) = call { Stripe::SubscriptionSchedule.retrieve(id:, expand: [ "phases.items.price" ]) }
+  def update_subscription_schedule(id, params) = call { Stripe::SubscriptionSchedule.update(id, params) }
+  def release_subscription_schedule(id) = call { Stripe::SubscriptionSchedule.release(id) }
+
   private
 
   def call

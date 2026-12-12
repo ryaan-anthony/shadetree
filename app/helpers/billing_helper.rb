@@ -61,13 +61,17 @@ module BillingHelper
 
   # #579: what a smaller team size would do on the day it applies (TeamLimit#preview), in words:
   # invitations withdrawn, then the most recently joined deactivated, never an Owner.
-  def team_reduction_sentence(outcome)
+  # choose: :summary when the owner picks who stays on the downgrade summary (#622), :team when
+  # only deactivating others first can (a trial ending).
+  def team_reduction_sentence(outcome, choose: :team)
     parts = []
     parts << "#{pluralize(outcome.withdraw.size, "pending invitation")} (#{outcome.withdraw.map(&:email).to_sentence}) would be withdrawn" if outcome.withdraw.any?
     parts << "#{outcome.deactivate.map { _1.user.full_name }.to_sentence} would be deactivated, as the most recently joined" if outcome.deactivate.any?
     sentence = parts.any? ? "On that day #{parts.join(", and ")}#{"; their open visits would be left unassigned" if outcome.deactivate.any?}." : ""
     sentence += " Owners are never deactivated, so new quotes and visits would wait until there's room." if outcome.still_over
-    sentence += " To choose who stays, deactivate others on the Team page first." if outcome.deactivate.any?
+    if outcome.deactivate.any?
+      sentence += choose == :summary ? " You choose who stays when you switch." : " To choose who stays, deactivate others on the Team page first."
+    end
     sentence.strip
   end
 
@@ -81,11 +85,15 @@ module BillingHelper
   # #616 (from #484): what changes moving to a smaller plan, one line per limit that gets smaller
   # and per feature that goes, with the business's own numbers (clients served this month, team,
   # photos and attachments, active automations), then that nothing is deleted. tense: :ahead (a
-  # trial's last days: "would") or :done (the moved-to-Free email: what changed).
-  def plan_change_lines(changes, tense: :ahead)
+  # trial's last days: "would") or :done (the moved-to-Free email: what changed). except: limit and
+  # feature keys another list already covers (#622's downgrade sections), which also says that
+  # nothing was deleted (nothing_deleted: false).
+  def plan_change_lines(changes, tense: :ahead, except: [], nothing_deleted: true)
     done = tense == :done
-    lines = changes.limits.map { plan_limit_change(changes, _1, done:) }
-    lines += changes.features.map { plan_feature_change(changes, _1, done:) }
+    lines = changes.limits.reject { except.include?(_1.key) }.map { plan_limit_change(changes, _1, done:) }
+    lines += changes.features.reject { except.include?(_1.key) }.map { plan_feature_change(changes, _1, done:) }
+    return lines unless nothing_deleted
+
     lines << (done ? "Nothing has been deleted: your clients, quotes, jobs, invoices, photos and attachments are all still there." :
                      "Nothing is deleted: your clients, quotes, jobs, invoices, photos and attachments all stay.")
   end

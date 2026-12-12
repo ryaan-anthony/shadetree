@@ -5,7 +5,8 @@
 <div class="space-y-4">
   <% unless can_add %>
     <div class="banner banner-info"><%= icon "info" %>
-      <p><%= Location.plan_message %> <%= link_to "See plans", admin_plan_path, class: "font-semibold text-ink underline-offset-2 hover:underline" %></p></div>
+      <p><%= current_business.locations_paused? ? "Your #{current_business.plan.name} plan includes one location, so #{current_business.working_location.name} is the one taking new work. The inactive ones finish the work already booked there, but no new requests, quotes, jobs or visits start there. To swap, choose “Make this the active location” on another one. Upgrading makes them all active again." : Location.plan_message %>
+        <%= link_to "See plans", admin_plan_path, class: "font-semibold text-ink underline-offset-2 hover:underline" %></p></div>
   <% end %>
 
   <%= card title: "Locations", subtitle: "Each has its own address, contact details, time zone, hours and team. Clients see the details of the location their work is with.", flush: true,
@@ -15,13 +16,18 @@
         <li id="location-<%= location.uid %>">
           <div class="min-w-0 flex-1">
             <p class="font-semibold text-ink"><%= link_to location.name, edit_admin_location_path(location), class: "hover:underline" %>
-              <% if location.primary? %><%= badge "Main", tone: :info, dot: false %><% end %></p>
+              <% if location.primary? %><%= badge "Main", tone: :info, dot: false %><% end %>
+              <% if location.inactive? %><%= badge "Inactive on your plan", tone: :warning, dot: false, id: "location-#{location.uid}-inactive" %><% end %></p>
             <p class="text-sm2 text-muted"><%= [ location.address_lines.first, phone_number(location.contact_phone) ].compact_blank.join(" · ").presence || "No address yet" %></p>
             <p class="text-sm2 text-muted"><%= location.members.select { @working.include?(_1.id) }.map(&:full_name).sort.to_sentence.presence || "Not assigned" %></p>
           </div>
           <%= menu label: "More actions for #{location.name}", size: :sm do %>
             <%= link_to edit_admin_location_path(location), class: "menu-item", "aria-label": "Edit #{location.name}" do %><%= icon "edit-2" %> Edit<% end %>
             <%= link_to admin_hours_path(location: (location unless location.primary?)), class: "menu-item", "aria-label": "Hours and closures for #{location.name}" do %><%= icon "clock" %> Hours and closures<% end %>
+            <% if location.inactive? %><%# #622 %>
+              <%= button_to activate_admin_location_path(location), method: :patch, class: "menu-item", "aria-label": "Make #{location.name} the active location",
+                            form: { class: "contents", data: { turbo_confirm: "Make #{location.name} the location taking new work? #{current_business.working_location.name} stops taking new work; work already booked there carries on.", turbo_confirm_button: "Make active" } } do %><%= icon "check-circle" %> Make this the active location<% end %>
+            <% end %>
             <% unless location.primary? %>
               <%= button_to archive_admin_location_path(location), method: :patch, class: "menu-item", "aria-label": "Archive #{location.name}",
                             form: { class: "contents", data: { turbo_confirm: "Archive #{location.name}? New work can't go there, but its quotes, jobs and invoices stay as they are.", turbo_confirm_button: "Archive" } } do %><%= icon "archive" %> Archive<% end %>
@@ -32,14 +38,14 @@
     </ul>
   <% end %>
 
-  <%= card title: "Default locations", subtitle: "Where new quotes, jobs and invoices from each person start. Automatic: the one location they work at, else #{@locations.first.name}.", flush: true do %>
+  <%= card title: "Default locations", subtitle: "Where new quotes, jobs and invoices from each person start. Automatic: the one location they work at, else #{current_business.working_location.name}.", flush: true do %>
     <ul class="list">
       <% @members.each do |member| %>
         <li id="member-<%= member.uid %>" class="flex-wrap">
           <span class="min-w-0 flex-1 font-medium text-ink"><%= member.user.full_name %></span>
           <%= form_with url: member_default_admin_locations_path(member: member.uid), method: :patch, class: "w-full sm:w-64" do %>
             <label class="sr-only" for="default-<%= member.uid %>">Default location for <%= member.user.full_name %></label>
-            <%= select_tag :default_location, options_for_select(@locations.map { [ _1.name, _1.uid ] }, member.default_location&.uid),
+            <%= select_tag :default_location, options_for_select(@locations.select(&:taking_work?).map { [ _1.name, _1.uid ] }, member.default_location&.uid),
                            include_blank: "Automatic", id: "default-#{member.uid}", class: "select",
                            data: { controller: "submit-form", action: "change->submit-form#submit" } %>
             <noscript><%= submit_tag "Save", class: button_classes(:secondary, :sm), name: nil %></noscript>

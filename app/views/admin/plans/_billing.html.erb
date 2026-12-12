@@ -39,10 +39,19 @@
       <% if (price = subscription.price) %><%= money(price) %> <%= subscription.yearly? ? "a year" : "a month" %>, billed <%= subscription.yearly? ? "yearly" : "monthly" %>.<% end %>
       <% if subscription.cancel_at_period_end %>
         <strong class="font-semibold">Cancelled:</strong> your plan runs until <%= local_date(subscription.current_period_end) %>, then you're on Free. Nothing is deleted.
+      <% elsif subscription.scheduled_plan && subscription.scheduled_change_at %><%# #622 %>
+        <strong class="font-semibold" id="scheduled-change">Moving to <%= subscription.scheduled_plan.name %> on <%= local_date(subscription.scheduled_change_at) %>.</strong> Until then everything keeps working.
       <% elsif subscription.current_period_end && !subscription.past_due? %>
         Renews on <%= local_date(subscription.current_period_end) %>.
       <% end %>
     </p>
+    <% if subscription.scheduled_plan && can?(:billing) && !impersonation %>
+      <div class="mt-3 flex flex-wrap items-center gap-2" id="scheduled-change-actions">
+        <%= link_to "Change who stays", new_admin_plan_change_path(plan: subscription.scheduled_plan.key, interval: subscription.scheduled_interval || "monthly"), class: button_classes(:secondary, :sm) %>
+        <%= button_to "Keep #{subscription.plan&.name}", admin_plan_change_path, method: :delete, class: button_classes(:tertiary, :sm),
+                      form: { data: { turbo_confirm: "Stay on #{subscription.plan&.name}? The move to #{subscription.scheduled_plan.name} is cancelled.", turbo_confirm_button: "Stay" } } %>
+      </div>
+    <% end %>
   <% elsif !business.plan.free? && !%w[trialing comped].include?(business.billing_status) %>
     <p class="text-subtle">This plan isn't billed through Shadetree.</p>
   <% end %>
