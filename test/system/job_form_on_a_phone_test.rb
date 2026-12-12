@@ -59,14 +59,21 @@ class JobFormOnAPhoneTest < ApplicationSystemTestCase
     search.send_keys(:enter)
     assert_current_path new_admin_job_path
     assert_equal before, jobs, "no match: Enter does nothing"
+    assert_equal 1, all("[data-line-field=name]").size
+
+    search.fill_in(with: "")
+    search.send_keys("trim", :enter) # Go before the results land: their best match is added
+    assert_selector "#job-running-total", text: "$120.00"
+    assert_equal [ "Hedge trimming", "Hedge trimming" ], all("[data-line-field=name]").map(&:value)
+    assert_current_path new_admin_job_path
 
     search.fill_in(with: "edging")
     option = find("[role=option]", text: LONG_NAME) # the whole name, wrapped
     assert option.evaluate_script("this.scrollWidth <= this.clientWidth"), "the name wraps inside the list"
     option.click
-    assert_selector "#job-running-total", text: "$105.50"
+    assert_selector "#job-running-total", text: "$165.50"
     all("[data-line-field=quantity]").last.fill_in(with: "2")
-    assert_selector "#job-running-total", text: "$151.00"
+    assert_selector "#job-running-total", text: "$211.00"
     assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), "nothing wider than the phone"
 
     click_on "Create job"

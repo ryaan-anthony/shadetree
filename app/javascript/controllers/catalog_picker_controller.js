@@ -100,16 +100,23 @@ export default class extends Controller {
     this.listTarget.hidden = !show
     this.inputTarget.setAttribute("aria-expanded", String(show))
     this.statusTarget.textContent = items.length ? `${items.length} items` : ""
-    // #652: a typed search highlights its best match, so Enter (or a phone's Go) adds it.
+    // #652: a typed search highlights its best match, so Enter (or a phone's Go) adds it; Enter
+    // pressed before the results came adds it now.
     if (show && items.length && this.inputTarget.value.trim() !== "") this.highlight(0)
+    if (this.pickWhenReady) {
+      this.pickWhenReady = false
+      if (this.active >= 0) this.pick(this.active)
+    }
   }
 
   keydown(event) {
     // #652: Enter in the search box never submits the form around it. It adds the highlighted
-    // service, or does nothing (no match yet, or a search still on its way).
+    // service, or does nothing when nothing matches; with a search on its way, it adds that
+    // search's best match when it lands.
     if (event.key === "Enter" && event.target === this.inputTarget) {
       event.preventDefault()
-      if (!this.listTarget.hidden && this.active >= 0 && !this.pending) this.pick(this.active)
+      if (this.pending) this.pickWhenReady = true
+      else if (!this.listTarget.hidden && this.active >= 0) this.pick(this.active)
       return
     }
     if (this.listTarget.hidden) return
@@ -153,6 +160,7 @@ export default class extends Controller {
     clearTimeout(this.timer)
     this.request++
     this.pending = false
+    this.pickWhenReady = false
   }
 
   close({ clear = false } = {}) {
