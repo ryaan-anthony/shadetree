@@ -13,10 +13,10 @@ class JobFormOnAPhoneTest < ApplicationSystemTestCase
       CatalogItem.create!(name: "Hedge trimming", unit: "hour", unit_price: "60")
       CatalogItem.create!(name: LONG_NAME, unit: "visit", unit_price: "45.50")
     end
-    page.current_window.resize_to(360, 740)
     visit new_user_session_path
     sign_in_with_form(users(:one).email)
     assert_text "Home"
+    page.current_window.resize_to(360, 740) # signed in at desktop width: on a phone, Home is in the menu
   end
 
   teardown do
