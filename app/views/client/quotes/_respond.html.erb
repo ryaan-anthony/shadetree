@@ -23,7 +23,7 @@
 <% else %>
   <% forms = {
        approve: { label: "Approve quote", variant: :primary, title: "Approve this quote",
-                  description: "#{quote.title || "Quote #{quote.number}"} · #{money(totals.total)}", url: approve_client_quote_path(client_link.token) },
+                  description: "#{quote.title || "Quote #{quote.number}"} · #{quote.recurring? ? series_commitment(quote.series, totals.total) : money(totals.total)}", url: approve_client_quote_path(client_link.token) },
        decline: { label: "Decline quote", variant: :secondary, title: "Decline this quote?",
                   description: "Letting #{business.name} know why is optional, but it helps.", url: decline_client_quote_path(client_link.token) },
        request_changes: { label: "Ask for changes", variant: :secondary, title: "What would you like changed?",

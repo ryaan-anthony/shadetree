@@ -23,6 +23,7 @@ en:
             signer_name:
               format: "%{message}"
               blank: "Type your full name to sign."
+              too_few_letters: "Type your full name to sign, at least 2 letters." # #651
               too_long: "Your name can be at most %{count} characters."
             message:
               format: "%{message}"

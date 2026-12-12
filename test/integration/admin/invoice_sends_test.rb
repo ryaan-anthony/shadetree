@@ -45,10 +45,10 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", admin_invoice_send_path(@invoice), /Get the link/
   end
 
-  test "the invoice's message to the client starts the email, above the usual or the business's own wording (#488)" do
+  test "the invoice's message to the client goes after the greeting (#651), else above the business's own wording (#488)" do
     as_business(@business) { @invoice.update!(message: "Thanks for your business!") }
     get new_admin_invoice_send_path(@invoice)
-    assert_select "textarea[name='invoice_send[message]']", text: /\AThanks for your business!\n\nHi Maria,\n\nThanks for your business. Your invoice is ready/
+    assert_select "textarea[name='invoice_send[message]']", text: /\AHi Maria,\n\nThanks for your business!\n\nThanks for your business. Your invoice is ready/
 
     as_business(@business) { MessageTemplate.create!(kind: "invoice_sent", subject: "Invoice {{invoice_number}}", body: "Hello {{client_first_name}}.") }
     with_fake_pdf_renderer do

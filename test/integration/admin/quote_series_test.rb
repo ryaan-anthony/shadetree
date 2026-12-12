@@ -3,6 +3,8 @@ require "test_helper"
 # JOB-10: making a quote repeat in the builder, the staff quote page's Visits card (skip, stop,
 # the figures), the client page and PDF, roles and tenancy.
 class Admin::QuoteSeriesTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   setup do
     @business = businesses(:one)
     @owner = users(:one)
@@ -126,6 +128,36 @@ class Admin::QuoteSeriesTest < ActionDispatch::IntegrationTest
     assert_select "#quote-series-totals", /Approved\s*\$340\.00.*Billed so far\s*\$85\.00.*Still expected\s*\$255\.00/m
     assert_select "#quote-repeat-summary-doc", /Weekly from Jan 7, 4 times; \$85\.00 each/
     assert_no_match "Gate code", response.body
+  end
+
+  test "#651: the email says it repeats, the approval dialog shows the commitment, and the approval names the first visit" do
+    save_builder(series: series_params(frequency: "weekly", starts_on: "2027-01-07", occurrences_count: "4"))
+    with_fake_pdf_renderer do
+      post admin_quote_send_path(@quote), params: { quote_send: { to: "pat@example.com", subject: "Your quote", message: "Hi Pat" } }
+      perform_enqueued_jobs
+    end
+    mail = ActionMailer::Base.deliveries.last
+    assert_match "Repeats: Weekly from Jan 7, 4 times; $85.00 each", mail.text_part.body.to_s
+    assert_no_match "Total:", mail.text_part.body.to_s
+    assert_match "Weekly from Jan 7, 4 times; $85.00 each", mail.html_part.body.to_s
+
+    link = as_business(@business) { @quote.reload.client_link! }
+    sign_out :user # signed in, staff see the buttons inert
+    get client_link_path(link.token)
+    assert_select "#quote-approve", /Lawn care · \$85\.00 each visit · 4 × \$85\.00 = \$340\.00/
+    as_business(@business) { @quote.series.update!(ends: "never") }
+    get client_link_path(link.token)
+    assert_select "#quote-approve", /Lawn care · \$85\.00 each visit, until stopped/
+    as_business(@business) { @quote.series.update!(ends: "count") }
+
+    with_fake_pdf_renderer do
+      post approve_client_quote_path(link.token), params: { version: as_business(@business) { @quote.reload.lock_version }, quote_response: { signer_name: "Pat Lee", terms_accepted: "1" } }
+      follow_redirect!
+      assert_select "#quote-next-steps", "#{@business.name} has your approval. Your first visit is booked for Thursday, January 7."
+      perform_enqueued_jobs
+    end
+    approved = ActionMailer::Base.deliveries.find { _1.subject.start_with?("You approved") }
+    assert_match "Your first visit is booked for Thursday, January 7.", approved.text_part.body.to_s
   end
 
   test "office access manages series; technicians can't, and see each job's visits as now" do

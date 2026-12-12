@@ -42,6 +42,14 @@ class QuoteResponseTest < ActiveSupport::TestCase
       assert_raises(Quote::NotOpen) { @quote.record_response!(:approve, by: users(:one), signer_name: "Maria", message: "Again") }
     end
   end
+  test "#651: a client's typed signature needs at least 2 letters; it isn't matched to the client's name" do
+    as_business(@business) do
+      error = assert_raises(ActiveRecord::RecordInvalid) { @quote.record_response!(:approve, signer_name: " k. ", terms_accepted: "1") }
+      assert_includes error.record.errors.full_messages, "Type your full name to sign, at least 2 letters."
+      assert_raises(ActiveRecord::RecordInvalid) { @quote.record_response!(:approve, signer_name: "1 2 3", terms_accepted: "1") }
+      assert_equal "Jo Ng", @quote.record_response!(:approve, signer_name: "Jo Ng", terms_accepted: "1").signer_name
+    end
+  end
 end
 
 # Two devices approving at the same moment: one approval.

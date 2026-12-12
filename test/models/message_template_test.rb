@@ -24,6 +24,14 @@ class MessageTemplateTest < ActiveSupport::TestCase
     assert_equal "Hi Maria", MessageTemplate.with_note(" \n ", "Hi Maria")
   end
 
+  test "#651: a document's own note goes after the wording's greeting" do
+    assert_equal "Hi Kevin,\n\nWaived the diagnostic fee.\n\nHere's an updated version.",
+                 MessageTemplate.with_note("Waived the diagnostic fee.", "Hi Kevin,\n\nHere's an updated version.")
+    assert_equal "Hello Maria!\n\nSee you Tuesday.\n\nThanks.", MessageTemplate.with_note("See you Tuesday.", "Hello Maria!\nThanks.")
+    assert_equal "See you Tuesday.\n\nHighlights below.\n\nHi Maria,", MessageTemplate.with_note("See you Tuesday.", "Highlights below.\n\nHi Maria,"),
+                 "no greeting first: the note leads"
+  end
+
   test "an unknown placeholder or any markup is refused, with a message that says which" do
     record = template(body: "Hi {{client_first_name}} {{nope}} {{link}}")
     assert_not record.valid?
