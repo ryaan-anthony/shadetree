@@ -34,7 +34,7 @@ class JobFormOnAPhoneTest < ApplicationSystemTestCase
     assert_text "No matching clients"
     click_on "New client"
     within("dialog[open]") do
-      assert_equal "555-777-1234", find("input[type=tel]").value
+      assert_field "Phone", with: "555-777-1234" # waits: the form loads into the modal
       assert_text "Email or phone (at least one)"
       fill_in "Name", with: "José Núñez"
       click_on "Add client"
@@ -74,7 +74,7 @@ class JobFormOnAPhoneTest < ApplicationSystemTestCase
     assert_selector "#job-running-total", text: "$165.50"
     all("[data-line-field=quantity]").last.fill_in(with: "2")
     assert_selector "#job-running-total", text: "$211.00"
-    assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), "nothing wider than the phone"
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0, "nothing wider than the phone"
 
     click_on "Create job"
     assert_text "Spring cleanup"
