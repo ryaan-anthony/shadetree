@@ -65,6 +65,7 @@
     <div class="grid items-start gap-6 lg:grid-cols-2">
       <% dashboard.groups.reject(&:empty?).each do |group| %>
         <% path_name, options = group.path %>
+        <% path_name = nil if group.key == :unassigned_visits && !can?(:schedule) %><%# #649: a custom role with office work but no calendar %>
         <%# PLT-23: the count beside the title, muted; "See all" a green link in the header. %>
         <%# The parentheses stay for screen readers, so the count still reads as a count. %>
         <%= card title: safe_join([ group.title, " ", tag.span(safe_join([ tag.span("(", class: "sr-only"), group.count, tag.span(")", class: "sr-only") ]), class: "font-medium text-muted") ]), id: "group-#{group.key}", flush: true,
