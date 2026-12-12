@@ -34,7 +34,7 @@ module SentDetails
   def pdf_details_fingerprint
     return [ Zlib.crc32(JSON.generate(sent_details)) ] if sent_details.present?
 
-    [ client.updated_at.to_f, property&.updated_at.to_f ]
+    [ client.updated_at.to_f, property&.updated_at.to_f, client.billing_property&.updated_at.to_f ] # #656: Bill to
   end
 
   private

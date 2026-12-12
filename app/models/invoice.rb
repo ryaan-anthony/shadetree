@@ -645,7 +645,7 @@ class Invoice < ApplicationRecord
 
   # Changing or deleting a payment: only recorded ones, only on a sent invoice, with a reason.
   def email_payment_removed(payment, by:)
-    to = client.primary_email&.value
+    to = client.invoice_email&.value
     return if to.blank? || client.erased? || (by && !by.can_send_to_clients?)
 
     PaymentMailer.send_later(:removed, business:, to:, kind: "payment_removed", related: self, invoice_id: id, payment: payment.summary)

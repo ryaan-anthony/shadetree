@@ -101,7 +101,7 @@ class Admin::InvoicePaymentsController < Admin::BaseController
   def send_receipt
     return "" unless params[:send_receipt] == "1"
 
-    to = @invoice.client.primary_email&.value
+    to = @invoice.client.invoice_email&.value
     if to.nil? then " No receipt sent: #{@invoice.client.display_name} has no email address."
     elsif !current_user.can_send_to_clients? then " No receipt sent: confirm your email address first."
     elsif EmailSuppression.suppressed?(to) then " No receipt sent: the mail server refused #{to} before."

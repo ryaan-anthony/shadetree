@@ -27,7 +27,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
 
   def new
     subject, message = usual_wording
-    @form = QuoteSendForm.new(to: @invoice.client.primary_email&.value, subject:, message:)
+    @form = QuoteSendForm.new(to: @invoice.client.invoice_email&.value, subject:, message:)
     @template_choices = template_choices
     # The link itself is client-facing: only for accounts that may send (ACC-01), and only once
     # there's something for the client to see.

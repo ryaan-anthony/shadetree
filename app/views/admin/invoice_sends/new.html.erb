@@ -50,7 +50,7 @@
         <%= f.field :to, as: :email, label: "To", required: true, readonly: true, value: current_user.email, help: "A test goes only to your own sign-in email." %>
       <% else %>
       <%= f.field :to, as: :email, label: "To", required: true, autocomplete: "off",
-                  help: ("#{@invoice.client.display_name} has no email address yet." if @invoice.client.primary_email.nil?) %>
+                  help: ("#{@invoice.client.display_name} has no email address yet." if @invoice.client.invoice_email.nil?) %>
       <%= f.field :cc, label: "CC", optional: true, help: "Up to #{QuoteSendForm::MAX_CC} addresses, separated by commas." %>
       <% end %>
       <div data-controller="template-picker" class="mt-4 space-y-4">

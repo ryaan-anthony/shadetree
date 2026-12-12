@@ -5,7 +5,7 @@
 #   details.business.name               # the business's name as sent
 #   details.business.branding           # its logo and colour as sent
 #   details.contact.contact_phone       # the location's (CAT-07) phone as sent
-#   details.client_name / client_company / property_lines
+#   details.client_name / client_company / property_lines / billing_lines
 #
 # `business` and `contact` stand in for the live Business and Location (or Business) in views:
 # everything not frozen (the time zone, hours, plan) is the live record's.
@@ -24,6 +24,7 @@ class DocumentDetails
                      "address_lines" => contact.address_lines },
       "client" => { "name" => document.client.display_name, "company" => document.client.company_name },
       "property" => document.property && { "address_lines" => document.property.address_lines },
+      "billing" => document.client.billing_property&.then { { "address_lines" => _1.address_lines } }, # #656
       "captured_at" => Time.current.utc.iso8601(6)
     }
   end
@@ -64,6 +65,14 @@ class DocumentDetails
     return document.property&.address_lines.to_a if live? || data["property"].blank?
 
     data.dig("property", "address_lines").to_a
+  end
+
+  # #656: the client's billing address, for an invoice's "Bill to". A snapshot taken before it was
+  # captured shows none, as its stored PDF does; a document with no snapshot reads the live one.
+  def billing_lines
+    return document.client.billing_property&.address_lines.to_a if live?
+
+    data.dig("billing", "address_lines").to_a
   end
 
   def branding = business.branding

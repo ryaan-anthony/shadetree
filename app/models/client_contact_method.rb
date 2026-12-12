@@ -18,6 +18,7 @@ class ClientContactMethod < ApplicationRecord
 
   before_validation { self.business ||= client&.business }
   before_validation { self.normalized = self.class.normalize(kind, value) }
+  before_validation { self.send_invoices = false unless email? } # #656: invoices go to an email
   # The bounce flag follows the address (NTF-01): a new or changed address is flagged if the
   # business already suppressed it, and otherwise starts clean.
   before_save :match_suppression, if: :will_save_change_to_normalized?

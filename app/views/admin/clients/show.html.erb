@@ -164,6 +164,7 @@
               <%= phone_link method.value, class: "min-w-0 break-words font-medium text-ink hover:underline" %>
             <% end %>
             <% if method.label %><span class="text-sm2 text-muted"><%= method.label %></span><% end %>
+            <% if method.send_invoices %><%= badge "Invoices", tone: :info, dot: false %><% end %><%# #656 %>
           </li>
           <% if method.undeliverable? %>
             <li class="block rounded-md bg-danger-50 px-3 py-2 text-sm2 text-danger-ink" id="undeliverable-<%= method.id %>">

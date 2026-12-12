@@ -3,7 +3,7 @@ add-a-service:
   digest: cfc3226d6a428ffb0024eb25b48c8ab3ac1bd4a454e0cf74b8408aa9431a6e90
   captured_on: '2026-12-03'
 add-client-form:
-  digest: 9a6a63fd6e2bea3cfbb8ce14201edfb9c1044814658575979f40c9c54e87602b
+  digest: f2ba919d09024c2d406df8051d4dbb16d7a92edbc7d9c0940a5cc1549fbbf227
   captured_on: '2026-12-12'
 ask-for-help-form:
   digest: e5cfe1fdb56ee5a76a207c8b0d55f8cb6ecca85f8ddab027e901dd071ea2eb45
@@ -27,8 +27,8 @@ change-order-client:
   digest: '0832572edc9b1affd52e084d015849da3beab507eb30e504d4c1d9713f226c33'
   captured_on: '2026-12-12'
 client-invoice-page:
-  digest: 452bb7ddffed2dfef82abe85ead03948ba36a4657ef56f1a9a39076b7ac18579
-  captured_on: '2026-12-02'
+  digest: 433ba6826edc842adb244384e0031681210104286103a1f4fe39dae218dc93be
+  captured_on: '2026-12-12'
 client-page:
   digest: 699203d3046139e5a2f98e3fa056b92c0952090fac49208e9c1e49f0ff2d5a6a
   captured_on: '2026-12-02'
