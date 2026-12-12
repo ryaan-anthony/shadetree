@@ -57,8 +57,8 @@ erase-client:
   digest: 3c71650897c537bd8f1a0788ed94c2c9ba243dc2024c95af5ff27137b580a5e5
   captured_on: '2026-12-02'
 final-invoice-credit:
-  digest: 69ea45b8e78f3d6a543b192c4e824e682ad9e4442a1857956a357354c679dcca
-  captured_on: '2026-12-03'
+  digest: 85a039120292c9c8d019dd42d8dd083b4d2b7f6811b8327bd3623afe5feb9fc9
+  captured_on: '2026-12-12'
 home-get-set-up:
   digest: c6960c53e0f3d219d21f1f8944bf12aa245cc7104da5828a4bde568aafe1df12
   captured_on: '2026-12-09'
@@ -72,8 +72,8 @@ import-clients:
   digest: '06175547913c4119e13f88e7e265bc7c88e10eb5558573256a6de01006a1945f'
   captured_on: '2026-12-02'
 invoice-draft:
-  digest: 60f8bf917e5bae264975ea788509bc681cb64613a039d850127b881772475baa
-  captured_on: '2026-12-03'
+  digest: f51e69e8658bfb2f0cfd59fcb44b20762549501c225c026dd759438439205675
+  captured_on: '2026-12-12'
 invoice-payments:
   digest: 21ffa179594b5913377974cd979fba0657299019d00a5594bb8290057bf545d2
   captured_on: '2026-12-02'
@@ -153,8 +153,8 @@ quotes-list:
   digest: 548b68f313b88772aa923ab95e5d54c22d3074e02b0a48e5e23bf880d4653744
   captured_on: '2026-12-03'
 record-a-payment:
-  digest: 76cbee4fd60e0ceb3fa4535e5b5194728e1bd4299514a93ca1fe0fa8e08597d0
-  captured_on: '2026-12-03'
+  digest: 02cf9df8c64cc04da9212e70e757178d364fa1f0984216998a77125076316732
+  captured_on: '2026-12-12'
 request-form-settings:
   digest: bd39ad424bf354120a64bbe667ae4b8a18dac200e68a736936fdbd510a5ae3b5
   captured_on: '2026-12-09'
