@@ -2095,7 +2095,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_400000) do
   add_foreign_key "job_line_items", "jobs", on_delete: :cascade
   add_foreign_key "job_line_items", "users", column: "added_on_site_by_id", on_delete: :nullify
   add_foreign_key "job_series", "businesses"
-  add_foreign_key "job_series", "jobs", column: "anchor_job_id"
   add_foreign_key "job_series", "quotes", on_delete: :cascade
   add_foreign_key "job_series", "users", column: "stopped_by_id", on_delete: :nullify
   add_foreign_key "jobs", "businesses"

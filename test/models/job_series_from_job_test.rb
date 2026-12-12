@@ -140,6 +140,12 @@ class JobSeriesFromJobTest < ActiveSupport::TestCase
     assert_equal [ true, "client_erased", {}, [] ], [ @series.stopped?, @series.stop_reason, @series.template, @series.history ]
   end
 
+  test "deleting the business deletes its repeating jobs and their series" do
+    repeating_job
+    BusinessDeletion.run!(@business)
+    Tenancy.across_businesses(reason: "test") { assert_not JobSeries.exists?(@series.id) }
+  end
+
   test "another business's series aren't found" do
     repeating_job
     as_business(businesses(:two)) do

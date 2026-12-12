@@ -5,7 +5,9 @@
 class AnchorJobSeriesOnJobs < ActiveRecord::Migration[8.1]
   def change
     change_column_null :job_series, :quote_id, true
-    add_reference :job_series, :anchor_job, foreign_key: { to_table: :jobs }, index: { unique: true }
+    # No foreign key: jobs.series_id already points at job_series, and a key back would make a
+    # cycle that deleting a business (children first, OPS-04) can't order. Jobs are never deleted.
+    add_reference :job_series, :anchor_job, index: { unique: true }
     add_column :job_series, :template, :jsonb, default: {}, null: false
     add_column :job_series, :history, :jsonb, default: [], null: false
     add_check_constraint :job_series, "(quote_id IS NULL) <> (anchor_job_id IS NULL)", name: "job_series_one_anchor"
