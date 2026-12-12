@@ -1,9 +1,21 @@
-<div class="banner banner-warning mb-5 flex-wrap items-center" id="confirm-email-banner">
+<%# #652: in full the first time (per sign-in, and again for a new address); after that one line
+    that opens on a tap, so it doesn't push the page below the fold on a phone. %>
+<% seen_key = "#{current_user.id}:#{current_user.email_to_confirm}" %>
+<% first_view = session[:confirm_email_banner_seen] != seen_key %>
+<% session[:confirm_email_banner_seen] = seen_key %>
+<div class="banner banner-warning mb-5 items-center" id="confirm-email-banner">
   <%= icon "mail" %>
-  <p class="min-w-0 flex-1">
-    <span class="font-semibold">Confirm your email to start sending.</span>
-    We sent a link to <span class="font-medium"><%= current_user.email_to_confirm %></span>. Until then you can set everything up, but nothing goes to clients or teammates yet: no quotes, invoices, team invitations or automations.
-    <%= link_to "Wrong address? Change it", edit_user_registration_path(anchor: "user_email"), class: "font-semibold underline underline-offset-2" %><%# #485 %>
-  </p>
-  <%= button_to "Resend link", resend_users_confirmation_path, class: button_classes(:secondary, :sm), form: { class: "shrink-0" } %>
+  <details class="group min-w-0 flex-1" <%= "open" if first_view %>>
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+      <span class="font-semibold">Confirm your email to start sending.</span>
+      <%= icon "chevron-down", class: "size-4 shrink-0 transition-transform group-open:rotate-180" %>
+    </summary>
+    <div class="mt-1 flex flex-wrap items-center gap-3">
+      <p class="min-w-0 flex-1">
+        We sent a link to <span class="font-medium"><%= current_user.email_to_confirm %></span>. Until then you can set everything up, but nothing goes to clients or teammates yet: no quotes, invoices, team invitations or automations.
+        <%= link_to "Wrong address? Change it", edit_user_registration_path(anchor: "user_email"), class: "font-semibold underline underline-offset-2" %><%# #485 %>
+      </p>
+      <%= button_to "Resend link", resend_users_confirmation_path, class: button_classes(:secondary, :sm), form: { class: "shrink-0" } %>
+    </div>
+  </details>
 </div>

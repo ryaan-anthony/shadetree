@@ -57,6 +57,11 @@ class Admin::ClientsController < Admin::BaseController
 
   def create
     @client = Client.new(client_params)
+    if (twin = Client.recent_twin(@client)) # #652: sent twice, the first one is the client
+      return redirect_to picked_admin_client_path(twin, inline: 1) if inline?
+
+      return redirect_to admin_client_path(twin), notice: "#{twin.display_name} was already added a moment ago."
+    end
     if @client.save
       return redirect_to picked_admin_client_path(@client, inline: 1) if inline?
 

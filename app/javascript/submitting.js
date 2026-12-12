@@ -28,6 +28,21 @@ function turboHandles(form, submitter) {
   return form.closest("[data-turbo='false']") === null && submitter?.dataset.turbo !== "false"
 }
 
+// #652: while a form that saves is on its way, and after it saved while the next page is still
+// coming, a second submit of it (a double tap, Enter, or a slow tab catching up) is dropped.
+// Turbo disables the button that sent it only until the answer arrives; this also covers that
+// gap, Enter and the form's other buttons. Searches (GET) can always be sent again, and a form
+// sent back with errors (422) can be fixed and sent again.
+document.addEventListener("submit", (event) => {
+  const form = event.target
+  if (!(form instanceof HTMLFormElement)) return
+  if (form.getAttribute("aria-busy") !== "true" && !form.hasAttribute("data-submitted")) return
+  const method = (event.submitter?.getAttribute("formmethod") || form.getAttribute("method") || "get").toLowerCase()
+  if (method === "get") return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}, true)
+
 document.addEventListener("submit", (event) => {
   const form = event.target
   const submitter = event.submitter
@@ -42,4 +57,22 @@ document.addEventListener("submit", (event) => {
 }, true)
 
 document.addEventListener("turbo:submit-start", (event) => event.target.setAttribute("aria-busy", "true"))
-document.addEventListener("turbo:submit-end", (event) => event.target.removeAttribute("aria-busy"))
+document.addEventListener("turbo:submit-end", (event) => {
+  event.target.removeAttribute("aria-busy")
+  const { success, fetchResponse, formSubmission } = event.detail || {}
+  if (!success || !fetchResponse?.redirected || formSubmission?.isSafe) return
+  // A form that updates another frame stays on the page; it's not shut.
+  const frame = formSubmission?.submitter?.getAttribute("data-turbo-frame") || event.target.getAttribute("data-turbo-frame")
+  if (frame && frame !== "_top") return
+  // Saved, and Turbo is moving on: keep it shut until the new page replaces it.
+  event.target.setAttribute("data-submitted", "")
+  if (formSubmission?.submitter) setTimeout(() => { formSubmission.submitter.disabled = true })
+})
+
+// A page kept for Back shows its forms ready to use again.
+document.addEventListener("turbo:before-cache", () => {
+  document.querySelectorAll("form[data-submitted]").forEach((form) => {
+    form.removeAttribute("data-submitted")
+    form.querySelectorAll("[type=submit][disabled]").forEach((button) => { button.disabled = false })
+  })
+})

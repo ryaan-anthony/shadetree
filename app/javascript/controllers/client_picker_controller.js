@@ -155,7 +155,8 @@ export default class extends Controller {
 
   requestNew() {
     this.close()
-    const request = this.dispatch("new", { detail: { requester: this.id }, cancelable: true })
+    // #652: what was typed in the search (a caller's phone number, say) carries into the form.
+    const request = this.dispatch("new", { detail: { requester: this.id, query: this.inputTarget.value.trim() }, cancelable: true })
     if (!request.defaultPrevented) this.statusTarget.textContent = "Adding a client isn't available on this page."
   }
 

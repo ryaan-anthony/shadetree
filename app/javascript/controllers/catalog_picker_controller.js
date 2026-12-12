@@ -30,6 +30,8 @@ export default class extends Controller {
     clearTimeout(this.timer)
     const query = this.inputTarget.value.trim()
     if (query === "") return this.open()
+    this.request++ // a slower answer to an earlier search can't land in between
+    this.pending = true // what's listed is for an older search until this one lands
     this.timer = setTimeout(() => this.fetch({ q: query }), 150)
   }
 
@@ -49,6 +51,8 @@ export default class extends Controller {
       if (request === this.request) this.render(items, heading)
     } catch {
       if (request === this.request) this.render([], null, "Couldn't search your services. Check your connection and try again.")
+    } finally {
+      if (request === this.request) this.pending = false
     }
   }
 
@@ -66,12 +70,12 @@ export default class extends Controller {
     items.forEach((item, index) => {
       const option = document.createElement("li")
       option.id = `${this.listTarget.id}-${index}`
-      option.className = "menu-item cursor-pointer justify-between"
+      option.className = "menu-item cursor-pointer items-start justify-between"
       option.setAttribute("role", "option")
       option.dataset.index = index
       option.addEventListener("mousedown", (event) => { event.preventDefault(); this.pick(index) })
       const name = document.createElement("span")
-      name.className = "min-w-0 truncate"
+      name.className = "min-w-0 break-words" // #652: whole names at 360 px, not "Lawn mowi…"
       name.textContent = item.name
       if (item.category) {
         const category = document.createElement("span")
@@ -80,7 +84,7 @@ export default class extends Controller {
         name.append(category)
       }
       const price = document.createElement("span")
-      price.className = "money text-muted"
+      price.className = "money shrink-0 whitespace-nowrap text-muted"
       price.textContent = item.price ? `${item.price} / ${item.unit}` : this.unpricedValue
       option.append(name, price)
       this.listTarget.append(option)
@@ -96,17 +100,23 @@ export default class extends Controller {
     this.listTarget.hidden = !show
     this.inputTarget.setAttribute("aria-expanded", String(show))
     this.statusTarget.textContent = items.length ? `${items.length} items` : ""
+    // #652: a typed search highlights its best match, so Enter (or a phone's Go) adds it.
+    if (show && items.length && this.inputTarget.value.trim() !== "") this.highlight(0)
   }
 
   keydown(event) {
+    // #652: Enter in the search box never submits the form around it. It adds the highlighted
+    // service, or does nothing (no match yet, or a search still on its way).
+    if (event.key === "Enter" && event.target === this.inputTarget) {
+      event.preventDefault()
+      if (!this.listTarget.hidden && this.active >= 0 && !this.pending) this.pick(this.active)
+      return
+    }
     if (this.listTarget.hidden) return
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault()
       const step = event.key === "ArrowDown" ? 1 : -1
       this.highlight((this.active + step + this.items.length) % this.items.length)
-    } else if (event.key === "Enter" && this.active >= 0) {
-      event.preventDefault()
-      this.pick(this.active)
     } else if (event.key === "Escape") {
       this.close()
     }
@@ -142,6 +152,7 @@ export default class extends Controller {
   cancelPending() {
     clearTimeout(this.timer)
     this.request++
+    this.pending = false
   }
 
   close({ clear = false } = {}) {
