@@ -41,6 +41,16 @@ class Admin::InvoiceBillToTest < ActionDispatch::IntegrationTest
     assert_match "1 District Way", as_business(@business) { @invoice.pdf_html }
   end
 
+  test "an invoice sent before snapshots reads the live billing address, and its stored PDF follows it" do
+    as_business(@business) do
+      @invoice.update_columns(status: "sent", sent_at: 1.day.ago, sent_details: {})
+      before = @invoice.reload.pdf_fingerprint
+      @client.properties.find_by!(label: "HQ").update!(address_line1: "9 New Rd")
+      assert_not_equal before, @invoice.reload.pdf_fingerprint
+      assert_equal [ "9 New Rd", "Austin" ], @invoice.details.billing_lines
+    end
+  end
+
   test "without a billing address, Bill to is the name alone" do
     as_business(@business) { Property.where(client_id: @client.id).update_all(billing: false) }
     get preview_admin_invoice_path(@invoice)

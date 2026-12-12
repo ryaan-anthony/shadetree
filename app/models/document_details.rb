@@ -67,8 +67,8 @@ class DocumentDetails
     data.dig("property", "address_lines").to_a
   end
 
-  # #656: the client's billing address, for an invoice's "Bill to". A document sent before it was
-  # captured shows none, as its stored PDF does.
+  # #656: the client's billing address, for an invoice's "Bill to". A snapshot taken before it was
+  # captured shows none, as its stored PDF does; a document with no snapshot reads the live one.
   def billing_lines
     return document.client.billing_property&.address_lines.to_a if live?
 
