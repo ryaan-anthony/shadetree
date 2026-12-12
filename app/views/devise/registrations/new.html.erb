@@ -4,6 +4,9 @@
       lede: Billing.trial_plan ? t(".lede_trial", cta: trial_cta, note: trial_cta_note) : t(".lede"), # #615
       footer: safe_join([ t(".have_account"), " ", link_to(t(".sign_in"), new_session_path(resource_name), class: "font-semibold text-canopy hover:underline") ]) } do %>
   <%# PLT-24: inside the card's block a lazy t(".key") would look under the card's path, so keys are written in full here. %>
+  <% if (english_for_now = t("users.english_for_now")).present? %><%# #648: the app it leads to is English until phase 2 %>
+    <p class="banner banner-info mb-5" id="english-for-now"><%= icon "info" %><span><%= english_for_now %></span></p>
+  <% end %>
   <%= render "users/shared/google_button" %><%# ACC-10: no confirmation email needed %>
   <%= form_for(resource, as: resource_name, url: registration_path(resource_name),
                data: { turbo: false, controller: "email-suggestion", action: "submit->email-suggestion#guard input->email-suggestion#forget",

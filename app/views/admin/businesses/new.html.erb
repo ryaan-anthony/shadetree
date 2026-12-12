@@ -5,6 +5,10 @@
   <%= page_header (first ? "Name your business" : "Create another business"),
                   lede: (first ? "Your account is ready. Three quick answers set up your business. Everything else can wait." : "You'll be its owner. Switch between businesses from the menu at the top of the sidebar.") %>
 
+  <% if first && current_user.locale.present? && (english_for_now = t("users.english_for_now", locale: current_user.locale)).present? %>
+    <%# #648: someone who signed up in Spanish hears, in Spanish, that the app is English until phase 2 (#604). %>
+    <p class="banner banner-info mb-4" id="english-for-now" lang="<%= current_user.locale %>"><%= icon "info" %><span><%= english_for_now %></span></p>
+  <% end %>
   <%= form_with model: @business, url: admin_business_path, method: :post do |f| %>
     <%= card do %>
       <% if @business.errors.any? %><%# #589: never a silent re-render; what was typed stays %>

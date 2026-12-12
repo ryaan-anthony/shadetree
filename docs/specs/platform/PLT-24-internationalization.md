@@ -83,7 +83,8 @@ listed under Out of scope and will get its own criteria.
 - #615's trial wording (`marketing.trial_cta.*`) comes from `Billing.trial_plan` and `trial_days`.
 - `businesses.locale` (default "en") and `users.locale` (null = follow the business), checked
   against en and es; ignored by the staff app until phase 2. Messages shown after signing up or in
-  ("Welcome!") are English, because the next page is.
+  ("Welcome!") are English, because the next page is. Spanish sign-up and "Name your business"
+  say, in Spanish, that the app and client emails are English for now (#648).
 - Spanish display text calls Free "plan Gratis" (`MarketingHelper#plan_name`, `plan_names` in
   marketing_data.es.yml); Pro and Business keep their names, and billing and the app keep "Free".
 - "Tú" on the marketing site; "usted" on documents clients receive is a phase 2 question.

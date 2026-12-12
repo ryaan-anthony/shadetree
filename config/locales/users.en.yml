@@ -77,6 +77,9 @@ en:
           one: "One thing to fix before continuing. Each one is marked below."
           other: "%{count} things to fix before continuing. Each one is marked below."
   users:
+    # #648: on the Spanish sign-up and the first app screen of someone who signed up in Spanish.
+    # The app is English until phase 2 (#604), so nothing is shown in English.
+    english_for_now: ""
     omniauth_callbacks:
       failure: "Google sign-in didn't finish, so nothing changed. Try again, or use your password."
     shared:

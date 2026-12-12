@@ -39,7 +39,9 @@ first, then the rest.
   clients see.
 - **The app is still English.** After signing in or up, a Spanish-speaking owner lands in the
   English app until phase 2, so settings paths name the English screen first: "Settings → Plan
-  (Configuración → Plan)".
+  (Configuración → Plan)". The Spanish sign-up, and the "Name your business" screen after it, say
+  so (#648): "Por ahora, la app y los correos que reciben tus clientes están en inglés. Pronto
+  también estarán en español."
 - **Pages only in English say so:** "Términos (en inglés)", "Ayuda (en inglés)". Legal pages stay
   English (owner, 2026-12-12); help until phase 2; the unlock page and the password-reset email
   and page reached from sign-in are English too, and their links say so.
@@ -149,8 +151,9 @@ tradesperson check** are those words.
 | … turn off / “Powered by Shadetree” returns | se desactivan … / vuelve a aparecer “Powered by Shadetree” | dejan de estar incluidas / regresa | #616; the features are listed without articles. |
 | a bigger team is brought within Free’s size | Si tu equipo es más grande, se ajusta al tamaño del plan Gratis | se reduce al tamaño | #616; refers to “¿Cobran por persona?” for how. |
 | (new, Spanish only) Prefer Spanish? View in Spanish | ¿Prefieres español? Ver en español | ¿Hablas español? Ver esta página en español | Shown to Spanish browsers on English pages. |
+| (new, Spanish only) For now, the app and the emails your clients get are in English. Spanish is coming soon. | Por ahora, la app y los correos que reciben tus clientes están en inglés. Pronto también estarán en español. | …Muy pronto estarán en español. / …El español llega pronto. | #648; on the sign-up and the first app screen. "Pronto" promises no date (phase 2 is #604). |
 
-44 strings in this table.
+45 strings in this table.
 
 ## Review 2026-12-12
 
