@@ -76,6 +76,8 @@ en:
         one: "%{features} turns off"
         other: "%{features} turn off"
       powered_by: "“Powered by Shadetree” returns"
+      # Between the changes, and before the last one ("…; team members from 5 to 2; and …").
+      connector: "; "
       last_connector: "; and "
       nothing_deleted: "Nothing is deleted: anything above %{free}’s limits stays, but new work beyond them waits until there’s room, and a bigger team is brought within %{free}’s size (see “%{people_question}”)."
       any_time: "You can choose a plan any time, before or after the trial ends."

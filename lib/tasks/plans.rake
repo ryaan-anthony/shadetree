@@ -6,8 +6,11 @@
 #   bin/rails plans:comp BUSINESS=<uid> LIMIT=clients_served VALUE=50 # one business's override
 #   bin/rails plans:sync                                           # add plans missing from the database
 #   bin/rails plans:over_team PLAN=pro SIZE=5                      # who'd be over a smaller team size (#615)
-# Every db:prepare adds plans missing from the database; existing plans are never overwritten.
-Rake::Task["db:prepare"].enhance { Rake::Task["plans:sync"].invoke } if Rake::Task.task_defined?("db:prepare")
+# Every db:prepare (each deploy runs one) adds plans missing from the database and never
+# overwrites existing ones, except on staging (APP_ENVIRONMENT=staging, set by Kamal), where it
+# re-applies db/seeds/plans.yml to every seeded plan: staging's data isn't kept and its plans must
+# match the seed (owner, 2026-12-12). Production keeps operators' edits.
+Rake::Task["db:prepare"].enhance { Rake::Task["plans:prepare_sync"].invoke } if Rake::Task.task_defined?("db:prepare")
 
 module PlanTasks
   module_function
@@ -36,6 +39,13 @@ namespace :plans do
   task sync: :environment do
     written = Plan.sync!(overwrite: ENV["OVERWRITE"] == "1")
     puts written.any? ? "Wrote plans: #{written.join(", ")}" : "Plans already up to date (OVERWRITE=1 to replace)"
+  end
+
+  desc "What db:prepare runs: plans:sync, with OVERWRITE on staging (APP_ENVIRONMENT=staging)"
+  task prepare_sync: :environment do
+    staging = ENV["APP_ENVIRONMENT"] == "staging"
+    written = Plan.sync!(overwrite: staging)
+    puts written.any? ? "Wrote plans: #{written.join(", ")}#{" (staging: re-applied the seed)" if staging}" : "Plans already up to date"
   end
 
   desc "List plans with their prices, limits and features"

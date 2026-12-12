@@ -32,10 +32,17 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
     refuse("That Google account is already linked to another Shadetree account.")
   end
 
-  # Cancelled on Google's page, or Google refused.
+  # Cancelled on Google's page, or Google refused. PLT-24: started from a Spanish page (OmniAuth's
+  # origin, the page the button was on), it goes back to the Spanish sign-in, in Spanish.
   def failure
-    back = user_signed_in? ? edit_user_registration_path : new_user_session_path
-    redirect_to back, alert: "Google sign-in didn't finish, so nothing changed. Try again, or use your password."
+    return redirect_to(edit_user_registration_path, alert: t("users.omniauth_callbacks.failure")) if user_signed_in?
+
+    locale = :es if URI.parse(request.env["omniauth.origin"].to_s).path.to_s.start_with?("/es/")
+    I18n.with_locale(locale || I18n.default_locale) do
+      redirect_to new_user_session_path(locale:), alert: t("users.omniauth_callbacks.failure")
+    end
+  rescue URI::InvalidURIError
+    redirect_to new_user_session_path, alert: t("users.omniauth_callbacks.failure")
   end
 
   private

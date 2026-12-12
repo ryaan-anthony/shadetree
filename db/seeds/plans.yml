@@ -1,7 +1,8 @@
 # BIL-01: the plans every environment starts with (09-billing R3), as the owner set them on
 # 2026-12-09 (#615): Free, Pro and Business; Starter is retired. `bin/rails db:seed` adds missing
 # plans and never overwrites operator edits (see bin/rails plans:list and plans:set;
-# OVERWRITE=1 bin/rails plans:sync re-applies this file).
+# OVERWRITE=1 bin/rails plans:sync re-applies this file). On staging every deploy re-applies this
+# file (lib/tasks/plans.rake; owner, 2026-12-12).
 #
 # limits: a missing key or ~ means unlimited. features: true to include.
 # storage_bytes (photos and attachments; generated PDFs never count) is shown on the plans now

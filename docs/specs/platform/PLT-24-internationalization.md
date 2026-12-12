@@ -11,7 +11,8 @@ depends_on: [PLT-05]
 
 ## Summary
 
-Spanish is Shadetree's second language, in neutral Latin American Spanish. Phase 1 (this spec's
+Spanish is Shadetree's second language, for US businesses: Mexican and Latin American Spanish as
+spoken in the US, prices in USD. Phase 1 (this spec's
 criteria) is the public marketing site and the sign-up entry, and it lays down the conventions
 every later language follows. Phase 2 (the staff app, client pages, emails, PDFs and help) is
 listed under Out of scope and will get its own criteria.
@@ -23,12 +24,12 @@ listed under Out of scope and will get its own criteria.
 
 ## Acceptance criteria
 
-- [x] Home, Features, Pricing, About, Contact (with its sent page) and sign-up exist in Spanish at
-      `/es` plus the English path (`/es/pricing`, `/es/users/sign_up`). English stays unprefixed and
+- [x] Home, Features, Pricing, About, Contact (with its sent page), sign-up, sign-in and "Forgot
+      password?" exist in Spanish at `/es` plus the English path (`/es/pricing`, `/es/users/sign_in`). English stays unprefixed and
       renders as before; nothing redirects by browser language, and `?locale=` is ignored.
-- [x] Each of those pages says `lang="es"` or `lang="en"` and links `hreflang` en, es and
+- [x] Each of those pages says `lang="es"` or `lang="en"` and links `hreflang` en, es-US and
       x-default (English) where indexed; titles, descriptions and link previews (with `og:locale`)
-      are in the page's language; the sitemap lists the Spanish pages.
+      are in the page's language (a Spanish share image); the sitemap lists the Spanish pages.
 - [x] A switch, a globe and the other language's name ("Español" or "English"), is in sight in the header of every
       marketing page, on a 360 px phone (its own row above the header) and on a desktop (in the header's row, divided
       from "Sign in" by a thin line; owner, 2026-12-11). It goes to the same page in that language (to its home page
@@ -37,7 +38,8 @@ listed under Out of scope and will get its own criteria.
       language is Spanish. It can be dismissed, and the browser remembers. The English sign-in page
       links to the Spanish sign-up.
 - [x] On Spanish pages, links stay in Spanish; pages only in English so far say so ("Términos
-      (en inglés)"): legal pages until #274's English is final, and help until phase 2.
+      (en inglés)"): legal pages (they stay English; owner, 2026-12-12), help until phase 2, and the
+      unlock and reset pages reached from sign-in.
 - [x] Signing up from `/es` saves Spanish as the person's language and as the language of the
       business they set up. From English the person has none (they follow their business) and the
       business is English. Only supported languages can be saved.
@@ -57,8 +59,8 @@ listed under Out of scope and will get its own criteria.
   there; other languages put theirs in `marketing_data.<lang>.yml`.
 - **Formats**: dates and numbers come from rails-i18n, with Latin American number style
   (1,333.12). Money stays in the business's currency.
-- **Addresses**: a language other than English is a path prefix on marketing pages only.
-  `/admin`, `/c/`, help, legal and sign-in take no prefix; the app and client links will follow
+- **Addresses**: a language other than English is a path prefix on marketing pages, sign-up,
+  sign-in and "Forgot password?" only. `/admin`, `/c/`, help, legal and the reset link take no prefix; the app and client links will follow
   saved preferences (phase 2).
 - **Adding a language**: add it to `available_locales`, add `<area>.<lang>.yml` for every area that
   has a Spanish file, widen the two language checks in the database, and add its name to the
@@ -68,7 +70,7 @@ listed under Out of scope and will get its own criteria.
 
 - Phase 2 (#604 items 1–6, 8, 9): the staff app, client pages, emails (the contact confirmation
   and Devise emails stay English), PDFs, help articles and their screenshots, a language picker.
-- Legal pages in Spanish (after #274). The static 404/500 pages, which don't use the layout.
+- Legal pages in Spanish: they stay English (owner, 2026-12-12). The static 404/500 pages.
 
 ## Implementation notes
 
@@ -78,20 +80,19 @@ listed under Out of scope and will get its own criteria.
   hreflang. Below `xl` Spanish nav links fold into the menu (the words are longer; `xl` since
   #615's trial button). The Spanish nav's button is the short "Prueba Pro gratis" at every width,
   and trial buttons in the page may wrap onto two lines on a phone (`MarketingHelper#trial_cta_wrap`).
-- #615's trial-first wording (`marketing.trial_cta.*`) is interpolated from `Billing.trial_plan`
-  and `Billing.trial_days`, so a change to the trial changes both languages.
-- `businesses.locale` (not null, default "en") and `users.locale` (null = follow the business),
-  both checked against en and es. The staff app ignores them until phase 2, and Devise's
-  "Welcome!" after sign-up is English because the next page is.
-- Plan names (Free, Pro, Business; Starter is retired by #615) stay as they are in Spanish: they're product names in
-  billing and the app (coordinator; needs owner confirmation). Review of #609 agrees, and asks
-  that prose always say "el plan Free" / "el plan Pro"; "Gratis" can be weighed in phase 2.
-- "Tú" on the marketing site (review of #609 agrees); "usted" on quotes, invoices and other
-  documents clients receive is a phase 2 question.
-- A page only in English (sign in, help, legal) shows the switch, whose "Español" goes to `/es`
-  (coordinator; needs owner confirmation).
-- "Iniciar sesión" leads to the English sign-in page without "(en inglés)" (coordinator; needs
-  owner confirmation).
+- #615's trial wording (`marketing.trial_cta.*`) comes from `Billing.trial_plan` and `trial_days`.
+- `businesses.locale` (default "en") and `users.locale` (null = follow the business), checked
+  against en and es; ignored by the staff app until phase 2. Messages shown after signing up or in
+  ("Welcome!") are English, because the next page is.
+- Spanish display text calls Free "plan Gratis" (`MarketingHelper#plan_name`, `plan_names` in
+  marketing_data.es.yml); Pro and Business keep their names, and billing and the app keep "Free".
+- "Tú" on the marketing site; "usted" on documents clients receive is a phase 2 question.
+- A page only in English (help, legal) shows the switch, whose "Español" goes to `/es`.
+
+## Decisions
+
+- Audience: US companies, USD only, Mexican/Latin American Spanish as spoken in the US (owner, 2026-12-12).
+- Apply the review of 2026-12-12, except legal pages: they stay English, "(en inglés)" (owner, 2026-12-12).
 
 ## Open questions
 

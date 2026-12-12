@@ -1,11 +1,11 @@
 require "test_helper"
 
-# PLT-24 (#604), phase 1: the marketing site in Spanish under /es, with the same slugs; hreflang
-# on every translated page; a language switch in the header naming only the other language and
+# PLT-24 (#604), phase 1: the marketing site in Spanish under /es, with the same slugs (sign-in and
+# "Forgot password?" too since the review of 2026-12-12); hreflang (es-US) on every translated page; a language switch in the header naming only the other language and
 # going to the same page in it; no redirect by browser language; signing up from /es saves Spanish.
 class MarketingSpanishTest < ActionDispatch::IntegrationTest
   PAGES = { "/" => "/es", "/features" => "/es/features", "/pricing" => "/es/pricing", "/about" => "/es/about",
-            "/contact" => "/es/contact", "/users/sign_up" => "/es/users/sign_up" }.freeze
+            "/contact" => "/es/contact", "/users/sign_up" => "/es/users/sign_up", "/users/sign_in" => "/es/users/sign_in" }.freeze
 
   def sign_up(path, **overrides)
     post path, params: { user: { first_name: "Ana", last_name: "Silva", email: "ana@example.com",
@@ -18,7 +18,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_response :success, spanish
       assert_select "html[lang=es]"
       assert_select "link[rel=alternate][hreflang=en][href=?]", "http://example.com#{english}"
-      assert_select "link[rel=alternate][hreflang=es][href=?]", "http://example.com#{spanish}"
+      assert_select "link[rel=alternate][hreflang=es-US][href=?]", "http://example.com#{spanish}"
       assert_select "link[rel=alternate][hreflang=x-default][href=?]", "http://example.com#{english}"
       assert_select "a[hreflang=en][href=?]", english, text: "English", minimum: 1
       assert_select "a[hreflang]", { text: "Español", count: 0 }, "the switch names only the other language"
@@ -32,7 +32,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     PAGES.each do |english, spanish|
       get english
       assert_select "html[lang=en]"
-      assert_select "link[rel=alternate][hreflang=es][href=?]", "http://example.com#{spanish}"
+      assert_select "link[rel=alternate][hreflang=es-US][href=?]", "http://example.com#{spanish}"
       assert_select "a[hreflang=es][href=?]", spanish, text: "Español", minimum: 1
       assert_select "a[hreflang]", { text: "English", count: 0 }, "the switch names only the other language"
       assert_select "header span[aria-hidden=true].w-px", 1 # the line between the switch and "Sign in"
@@ -46,6 +46,9 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     assert_select "header a[href='/es/users/sign_up']", text: "Empieza gratis"
     assert_select "footer a[href='/terms']", text: "Términos (en inglés)"
     assert_select "footer a[href='/help']", text: "Ayuda (en inglés)"
+    assert_select "footer a[href='/privacy']", text: "Privacidad (en inglés)" # legal stays English (owner, 2026-12-12)
+    assert_select "header a[href='/es/users/sign_in']", text: "Iniciar sesión", minimum: 1
+    assert_select "footer a[href='/es/users/sign_in']", text: "Iniciar sesión"
     assert_select "a[href*='locale=']", false, "no ?locale= on links outside the Spanish site"
     assert_select "h1", "Gratis hasta que se pague solo."
     assert_select "li", /\d+ clientes al mes/
@@ -67,23 +70,29 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_match(/cuántos clientes atiendes al mes/, css_select("meta[name=description]").first["content"])
       assert_select "p", /Los planes de pago dependen de cuántos clientes atiendes al mes/
       assert_select "#plan-pro #recommended-badge", "Recomendado"
-      assert_select "#plan-free a", "Empieza gratis (incluye una prueba de 14 días del plan Pro)"
+      assert_select "#plan-free h2", "Gratis"
+      assert_select "#plan-free a", "Empieza gratis" # the trial note sits under it (review of 2026-12-12)
+      assert_select "#plan-free a + p", "Incluye una prueba de 14 días del plan Pro."
       assert_select "#plan-pro a", "Prueba el plan Pro gratis por 14 días"
-      assert_select "#plan-business a", "Empieza con una prueba del plan Pro"
-      assert_select "#main-cta a", "Empieza tu prueba de 14 días del plan Pro"
-      assert_select "#main-cta", /Sin tarjeta. Después, sigue en el plan Free o elige un plan.*Sin contratos, cancela cuando quieras · Exporta tus datos cuando quieras/m
+      assert_select "#plan-pro a + p", false
+      assert_select "#plan-pro li", "Todo lo del plan Gratis"
+      assert_select "#plan-business a", "Prueba Pro gratis"
+      assert_select "#main-cta a", "Prueba el plan Pro gratis por 14 días"
+      assert_select "#main-cta", /Sin tarjeta. Al terminar, sigue en el plan Gratis o elige un plan de pago.*Sin contratos, cancela cuando quieras · Exporta tus datos en cualquier momento/m
       assert_select "#payback", "Con un trabajo extra al mes, el plan Pro se paga solo."
       assert_select "#plan-free", /10 clientes al mes.*2 miembros del equipo.*1 GB para fotos y archivos adjuntos/m
-      assert_select "#plan-pro", /Para un equipo con mucho trabajo.*Clientes ilimitados.*5 miembros del equipo.*50 GB para fotos y archivos adjuntos.*Automatizaciones, hasta 10 activas/m
-      assert_select "#plan-business", /Personas y sucursales ilimitadas.*150 GB para fotos y archivos adjuntos.*Sucursales ilimitadas/m
+      assert_select "#plan-pro", /Para equipos con mucho trabajo.*Clientes ilimitados.*5 miembros del equipo.*50 GB para fotos y archivos adjuntos.*Automatizaciones, hasta 10 activas/m
+      assert_select "#plan-business", /Miembros del equipo y sucursales ilimitados.*150 GB para fotos y archivos adjuntos.*Sucursales ilimitadas/m
       assert_select "header a[href='/es/users/sign_up']", "Prueba Pro gratis" # the full wording doesn't fit the Spanish header
       assert_select "li", "Recordatorios de visitas y aviso de “Voy en camino”"
       assert_select "#faq ~ div details summary", text: /¿Qué cuenta como un cliente atendido\?/
       assert_select "#faq ~ div details summary", text: /¿Cuánto espacio hay para fotos y archivos\?/
-      assert_select "#faq ~ div details p", text: /1 GB en el plan Free, 50 GB en el plan Pro y 150 GB en el plan Business/
-      assert_select "#faq ~ div details p", text: /El trabajo ya acordado, como programar una cotización aprobada/
-      assert_select "p", /nunca cuentan para el almacenamiento.*30 días de anticipación/m
-      assert_select "main", text: /cotizaciones al mes|Starter|Unlimited|Recommended|trial/, count: 0
+      assert_select "#faq ~ div details p", text: /1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business/
+      assert_select "#faq ~ div details li", text: "El trabajo ya acordado sigue adelante, como agendar una cotización aprobada o facturar un trabajo."
+      assert_select "#faq ~ div details li", text: /Lo único que espera es empezar algo con un cliente nuevo/
+      assert_select "p", /nunca cuentan para el almacenamiento.*la cerramos 30 días después/m
+      assert_select "p", /Settings → Plan \(Configuración → Plan\)/
+      assert_select "main", text: /cotizaciones al mes|Starter|Unlimited|Recommended|trial|plan Free/, count: 0
 
       get "/pricing"
       assert_select "#plan-pro #recommended-badge", "Recommended"
@@ -98,15 +107,18 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     with_trial(14) do
       get "/es/pricing"
       assert_select "#faq ~ div details summary", text: /¿Qué pasa después de la prueba de 14 días\?/
-      answer = css_select("#faq ~ div details").find { _1.text.include?("después de la prueba") }.at("p").text
-      assert_includes answer, "Si no has elegido un plan, tu negocio pasa al plan Free automáticamente. Nunca diste una tarjeta, así que no se cobra nada."
-      assert_includes answer, "Comparado con el plan Pro: clientes atendidos al mes, de sin límite a 10; miembros del equipo, de 5 a 2; " \
-                              "fotos y archivos adjuntos, de 50 GB a 1 GB; se desactivan plantillas de mensajes editables, automatizaciones y roles personalizados; " \
-                              "y vuelve a aparecer “Powered by Shadetree”."
-      assert_includes answer, "No se borra nada"
-      assert_includes answer, "(consulta “¿Cobran por persona?”)"
-      assert_includes answer, "Puedes elegir un plan cuando quieras"
-      assert_no_match(/turns? off|from \d|unlimited/, answer)
+      details = css_select("#faq ~ div details").find { _1.text.include?("después de la prueba") }
+      answer = details.text.squish
+      # Short bullets (review of 2026-12-12), built from the plans.
+      assert_equal [ "Si no has elegido un plan, tu negocio pasa automáticamente al plan Gratis. Como nunca registraste una tarjeta, no se te cobra nada.",
+                     "Lo que cambia frente al plan Pro:", "No se borra nada:", "Puedes elegir un plan antes o después de que termine la prueba." ],
+                   details.css("p").map(&:text)
+      assert_equal [ "Clientes atendidos al mes: 10 (durante la prueba: sin límite)", "Miembros del equipo: 2 (durante la prueba: 5)",
+                     "Fotos y archivos adjuntos: 1 GB (durante la prueba: 50 GB)",
+                     "Se desactivan: plantillas de mensajes editables, automatizaciones y roles personalizados",
+                     "Vuelve a aparecer “Powered by Shadetree”" ], details.css("ul").first.css("li").map(&:text)
+      assert_includes answer, "Si tu equipo es más grande, se ajusta al tamaño del plan Gratis (consulta “¿Cobran por persona?”)."
+      assert_no_match(/turns? off|from \d|unlimited|de sin límite|haya espacio/, answer)
 
       get "/pricing"
       assert_select "#faq ~ div details summary", text: /What happens after the 14-day trial\?/
@@ -114,7 +126,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
 
       plans(:free).update!(limits: plans(:free).limits.merge("team_members" => 3))
       get "/es/pricing"
-      assert_select "#faq ~ div details p", text: /miembros del equipo, de 5 a 3/
+      assert_select "#faq ~ div details li", text: "Miembros del equipo: 3 (durante la prueba: 5)"
     end
 
     with_trial(0) do
@@ -125,18 +137,17 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
 
   test "every Spanish page leads with the trial, and says Empieza gratis when there's none" do
     with_trial(14) do
-      { "/es" => "Empieza tu prueba de 14 días del plan Pro", "/es/features" => "Empieza tu prueba de 14 días del plan Pro",
-        "/es/about" => "Empieza tu prueba de 14 días del plan Pro" }.each do |path, cta|
+      %w[/es /es/features /es/about].each do |path|
         get path
-        assert_select "main a[href='/es/users/sign_up'], main button", text: cta, minimum: 1
-        assert_select "main", /Sin tarjeta. Después, sigue en el plan Free o elige un plan./ unless path == "/es/about"
+        assert_select "main a[href='/es/users/sign_up'], main button", text: "Prueba el plan Pro gratis por 14 días", minimum: 1
+        assert_select "main", /Sin tarjeta. Al terminar, sigue en el plan Gratis o elige un plan de pago./ unless path == "/es/about"
       end
       get "/es"
-      assert_select "main", /Sin contratos, cancela cuando quieras. Exporta tus datos cuando quieras./
+      assert_select "main", /Sin contratos, cancela cuando quieras. Exporta tus datos en cualquier momento./
       assert_select "main", /Los planes cambian según cuántos clientes atiendes al mes/
       assert_select "main", /Con los clientes que ya atendiste sigues trabajando/
       get "/es/users/sign_up"
-      assert_select "p", "Empieza tu prueba de 14 días del plan Pro. Sin tarjeta. Después, sigue en el plan Free o elige un plan."
+      assert_select "p", "Prueba el plan Pro gratis por 14 días. Sin tarjeta. Al terminar, sigue en el plan Gratis o elige un plan de pago."
       get "/users/sign_up"
       assert_select "p", "Start your 14-day Pro trial. No card needed. Keep Free after, or pick a plan."
     end
@@ -149,7 +160,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       end
       get "/es/pricing"
       assert_select "#main-cta", /Sin tarjeta\./
-      assert_select "p", /Todas las cuentas empiezan en el plan Free/
+      assert_select "p", /Todas las cuentas empiezan en el plan Gratis/
       get "/es/users/sign_up"
       assert_select "p", "Empieza gratis. Sin tarjeta."
     end
@@ -256,5 +267,104 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
   test "the sitemap lists the Spanish pages" do
     get "/sitemap.xml"
     %w[/es /es/features /es/pricing /es/about /es/contact].each { assert_includes response.body, "<loc>http://example.com#{_1}</loc>" }
+  end
+
+  # Review of 2026-12-12: "Iniciar sesión" from /es lands on a Spanish sign-in, and a wrong password
+  # comes back in Spanish; the app it leads to stays English, and so does its welcome.
+  test "sign-in and Forgot password are in Spanish under /es, and a failed try stays Spanish" do
+    get "/es/users/sign_in"
+    assert_response :success
+    assert_select "html[lang=es]"
+    assert_select "h1", "Inicia sesión en Shadetree"
+    assert_select "form[action='/es/users/sign_in'] label", "Correo electrónico"
+    assert_select "a[href='/es/users/password/new']", "¿Olvidaste tu contraseña?"
+    assert_select "a[href='/es/users/sign_up']", "Crea tu cuenta"
+    assert_select "a[href='/users/unlock/new']", "Pide un enlace para desbloquearla (en inglés)"
+    assert_select "a[lang=es]", false, "no offer of Spanish sign-up on the Spanish page"
+    assert_includes css_select("form[action='/es/users/sign_in'] [type=submit]").map { _1["value"].presence || _1.text.squish }, "Iniciar sesión"
+    assert_no_match(/Sign in|Forgot|Keep me/, css_select("main").text)
+
+    post "/es/users/sign_in", params: { user: { email: users(:one).email, password: "wrong password" } }
+    assert_select "html[lang=es]"
+    assert_select "form[action='/es/users/sign_in']"
+    assert_includes response.body, "Correo electrónico o contraseña incorrectos."
+
+    get "/es/users/password/new"
+    assert_select "html[lang=es]"
+    assert_select "h1", "Restablece tu contraseña"
+    assert_select "form[action='/es/users/password']"
+    assert_select "a[href='/es/users/sign_in']", "Iniciar sesión"
+    post "/es/users/password", params: { user: { email: users(:one).email } }
+    assert_redirected_to "/es/users/sign_in"
+    follow_redirect!
+    assert_includes response.body, "recibirás un enlace para restablecer tu contraseña (en inglés)"
+  end
+
+  test "signing in from /es goes on to the English app, with an English notice" do
+    user = users(:one)
+    post "/es/users/sign_in", params: { user: { email: user.email, password: "password123" } }
+    assert_response :redirect
+    assert_equal "Signed in successfully.", flash[:notice]
+  end
+
+  test "English sign-in, the reset page and sign-out keep their addresses" do
+    get "/users/sign_in"
+    assert_select "h1", "Sign in to Shadetree"
+    assert_select "form[action='/users/sign_in']"
+    assert_select "a[href='/users/password/new']", "Forgot password?"
+    get "/users/password/new"
+    assert_select "h1", "Reset your password"
+    assert_select "form[action='/users/password']"
+    assert_equal "/users/password/edit", edit_user_password_path
+    assert_equal "/users/sign_out", destroy_user_session_path
+  end
+
+  # Review of 2026-12-12: a Spanish link preview, and the hidden spam-trap field's label.
+  test "Spanish pages share a Spanish picture and label the hidden field in Spanish" do
+    get "/es/contact"
+    assert_match %r{/assets/marketing/share\.es-\w+\.jpg\z}, css_select("meta[property='og:image']").first["content"]
+    assert_select "label[for=form_guard_website]", "Deja este campo vacío"
+    get "/contact"
+    assert_match %r{/assets/marketing/share-\w+\.jpg\z}, css_select("meta[property='og:image']").first["content"]
+    assert_select "label[for=form_guard_website]", "Leave this empty"
+  end
+
+  test "Spanish times read a. m. and p. m." do
+    time = Time.zone.parse("2026-11-17 15:04")
+    assert_equal "3:04 p. m.", I18n.l(time, format: :time, locale: :es)
+    assert_equal "3:04 PM", I18n.l(time, format: :time, locale: :en)
+  end
+
+  test "a Google sign-in that didn't finish goes back to the sign-in page in the language it started from" do
+    with_google_sign_in do
+      OmniAuth.config.mock_auth[:google_oauth2] = :access_denied
+      logger, OmniAuth.config.logger = OmniAuth.config.logger, Logger.new(nil)
+      post user_google_oauth2_omniauth_authorize_path, headers: { "Referer" => "http://www.example.com/es/users/sign_in" }
+      follow_redirect! while response.redirect? && response.location.include?("/users/auth/")
+      assert_redirected_to "/es/users/sign_in"
+      assert_match "no terminó", flash[:alert]
+
+      post user_google_oauth2_omniauth_authorize_path, headers: { "Referer" => "http://www.example.com/users/sign_in" }
+      follow_redirect! while response.redirect? && response.location.include?("/users/auth/")
+      assert_redirected_to "/users/sign_in"
+      assert_match "didn't finish", flash[:alert]
+    ensure
+      OmniAuth.config.logger = logger
+    end
+  end
+
+  test "robots.txt treats the Spanish sign-in and sign-up like the English ones" do
+    get "/robots.txt"
+    %w[/users/sign_in /users/sign_up /es/users/sign_in /es/users/sign_up].each { assert_includes response.body, "Allow: #{_1}\n" }
+    assert_includes response.body, "Disallow: /es/users/\n"
+  end
+
+  test "the Spanish home page's structured data calls Free Gratis" do
+    get "/es"
+    offers = JSON.parse(css_select("script[type='application/ld+json']").first.text).last["offers"]
+    assert_includes offers.map { _1["name"] }, "Gratis"
+    get "/"
+    offers = JSON.parse(css_select("script[type='application/ld+json']").first.text).last["offers"]
+    assert_includes offers.map { _1["name"] }, "Free"
   end
 end

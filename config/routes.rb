@@ -1,10 +1,10 @@
 Rails.application.routes.draw do
   mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
 
-  # PLT-24: sign-up's two routes are further down, in the language scope (/users/sign_up and
-  # /es/users/sign_up); Devise's other account routes take no prefix.
+  # PLT-24: sign-up, sign-in and "Forgot password?" are further down, in the language scope
+  # (/users/sign_in and /es/users/sign_in); Devise's other account routes take no prefix.
   devise_for :users,
-             skip: :registrations,
+             skip: %i[registrations sessions passwords],
              controllers: {
                sessions: "users/sessions",
                registrations: "users/registrations",
@@ -16,6 +16,11 @@ Rails.application.routes.draw do
 
   # Custom confirmation routes
   devise_scope :user do
+    delete "users/sign_out", to: "users/sessions#destroy", as: :destroy_user_session
+    # The reset link in the email (English until phase 2) and the new password it saves.
+    get "users/password/edit", to: "users/passwords#edit", as: :edit_user_password
+    patch "users/password", to: "users/passwords#update", as: nil
+    put "users/password", to: "users/passwords#update", as: nil
     get "users/edit", to: "users/registrations#edit", as: :edit_user_registration # the account page (ACC-06)
     get "users/cancel", to: "users/registrations#cancel", as: :cancel_user_registration
     patch "users", to: "users/registrations#update", as: nil
@@ -490,6 +495,12 @@ Rails.application.routes.draw do
     devise_scope :user do # the sign-up entry: signing up from /es saves Spanish as the language
       get "users/sign_up", to: "users/registrations#new", as: :new_user_registration
       post "users", to: "users/registrations#create", as: :user_registration
+      # Review of 2026-12-12: "Iniciar sesión" on a Spanish page stays in Spanish, and so does
+      # "¿Olvidaste tu contraseña?" (the email and the reset page it links to are English).
+      get "users/sign_in", to: "users/sessions#new", as: :new_user_session
+      post "users/sign_in", to: "users/sessions#create", as: :user_session
+      get "users/password/new", to: "users/passwords#new", as: :new_user_password
+      post "users/password", to: "users/passwords#create", as: :user_password
     end
   end
   get "robots.txt", to: "seo#robots", as: :robots, format: false # MKT-04

@@ -22,7 +22,11 @@ module SeoHelper
   # The address this page should be known by: the public host, the path, no query string.
   def canonical_url = "#{public_base_url}#{request.path == "/" ? "/" : request.path.chomp("/")}"
 
-  def share_image_url = URI.join("#{public_base_url}/", image_path(@page_meta&.dig(:image) || "marketing/share.jpg")).to_s
+  # PLT-24: Spanish pages share a Spanish picture (docs/marketing/share-image.es.html).
+  def share_image_url
+    default = I18n.locale == I18n.default_locale ? "marketing/share.jpg" : "marketing/share.#{I18n.locale}.jpg"
+    URI.join("#{public_base_url}/", image_path(@page_meta&.dig(:image) || default)).to_s
+  end
 
   # The public host: APP_HOST (as PDFs use it), else the mailer's. A production app without a
   # real host falls back to the request's rather than pointing search engines at example.com.
@@ -47,7 +51,7 @@ module SeoHelper
         "applicationCategory" => "BusinessApplication", "operatingSystem" => "Web",
         "description" => t("seo.default_description"),
         "offers" => plans.map do |plan|
-          { "@type" => "Offer", "name" => plan.name, "price" => plan.monthly_price.to_s, "priceCurrency" => plan.currency,
+          { "@type" => "Offer", "name" => plan_name(plan), "price" => plan.monthly_price.to_s, "priceCurrency" => plan.currency,
             "priceSpecification" => { "@type" => "UnitPriceSpecification", "price" => plan.monthly_price.to_s,
                                       "priceCurrency" => plan.currency, "billingDuration" => "P1M" } }
         end }

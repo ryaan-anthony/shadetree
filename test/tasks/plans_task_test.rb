@@ -3,7 +3,7 @@ require "rake"
 
 # BIL-01: the operators' plan commands (until the operator console).
 class PlansTaskTest < ActiveSupport::TestCase
-  KEYS = %w[PLAN LIMIT FEATURE FIELD VALUE BUSINESS CLEAR SIZE].freeze
+  KEYS = %w[PLAN LIMIT FEATURE FIELD VALUE BUSINESS CLEAR SIZE APP_ENVIRONMENT].freeze
 
   setup { Rails.application.load_tasks unless Rake::Task.task_defined?("plans:set") }
   teardown { KEYS.each { ENV.delete(_1) } }
@@ -46,5 +46,18 @@ class PlansTaskTest < ActiveSupport::TestCase
     assert_match "#{business.uid}  #{business.name}  3 people", out
     out, = run_task("plans:over_team", plan: "pro", size: "5")
     assert_match "0 businesses on Pro with more than 5 people", out
+  end
+
+  # Owner, 2026-12-12: staging's plans match the seed after every deploy; production keeps edits.
+  test "db:prepare's sync re-applies the seed on staging only" do
+    seeded = YAML.safe_load_file(Plan::SOURCE)
+    plans(:pro).update!(limits: plans(:pro).limits.merge("team_members" => 10))
+
+    run_task("plans:prepare_sync", app_environment: "production")
+    assert_equal 10, plans(:pro).reload.limits["team_members"], "production keeps an operator's edit"
+
+    run_task("plans:prepare_sync", app_environment: "staging")
+    assert_equal seeded.dig("pro", "limits"), plans(:pro).reload.limits
+    assert_equal seeded.dig("free", "limits"), plans(:free).reload.limits
   end
 end

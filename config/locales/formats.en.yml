@@ -13,6 +13,9 @@ en:
       short: "%b %-d, %-l:%M %p"
       time: "%-l:%M %p"
       long: "%A, %B %-d, %Y at %-l:%M %p %Z"
+    # Rails' own, written out so formats.es.yml has the same keys.
+    am: "am"
+    pm: "pm"
   # PLT-24: Rails' own defaults, written out so formats.es.yml has the same keys.
   number:
     format:

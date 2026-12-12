@@ -8,14 +8,21 @@ module LocaleHelper
   PAGES = {
     "home#index" => "index", "features#index" => "index", "pricing#index" => "index", "about#index" => "index",
     "contact#index" => "index", "contact#create" => "index", "contact#sent" => "sent",
-    "users/registrations#new" => "new", "users/registrations#create" => "new"
+    "users/registrations#new" => "new", "users/registrations#create" => "new",
+    # Review of 2026-12-12: sign-in and "Forgot password?" (a failed try shows the form again).
+    "users/sessions#new" => "new", "users/sessions#create" => "new",
+    "users/passwords#new" => "new", "users/passwords#create" => "new"
   }.freeze
 
   # What each language is called in itself, for the switch.
   NAMES = { en: "English", es: "Español" }.freeze
 
-  # Open Graph's names for them (Facebook's list: es_LA is Latin American Spanish).
+  # Open Graph's names for them (Facebook's list: es_LA is Latin American Spanish; it has no
+  # es_US, so es_LA stays for the US Spanish audience).
   OG_LOCALES = { en: "en_US", es: "es_LA" }.freeze
+
+  # hreflang's names (owner, 2026-12-12: the Spanish site is for US businesses, so es-US).
+  HREFLANGS = { en: "en", es: "es-US" }.freeze
 
   def og_locale(locale = I18n.locale) = OG_LOCALES.fetch(locale.to_sym)
 
@@ -38,7 +45,7 @@ module LocaleHelper
   def hreflang_links
     return unless localized_page? && meta_index?
 
-    links = I18n.available_locales.map { |locale| tag.link(rel: "alternate", hreflang: locale, href: "#{public_base_url}#{page_in(locale)}") }
+    links = I18n.available_locales.map { |locale| tag.link(rel: "alternate", hreflang: HREFLANGS.fetch(locale), href: "#{public_base_url}#{page_in(locale)}") }
     links << tag.link(rel: "alternate", hreflang: "x-default", href: "#{public_base_url}#{page_in(I18n.default_locale)}")
     safe_join(links, "\n")
   end

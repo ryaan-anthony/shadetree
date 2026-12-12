@@ -68,7 +68,7 @@ Part 1 (search engines):
 - The home page carries Organization and SoftwareApplication structured data, its offers from
   the listed plans.
 - PLT-24 (#604): the Spanish pages (`/es/…`) have their own title, description and canonical
-  address, `hreflang` en, es and x-default links (on the English pages too) and sitemap entries.
+  address, `hreflang` en, es-US and x-default links (on the English pages too) and sitemap entries.
 
 Part 2 (analytics and speed):
 - `Analytics` (Plausible, self-hosted): set `ANALYTICS_HOST` and `ANALYTICS_DOMAIN` in

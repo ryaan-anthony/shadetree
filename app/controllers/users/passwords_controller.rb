@@ -3,7 +3,7 @@ class Users::PasswordsController < Devise::PasswordsController
   # OPS-03: what support may do while viewing as a member
   impersonation :blocked # account settings
   layout "marketing"
-  rate_limit to: 5, within: 10.minutes, only: :create, with: -> { redirect_to new_user_password_path, alert: "Too many reset requests. Try again in a few minutes." }
+  rate_limit to: 5, within: 10.minutes, only: :create, with: -> { redirect_to new_user_password_path, alert: t("devise.passwords.new.too_many") }
 
   # A reset signs out every browser (Devise checks the password's salt); end their sessions in
   # the list too, before this browser is signed in (ACC-06).

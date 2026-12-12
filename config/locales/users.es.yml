@@ -1,6 +1,24 @@
 # PLT-24 (#604): Spanish for users.en.yml. Keep the keys the same as there.
 es:
   devise:
+    sessions:
+      new:
+        title: "Inicia sesión en Shadetree"
+        new_here: "¿Primera vez aquí?"
+        create_account: "Crea tu cuenta"
+        forgot: "¿Olvidaste tu contraseña?"
+        remember_me: "No cerrar sesión"
+        remember_me_hint: "En este dispositivo, por 4 semanas."
+        submit: "Iniciar sesión"
+        locked_out: "¿Se bloqueó tu cuenta?"
+        unlock: "Pide un enlace para desbloquearla (en inglés)"
+        too_many: "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en unos minutos."
+    passwords:
+      new:
+        title: "Restablece tu contraseña"
+        lede: "Escribe tu correo y te enviaremos un enlace para elegir una nueva. Por ahora, ese correo y la página para cambiarla están en inglés."
+        submit: "Enviar enlace"
+        too_many: "Demasiadas solicitudes. Inténtalo de nuevo en unos minutos."
     registrations:
       new:
         title: "Crea tu cuenta"
@@ -8,11 +26,11 @@ es:
         lede_trial: "%{cta}. %{note}"
         have_account: "¿Ya tienes una cuenta?"
         sign_in: "Inicia sesión"
-        email: "Correo electrónico de tu negocio"
+        email: "Tu correo electrónico"
         email_help: "Te enviaremos un enlace para confirmarlo. Lo necesitarás antes de enviar algo a tus clientes o a tu equipo."
-        suggestion_html: "¿Quisiste decir %{suggestion}? %{use_it} o %{keep_mine}"
-        use_it: "Usarlo"
-        keep_mine: "dejar el mío"
+        suggestion_html: "¿Quisiste decir %{suggestion}? %{use_it} · %{keep_mine}"
+        use_it: "Sí, usar ese"
+        keep_mine: "No, dejar el mío"
         did_you_mean: "¿Quisiste decir %{email}?"
         use_suggestion: "Usar %{email}"
         keep_typed: "Dejar %{email}"
@@ -21,15 +39,20 @@ es:
         privacy: "política de privacidad"
         create_account: "Crear cuenta"
     shared:
+      links:
+        sign_in: "Iniciar sesión"
+        sign_up: "Crea tu cuenta"
+      card:
+        description: "Inicia sesión en tu cuenta de Shadetree para manejar tus cotizaciones, tu agenda y tus facturas."
       password_field:
         label: "Contraseña"
         help:
-          one: "Al menos %{count} carácter. Unas cuantas palabras sin relación entre sí funcionan bien."
-          other: "Al menos %{count} caracteres. Unas cuantas palabras sin relación entre sí funcionan bien."
+          one: "Al menos %{count} carácter. Unas cuantas palabras al azar funcionan bien."
+          other: "Al menos %{count} caracteres. Unas cuantas palabras al azar funcionan bien."
         strength:
           ok: "Aceptable"
           good: "Buena"
-          strong: "Segura"
+          strong: "Muy buena"
         more_to_go:
           one: "Falta %{count} carácter"
           other: "Faltan %{count} caracteres"
@@ -39,6 +62,8 @@ es:
           one: "Hay una cosa que corregir antes de continuar. Está marcada abajo."
           other: "Hay %{count} cosas que corregir antes de continuar. Cada una está marcada abajo."
   users:
+    omniauth_callbacks:
+      failure: "El inicio de sesión con Google no terminó, así que no cambió nada. Inténtalo de nuevo o usa tu contraseña."
     shared:
       google_button: # ACC-10 on the sign-in and sign-up pages
         continue: "Continuar con Google"
@@ -47,7 +72,7 @@ es:
       create:
         expired: "Esta página estuvo abierta un buen rato. Vuelve a escribir tu contraseña y crea tu cuenta."
         try_again: "Vuelve a escribir tu contraseña y crea tu cuenta."
-        too_many: "Ha habido muchos registros desde tu red. Inténtalo de nuevo en unos minutos."
+        too_many: "Detectamos muchos registros desde tu red. Inténtalo de nuevo en unos minutos."
   activerecord:
     attributes:
       user:
