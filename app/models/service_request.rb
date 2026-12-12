@@ -100,6 +100,16 @@ class ServiceRequest < ApplicationRecord
     contact_name unless same.(client.display_name)
   end
 
+  # F2 (#655): whether the request page calls them a new client. A form request knows whether it
+  # matched someone; one staff logged is from a new client when the client was added for it (in
+  # the day before) and has no earlier request, as when "New client" is used while logging a call.
+  def new_client?
+    return !matched_existing_client if source == "form"
+    return false unless client && client.created_at > created_at - 1.day
+
+    !client.service_requests.where(created_at: ...created_at).where.not(id:).exists?
+  end
+
   # #289: how staff name it in lists (the number is on the request page).
   def title
     return "Request" if service_names.empty?

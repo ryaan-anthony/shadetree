@@ -5,7 +5,7 @@
 <div class="relative" data-controller="catalog-picker"
      data-catalog-picker-url-value="<%= search_admin_catalog_items_path(format: :json) %>"
      data-catalog-picker-storage-key-value="catalog-recent:<%= current_business.uid %>"
-     data-catalog-picker-location-value="<%= location&.uid %>"
+     data-catalog-picker-location-value="<%= location&.uid %>"<%= " ".html_safe + tag.attributes("data-catalog-picker-unpriced-value": current_business.unpriced_label) unless current_business.quotes_on? %><%# F2 (#655): "Priced on the job" %>
      data-action="keydown->catalog-picker#keydown focusout->catalog-picker#blur">
   <label class="label" for="<%= picker_id = "catalog-picker-#{SecureRandom.hex(3)}" %>"><%= label %></label>
   <div class="relative">

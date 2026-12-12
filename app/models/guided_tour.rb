@@ -56,13 +56,13 @@ class GuidedTour
   def can?(permission) = membership.can?(permission)
   def business = membership.business
 
-  # Home shows the setup checklist only to people who can change the business's settings.
-  def checklist? = can?(:business_settings) && checklist&.visible?
+  # Home shows the setup checklist only to Owners (SetupChecklist.for?).
+  def checklist? = SetupChecklist.for?(membership) && checklist&.visible?
 
   def office_stops
     [
-      (checklist? ? stop(:home, %w[checklist home], copy: (business.quotes_on? ? :home_checklist : :home_checklist_jobs)) : stop(:home, %w[home])), # #618
-      (stop(:requests) if can?(:office) && business.requests_on?), # #621: only the stages the business uses
+      (checklist? ? stop(:home, %w[checklist home], copy: (business.quotes_on? ? :home_checklist : :home_checklist_jobs)) : stop(:home, %w[home], copy: (business.quotes_on? ? :home : :home_jobs))), # #618, F2
+      (stop(:requests, copy: (business.quotes_on? ? :requests : :requests_jobs)) if can?(:office) && business.requests_on?), # #621: only the stages the business uses
       (stop(:quotes, link: (sample_quote_link if can?(:business_settings))) if can?(:office) && business.quotes_on?),
       (stop(:schedule) if can?(:schedule)),
       (stop(:invoices) if can?(:office)),

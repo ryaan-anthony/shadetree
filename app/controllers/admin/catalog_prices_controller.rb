@@ -42,9 +42,10 @@ class Admin::CatalogPricesController < Admin::BaseController
   end
 
   def saved_message(count)
-    return "No prices added. Your services stay \"Price on quote\"." if count.zero?
+    label = current_business.unpriced_label # F2 (#655)
+    return "No prices added. Your services stay \"#{label}\"." if count.zero?
 
     rest = @items.size - count
-    "Saved #{helpers.pluralize(count, "price")}." + (rest.positive? ? " #{helpers.pluralize(rest, "service")} still #{rest == 1 ? "says" : "say"} \"Price on quote\"." : "")
+    "Saved #{helpers.pluralize(count, "price")}." + (rest.positive? ? " #{helpers.pluralize(rest, "service")} still #{rest == 1 ? "says" : "say"} \"#{label}\"." : "")
   end
 end

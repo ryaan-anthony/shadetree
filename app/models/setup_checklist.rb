@@ -10,6 +10,10 @@
 class SetupChecklist
   Step = Data.define(:key, :title, :text, :done, :optional, :action)
 
+  # F2 (#655): the checklist is the owner's: an Owner (who has billing) sees it on Home; an Admin
+  # setting things up for them doesn't.
+  def self.for?(membership) = membership.present? && membership.can?(:business_settings) && membership.can?(:billing)
+
   def initialize(business, membership: nil)
     @business = business
     @membership = membership
@@ -206,7 +210,7 @@ class SetupChecklist
 
   def services_text
     return "A price of $0 doesn't count. Give at least one service a price above $0." if unpriced_services? && !services_without_price?
-    return "Give at least one service a price. The rest can stay \"Price on quote\"." if unpriced_services?
+    return "Give at least one service a price. The rest can stay \"#{business.unpriced_label}\"." if unpriced_services?
     return "Start from the common services for your industry, then set your prices." unless preset
 
     "#{preset.item_list.first(3).map(&:name).join(", ")} and more, ready to price."

@@ -11,7 +11,7 @@
     <div class="grid gap-4 sm:grid-cols-2" data-controller="custom-unit">
       <div>
         <%= f.field :unit_price, as: :money, label: "Default price", optional: true, currency: Money.currency(current_business.currency_code).symbol,
-                    help: "Leave blank to price it on each quote." %>
+                    help: "Leave blank to price it #{current_business.priced_where}." %>
         <%= hidden_field_tag "catalog_item[confirm_large]", "", id: nil %><%# #587: a price over $1,000,000 asks first %>
         <% if @item.large_price_unconfirmed? %>
           <label class="mt-2 flex items-center gap-2 text-sm2 font-semibold text-ink">

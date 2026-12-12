@@ -204,6 +204,9 @@ class Business < ApplicationRecord
   # work); Jobs and Invoices are always on. Switching a stage off hides it, never its data.
   def requests_on? = requests_enabled?
   def quotes_on? = quotes_enabled?
+  # F2 (#655): what a service without a price says, and where it's priced instead.
+  def unpriced_label = quotes_on? ? "Price on quote" : "Priced on the job"
+  def priced_where = quotes_on? ? "on each quote" : "on each job"
   # The public request form takes requests only while Requests are on, and the form is.
   def request_form_open? = requests_enabled? && request_form_enabled?
 

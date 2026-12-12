@@ -32,9 +32,15 @@ en:
         home:
           title: "Start here"
           text: "This is Home. It shows what needs you today: new requests, quotes waiting on clients, jobs to book and money owed."
+        home_jobs: # F2 (#655): with Quotes off
+          title: "Start here"
+          text: "This is Home. It shows what needs you today: new requests, jobs to book and money owed."
         requests:
           title: "Requests"
-          text: "New work lands here, from your online request form or from calls you log. One click turns a request into a quote."
+          text: "New work lands here, from your online request form or from calls you log. One click turns a request into a quote, or straight into a job."
+        requests_jobs: # F2 (#655): with Quotes off
+          title: "Requests"
+          text: "New work lands here, from your online request form or from calls you log. One click turns a request into a job."
         quotes:
           title: "Quotes"
           text: "Every quote you send, and where it stands. Clients approve from a link, no account needed. Test quotes you sent yourself are marked Test."
@@ -47,10 +53,10 @@ en:
           text: "Bill for finished work, record payments and see who still owes you."
         settings_owner:
           title: "Settings"
-          text: "Your business details, hours, taxes and branding, and your plan. Clients see these on every quote."
+          text: "Your business details, hours, taxes and branding, and your plan. Clients see these on everything you send them."
         settings:
           title: "Settings"
-          text: "Your business details, hours, taxes and branding. Clients see these on every quote."
+          text: "Your business details, hours, taxes and branding. Clients see these on everything you send them."
       field:
         my_day:
           title: "My day"
@@ -71,10 +77,12 @@ en:
       setting_off: "Tips are off."
       turn_off: "Turn tips off"
       turn_on: "Turn tips on"
-      requests: "Requests from your online form and calls you log land here. Open one to turn it into a quote in one click."
+      requests: "Requests from your online form and calls you log land here. Open one to turn it into a quote or a job in one click."
+      requests_jobs: "Requests from your online form and calls you log land here. Open one to turn it into a job in one click." # F2 (#655): with Quotes off
       quote_builder: "Pick the client, then add what you're doing from Services & prices. It saves as you go, and nothing reaches the client until you send it."
       send: "Check who it's going to, then send it. Or get the link and send it your own way."
       schedule: "Pick an open time to book a visit, then choose who's going. They'll see it on their phone."
       invoices: "Make an invoice from a finished job so its lines come across. Record cash and check payments on the invoice."
       services: "What you sell, with your usual prices. Pick from these when you build a quote; you can still change a price on any quote."
-      settings: "Start with your business details: they go on every quote. Hours, taxes and branding are all in Settings too."
+      services_jobs: "What you sell, with your usual prices. Pick from these when you add work to a job or an invoice; you can still change a price there." # F2 (#655): with Quotes off
+      settings: "Start with your business details: they go on everything you send clients. Hours, taxes and branding are all in Settings too."

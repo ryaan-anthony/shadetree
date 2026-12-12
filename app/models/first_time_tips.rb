@@ -24,7 +24,11 @@ module FirstTimeTips
     key if key && membership.can?(permission) && !membership.tips.key?(key)
   end
 
-  def self.text(key) = I18n.t("guidance.tips.#{key}")
+  # F2 (#655): with Quotes off, a tip that has a "_jobs" wording uses it.
+  def self.text(key, business: nil)
+    key = "#{key}_jobs" if business && !business.quotes_on? && I18n.exists?("guidance.tips.#{key}_jobs")
+    I18n.t("guidance.tips.#{key}")
+  end
 
   # Whether the member's role can open any page with a tip.
   def self.any_for?(membership) = membership&.active? && PAGES.values.any? { |_, permission| membership.can?(permission) }

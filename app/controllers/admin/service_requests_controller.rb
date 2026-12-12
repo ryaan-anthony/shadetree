@@ -1,6 +1,6 @@
 # CLI-04: the request inbox. Requests from the public form (CLI-03) and ones staff log after a
 # call or a visit, by status; opening one records who saw it; "Create quote" turns it into a
-# draft. Office work: technicians can't see requests.
+# draft, and "Create job" into a job (F2). Office work: technicians can't see requests.
 class Admin::ServiceRequestsController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
@@ -88,9 +88,13 @@ class Admin::ServiceRequestsController < Admin::BaseController
   end
 
   # #621: with Quotes off, a request becomes a job directly, pre-filled as a quote would be.
+  # F2 (#655): with Quotes on too, for the office, until it's been quoted (then the quote makes the job).
   def job
     if @request.client.archived?
       return redirect_to(admin_service_request_path(@request), alert: "#{@request.client.display_name} is archived. Restore them to make a job from this request.")
+    end
+    if current_business.quotes_on? && @request.status == "quoted"
+      return redirect_to(admin_service_request_path(@request), alert: "This request has a quote. Its job is made from the quote once it's approved.")
     end
 
     job = @request.create_job!(by: current_user)

@@ -50,7 +50,9 @@ users, which conflicts with the "clients never sign in" principle.
 - **R14** Requests (from the form or entered by staff for phone/walk-in) appear in an inbox with
   status: New, In progress, Quoted, Archived.
 - **R15** From a request, staff can create a quote pre-filled with the client, property,
-  requested services and photos; the request links to resulting quotes.
+  requested services and photos; the request links to resulting quotes. Office staff can instead
+  create a job from it the same way, for work that goes ahead without a quote (an emergency, a
+  price agreed on the phone) (#655).
 - **R16** New request count is visible in navigation and on the dashboard.
 
 ### Request follow-up

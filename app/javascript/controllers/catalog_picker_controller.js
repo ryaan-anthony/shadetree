@@ -5,7 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // and archived items drop out. Recents are a convenience; storage may be empty or blocked.
 export default class extends Controller {
   static targets = ["input", "list", "status"]
-  static values = { url: String, storageKey: String, location: String }
+  static values = { url: String, storageKey: String, location: String, unpriced: { type: String, default: "Price on quote" } }
 
   connect() {
     this.items = []
@@ -81,7 +81,7 @@ export default class extends Controller {
       }
       const price = document.createElement("span")
       price.className = "money text-muted"
-      price.textContent = item.price ? `${item.price} / ${item.unit}` : "Price on quote"
+      price.textContent = item.price ? `${item.price} / ${item.unit}` : this.unpricedValue
       option.append(name, price)
       this.listTarget.append(option)
     })
