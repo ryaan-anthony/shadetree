@@ -89,7 +89,7 @@
       <ul class="mt-10 grid overflow-hidden rounded-card border border-line sm:grid-cols-2 <%= { 1 => "lg:grid-cols-1", 2 => "lg:grid-cols-2", 3 => "lg:grid-cols-3" }.fetch(@plans.size, "lg:grid-cols-4") %>">
         <% @plans.each do |plan| %>
           <li class="border-line p-6 [&:not(:first-child)]:border-t sm:[&:nth-child(2)]:border-t-0 sm:[&:nth-child(even)]:border-l lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:border-t-0">
-            <p class="font-semibold text-ink"><%= plan.name %></p>
+            <p class="font-semibold text-ink"><%= plan_name(plan) %></p>
             <p class="mt-2 text-4xl font-extrabold tracking-tight text-ink"><%= plan_price(plan.monthly_price) %><span class="text-sm font-medium text-muted"><%= t(".per_month") unless plan.free? %></span></p>
             <p class="mt-2 text-sm2 text-muted"><%= plan_quota(plan) %><br><%= plan_team(plan) %></p>
           </li>

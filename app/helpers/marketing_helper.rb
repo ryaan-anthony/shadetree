@@ -12,14 +12,27 @@ module MarketingHelper
   #   trial_cta(pro_plan)    # => "Try Pro free for 14 days"
   #   trial_cta(business)    # => "Start with a Pro trial"
   def trial_cta(plan = nil)
-    trial = Billing.trial_plan or return I18n.t("marketing.trial_cta.start_free")
+    trial_cta_full(plan)&.lines&.first&.strip || I18n.t("marketing.trial_cta.start_free")
+  end
+
+  # The whole wording, every line (nil without a trial).
+  def trial_cta_full(plan)
+    trial = Billing.trial_plan or return
 
     key = if plan.nil? then "main"
     elsif plan.free? then "free_plan"
     elsif plan == trial then "trial_plan"
     else "other_plan"
     end
-    I18n.t("marketing.trial_cta.#{key}", days: Billing.trial_days, plan: trial.name)
+    I18n.t("marketing.trial_cta.#{key}", days: Billing.trial_days, plan: plan_name(trial))
+  end
+
+  # The line a call to action's wording puts under its button: a second line in the locale file
+  # (Spanish's Free button is "Empieza gratis", with the trial note below; review of 2026-12-12).
+  # English keeps it in the button, so this is nil there.
+  def trial_cta_below(plan = nil)
+    full = trial_cta_full(plan) or return
+    full.lines.drop(1).join(" ").squish.presence
   end
 
   # #616: the pricing question on what happens after the trial, in the page's language
@@ -31,9 +44,9 @@ module MarketingHelper
     return unless trial && free && trial != free
 
     changes = trial_end_changes(Billing::PlanChanges.new(from: trial, to: free))
-    answer = [ I18n.t("marketing.trial_end.moves", free: free.name),
-               (I18n.t("marketing.trial_end.compared", trial: trial.name, changes:) if changes),
-               I18n.t("marketing.trial_end.nothing_deleted", free: free.name, people_question: I18n.t("pricing.index.people_question")),
+    answer = [ I18n.t("marketing.trial_end.moves", free: plan_name(free)),
+               (I18n.t("marketing.trial_end.compared", trial: plan_name(trial), changes:) if changes),
+               I18n.t("marketing.trial_end.nothing_deleted", free: plan_name(free), people_question: I18n.t("pricing.index.people_question")),
                I18n.t("marketing.trial_end.any_time") ].compact.join(" ")
     [ I18n.t("marketing.trial_end.question", days: Billing.trial_days), answer ]
   end
@@ -49,7 +62,8 @@ module MarketingHelper
     items << I18n.t("marketing.trial_end.features_off", count: off.size, features: off.to_sentence) if off.any?
     items << I18n.t("marketing.trial_end.powered_by") if changes.lost?("remove_powered_by")
     last = I18n.t("marketing.trial_end.last_connector")
-    items.to_sentence(words_connector: "; ", last_word_connector: last, two_words_connector: last) if items.any?
+    between = I18n.t("marketing.trial_end.connector")
+    items.to_sentence(words_connector: between, last_word_connector: last, two_words_connector: last) if items.any?
   end
 
   # A limit's name in the page's language: "Clients served a month".
@@ -65,7 +79,7 @@ module MarketingHelper
   # The nav's button on a phone, where the full wording doesn't fit: "Try Pro free".
   def trial_cta_short
     trial = Billing.trial_plan or return I18n.t("marketing.trial_cta.start_free")
-    I18n.t("marketing.trial_cta.short", plan: trial.name)
+    I18n.t("marketing.trial_cta.short", plan: plan_name(trial))
   end
 
   # PLT-24: the trial wording is longer in Spanish, so its buttons may wrap onto a second line on
@@ -94,6 +108,30 @@ module MarketingHelper
   def plan_storage_size(plan)
     bytes = plan.limits["storage_bytes"] or return
     number_to_human_size(bytes, precision: 3, strip_insignificant_zeros: true)
+  end
+
+  # The pricing question on storage: "1 GB on Free, 50 GB on Pro, and 150 GB on Business". Every
+  # plan is named, one without a limit as "unlimited", so the answer never runs empty (review of
+  # 2026-12-12: plans made before #615 had no storage_bytes, and the answer read "attachments: .").
+  def plan_storage_sizes(plans)
+    plans.map do |plan|
+      I18n.t("pricing.index.storage_size", size: plan_storage_size(plan) || I18n.t("marketing.trial_end.unlimited"), plan: plan_name(plan))
+    end.to_sentence
+  end
+
+  # A pricing answer. English is one paragraph; a translation may break one into lines, where a
+  # line starting "- " is a bullet (Spanish since the review of 2026-12-12).
+  def faq_answer(text)
+    classes = "pb-5 text-[0.9375rem] leading-relaxed text-subtle"
+    lines = text.to_s.split("\n").map(&:strip).compact_blank
+    return tag.p(text, class: classes) if lines.size <= 1
+
+    blocks = lines.slice_when { |a, b| a.start_with?("- ") != b.start_with?("- ") }.map do |group|
+      next safe_join(group.map { tag.p(_1) }) unless group.first.start_with?("- ")
+
+      tag.ul(safe_join(group.map { tag.li(_1.delete_prefix("- ").upcase_first) }), class: "list-disc space-y-1 pl-5")
+    end
+    tag.div(safe_join(blocks), class: "#{classes} space-y-2")
   end
 
   # "2 team members", "Unlimited team members".
@@ -147,6 +185,11 @@ module MarketingHelper
 
     I18n.t("plan_descriptions.#{plan.key}", default: plan.description.to_s)
   end
+
+  # A plan's name as the page shows it. English shows the plan's own (operators can rename it);
+  # Spanish calls Free "Gratis" in display text only (marketing_data.es.yml plan_names; owner,
+  # 2026-12-12). Billing and the app keep the plan's name.
+  def plan_name(plan) = in_language(plan.name, "plan_names.#{plan.key}")
 
   def industry_name(industry) = in_language(industry.name, "industries.#{industry.key}")
   def industry_options = Industry.all.map { [ industry_name(_1), _1.key ] }

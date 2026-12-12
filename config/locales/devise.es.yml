@@ -1,0 +1,68 @@
+# PLT-24 (#604): Spanish for devise.en.yml, with the same keys. Since the review of 2026-12-12,
+# sign-in and "Forgot password?" are in Spanish under /es, so their messages are too (a wrong
+# password, a locked account, "we sent you a link"). Messages shown in the app after signing in
+# or up stay English until phase 2 (Users::SessionsController, Users::RegistrationsController).
+es:
+  devise:
+    confirmations:
+      confirmed: "Confirmamos tu correo electrónico."
+      send_instructions: "En unos minutos recibirás un correo con instrucciones para confirmar tu correo electrónico."
+      send_paranoid_instructions: "Si tu correo está registrado, en unos minutos recibirás un correo con instrucciones para confirmarlo."
+    failure:
+      already_authenticated: "Ya iniciaste sesión."
+      inactive: "Tu cuenta todavía no está activada."
+      invalid: "%{authentication_keys} o contraseña incorrectos."
+      locked: "Tu cuenta está bloqueada."
+      last_attempt: "Te queda un intento antes de que se bloquee tu cuenta."
+      not_found_in_database: "%{authentication_keys} o contraseña incorrectos."
+      timeout: "Tu sesión expiró. Vuelve a iniciar sesión para continuar."
+      unauthenticated: "Inicia sesión o crea una cuenta para continuar."
+      unconfirmed: "Confirma tu correo electrónico para continuar."
+      session_ended: "Se cerró la sesión de este navegador desde otro dispositivo. Vuelve a iniciar sesión para continuar."
+    mailer:
+      confirmation_instructions:
+        subject: "Confirma tu correo para Shadetree"
+      reset_password_instructions:
+        subject: "Instrucciones para restablecer tu contraseña"
+      unlock_instructions:
+        subject: "Instrucciones para desbloquear tu cuenta"
+      email_changed:
+        subject: "Tu correo cambió"
+      password_change:
+        subject: "Tu contraseña cambió"
+    omniauth_callbacks:
+      failure: "No pudimos verificar tu cuenta de %{kind} porque \"%{reason}\"."
+      success: "Iniciaste sesión con tu cuenta de %{kind}."
+    passwords:
+      no_token: "Solo puedes abrir esta página desde un correo para restablecer tu contraseña. Si vienes de ese correo, revisa que hayas usado el enlace completo."
+      send_instructions: "En unos minutos recibirás un correo con instrucciones para restablecer tu contraseña."
+      send_paranoid_instructions: "Si tu correo está registrado, en unos minutos recibirás un enlace para restablecer tu contraseña (en inglés)."
+      updated: "Cambiamos tu contraseña. Ya iniciaste sesión."
+      updated_not_active: "Cambiamos tu contraseña."
+    registrations:
+      destroyed: "Tu cuenta se canceló. Esperamos verte pronto."
+      signed_up: "¡Bienvenido! Tu cuenta está lista."
+      signed_up_but_inactive: "Tu cuenta está lista, pero no pudimos iniciar tu sesión porque todavía no está activada."
+      signed_up_but_locked: "Tu cuenta está lista, pero no pudimos iniciar tu sesión porque está bloqueada."
+      signed_up_but_unconfirmed: "Te enviamos un correo con un enlace de confirmación. Ábrelo para activar tu cuenta."
+      update_needs_confirmation: "Guardado. Te enviamos un enlace a tu nueva dirección: ábrelo para terminar el cambio."
+      updated: "Actualizamos tu cuenta."
+      updated_but_not_signed_in: "Actualizamos tu cuenta, pero como cambiaste tu contraseña, tienes que volver a iniciar sesión."
+    sessions:
+      signed_in: "Iniciaste sesión."
+      signed_out: "Cerraste sesión."
+      already_signed_out: "Cerraste sesión."
+    unlocks:
+      send_instructions: "En unos minutos recibirás un correo con instrucciones para desbloquear tu cuenta."
+      send_paranoid_instructions: "Si tu cuenta existe, en unos minutos recibirás un correo con instrucciones para desbloquearla."
+      unlocked: "Desbloqueamos tu cuenta. Inicia sesión para continuar."
+  errors:
+    messages:
+      already_confirmed: "ya estaba confirmado; intenta iniciar sesión"
+      confirmation_period_expired: "debe confirmarse en %{period}; pide un enlace nuevo"
+      expired: "expiró; pide uno nuevo"
+      not_found: "no se encontró"
+      not_locked: "no estaba bloqueado"
+      not_saved:
+        one: "Un error impidió guardar este %{resource}:"
+        other: "%{count} errores impidieron guardar este %{resource}:"

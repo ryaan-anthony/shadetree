@@ -33,14 +33,16 @@ class SpanishMarketingTest < ApplicationSystemTestCase
     settings.trial_days, settings.trial_plan = 14, "pro"
     [ [ 360, 740 ], [ 1024, 800 ], [ 1280, 800 ] ].each do |width, height|
       page.current_window.resize_to(width, height)
-      %w[/es /es/features /es/pricing /es/about /es/users/sign_up].each do |path|
+      %w[/es /es/features /es/pricing /es/about /es/users/sign_up /es/users/sign_in].each do |path|
         visit path
         assert_selector "header a", text: "Prueba Pro gratis"
         assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("window.innerWidth"), "#{path} at #{width} px"
       end
     end
     visit "/es/pricing"
-    assert_selector "#main-cta a", text: "Empieza tu prueba de 14 días del plan Pro"
+    assert_selector "#main-cta a", text: "Prueba el plan Pro gratis por 14 días"
+    assert_selector "#plan-free a", text: "Empieza gratis" # its trial note is under it (review of 2026-12-12)
+    assert_selector "#plan-free a + p", text: "Incluye una prueba de 14 días del plan Pro."
   ensure
     settings.trial_days = 0
   end
@@ -76,15 +78,15 @@ class SpanishMarketingTest < ApplicationSystemTestCase
     assert_text "Falta 1 carácter"
     fill_in "Contraseña", with: "una frase bastante larga"
     assert_selector "[data-password-strength-target=status]", text: "La contraseña ya es lo bastante larga.", visible: :all
-    fill_in "Correo electrónico de tu negocio", with: "ana@gmial.com"
+    fill_in "Tu correo electrónico", with: "ana@gmial.com"
     find_field("Nombre").click
     assert_selector "#email-suggestion", text: "¿Quisiste decir ana@gmail.com?"
     click_on "Usar ana@gmail.com"
-    assert_field "Correo electrónico de tu negocio", with: "ana@gmail.com"
+    assert_field "Tu correo electrónico", with: "ana@gmail.com"
   end
 
   test "the Spanish pages pass axe, wide and on a phone" do
-    pages = [ "/es", "/es/features", "/es/pricing", "/es/about", "/es/contact", "/es/users/sign_up" ]
+    pages = [ "/es", "/es/features", "/es/pricing", "/es/about", "/es/contact", "/es/users/sign_up", "/es/users/sign_in", "/es/users/password/new" ]
     assert_accessible(*pages)
     page.current_window.resize_to(360, 740)
     assert_accessible(*pages, "/pricing")

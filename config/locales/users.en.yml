@@ -1,8 +1,27 @@
 # PLT-24 (#604): the sign-up page reached from the marketing site (devise/registrations/new), the
-# shared pieces it shows (password strength, the error summary) and the User words its errors use.
-# Spanish twin in users.es.yml, with the same keys.
+# shared pieces it shows (password strength, the error summary) and the User words its errors use;
+# since the review of 2026-12-12 also sign-in and "Forgot password?" (devise/sessions/new,
+# devise/passwords/new). Spanish twin in users.es.yml, with the same keys.
 en:
   devise:
+    sessions:
+      new:
+        title: "Sign in to Shadetree"
+        new_here: "New here?"
+        create_account: "Create an account"
+        forgot: "Forgot password?"
+        remember_me: "Keep me signed in"
+        remember_me_hint: "On this device for 4 weeks."
+        submit: "Sign in"
+        locked_out: "Locked out?"
+        unlock: "Get an unlock link"
+        too_many: "Too many sign-in attempts. Try again in a few minutes."
+    passwords:
+      new:
+        title: "Reset your password"
+        lede: "Enter your email and we'll send you a link to choose a new one."
+        submit: "Send reset link"
+        too_many: "Too many reset requests. Try again in a few minutes."
     registrations:
       new:
         title: "Create your account"
@@ -26,6 +45,13 @@ en:
         privacy: "privacy policy"
         create_account: "Create account"
     shared:
+      # Below the reset and unlock forms.
+      links:
+        sign_in: "Sign in"
+        sign_up: "Create an account"
+      # The description of sign-in for search engines and link previews.
+      card:
+        description: "Sign in to your Shadetree account to run your quotes, schedule and invoices."
       password_field:
         label: "Password"
         help:

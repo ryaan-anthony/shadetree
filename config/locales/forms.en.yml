@@ -6,6 +6,10 @@ en:
     expired: "This page was open for a while. Check your details and send it again."
     too_fast: "Check your details, then send it again."
     reused: "Check your details, then send it again."
+  shared:
+    form_guard:
+      # The hidden field only bots fill in.
+      website: "Leave this empty"
   forms:
     required_legend_html: "Fields marked %{mark} are required."
   components:

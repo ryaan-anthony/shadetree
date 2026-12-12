@@ -1,24 +1,27 @@
+<%# PLT-24: in Spanish at /es/users/sign_in (review of 2026-12-12); the app it leads to is English until phase 2. %>
+<%# Inside the card's block a lazy t(".key") would look under the card's path, so keys are written in full. %>
+<% spanish = I18n.locale != I18n.default_locale %>
 <%= render layout: "devise/shared/card", locals: {
-      title: "Sign in to Shadetree",
-      footer: safe_join([ "New here? ", link_to("Create an account", new_registration_path(resource_name), class: "font-semibold text-canopy hover:underline"),
-                          # PLT-24: sign-in is only in English, so Spanish sign-up stays one tap away.
-                          tag.p(link_to(t("shared.marketing.language_hint.sign_up", locale: :es), new_user_registration_path(locale: :es), lang: "es", hreflang: "es", class: "hover:underline"), class: "mt-2 text-sm2") ]) } do %>
+      title: t("devise.sessions.new.title"),
+      footer: safe_join([ t("devise.sessions.new.new_here"), " ", link_to(t("devise.sessions.new.create_account"), new_registration_path(resource_name), class: "font-semibold text-canopy hover:underline"),
+                          # PLT-24: on the English page, Spanish sign-up stays one tap away.
+                          (tag.p(link_to(t("shared.marketing.language_hint.sign_up", locale: :es), new_user_registration_path(locale: :es), lang: "es", hreflang: "es", class: "hover:underline"), class: "mt-2 text-sm2") unless spanish) ].compact) } do %>
   <%= render "users/shared/google_button", remember: true %><%# ACC-10 %>
   <%= form_for(resource, as: resource_name, url: session_path(resource_name), data: { turbo: false }) do |f| %><%# a new session means a new CSP nonce: load the next page in full (PLT-13) %>
     <%= f.field :email, as: :email, autofocus: resource.email.blank?, autocomplete: "email", required: true %><%# filled in after confirming: the password is next %>
     <div class="field">
       <div class="mb-1.5 flex items-baseline justify-between">
         <%= f.label :password, class: "label mb-0" %>
-        <%= link_to "Forgot password?", new_password_path(resource_name), class: "text-sm2 font-semibold text-canopy hover:underline" %>
+        <%= link_to t("devise.sessions.new.forgot"), new_password_path(resource_name), class: "text-sm2 font-semibold text-canopy hover:underline" %>
       </div>
       <%= f.password_field :password, autocomplete: "current-password", required: true, class: "input", autofocus: resource.email.present? %>
     </div>
     <% if devise_mapping.rememberable? %>
-      <div class="field"><%= f.check :remember_me, label: "Keep me signed in", hint: "On this device for 4 weeks." %></div>
+      <div class="field"><%= f.check :remember_me, label: t("devise.sessions.new.remember_me"), hint: t("devise.sessions.new.remember_me_hint") %></div>
     <% end %>
-    <%= f.submit_button "Sign in", size: :lg, class: "mt-5 w-full" %>
+    <%= f.submit_button t("devise.sessions.new.submit"), size: :lg, class: "mt-5 w-full" %>
   <% end %>
   <p class="mt-4 text-center text-sm2 text-muted">
-    Locked out? <%= link_to "Get an unlock link", new_unlock_path(resource_name), class: "font-medium text-subtle underline" %>
+    <%= t("devise.sessions.new.locked_out") %> <%= link_to t("devise.sessions.new.unlock"), new_unlock_path(resource_name), class: "font-medium text-subtle underline" %>
   </p>
 <% end %>

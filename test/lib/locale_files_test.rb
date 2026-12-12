@@ -59,5 +59,6 @@ class LocaleFilesTest < ActiveSupport::TestCase
     assert_equal Plan::FEATURES.keys.sort, data["plan_features"].keys.sort
     assert_equal Plan::LIMITS.keys.sort, data["plan_limits"].keys.sort
     assert_equal YAML.safe_load_file(Plan::SOURCE).keys.sort, data["plan_descriptions"].keys.sort
+    assert_empty data.fetch("plan_names", {}).keys - YAML.safe_load_file(Plan::SOURCE).keys, "plan_names only names seeded plans"
   end
 end

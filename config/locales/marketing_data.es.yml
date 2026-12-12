@@ -6,6 +6,8 @@
 #   plan_limits        Plan::LIMITS (the pricing page's question on the trial's end, #616)
 #   plan_descriptions  db/seeds/plans.yml (operators can edit a plan's English description; a plan
 #                      with no key here shows its English one on Spanish pages)
+#   plan_names         seeded plans whose name reads differently in Spanish display text (owner,
+#                      2026-12-12: "plan Gratis"); billing and the app keep the plan's own name
 es:
   industries:
     landscaping: "Jardinería y mantenimiento de pasto"
@@ -22,7 +24,7 @@ es:
     pool: "Albercas y spas"
     pest: "Control de plagas"
     pressure_washing: "Lavado a presión"
-    junk_removal: "Retiro de escombros y cosas viejas"
+    junk_removal: "Retiro de basura y muebles viejos"
     appliance_repair: "Reparación de electrodomésticos"
     remodeling: "Remodelaciones"
     tree_care: "Cuidado de árboles"
@@ -45,6 +47,8 @@ es:
     active_automations: "Automatizaciones activas"
     storage_bytes: "Fotos y archivos adjuntos"
   plan_descriptions:
-    free: "Todo lo que necesitas para cotizar, programar y cobrar."
-    pro: "Para un equipo con mucho trabajo que atiende clientes cada semana."
-    business: "Personas y sucursales ilimitadas."
+    free: "Todo lo que necesitas para cotizar, agendar y cobrar."
+    pro: "Para equipos con mucho trabajo que atienden clientes cada semana."
+    business: "Miembros del equipo y sucursales ilimitados."
+  plan_names:
+    free: "Gratis"

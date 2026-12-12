@@ -4,6 +4,10 @@ es:
     expired: "Esta página estuvo abierta un buen rato. Revisa tus datos y vuelve a enviarla."
     too_fast: "Revisa tus datos y vuelve a enviarla."
     reused: "Revisa tus datos y vuelve a enviarla."
+  shared:
+    form_guard:
+      # The hidden field only bots fill in.
+      website: "Deja este campo vacío"
   forms:
     required_legend_html: "Los campos marcados con %{mark} son obligatorios."
   components:

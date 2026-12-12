@@ -156,4 +156,19 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     assert_no_match(/coming soon; until then/, response.body)
     assert_select "#faq ~ div details p", text: /runs to the end of what you’ve paid for, then you’re on Free/
   end
+
+  # Review of 2026-12-12: staging's plans predate #615 and had no storage_bytes, so the answer read
+  # "Photos and attachments have room on every plan: ." in both languages. Every plan is named now,
+  # and AddStorageLimitsToPlans gives the seeded plans their sizes (test/models/plan_storage_migration_test.rb).
+  test "the storage question always names a size for every plan, in both languages" do
+    get pricing_path
+    assert_select "#faq ~ div details p", text: /have room on every plan: 1 GB on Free, 50 GB on Pro, and 150 GB on Business\./
+    get "/es/pricing"
+    assert_select "#faq ~ div details p", text: /fotos y archivos adjuntos: 1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business\./
+
+    plans(:business).update!(limits: plans(:business).limits.except("storage_bytes"))
+    get "/pricing"
+    assert_select "#faq ~ div details p", text: /1 GB on Free, 50 GB on Pro, and unlimited on Business\./
+    assert_no_match(/attachments: \./, response.body)
+  end
 end

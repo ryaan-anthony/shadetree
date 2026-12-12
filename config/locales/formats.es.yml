@@ -13,6 +13,9 @@ es:
       short: "%-d de %b, %-l:%M %P"
       time: "%-l:%M %P"
       long: "%A %-d de %B de %Y a las %-l:%M %P %Z"
+    # %P writes these in lower case: "3:04 p. m.", as the site's copy does (review of 2026-12-12).
+    am: "a. m."
+    pm: "p. m."
   number:
     format:
       delimiter: ","
