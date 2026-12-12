@@ -159,7 +159,7 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
 
   # Review of 2026-12-12: staging's plans predate #615 and had no storage_bytes, so the answer read
   # "Photos and attachments have room on every plan: ." in both languages. Every plan is named now,
-  # and AddStorageLimitsToPlans gives the seeded plans their sizes (test/models/plan_storage_migration_test.rb).
+  # one without a size as unlimited (giving old plans their sizes is billing work: #625).
   test "the storage question always names a size for every plan, in both languages" do
     get pricing_path
     assert_select "#faq ~ div details p", text: /have room on every plan: 1 GB on Free, 50 GB on Pro, and 150 GB on Business\./

@@ -110,11 +110,11 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       details = css_select("#faq ~ div details").find { _1.text.include?("después de la prueba") }
       answer = details.text.squish
       # Short bullets (review of 2026-12-12), built from the plans.
-      assert_equal [ "Si no has elegido un plan, tu negocio pasa solo al plan Gratis. Como nunca registraste una tarjeta, no se te cobra nada.",
+      assert_equal [ "Si no has elegido un plan, tu negocio pasa automáticamente al plan Gratis. Como nunca registraste una tarjeta, no se te cobra nada.",
                      "Lo que cambia frente al plan Pro:", "No se borra nada:", "Puedes elegir un plan antes o después de que termine la prueba." ],
                    details.css("p").map(&:text)
-      assert_equal [ "Clientes atendidos al mes: 10 (antes, sin límite)", "Miembros del equipo: 2 (antes, 5)",
-                     "Fotos y archivos adjuntos: 1 GB (antes, 50 GB)",
+      assert_equal [ "Clientes atendidos al mes: 10 (durante la prueba: sin límite)", "Miembros del equipo: 2 (durante la prueba: 5)",
+                     "Fotos y archivos adjuntos: 1 GB (durante la prueba: 50 GB)",
                      "Se desactivan: plantillas de mensajes editables, automatizaciones y roles personalizados",
                      "Vuelve a aparecer “Powered by Shadetree”" ], details.css("ul").first.css("li").map(&:text)
       assert_includes answer, "Si tu equipo es más grande, se ajusta al tamaño del plan Gratis (consulta “¿Cobran por persona?”)."
@@ -126,7 +126,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
 
       plans(:free).update!(limits: plans(:free).limits.merge("team_members" => 3))
       get "/es/pricing"
-      assert_select "#faq ~ div details li", text: "Miembros del equipo: 3 (antes, 5)"
+      assert_select "#faq ~ div details li", text: "Miembros del equipo: 3 (durante la prueba: 5)"
     end
 
     with_trial(0) do
@@ -333,5 +333,38 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     time = Time.zone.parse("2026-11-17 15:04")
     assert_equal "3:04 p. m.", I18n.l(time, format: :time, locale: :es)
     assert_equal "3:04 PM", I18n.l(time, format: :time, locale: :en)
+  end
+
+  test "a Google sign-in that didn't finish goes back to the sign-in page in the language it started from" do
+    with_google_sign_in do
+      OmniAuth.config.mock_auth[:google_oauth2] = :access_denied
+      logger, OmniAuth.config.logger = OmniAuth.config.logger, Logger.new(nil)
+      post user_google_oauth2_omniauth_authorize_path, headers: { "Referer" => "http://www.example.com/es/users/sign_in" }
+      follow_redirect! while response.redirect? && response.location.include?("/users/auth/")
+      assert_redirected_to "/es/users/sign_in"
+      assert_match "no terminó", flash[:alert]
+
+      post user_google_oauth2_omniauth_authorize_path, headers: { "Referer" => "http://www.example.com/users/sign_in" }
+      follow_redirect! while response.redirect? && response.location.include?("/users/auth/")
+      assert_redirected_to "/users/sign_in"
+      assert_match "didn't finish", flash[:alert]
+    ensure
+      OmniAuth.config.logger = logger
+    end
+  end
+
+  test "robots.txt treats the Spanish sign-in and sign-up like the English ones" do
+    get "/robots.txt"
+    %w[/users/sign_in /users/sign_up /es/users/sign_in /es/users/sign_up].each { assert_includes response.body, "Allow: #{_1}\n" }
+    assert_includes response.body, "Disallow: /es/users/\n"
+  end
+
+  test "the Spanish home page's structured data calls Free Gratis" do
+    get "/es"
+    offers = JSON.parse(css_select("script[type='application/ld+json']").first.text).last["offers"]
+    assert_includes offers.map { _1["name"] }, "Gratis"
+    get "/"
+    offers = JSON.parse(css_select("script[type='application/ld+json']").first.text).last["offers"]
+    assert_includes offers.map { _1["name"] }, "Free"
   end
 end

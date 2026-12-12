@@ -6,8 +6,8 @@ class SeoController < ApplicationController
   # PLT-24 (#604): the marketing pages that are also in Spanish, under /es.
   SPANISH = %i[root_path features_path pricing_path about_path contact_path].freeze
   # The operator console isn't listed: it answers "not found" to everyone else.
-  PRIVATE = %w[/admin /c/ /invitations/ /users/ /up$].freeze
-  FINDABLE = %w[/users/sign_in /users/sign_up].freeze
+  PRIVATE = %w[/admin /c/ /invitations/ /users/ /es/users/ /up$].freeze
+  FINDABLE = %w[/users/sign_in /users/sign_up /es/users/sign_in /es/users/sign_up].freeze
 
   def robots
     lines = [ "User-agent: *", *FINDABLE.map { "Allow: #{_1}" }, *PRIVATE.map { "Disallow: #{_1}" }, "",

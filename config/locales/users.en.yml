@@ -70,6 +70,8 @@ en:
           one: "One thing to fix before continuing. Each one is marked below."
           other: "%{count} things to fix before continuing. Each one is marked below."
   users:
+    omniauth_callbacks:
+      failure: "Google sign-in didn't finish, so nothing changed. Try again, or use your password."
     shared:
       google_button: # ACC-10 on the sign-in and sign-up pages
         continue: "Continue with Google"

@@ -4,10 +4,10 @@ es:
     sessions:
       new:
         title: "Inicia sesión en Shadetree"
-        new_here: "¿Eres nuevo?"
+        new_here: "¿Primera vez aquí?"
         create_account: "Crea tu cuenta"
         forgot: "¿Olvidaste tu contraseña?"
-        remember_me: "Mantener la sesión iniciada"
+        remember_me: "No cerrar sesión"
         remember_me_hint: "En este dispositivo, por 4 semanas."
         submit: "Iniciar sesión"
         locked_out: "¿Se bloqueó tu cuenta?"
@@ -62,6 +62,8 @@ es:
           one: "Hay una cosa que corregir antes de continuar. Está marcada abajo."
           other: "Hay %{count} cosas que corregir antes de continuar. Cada una está marcada abajo."
   users:
+    omniauth_callbacks:
+      failure: "El inicio de sesión con Google no terminó, así que no cambió nada. Inténtalo de nuevo o usa tu contraseña."
     shared:
       google_button: # ACC-10 on the sign-in and sign-up pages
         continue: "Continuar con Google"

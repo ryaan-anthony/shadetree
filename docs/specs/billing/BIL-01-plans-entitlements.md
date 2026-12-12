@@ -78,7 +78,8 @@ change without a deploy, and give the whole app one way to ask "can this busines
 - `Plan` (platform-wide): key, name, description, public, default, position, monthly and annual
   prices, provider price references, `limits` and `features` (JSON by key; a missing limit is
   unlimited). `db/seeds/plans.yml` holds Free, Pro and Business (#615); `Plan.sync!` (every
-  `db:seed` and `db:prepare`) adds missing plans and never overwrites edits.
+  `db:seed` and `db:prepare`) adds missing plans and never overwrites edits, except that on
+  staging every deploy re-applies the seed (owner, 2026-12-12: staging's data isn't kept).
 - Each business has a `plan` (the default, Free, when created; the migration moved existing
   businesses to Free) and `plan_overrides` for comped limits or features.
 - `Entitlements.for(business)` (also `business.entitlements`): `feature?`, `limit`,

@@ -51,7 +51,7 @@ module SeoHelper
         "applicationCategory" => "BusinessApplication", "operatingSystem" => "Web",
         "description" => t("seo.default_description"),
         "offers" => plans.map do |plan|
-          { "@type" => "Offer", "name" => plan.name, "price" => plan.monthly_price.to_s, "priceCurrency" => plan.currency,
+          { "@type" => "Offer", "name" => plan_name(plan), "price" => plan.monthly_price.to_s, "priceCurrency" => plan.currency,
             "priceSpecification" => { "@type" => "UnitPriceSpecification", "price" => plan.monthly_price.to_s,
                                       "priceCurrency" => plan.currency, "billingDuration" => "P1M" } }
         end }

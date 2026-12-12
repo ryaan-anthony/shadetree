@@ -66,9 +66,10 @@ es:
     trial_end:
       question: "¿Qué pasa después de la prueba de %{days} días?"
       # Short bullets (review of 2026-12-12): each line starting "- " is one.
-      moves: "Si no has elegido un plan, tu negocio pasa solo al plan %{free}. Como nunca registraste una tarjeta, no se te cobra nada."
+      moves: "Si no has elegido un plan, tu negocio pasa automáticamente al plan %{free}. Como nunca registraste una tarjeta, no se te cobra nada."
       compared: "\nLo que cambia frente al plan %{trial}:\n- %{changes}"
-      limit: "%{label}: %{to} (antes, %{from})"
+      # The trial's plan is named in the line above ("frente al plan Pro"); the key has no plan name.
+      limit: "%{label}: %{to} (durante la prueba: %{from})"
       unlimited: "sin límite"
       features_off:
         one: "se desactiva: %{features}"
@@ -132,7 +133,7 @@ es:
           name: "INV-2210"
           status: "Pagada"
           detail: "$760.00 con cheque"
-      quotes_title: "Cotizaciones que te hacen ver como la empresa más grande de la zona."
+      quotes_title: "Cotizaciones que te hacen ver como una empresa grande."
       quotes_text: "Tu logo, tu color, tus palabras. Los clientes abren una página clara en su celular y ahí mismo la aprueban y la firman. Sin cuentas ni apps que descargar."
       quotes_checks:
         - "Empieza con tus propios servicios y precios, y ajusta lo que necesites en cada trabajo"
@@ -344,7 +345,7 @@ es:
       who_heading: "Quién lo hace"
       founder:
         - "Soy Ryan Tulino. De los 20 a los 30 años trabajé en servicios para el hogar: limpieza de alfombras, mudanzas, jardinería, mantenimiento de pasto, control de plagas, pintura y construcción. Después me cambié a la tecnología."
-        - "Soy bueno con la herramienta y casi todo en la casa lo arreglo yo mismo, y buena parte de mi familia tiene negocios de servicios para el hogar. Así que conozco el trabajo y a la gente que lo hace."
+        - "Me doy maña con las herramientas y casi todo en la casa lo arreglo yo mismo, y buena parte de mi familia tiene negocios de servicios para el hogar. Así que conozco el trabajo y a la gente que lo hace."
         - "Creo que el trabajo de oficina debe adaptarse al trabajo de campo en lugar de estorbarlo, y que los clientes merecen la mejor experiencia posible. Para ellos debe ser fácil saber cuándo está agendado el trabajo, qué se va a hacer y cuánto va a costar."
         - "La transparencia es un principio fundamental para mí, y para Shadetree."
       get_in_touch: "Escríbenos"

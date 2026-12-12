@@ -109,7 +109,7 @@ tradesperson check** are those words.
 | Quote it. Book it. Get paid. | Cotiza. Agenda. Cobra. | Cotiza. Programa. Cobra. / Cotiza. Reserva. Cobra. | A slogan; "Agenda." can read as the noun "the schedule". |
 | Made for the people who keep neighborhoods running. | Hecho para la gente que hace funcionar los vecindarios. | …que mantiene en marcha los vecindarios / …que cuida las colonias | Review of 2026-12-12 ("mantiene en marcha" was stiff); "vecindario" is fine in US Spanish. |
 | Software for the crews who keep neighborhoods running. | Software para los equipos que hacen funcionar los vecindarios. | …que mantienen en marcha los vecindarios | As above. |
-| Quotes that look like you're the big company in town. | Cotizaciones que te hacen ver como la empresa más grande de la zona. | …como la gran empresa del lugar / …como los grandes | Idiom; "del lugar" was stiff (review of 2026-12-12). |
+| Quotes that look like you're the big company in town. | Cotizaciones que te hacen ver como una empresa grande. | …como la empresa más grande de la zona / …como la gran empresa del lugar | Idiom; no claim to be the biggest (review of 2026-12-12). |
 | Free until it's paying for itself. | Gratis hasta que se pague solo. | Gratis hasta que te deje ganancias / Gratis mientras empiezas | Idiom; the joke may not land. |
 | From "can you give me a price?" to paid, in one place. | Desde "¿cuánto me cobras?" hasta el pago, en un solo lugar. | "¿me pasas un precio?" / "¿cuánto sale?" | The customer's question is very regional. |
 | …invoices written up on Sunday night. | …facturas hechas el domingo en la noche. | …el domingo por la noche | "En la noche" is Latin American, "por la noche" more neutral. |
@@ -131,7 +131,7 @@ tradesperson check** are those words.
 | forever (under $0) | para siempre | sin límite de tiempo | Reads oddly next to a price. |
 | What we promise / Who builds it | Lo que prometemos / Quién lo hace | Nuestras promesas / Quién está detrás | Headings. |
 | About (menu) | Nosotros | Quiénes somos, Acerca de | "Acerca de" is a literal translation. |
-| I'm handy and fix most things around the house myself | Soy bueno con la herramienta y casi todo en la casa lo arreglo yo mismo | Soy hábil con las manos… / Soy bueno para los arreglos | Ryan's own voice, more of a tradesperson's (review of 2026-12-12). |
+| I'm handy and fix most things around the house myself | Me doy maña con las herramientas y casi todo en la casa lo arreglo yo mismo | Soy hábil con las manos… / Soy bueno para los arreglos | Ryan's own voice, more of a tradesperson's (review of 2026-12-12). |
 | Transparency is a first principle for me | La transparencia es un principio fundamental para mí | …es lo primero para mí | "First principle" is a concept, not a ranking. |
 | (en inglés) after Terms, Help | Términos (en inglés) | Términos (solo en inglés) | Label for pages not yet translated. |
 | Work email | Tu correo electrónico | Correo electrónico de tu negocio, Correo del trabajo | Many small trades use a personal Gmail (review of 2026-12-12). |
@@ -145,7 +145,7 @@ tradesperson check** are those words.
 | One extra job a month covers Pro. | Con un trabajo extra al mes, el plan Pro se paga solo. | Un trabajo extra al mes cubre el plan Pro | #615; echoes "Gratis hasta que se pague solo". |
 | Visit reminders and “On my way” | Recordatorios de visitas y aviso de “Voy en camino” | “En camino” | #615; the app's button is still English ("On my way") until phase 2. |
 | What happens after the 14-day trial? (pricing question, #616) | ¿Qué pasa después de la prueba de 14 días? | ¿Qué pasa cuando termina la prueba de 14 días? | #616; matches "¿Qué pasa cuando llego a mi límite?". |
-| clients served a month from unlimited to 10 | Clientes atendidos al mes: 10 (antes, sin límite) | …de sin límite a 10 | Now one bullet per limit (review of 2026-12-12: "de sin límite" was ungrammatical). |
+| clients served a month from unlimited to 10 | Clientes atendidos al mes: 10 (durante la prueba: sin límite) | …de sin límite a 10 / (en Pro: sin límite) | One bullet per limit (review of 2026-12-12). The line can't name the plan (its key has no plan name), but the list's heading does: "Lo que cambia frente al plan Pro". |
 | … turn off / “Powered by Shadetree” returns | se desactivan … / vuelve a aparecer “Powered by Shadetree” | dejan de estar incluidas / regresa | #616; the features are listed without articles. |
 | a bigger team is brought within Free’s size | Si tu equipo es más grande, se ajusta al tamaño del plan Gratis | se reduce al tamaño | #616; refers to “¿Cobran por persona?” for how. |
 | (new, Spanish only) Prefer Spanish? View in Spanish | ¿Prefieres español? Ver en español | ¿Hablas español? Ver esta página en español | Shown to Spanish browsers on English pages. |
@@ -160,25 +160,25 @@ asked for its suggestions to be applied, except translating the legal pages, whi
 
 | Where | English | Before | Now |
 | --- | --- | --- | --- |
-| Pricing, storage question (P0, a bug in both languages) | Photos and attachments have room on every plan: %{sizes}. | …archivos adjuntos: . | …1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business. Plans made before #615 had no size; a migration adds the seeded ones, and a plan without one reads "sin límite". |
+| Pricing, storage question (P0, a bug in both languages) | Photos and attachments have room on every plan: %{sizes}. | …archivos adjuntos: . | …1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business. Plans made before #615 had no size; a plan without one now reads "sin límite" (giving old plans their sizes is billing work, #625; staging re-applies the seed on every deploy). |
 | Home and Features, quote bullet (P0) | Start from your own services and prices… | Parte de tus propios servicios y precios, y cambia lo que quieras… | Empieza con tus propios servicios y precios, y ajusta lo que necesites… |
 | Features, quoting (P0) | Shadetree adds up discounts and taxes | Shadetree suma los descuentos y los impuestos | Shadetree calcula los descuentos y los impuestos |
 | Home, sample quote (P0) | $1,333.12, just now | $1,333.12, justo ahora | $1,333.12, hace un momento |
-| Pricing, after the trial (P0) | You never gave a card, so nothing is charged. | Nunca diste una tarjeta, así que no se cobra nada. | Como nunca registraste una tarjeta, no se te cobra nada. |
+| Pricing, after the trial (P0) | You never gave a card, so nothing is charged. | Nunca diste una tarjeta, así que no se cobra nada. | Como nunca registraste una tarjeta, no se te cobra nada. ("pasa solo" became "pasa automáticamente" after the PR review.) |
 | Contact, intro and description (P0) | …or switching from another tool? | …cómo cambiarte desde otra herramienta? | …cómo pasarte de otra herramienta? |
 | Home, step 3 (P0) | Schedule your crew | Programa a tu equipo | Agenda a tu equipo ("agendar" everywhere: descriptions, FAQ, features, Free's description, About) |
 | Home, step 2 (P0) | Pick from your services, adjust, send. | Elige de tus servicios, ajusta y envía. | Elige entre tus servicios, ajusta y envía. |
 | About, problem (P0) | take an afternoon to set up | toman una tarde en configurarse | configurarlas te lleva toda una tarde |
 | About, problem (P0) | and tries to do that part really well | y trata de hacer esa parte muy bien | y se dedica a hacer esa parte muy bien |
 | About, founder (P0) | I spent my twenties in home services | Entre mis 20 y mis 30 años trabajé… | De los 20 a los 30 años trabajé… |
-| About, founder (P0) | I'm handy and fix most things around the house myself | Soy hábil con las manos y arreglo casi todo en casa yo mismo | Soy bueno con la herramienta y casi todo en la casa lo arreglo yo mismo |
+| About, founder (P0) | I'm handy and fix most things around the house myself | Soy hábil con las manos y arreglo casi todo en casa yo mismo | Me doy maña con las herramientas y casi todo en la casa lo arreglo yo mismo |
 | About, promises (P0) | Honest pricing | Precios honestos | Precios claros |
 | Sign-up, password help (P0) | A few unrelated words work well. | Unas cuantas palabras sin relación entre sí funcionan bien. | Unas cuantas palabras al azar funcionan bien. |
 | Sign-up, password strength (P0) | OK · Good · Strong | Aceptable · Buena · Segura | Aceptable · Buena · Muy buena |
 | Sign-up, email suggestion (P0) | Did you mean …? Use it or keep mine | ¿Quisiste decir …? Usarlo o dejar el mío | ¿Quisiste decir …? Sí, usar ese · No, dejar el mío |
 | Sign-up, email field (P0) | Work email | Correo electrónico de tu negocio | Tu correo electrónico |
 | Sign-up, too many (P0) | There have been a lot of sign-ups from your network. | Ha habido muchos registros desde tu red. | Detectamos muchos registros desde tu red. |
-| Sign-in, Forgot password (P1) | Sign in to Shadetree … | (English page) | Inicia sesión en Shadetree … at `/es/users/sign_in` and `/es/users/password/new`; the unlock link says "(en inglés)" |
+| Sign-in, Forgot password (P1) | Sign in to Shadetree … New here? · Keep me signed in | (English page) | Inicia sesión en Shadetree … ¿Primera vez aquí? · No cerrar sesión, at `/es/users/sign_in` and `/es/users/password/new`; the unlock link says "(en inglés)", and a cancelled Google sign-in started there comes back to it in Spanish |
 | Legal, help (P1) | Terms, Privacy, Security, All legal documents, Help | … (en inglés) | Unchanged: legal stays English (owner), help until phase 2 |
 | Home, sample quote (P1) | Hedge trimming | Poda de setos | Poda de arbustos |
 | Home, sample quote (P1) | Mulch install | Instalación de mantillo | Instalación de mulch |
@@ -188,7 +188,7 @@ asked for its suggestions to be applied, except translating the legal pages, whi
 | Home and Features (P1) | Arrival windows | Horarios de llegada / un horario de llegada | Rangos de llegada / un rango de llegada |
 | Everywhere (P1) | Free (plan) | plan Free / gratis | plan Gratis in display text (headings, cards, buttons, prose) |
 | Pricing, limit question (P2) | (one paragraph) | En el límite, con los clientes… espera hasta que tu conteo se reinicie… | Four bullets: clients already served, work already agreed, requests and payments, and what waits |
-| Pricing, after the trial (P2) | Compared with Pro: …; new work beyond them waits until there's room… | Comparado con el plan Pro: clientes atendidos al mes, de sin límite a 10; … espera hasta que haya espacio | Bullets: "Clientes atendidos al mes: 10 (antes, sin límite)", …; "tendrá que esperar hasta que vuelvas a estar dentro de ellos" |
+| Pricing, after the trial (P2) | Compared with Pro: …; new work beyond them waits until there's room… | Comparado con el plan Pro: clientes atendidos al mes, de sin límite a 10; … espera hasta que haya espacio | Bullets: "Clientes atendidos al mes: 10 (durante la prueba: sin límite)", …; "tendrá que esperar hasta que vuelvas a estar dentro de ellos" |
 | Calls to action (P2) | Start your 14-day Pro trial · Try Pro free for 14 days · Start with a Pro trial · Try Pro free | four wordings | Prueba el plan Pro gratis por 14 días (long) · Prueba Pro gratis (short) |
 | Pricing, Free button (P2) | Start free (includes a 14-day Pro trial) | Empieza gratis (incluye una prueba de 14 días del plan Pro) | Empieza gratis, with "Incluye una prueba de 14 días del plan Pro." under it |
 | Pricing, fine print and FAQ (P2) | Settings → Plan | Configuración → Plan | Settings → Plan (Configuración → Plan) |
@@ -202,9 +202,9 @@ asked for its suggestions to be applied, except translating the legal pages, whi
 | Footer tagline, About heading (P3) | …who keep neighborhoods running | …que mantiene(n) en marcha los vecindarios | …que hace(n) funcionar los vecindarios |
 | Home promises (P3) | Built for small businesses, and fair to them. | …con reglas justas. | …con un trato justo. |
 | Home and Features, tone (P3) | Export your data anytime; Shadetree does one thing well | Exporta tus datos cuando quieras; Shadetree hace bien una sola cosa | Exporta tus datos en cualquier momento; Shadetree se enfoca en una sola cosa y la hace bien |
-| Home hero, quote heading, Features (P3) | small service crews; the big company in town; a schedule your whole crew can follow | pequeños equipos de servicio; la gran empresa del lugar; puede seguir | pequeños negocios de servicios; la empresa más grande de la zona; puede consultar |
+| Home hero, quote heading, Features (P3) | small service crews; the big company in town; a schedule your whole crew can follow | pequeños equipos de servicio; la gran empresa del lugar; puede seguir | pequeños negocios de servicios; una empresa grande (no claim to be the biggest); puede consultar |
 
-Not changed: the home pricing teaser's "10 miembros del equipo" is staging's data (its Pro plan
-predates #615's 5); "cotización", "factura", "facturación", "celular", "vecindario", "Apellido
+Not changed: the home pricing teaser's "10 miembros del equipo" was staging's data (its Pro plan
+predated #615's 5; staging now re-applies the seed on every deploy); "cotización", "factura", "facturación", "celular", "vecindario", "Apellido
 (opcional)" and "mensaje de texto" were checked and kept.
 
