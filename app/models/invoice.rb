@@ -21,6 +21,7 @@ class Invoice < ApplicationRecord
   include DepositInvoice # PAY-07: deposits and take-backs
 
   STATUSES = %w[draft sent partially_paid paid void].freeze
+  UNPAID_STATUSES = %w[draft sent partially_paid].freeze # #625: still open work, so its files are kept
   STATUS_LABELS = { "draft" => "Draft", "sent" => "Sent", "partially_paid" => "Partly paid", "paid" => "Paid", "void" => "Void" }.freeze
   # Unpaid and not void: what the business is still owed.
   OUTSTANDING = %w[sent partially_paid].freeze
@@ -177,6 +178,7 @@ class Invoice < ApplicationRecord
       if draft?
         issued, due = dates_when_sent
         update!(status: "sent", sent_at: Time.current, sent_by: by, issued_on: issued, due_on: due)
+        UsageEvent.record!("invoice_sent", self, client:, at: sent_at) # #615: its client is served (a revision's send is already counted)
       end
       record!(:sent, by:, channel:, revision:)
       ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel:, revision:) # CLI-05
@@ -325,6 +327,7 @@ class Invoice < ApplicationRecord
       if draft?
         issued, due = dates_when_sent
         update!(status: "sent", sent_at: Time.current, sent_by: by, issued_on: issued, due_on: due)
+        UsageEvent.record!("invoice_sent", self, client:, at: sent_at) # #615: counts (InvoicePaymentsController checks the limit first)
         record!(:sent, by:, channel: "payment", revision:)
         ClientEvent.record!(client, :invoice_sent, subject: self, by:, channel: "payment", revision:) # CLI-05
         Funnel.reached!(business, :invoice_sent) # #614

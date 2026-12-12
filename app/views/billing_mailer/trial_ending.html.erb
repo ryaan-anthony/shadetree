@@ -1,3 +1,15 @@
+<% ends_on = @business.trial_ends_at.in_time_zone(@business.time_zone).to_date.to_fs(:long) %>
+<% free = @changes.to %>
 <p style="margin:0 0 12px;font-size:14px;color:#334155;">Hi <%= @user.first_name.presence || "there" %>,</p>
-<p style="margin:0 0 12px;font-size:14px;color:#334155;">The <%= @plan.name %> trial for <%= @business.name %> ends on <strong><%= @business.trial_ends_at.in_time_zone(@business.time_zone).to_date.to_fs(:long) %></strong>. To keep <%= @plan.name %>, choose a plan in Settings → Plan. Otherwise you'll move to <%= Plan.default!.name %>: nothing is deleted, and anything beyond its limits becomes read-only.</p>
-<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_plan_url %>" style="color:#047857;font-weight:600;">See plans</a></p>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">The <%= @plan.name %> trial for <%= @business.name %> ends on <strong><%= ends_on %></strong>. If you don't choose a plan, you move to <%= free.name %> that day by itself, with nothing to pay.</p>
+<% if @changes.any? %>
+  <p style="margin:0 0 8px;font-size:14px;color:#334155;">Here's what changes on <%= free.name %>, with your numbers so far:</p>
+  <ul style="margin:0 0 12px;padding-left:20px;font-size:14px;color:#334155;">
+    <% plan_change_lines(@changes).each do |line| %><li style="margin:0 0 6px;"><%= line %></li><% end %>
+  </ul>
+<% end %>
+<p style="margin:0 0 12px;font-size:14px;color:#334155;">To keep <%= @plan.name %>, choose it in Settings → Plan. You can also choose a plan any time after the trial.</p>
+<p style="margin:0 0 12px;font-size:14px;"><a href="<%= admin_plan_url(business: @business.uid, keep: @plan.key, interval: "monthly", anchor: "choose-plan") %>" style="color:#047857;font-weight:600;">Keep <%= @plan.name %></a> &nbsp;·&nbsp; <a href="<%= admin_plan_url(business: @business.uid, anchor: "compare-plans") %>" style="color:#047857;font-weight:600;">See plans</a></p>
+<% if @extension %>
+  <p style="margin:0 0 12px;font-size:14px;color:#334155;"><strong>Need more time?</strong> You can add <%= Billing::TrialExtension::DAYS %> days to your trial, once. <a href="<%= admin_trial_extension_url(business: @business.uid) %>" style="color:#047857;font-weight:600;">Add <%= Billing::TrialExtension::DAYS %> days</a></p>
+<% end %>

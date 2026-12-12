@@ -26,8 +26,11 @@
     "wordmark-shade"
   ],
   "pricing": [
+    "badge",
+    "badge-success",
     "btn",
     "btn-icon",
+    "btn-lg",
     "btn-primary",
     "btn-secondary",
     "btn-tertiary",

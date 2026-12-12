@@ -63,7 +63,7 @@ class Admin::MultipleBusinessesTest < ActionDispatch::IntegrationTest
       }
     end
 
-    assert_redirected_to admin_root_path
+    assert_redirected_to edit_admin_workflow_path(from: "setup") # #621
     follow_redirect!
     assert_equal "Third Business is ready.", flash[:notice]
   end

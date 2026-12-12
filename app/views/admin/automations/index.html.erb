@@ -34,6 +34,10 @@
                 <%= status_badge(:automation, rule.enabled? ? "on" : "off") %>
               </p>
               <p class="text-sm2 text-muted"><%= automation_summary(rule, templates) %></p>
+              <% if rule.enabled? && (paused = rule.paused_reason(current_business)) %><%# #621 %>
+                <p class="mt-1 text-sm2 text-warning" id="automation-<%= rule.uid %>-paused"><%= icon "pause-circle", class: "mr-1 inline size-4 align-[-0.15em]" %><%= paused %>
+                  <% if can?(:business_settings) %><%= link_to "Change how you work", edit_admin_workflow_path, class: "font-semibold underline-offset-2 hover:underline" %><% end %></p>
+              <% end %>
             </div>
             <% if @editable %>
               <%= button_to (rule.enabled? ? "Turn off" : "Turn on"), toggle_admin_automation_path(rule), method: :patch,

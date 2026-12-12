@@ -36,6 +36,10 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
+    # #615: tests that commit (no transaction around them) book visits and send invoices, which
+    # record usage events; left behind, they'd count in later tests and block deleting a business.
+    teardown { Tenancy.across_businesses(reason: "test cleanup") { UsageEvent.delete_all } unless use_transactional_tests }
+
     # Add more helper methods to be used by all tests here...
   end
 end

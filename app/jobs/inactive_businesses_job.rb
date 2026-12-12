@@ -1,4 +1,4 @@
-# BIL-07 (#626): every hour, Free businesses nobody has used for 6 months get their closure
+# BIL-08 (#626): every hour, Free businesses nobody has used for 6 months get their closure
 # notice (at 9 am on their own clock), reminders 7 days and 1 day before, and are closed on the
 # date; activity since the notice calls it off. Each business is checked under its lock and every
 # step records itself, so running this again (or twice at once) sends and deletes nothing twice.

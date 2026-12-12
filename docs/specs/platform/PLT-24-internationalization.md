@@ -75,13 +75,17 @@ listed under Out of scope and will get its own criteria.
 - `LocaleFromPath` sets the language from the route's `:locale` segment; Rails reuses it for
   links in the same scope, so no `default_url_options` is needed (it would add `?locale=` to
   every other link). `LocaleHelper` lists the translated pages and builds the switch and
-  hreflang. Below `lg` Spanish nav links fold into the menu (the words are longer).
+  hreflang. Below `xl` Spanish nav links fold into the menu (the words are longer; `xl` since
+  #615's trial button). The Spanish nav's button is the short "Prueba Pro gratis" at every width,
+  and trial buttons in the page may wrap onto two lines on a phone (`MarketingHelper#trial_cta_wrap`).
+- #615's trial-first wording (`marketing.trial_cta.*`) is interpolated from `Billing.trial_plan`
+  and `Billing.trial_days`, so a change to the trial changes both languages.
 - `businesses.locale` (not null, default "en") and `users.locale` (null = follow the business),
   both checked against en and es. The staff app ignores them until phase 2, and Devise's
   "Welcome!" after sign-up is English because the next page is.
-- Plan names (Free, Starter, Pro, Business) stay as they are in Spanish: they're product names in
+- Plan names (Free, Pro, Business; Starter is retired by #615) stay as they are in Spanish: they're product names in
   billing and the app (coordinator; needs owner confirmation). Review of #609 agrees, and asks
-  that prose always say "el plan Free" / "el plan Starter"; "Gratis" can be weighed in phase 2.
+  that prose always say "el plan Free" / "el plan Pro"; "Gratis" can be weighed in phase 2.
 - "Tú" on the marketing site (review of #609 agrees); "usted" on quotes, invoices and other
   documents clients receive is a phase 2 question.
 - A page only in English (sign in, help, legal) shows the switch, whose "Español" goes to `/es`

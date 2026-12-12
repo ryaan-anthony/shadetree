@@ -5,6 +5,7 @@ class Admin::AutomationsController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   requires_permission :business_settings
+  follow_business_link only: :index # #617: the trial emails link here with ?business=<uid>
   before_action :require_feature, except: :index
   # Automations can email clients, so setting one up (or turning one on) needs a confirmed sender.
   before_action :require_confirmed_sender, only: %i[create update recipe]

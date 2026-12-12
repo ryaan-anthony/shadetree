@@ -1,6 +1,6 @@
 class Admin::BaseController < ApplicationController
   before_action :authenticate_user!
-  include BusinessContext # first, so a sign-in that stops at new Terms still counts as using the business (BIL-07)
+  include BusinessContext # first, so a sign-in that stops at new Terms still counts as using the business (BIL-08)
   before_action :require_current_legal_terms # MKT-03: a material change to the Terms or Privacy is accepted first
   include ConfirmedSender
   include LocationFilter # CAT-07

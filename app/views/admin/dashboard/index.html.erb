@@ -21,11 +21,14 @@
   <section class="card mb-6" aria-labelledby="month-summary-h">
     <h2 id="month-summary-h" class="sr-only">How this <%= dashboard.entitlements.period.billing_cycle? ? "billing period" : "month" %> is going</h2>
     <dl class="figures" id="month-summary">
-      <div><dt>Quotes sent<%= " this #{dashboard.entitlements.period.billing_cycle? ? "billing period" : "month"}" unless dashboard.quote_limit %></dt><dd class="figure" id="quotes-sent-usage"><%= dashboard.quotes_sent_this_period %></dd>
-        <% if (allowance = quote_allowance(dashboard.entitlements, used: dashboard.quotes_sent_this_period, count: false)) %><%# #289: what the limit is, in words %>
-          <dd class="figure-note" id="quotes-sent-allowance"><%= allowance %> · resets <%= local_date(dashboard.entitlements.period.resets_on) %></dd>
+      <%# #615: plans meter clients served (a quote, a visit or an invoice), so that's the month's first figure. %>
+      <div><dt>Clients served<%= " this #{dashboard.entitlements.period.billing_cycle? ? "billing period" : "month"}" unless dashboard.client_limit %></dt><dd class="figure" id="clients-served-usage"><%= dashboard.clients_served_this_period %></dd>
+        <% if (allowance = client_allowance(dashboard.entitlements, used: dashboard.clients_served_this_period, count: false)) %><%# #289: what the limit is, in words %>
+          <dd class="figure-note" id="clients-served-allowance"><%= allowance %> · resets <%= local_date(dashboard.entitlements.period.resets_on) %></dd>
         <% end %></div>
-      <div><dt>Approval rate</dt><dd class="figure"><%= dashboard.approval_rate ? "#{dashboard.approval_rate}%" : "–" %></dd></div>
+      <% if current_business.quotes_on? %><%# #621 %>
+        <div><dt>Approval rate</dt><dd class="figure"><%= dashboard.approval_rate ? "#{dashboard.approval_rate}%" : "–" %></dd></div>
+      <% end %>
       <div><dt>Payments received</dt>
         <dd class="money figure break-words"><%= dashboard.payments_this_month.any? ? safe_join(dashboard.payments_this_month.map { money(_1) }, tag.br) : money(Money.zero(current_business.currency_code)) %></dd></div>
     </dl>
@@ -46,10 +49,16 @@
     <%# Settings without office work (a custom role): nothing here is theirs to act on. %>
   <% elsif dashboard.groups.all?(&:empty?) && !@checklist.visible? %>
     <%= card do %>
+      <% waiting = [ ("new requests" if current_business.requests_on?), ("quotes waiting on clients" if current_business.quotes_on?), "jobs to book", "overdue invoices" ].compact %>
       <%= empty_state title: "You're all caught up",
-                      text: "Nothing needs you right now. New requests, quotes waiting on clients, jobs to book and overdue invoices will show up here.",
+                      text: "Nothing needs you right now. #{waiting.to_sentence.upcase_first} will show up here.",
                       icon: "check-circle" do %>
-        <%= link_to new_admin_quote_path, class: button_classes do %><%= icon "plus" %> New quote<% end %>
+        <%# #621: with Quotes off, a new job is the main action. %>
+        <% if current_business.quotes_on? %>
+          <%= link_to new_admin_quote_path, class: button_classes do %><%= icon "plus" %> New quote<% end %>
+        <% else %>
+          <%= link_to new_admin_job_path, class: button_classes, id: "new-job" do %><%= icon "plus" %> New job<% end %>
+        <% end %>
       <% end %>
     <% end %>
   <% else %>

@@ -1,5 +1,24 @@
 Hi <%= @user.first_name.presence || "there" %>,
 
-<%= @business.name %> moved from <%= @from_plan %> to <%= @free.name %> because <%= Billing::LAPSES.fetch(@reason, "its paid plan ended") %>. Nothing has been deleted: your clients, quotes, jobs and invoices are all there, and anything beyond <%= @free.name %>'s limits is read-only until you choose a paid plan again.
+<%= @business.name %> moved from <%= @from_plan %> to <%= @free.name %> because <%= Billing::LAPSES.fetch(@reason, "its paid plan ended") %>.<%= " There's nothing to pay on #{@free.name}." unless @reason == "unpaid" %>
+<% if @changes&.any? -%>
 
-Choose a plan: <%= admin_plan_url %>
+What changed:
+
+<% plan_change_lines(@changes, tense: :done).each do |line| -%>
+- <%= line %>
+<% end -%>
+<% else -%>
+
+Nothing has been deleted: your clients, quotes, jobs and invoices are all there. Features <%= @free.name %> doesn't include are off, and new work beyond its limits waits until there's room.
+<% end -%>
+
+<% if @reason == "unpaid" -%>
+Update your card and your plan comes back as soon as a payment goes through.
+
+Update payment: <%= admin_plan_url(anchor: "billing") %>
+<% else -%>
+You can choose a paid plan again any time; its limits and features apply straight away.
+
+Choose a plan: <%= admin_plan_url(anchor: "compare-plans") %>
+<% end -%>

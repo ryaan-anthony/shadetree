@@ -3,7 +3,7 @@ title: Send someone to look at a request
 summary: Give a request to a teammate for a site visit or a call, and what they see and do on their phone.
 category: clients-requests
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-09
 screenshots:
   - name: assign-follow-up
     path: /admin/requests/:request/follow-up/edit
@@ -49,6 +49,8 @@ When they've looked, they:
 2. Press **Mark site visit done** (or **Mark call done**), and confirm with **Mark done**.
 
 Then the office quotes it. If their role lets them, they can press **Create quote** and draft the
-quote themselves: see [Quotes from your crew](quotes-from-your-crew). Or they press
+quote themselves: see [Quotes from your crew](quotes-from-your-crew). If the business works
+without quotes, the button is **Create job**: the job is made from the request, and the office
+schedules it. Or they press
 **Pass back to** (followed by the name of whoever gave it to them) and, in **Pass it back**, say
 what they found, so someone else can take it on.

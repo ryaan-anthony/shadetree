@@ -7,6 +7,8 @@ en:
       new:
         title: "Create your account"
         lede: "Free to start. No card needed."
+        # #615, with a trial: "Start your 14-day Pro trial. No card needed. Keep Free after, or pick a plan."
+        lede_trial: "%{cta}. %{note}"
         have_account: "Already have an account?"
         sign_in: "Sign in"
         email: "Work email"

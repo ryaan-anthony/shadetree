@@ -5,6 +5,7 @@ es:
       new:
         title: "Crea tu cuenta"
         lede: "Empieza gratis. Sin tarjeta."
+        lede_trial: "%{cta}. %{note}"
         have_account: "¿Ya tienes una cuenta?"
         sign_in: "Inicia sesión"
         email: "Correo electrónico de tu negocio"

@@ -21,7 +21,7 @@ class StatusHelperTest < ActionView::TestCase
   # The owner's map (2026-11-22), as the spec's Decisions record it.
   test "the map is the owner's" do
     expected = {
-      success: { quote: %w[approved], job: %w[completed], visit: %w[completed], invoice: %w[paid], request: %w[quoted], follow_up: %w[done],
+      success: { quote: %w[approved], job: %w[completed], visit: %w[completed], invoice: %w[paid], request: %w[quoted job_created], follow_up: %w[done],
                  automation: %w[on], automation_run: %w[done], support_ticket: %w[resolved] },
       info: { quote: %w[sent], invoice: %w[sent partially_paid], job: %w[scheduled in_progress], visit: %w[scheduled in_progress],
               automation_run: %w[scheduled], support_ticket: %w[open] },

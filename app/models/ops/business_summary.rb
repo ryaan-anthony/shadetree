@@ -38,11 +38,11 @@ class Ops::BusinessSummary
   def subscription = @subscription ||= as_business { business.subscription }
   def billing_events(limit: 20) = as_business { BillingEvent.recent.limit(limit).to_a }
 
-  # Quotes sent per usage period (BIL-02), newest first.
   # PAY-03: the connected payment account, or the last one if it was disconnected.
   def payment_account = as_business { PaymentAccount.current || PaymentAccount.order(:id).last }
 
-  def usage_history(count: 6) = entitlements.period.history(count:).map { [ _1, _1.used ] }
+  # Clients served per usage period (BIL-02, #615), newest first.
+  def usage_history(count: 6) = entitlements.period.history(count:).map { [ _1, _1.clients_served ] }
 
   private
 

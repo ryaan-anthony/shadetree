@@ -32,3 +32,7 @@ repeat_work: # JOB-10
   pages: []
 time_tracking:
   pages: [admin/time_entries#new, admin/time_entries#edit]
+workflow:
+  pages: [admin/workflows#edit]
+storage: # #625
+  pages: [admin/storage#show, admin/storage#cleanup, admin/storage#update]

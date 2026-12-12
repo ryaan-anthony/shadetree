@@ -1,4 +1,4 @@
-# BIL-07 (#626): Free businesses due to be closed after 6 months without activity, soonest first.
+# BIL-08 (#626): Free businesses due to be closed after 6 months without activity, soonest first.
 # Operators can postpone a closing by 30 days (reminders go again before the new date) or call it
 # off (the business stays, its Owners are told, and its 6 months start again). Each needs a reason
 # and a fresh code, and is audited.

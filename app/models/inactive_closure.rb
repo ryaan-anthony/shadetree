@@ -1,4 +1,4 @@
-# BIL-07 (#626): a Free business nobody has used for 6 months is closed, with 30 days' notice.
+# BIL-08 (#626): a Free business nobody has used for 6 months is closed, with 30 days' notice.
 #
 # - Activity: a team member using the app (business_users.last_active_at, written as they use
 #   it; an operator viewing as a member doesn't count) or a client's payment. Emails going out on

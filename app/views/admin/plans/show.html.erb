@@ -10,18 +10,19 @@
   <dl class="figures" aria-label="What you've used" id="plan-usage">
     <% Plan::LIMITS.each do |key, label| %>
       <div id="limit-<%= key %>"><dt><%= label %></dt>
-        <dd class="figure"><%= plan_limit_usage(@entitlements.limit(key), @entitlements.used(key), plan) %></dd>
+        <dd class="figure"><%= plan_limit_usage(@entitlements.limit(key), @entitlements.used(key), plan, key:) %></dd>
+        <% if key == "storage_bytes" %><dd class="figure-note"><%= link_to "See Storage", admin_storage_path, class: "text-action" %></dd><% end %>
         <% if key == "team_members" %><dd class="figure-note">Counting you and pending invitations</dd><% end %>
         <%# #495: what counts, so archiving one to "get it back" isn't tried. %>
-        <% if key == "quotes_sent" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.
-          A quote counts once, the first time it's sent. Sending it again or revising it doesn't count, and archiving it doesn't give it back.</dd><% end %></div>
+        <% if key == "clients_served" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.
+          A client counts once when they get a quote, a visit or an invoice, however many they get. Requests, and payments on invoices you've already sent, never count.</dd><% end %></div>
     <% end %>
   </dl>
   <%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>
   <% if !@entitlements.feature?("locations") && !current_business.multiple_locations? %>
-    <p class="border-t border-line px-4.5 py-3 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle"><%= Plan::FEATURES["locations"] %> isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
+    <p class="border-t border-line px-4.5 py-3 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle">More than one location isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
   <% end %>
-  <%= render "billing", subscription: @subscription, business: @business %>
+  <%= render "billing", subscription: @subscription, business: @business, extension_offer: @extension_offer %>
 <% end %>
 
 <%# Owners choose here; not while support views as them (OPS-03) or while suspended (OPS-04). %>
@@ -41,12 +42,26 @@
     </div>
   </div>
 <% end %>
+<% if choosing && (smaller = storage_downgrades(@business, @plans)).any? %>
+  <%# #625: a smaller plan's space: nothing is deleted, new uploads wait (also for #622's summary). %>
+  <div class="banner banner-warning mt-6" id="storage-downgrade-warning">
+    <%= icon "alert-triangle" %>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold text-ink">Your photos and attachments take more space than some plans include.</p>
+      <ul class="mt-1 list-disc space-y-1 pl-5">
+        <% smaller.each do |option, limit| %>
+          <li id="storage-downgrade-<%= option.key %>"><%= option.name %> includes <%= plan_limit_label(:storage_bytes, limit) %>; you use <%= StorageUsage.size(@entitlements.used(:storage_bytes)) %>. If you move to it, nothing is deleted, but new photos and attachments can't be added until you're under it.</li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>
 <div class="group/interval">
 <div class="mb-3 mt-8 flex flex-wrap items-center justify-between gap-3">
   <h2 class="section-title">Compare plans</h2>
   <% if choosing && yearly %>
     <% savings = @plans.filter_map { plan_annual_saving(_1) }.uniq %>
-    <% yearly_now = @subscription&.live? && @subscription.yearly? %>
+    <% yearly_now = @subscription&.live? ? @subscription.yearly? : params[:interval] == "yearly" %><%# #617: "Keep Pro" in an email picks the cycle %>
     <%= segmented_control({ "monthly" => "Monthly", "yearly" => [ "Yearly#{", #{savings.first}" if savings.one?}", { id: "interval-yearly" } ] },
                           selected: yearly_now ? "yearly" : "monthly", label: "Pay", radio: { name: "interval" }, id: "interval-choice") %>
   <% end %>
@@ -73,7 +88,8 @@
         <tr id="choose-plan">
           <th scope="row" class="<%= row_head %> px-3 pb-3 text-left font-normal"><span class="sr-only">Choose a plan</span></th>
           <% @plans.each do |option| %>
-            <td class="px-3 pb-3 align-top <%= "bg-sunken" if option == plan %>" id="choose-<%= option.key %>">
+            <%# #617: the plan a "Keep Pro" link from an email asked for stands out. %>
+            <td class="px-3 pb-3 align-top <%= "bg-sunken" if option == plan %> <%= "ring-2 ring-inset ring-canopy" if params[:keep] == option.key %>" id="choose-<%= option.key %>">
               <%= render "choose", option:, plan:, subscription: @subscription, interval: "monthly", yearly: %>
               <% if yearly %><%= render "choose", option:, plan:, subscription: @subscription, interval: "yearly", yearly: %><% end %>
             </td>
@@ -87,9 +103,15 @@
           <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= label %></th>
           <% @plans.each do |option| %>
             <% limit = option == plan ? @entitlements.limit(key) : option.limits[key] %><%# yours with any override Shadetree gave you %>
-            <td class="p-3 text-ink <%= "bg-sunken" if option == plan %>"><%= { nil => "Unlimited", 0 => "Not included" }.fetch(limit) { limit } %></td>
+            <td class="p-3 text-ink <%= "bg-sunken" if option == plan %>"><%= plan_limit_label(key, limit) %></td>
           <% end %>
         </tr>
+        <% if key == "storage_bytes" %><%# #615: generated PDFs never count, on any plan (#625) %>
+          <tr class="border-b border-line" id="limit-documents">
+            <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= BillingHelper::PLAN_DOCUMENTS_LABEL %></th>
+            <% @plans.each do |option| %><td class="p-3 text-ink <%= "bg-sunken" if option == plan %>">No limit</td><% end %>
+          </tr>
+        <% end %>
       <% end %>
       <% Plan::FEATURES.each do |key, label| %>
         <tr class="border-b border-line last:border-b-0" id="feature-<%= key %>">

@@ -12,7 +12,7 @@
   <span class="save-status" id="save_status" role="status" data-quote-builder-target="status">Saved</span>
   <%= link_to preview_admin_quote_path(@quote), class: button_classes(:secondary), target: "_blank", rel: "noopener",
               data: { action: "quote-builder#preview" } do %><%= icon "eye" %> Preview as client<% end %>
-  <%= render "admin/usage/quotes" if @quote.counts_toward_usage? %>
+  <%= render "admin/usage/clients" if @quote.counts_toward_usage? %>
   <% if !own_quotes_only? || can?(:send_own_quotes) %><%# QTE-07: their own drafts, if their role sends them %>
   <%= link_to new_admin_quote_send_path(@quote, from: ("setup" if from_setup?)), class: button_classes(:primary),
               data: { action: "quote-builder#saveAndGo" } do %><%= icon "send" %> Send quote<% end %><%# #289: the same words as the send page's button %>
@@ -35,9 +35,9 @@
   <%= render "admin/quotes/without_review", quote: @quote %>
 <% elsif @quote.counts_toward_usage? %>
   <% if !own_quotes_only? || can?(:send_own_quotes) %>
-    <%= render "admin/usage/limit_notice" %>
+    <%= render "admin/usage/limit_notice", work: @quote %>
   <% else %><%# QTE-07: they never send, so the plan's limit isn't theirs to act on %>
-    <%= render "admin/quotes/office_sends_later" %>
+    <%= render "admin/quotes/office_sends_later", quote: @quote %>
   <% end %>
 <% end %>
 <%= render "admin/quotes/from_request", quote: @quote %>
@@ -136,6 +136,7 @@
           <% end %>
         </ul>
       <% end %>
+      <%= render "admin/storage/full_notice", class: "mt-3" %>
       <div class="field">
         <label class="label" for="quote_attachments">Add files</label>
         <%= f.file_field :attachments, multiple: true, accept: Quote::ATTACHMENT_TYPES.join(","), class: "input py-1.5",

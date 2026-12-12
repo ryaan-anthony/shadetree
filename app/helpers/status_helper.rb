@@ -36,7 +36,7 @@ module StatusHelper
              "cancelled" => [ :neutral, "Cancelled" ] },
     invoice: { "draft" => [ :neutral, "Draft" ], "sent" => [ :info, "Sent" ], "partially_paid" => [ :info, "Partly paid" ],
                "paid" => [ :success, "Paid" ], "void" => [ :neutral, "Void" ], "overdue" => [ :danger, "Overdue" ] },
-    request: { "new" => [ :warning, "New" ], "in_progress" => [ :warning, "In progress" ], "quoted" => [ :success, "Quoted" ],
+    request: { "new" => [ :warning, "New" ], "in_progress" => [ :warning, "In progress" ], "quoted" => [ :success, "Quoted" ], "job_created" => [ :success, "Job made" ],
                "archived" => [ :neutral, "Archived" ] },
     follow_up: { "done" => [ :success, "Done" ], "overdue" => [ :danger, "Overdue" ] },
     automation: { "on" => [ :success, "On" ], "off" => [ :neutral, "Off" ] },

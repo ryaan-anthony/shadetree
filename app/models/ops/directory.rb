@@ -6,7 +6,7 @@
 class Ops::Directory
   STATUSES = { "active" => "Active", "trial" => "Trial", "past_due" => "Past due", "suspended" => "Suspended", "closed" => "Closed" }.freeze
   FILTERS = STATUSES.merge("deleting" => "Scheduled for deletion").freeze
-  SORTS = { "signup" => "Newest sign-ups", "activity" => "Recently active", "inactive" => "Least recently active" }.freeze
+  SORTS = { "signup" => "Newest sign-ups", "activity" => "Recently active", "inactive" => "Least recently active", "storage" => "Most storage" }.freeze
   LAST_ACTIVE_SQL = "(SELECT MAX(bu.last_active_at) FROM business_users bu WHERE bu.business_id = businesses.id)".freeze
 
   attr_reader :query, :plan_id, :status, :from, :to, :sort
@@ -68,6 +68,7 @@ class Ops::Directory
     case sort
     when "activity" then "last_active_at DESC NULLS LAST, businesses.id DESC"
     when "inactive" then "last_active_at ASC NULLS FIRST, businesses.id"
+    when "storage" then "businesses.storage_bytes_used DESC, businesses.id DESC" # #625
     else "businesses.created_at DESC, businesses.id DESC"
     end
   end

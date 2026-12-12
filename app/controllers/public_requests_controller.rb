@@ -15,6 +15,7 @@ class PublicRequestsController < ApplicationController
 
   before_action :load_business
   around_action :as_business
+  before_action(only: %i[new create]) { @photos_open = !StorageUsage.full?(@business) } # #625: hidden while storage is full
 
   def new
     @submission = RequestSubmission.new(business: @business, location: params[:location].presence)
@@ -23,7 +24,7 @@ class PublicRequestsController < ApplicationController
   end
 
   def create
-    return render(:new, status: :unprocessable_content) unless @business.request_form_enabled?
+    return render(:new, status: :unprocessable_content) unless @business.request_form_open? # #621: off with Requests
     # Only bots fill the hidden field: they get the "sent" page and nothing is created.
     return redirect_to(public_request_sent_path(@business.handle)) if honeypot_filled?
 
@@ -38,7 +39,9 @@ class PublicRequestsController < ApplicationController
     saved = @submission.save
     return render(:new, status: :unprocessable_content) unless saved
 
-    redirect_to public_request_sent_path(@business.handle), flash: { emailed: saved.acknowledgment_queued? }
+    # #625: photos that didn't fit the business's storage, named on the sent page.
+    left_out = @submission.photos_left_out.first(10)
+    redirect_to public_request_sent_path(@business.handle), flash: { emailed: saved.acknowledgment_queued?, photos_left_out: left_out.presence }.compact
   end
 
   def sent; end

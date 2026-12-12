@@ -49,10 +49,15 @@
         <%= side_link "My day", admin_my_day_path, icon: "sun", active: controller_name.in?(%w[my_day my_visits my_requests]), tour: "my_day" %>
       <% end %>
       <% if can?(:office) %>
-        <%= side_link "Requests", admin_service_requests_path, icon: "inbox", active: controller_name.in?(%w[service_requests service_request_notes]), tour: "requests",
-                      count: ServiceRequest.where(status: "new").count %>
+        <%# #621: Requests and Quotes show while the business works with them (Settings → How you work). %>
+        <% if current_business.requests_on? %>
+          <%= side_link "Requests", admin_service_requests_path, icon: "inbox", active: controller_name.in?(%w[service_requests service_request_notes]), tour: "requests",
+                        count: ServiceRequest.where(status: "new").count %>
+        <% end %>
         <%= side_link "Clients", admin_clients_path, icon: "users", active: controller_name == "clients" %>
-        <%= side_link "Quotes", admin_quotes_path, icon: "quote", active: controller_name.in?(%w[quotes quote_attachments]), tour: "quotes" %>
+        <% if current_business.quotes_on? %>
+          <%= side_link "Quotes", admin_quotes_path, icon: "quote", active: controller_name.in?(%w[quotes quote_attachments]), tour: "quotes" %>
+        <% end %>
         <%= side_link "Jobs", admin_jobs_path, icon: "job", active: controller_name.in?(%w[jobs quote_jobs]) %>
         <%= side_link "Invoices", admin_invoices_path, icon: "invoice", active: controller_name.in?(%w[invoices job_invoices quote_invoices invoice_attachments]), tour: "invoices" %>
       <% end %>

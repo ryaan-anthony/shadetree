@@ -1,6 +1,6 @@
 require "test_helper"
 
-# BIL-07 (#626): Free businesses nobody has used for 6 months get 30 days' notice, reminders 7
+# BIL-08 (#626): Free businesses nobody has used for 6 months get 30 days' notice, reminders 7
 # days and 1 day before (at 9 am on their own clock), and are deleted on the date unless there's
 # activity. The hourly job can run any number of times without sending or deleting twice.
 class InactiveClosureTest < ActiveSupport::TestCase

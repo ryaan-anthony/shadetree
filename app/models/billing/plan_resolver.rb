@@ -51,10 +51,10 @@ class Billing::PlanResolver
         BillingEvent.record!("plan_changed", details: { "from" => from.name, "to" => result.plan.name, "note" => result.reason }.compact)
       end
       if result.plan.default && !from.free?
-        BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, reason: result.reason) if result.reason
+        BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, from_plan_key: from.key, reason: result.reason) if result.reason
         Funnel.moved_to_free!(@business, reason: result.reason) # #614
       end
-      # BIL-07: a business's 6 months without activity start no earlier than its move to Free.
+      # BIL-08: a business's 6 months without activity start no earlier than its move to Free.
       @business.update_columns(inactivity_counted_from: @now) if result.plan.default
       # #579: a smaller team size applies now (no grace period): invitations that don't fit are
       # withdrawn and the most recently joined members deactivated. Only when the plan's own team
@@ -93,12 +93,14 @@ class Billing::PlanResolver
     Outcome.new(plan: @business.trial_plan, status: "trialing", reason: nil, check_at: [ @business.trial_ends_at, next_reminder ].compact.min)
   end
 
-  # When the next "your trial ends in N days" email is due (TrialReminders).
+  # When the next "your trial ends in N days" email (TrialReminders) or trial tip (TrialTips, #617)
+  # is due.
   def next_reminder
-    Billing::TrialReminders::DAYS.filter_map do |days|
+    reminders = Billing::TrialReminders::DAYS.filter_map do |days|
       at = Billing::TrialReminders.due_at(@business, days)
       at if at > @now && at < @business.trial_ends_at && (@business.trial_reminded_days.nil? || @business.trial_reminded_days > days)
-    end.min
+    end
+    [ *reminders, Billing::TrialTips.next_due(@business, after: @now) ].compact.min
   end
 
   # Why a business is on Free, for the history and the email: whichever paid state ended last;

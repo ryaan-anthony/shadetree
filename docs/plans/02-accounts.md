@@ -74,6 +74,9 @@ table is the source of truth: change both together.
 - **R15** New owners get a short, skippable tour of the real screens when they create a
   business, and a one-line tip the first time they open each main area. Both are role-aware and
   can be restarted from Help (owner request, 2026-11-21).
+- **R17** At setup, and any time in Settings, an owner chooses how they work: Requests and Quotes
+  can each be switched off (Jobs and Invoices are always on). A stage that's off is hidden, never
+  deleted (owner, 2026-12-09, #621).
 
 ### Team profiles
 - **R16** Members have an optional profile per business (photo, title, short bio, work phone),
@@ -106,6 +109,7 @@ table is the source of truth: change both together.
 | [ACC-08](../specs/accounts/ACC-08-guided-tour.md) | Guided tour and first-time tips | M6 | ACC-05, ACC-04 |
 | [ACC-09](../specs/accounts/ACC-09-team-member-profiles.md) | Team member profiles | M6 | ACC-06, ACC-07, JOB-03, JOB-04, OPS-03, INS-02 |
 | [ACC-10](../specs/accounts/ACC-10-sign-in-with-google.md) | Sign in with Google | M6 | ACC-01, ACC-03, ACC-06, MKT-03 |
+| [ACC-11](../specs/accounts/ACC-11-workflow.md) | Choose your workflow | M5 | ACC-05, CLI-03, NTF-04 |
 
 ## Backlog (M6)
 

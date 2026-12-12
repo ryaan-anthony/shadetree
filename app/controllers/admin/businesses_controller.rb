@@ -6,6 +6,7 @@ class Admin::BusinessesController < Admin::BaseController
   skip_before_action :require_business_setup, only: [ :new, :create ]
   allow_without_business only: %i[new create]
   allow_any_member only: :switch
+  follow_business_link only: :edit # #617: the trial emails link here with ?business=<uid>
   requires_permission :business_settings, only: %i[edit update request_form_qr]
   before_action :refuse_while_suspended, only: %i[new create]
   before_action(only: %i[new create]) { redirect_to admin_access_ended_path if access_ended? } # #583
@@ -25,7 +26,7 @@ class Admin::BusinessesController < Admin::BaseController
       Analytics.track("Business Created", request:) # MKT-04
       OperatorMailer.new_business_signed_up(@business) # OPS-02
       switch_business_to(@business)
-      redirect_to admin_root_path, notice: "#{@business.name} is ready."
+      redirect_to edit_admin_workflow_path(from: "setup"), notice: "#{@business.name} is ready." # #621: one step: how they work
     else
       render :new, status: :unprocessable_content
     end
@@ -97,7 +98,7 @@ class Admin::BusinessesController < Admin::BaseController
 
   private
 
-  # BIL-07: a closure notice's "Export your data" opens Your data in that business.
+  # BIL-08: a closure notice's "Export your data" opens Your data in that business.
   def switched_path = params[:to] == "data" ? admin_data_exports_path : admin_root_path
 
   # OPS-04: someone whose business is suspended can't start a fresh one to carry on (owner's

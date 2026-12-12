@@ -6,6 +6,6 @@
     <div><% closures.first(3).each do |closure, first, last| %>
       <p>Closed <%= first == last ? first.strftime("%b %-d") : "#{first.strftime("%b %-d")} – #{last.strftime("%b %-d")}" %> (<%= closure.reason %>).</p>
     <% end %>
-    <p><%= @business.request_form_enabled? ? "You can still send a request: we'll reply when we're back." : "We'll reply when we're back." %></p></div>
+    <p><%= @business.request_form_open? ? "You can still send a request: we'll reply when we're back." : "We'll reply when we're back." %></p></div>
   </div>
 <% end %>

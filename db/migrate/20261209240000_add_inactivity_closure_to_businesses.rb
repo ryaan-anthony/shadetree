@@ -1,4 +1,4 @@
-# BIL-07 (#626): a Free business nobody has used for 6 months is told it will be closed in 30
+# BIL-08 (#626): a Free business nobody has used for 6 months is told it will be closed in 30
 # days, reminded 7 days and 1 day before, and deleted on the date unless someone signs in.
 class AddInactivityClosureToBusinesses < ActiveRecord::Migration[8.1]
   def change

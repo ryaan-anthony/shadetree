@@ -1,4 +1,4 @@
-# BIL-07 (#626): when the last reminder went (a business closes no sooner than a day after it),
+# BIL-08 (#626): when the last reminder went (a business closes no sooner than a day after it),
 # and when closing started (the Stripe calls and the deletion run outside the business's lock).
 class AddInactivityReminderAndClosingMarks < ActiveRecord::Migration[8.1]
   def change

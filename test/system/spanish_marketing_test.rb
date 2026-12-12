@@ -28,6 +28,23 @@ class SpanishMarketingTest < ApplicationSystemTestCase
     assert_no_selector "header a[hreflang]", text: "English"
   end
 
+  test "#615: with the trial on, the longer Spanish calls to action fit a phone, a tablet and a laptop" do
+    settings = Rails.configuration.x.billing
+    settings.trial_days, settings.trial_plan = 14, "pro"
+    [ [ 360, 740 ], [ 1024, 800 ], [ 1280, 800 ] ].each do |width, height|
+      page.current_window.resize_to(width, height)
+      %w[/es /es/features /es/pricing /es/about /es/users/sign_up].each do |path|
+        visit path
+        assert_selector "header a", text: "Prueba Pro gratis"
+        assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("window.innerWidth"), "#{path} at #{width} px"
+      end
+    end
+    visit "/es/pricing"
+    assert_selector "#main-cta a", text: "Empieza tu prueba de 14 días del plan Pro"
+  ensure
+    settings.trial_days = 0
+  end
+
   test "Spanish browsers are offered the Spanish page, never sent there, and a dismissal is remembered" do
     visit pricing_path
     assert_no_selector "[data-controller=language-hint]", visible: true

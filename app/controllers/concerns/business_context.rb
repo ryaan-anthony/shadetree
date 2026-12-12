@@ -6,7 +6,14 @@ module BusinessContext
 
   included do
     before_action :set_current_business
+    before_action :follow_business_link
     helper_method :current_business, :current_membership
+    class_attribute :business_link_actions, instance_writer: false, default: []
+  end
+
+  class_methods do
+    # #617: these actions open the business an email's link names (?business=<uid>).
+    def follow_business_link(only:) = self.business_link_actions = business_link_actions + Array(only).map(&:to_s)
   end
 
   private
@@ -32,6 +39,20 @@ module BusinessContext
     keep_inactive_business(membership)
   end
 
+  # #617: on the pages an email links to with ?business=<uid> (follow_business_link), open that
+  # business when the person is an active member of it, saying so. Before authorization, so the
+  # page's permission is checked in the business it's about.
+  def follow_business_link
+    uid = params[:business]
+    return unless request.get? && uid.is_a?(String) && current_business && !impersonation && uid != current_business.uid && follows_business_link?(action_name)
+
+    membership = current_user.business_users.active.joins(:business).find_by(businesses: { uid: })
+    return unless membership
+
+    switch_business_to(membership.business)
+    flash.now[:notice] = "You're now in #{FormattingHelper.sentence_end(membership.business.name)}"
+  end
+
   def use_impersonated_membership
     Current.membership = impersonation.membership
     Current.business = impersonation.business
@@ -50,7 +71,7 @@ module BusinessContext
     membership.update_column(:last_active_at, Time.current)
   end
 
-  # BIL-07: a member using a Free business that was going to be closed for inactivity keeps it
+  # BIL-08: a member using a Free business that was going to be closed for inactivity keeps it
   # open, there and then (its Owners are emailed).
   def keep_inactive_business(membership)
     business = membership&.business
@@ -70,6 +91,8 @@ module BusinessContext
     end
     flash[:alert] = flash.now[:alert] unless request.get? && fallback
   end
+
+  def follows_business_link?(action) = business_link_actions.include?(action)
 
   def current_business = Current.business
   def current_membership = Current.membership

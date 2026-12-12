@@ -2,6 +2,11 @@
 <%# CLI-03: the public request form, its link and QR code. %>
 <% saved_handle = @business.handle_was.presence || @business.handle %>
 <% url = public_request_url(saved_handle) %>
+<% unless @business.requests_on? %><%# #621 %>
+  <div class="banner banner-info mb-4" id="requests-off-notice"><%= icon "info" %>
+    <p class="flex-1">Requests are switched off in How you work, so your request page shows your phone and email instead of the form. <%= link_to "Change how you work", edit_admin_workflow_path, class: "font-semibold underline-offset-2 hover:underline" %></p>
+  </div>
+<% end %>
 <%= card title: "Your request link", subtitle: "Put it on your website, Google profile and social pages. New requests are emailed to you and your admins." do %>
   <div class="flex flex-wrap items-center gap-2" data-controller="clipboard">
     <input type="hidden" value="<%= url %>" data-clipboard-target="source">

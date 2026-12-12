@@ -22,7 +22,7 @@
             <%= link_to ops_tickets_path, class: "hover:underline", "aria-current": ("page" if controller_name == "tickets"), id: "nav-support" do %>Support<% if waiting_on_us.positive? %> <span class="rounded-full bg-white/20 px-1.5 text-sm2" aria-label="<%= waiting_on_us %> open"><%= waiting_on_us %></span><% end %><% end %>
             <% trust_waiting = Tenancy.across_businesses(reason: "operator trust count (issue 580)") { Business.where.not(send_review_requested_at: nil).count + AbuseReport.unhandled.count } %>
             <%= link_to ops_send_reviews_path, class: "hover:underline", "aria-current": ("page" if controller_name == "send_reviews"), id: "nav-trust" do %>Trust<% if trust_waiting.positive? %> <span class="rounded-full bg-white/20 px-1.5 text-sm2" aria-label="<%= trust_waiting %> waiting"><%= trust_waiting %></span><% end %><% end %>
-            <%= link_to "Inactive closures", ops_inactive_closures_path, class: "hover:underline", "aria-current": ("page" if controller_name == "inactive_closures") %><%# BIL-07 %>
+            <%= link_to "Inactive closures", ops_inactive_closures_path, class: "hover:underline", "aria-current": ("page" if controller_name == "inactive_closures") %><%# BIL-08 %>
             <%= link_to "Funnel", ops_funnel_path, class: "hover:underline", "aria-current": ("page" if controller_name == "funnel") %>
             <%= link_to "People", ops_users_path, class: "hover:underline", "aria-current": ("page" if controller_name == "users") %>
             <%= link_to "Plans", ops_plans_path, class: "hover:underline", "aria-current": ("page" if controller_name == "plans") %>

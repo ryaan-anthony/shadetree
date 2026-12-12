@@ -49,6 +49,9 @@ production:
   purge_stored_files: # ADR 0033: files deleted 30 days ago leave the storage bucket
     class: PurgeStoredFilesJob
     schedule: every day at 5:55am
+  storage_daily: # #625: storage use counted again, retention policies (businesses' and support files')
+    class: StorageDailyJob
+    schedule: every day at 3:10am
   series_jobs: # JOB-10: recurring quotes make the jobs now due (60 days ahead plus the next)
     class: SeriesJobsJob
     schedule: every day at 2:50am
@@ -68,7 +71,7 @@ production:
   billing_checks: # BIL-05: trials, comps and grace periods ending; trial reminders
     class: BillingChecksJob
     schedule: every hour at minute 41
-  inactive_businesses: # BIL-07: Free businesses unused for 6 months: notice, reminders, closing (hourly, for 9 am local)
+  inactive_businesses: # BIL-08: Free businesses unused for 6 months: notice, reminders, closing (hourly, for 9 am local)
     class: InactiveBusinessesJob
     schedule: every hour at minute 47
   clear_solid_queue_finished_jobs:

@@ -3,12 +3,14 @@
 # ({ "changed", "from", "to" }: kind, duration, instructions), unassigned ({ "from" }) and ended
 # ({ "from", "reason" }: quoted or archived). "from" and "to" are RequestFollowUp#state: the
 # person by id (names are looked up when shown, so a deleted account shows as a former member).
-# JOB-06: done ({ "from" }) and passed_back ({ "from_user_id", "to_user_id" }).
+# JOB-06: done ({ "from" }) and passed_back ({ "from_user_id", "to_user_id" }). #625:
+# photos_left_out ({ "count" }): photos sent with the form that didn't fit the business's storage.
 class ServiceRequestEvent < ApplicationRecord
   include BusinessOwned
   include SupportAttribution # OPS-03
 
-  KINDS = %w[assigned reassigned rescheduled updated unassigned ended done passed_back].freeze # done, passed_back: JOB-06
+  # done, passed_back: JOB-06; photos_left_out ({ "count" }): #625, the form's photos that didn't fit the storage
+  KINDS = %w[assigned reassigned rescheduled updated unassigned ended done passed_back photos_left_out].freeze
 
   belongs_to_business_record :service_request
   belongs_to :user, optional: true

@@ -1,13 +1,13 @@
 ---
-id: BIL-07
+id: BIL-08
 title: Inactive Free accounts
 domain: billing
 milestone: M5
 depends_on: [BIL-05, OPS-04]
 ---
-# BIL-07 · Inactive Free accounts
+# BIL-08 · Inactive Free accounts
 
-> Requirements: [09-billing](../../plans/09-billing.md) R15
+> Requirements: [09-billing](../../plans/09-billing.md) R17
 
 ## Summary
 

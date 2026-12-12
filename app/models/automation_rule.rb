@@ -62,6 +62,23 @@ class AutomationRule < ApplicationRecord
 
   scope :active, -> { where(enabled: true) }
 
+  # #621: the workflow stage a trigger belongs to. A rule whose stage the business switched off
+  # (Settings → How you work) is paused: nothing starts, and runs that come due are skipped.
+  STAGE_TRIGGERS = { "requests" => %w[request_received], "quotes" => %w[quote_sent quote_viewed quote_approved quote_declined] }.freeze
+  STAGE_NAMES = { "requests" => "Requests", "quotes" => "Quotes" }.freeze
+
+  # The triggers paused for a business by its workflow.
+  def self.paused_triggers(business)
+    STAGE_TRIGGERS.select { |stage, _| !business.public_send("#{stage}_on?") }.values.flatten
+  end
+
+  def stage = STAGE_TRIGGERS.find { |_, triggers| triggers.include?(trigger) }&.first
+
+  # Why it doesn't run now its stage is off, or nil.
+  def paused_reason(business)
+    "Paused: #{STAGE_NAMES[stage]} are switched off in How you work." if stage && !business.public_send("#{stage}_on?")
+  end
+
   def trigger_definition = TRIGGERS.fetch(trigger)
   def subject_type = trigger_definition.subject
   def delay = delay_minutes.minutes

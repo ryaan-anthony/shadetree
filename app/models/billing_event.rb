@@ -8,7 +8,7 @@ class BillingEvent < ApplicationRecord
     "subscribed" => "Subscribed", "switched" => "Switched plan", "cancel_scheduled" => "Cancellation scheduled",
     "cancel_withdrawn" => "Cancellation withdrawn", "past_due" => "Renewal payment failing", "ended" => "Subscription ended",
     "payment_succeeded" => "Payment received", "payment_failed" => "Payment failed", "plan_changed" => "Plan changed",
-    "trial_started" => "Trial started", "trial_extended" => "Trial changed", "trial_ended_early" => "Trial ended early", "comped" => "Plan comped", "comp_cleared" => "Comp removed",
+    "trial_started" => "Trial started", "trial_extended" => "Trial changed", "trial_self_extended" => "Trial extended by the owner", "trial_ended_early" => "Trial ended early", "comped" => "Plan comped", "comp_cleared" => "Comp removed",
     "coupon_applied" => "Coupon applied", "team_reduced" => "Team brought within plan"
   }.freeze
 
@@ -34,6 +34,7 @@ class BillingEvent < ApplicationRecord
     case kind
     when "subscribed", "switched" then [ d["plan"], d["interval"] ].compact.join(", ")
     when "plan_changed" then [ "#{d["from"]} → #{d["to"]}", Billing::LAPSES[d["note"]] ].compact.join(", ")
+    when "trial_self_extended" then [ d["plan"], d["days"] && "#{d["days"]} more days", d["ends_on"] && "until #{d["ends_on"]}" ].compact.join(", ") # #617
     when "trial_started", "trial_extended" then [ d["plan"], d["ends_on"] && "until #{d["ends_on"]}", d["reason"] ].compact.join(", ")
     when "comped" then [ d["plan"], d["ends_on"] ? "until #{d["ends_on"]}" : "no end date", d["reason"] ].compact.join(", ")
     when "trial_ended_early" then [ d["plan"], d["was_due"] && "was due #{d["was_due"]}", d["reason"] ].compact.join(", ")

@@ -1,20 +1,27 @@
 <% request_record = @request %>
 <% client = request_record.client %>
 <%= page_header client.display_name, lede: safe_join([ "Request #{request_record.number} · #{request_record.matched_existing_client || request_record.source != "form" ? "Existing client" : "New client"} · #{request_record.source_label}#{" · logged by #{request_record.created_by.full_name}" if request_record.created_by} · #{l(request_record.created_at.in_time_zone(current_business.time_zone))}", location_badge(request_record) ].compact) do %>
-  <% (ServiceRequest::STATUSES - [ request_record.status, "quoted" ]).each do |status| %>
+  <% (ServiceRequest::STATUSES - [ request_record.status, "quoted", "job_created" ]).each do |status| %>
     <%= button_to status_admin_service_request_path(request_record, status:), method: :patch, class: button_classes(status == "archived" ? :destructive : :secondary), form: { class: "contents" } do %>
       <%= { "new" => "Mark new", "in_progress" => "Mark in progress", "archived" => "Archive" }.fetch(status) %>
     <% end %>
   <% end %>
-  <% if client.archived? %><%# PLT-14: the server refuses it, so it looks it (the line below says why) %>
-    <span class="<%= button_classes %>" role="button" aria-disabled="true" aria-describedby="request-client-archived"><%= icon "file-plus" %> Create quote</span>
-  <% else %>
+  <%# #621: with Quotes off, the request becomes a job directly. %>
+  <% quotes = current_business.quotes_on? %>
+  <% made = request_record.jobs.last if request_record.status == "job_created" %>
+  <% if made %>
+    <%= link_to admin_job_path(made), class: button_classes(:secondary), id: "request-job" do %><%= icon "job" %> <%= made.number %><% end %>
+  <% elsif client.archived? %><%# PLT-14: the server refuses it, so it looks it (the line below says why) %>
+    <span class="<%= button_classes %>" role="button" aria-disabled="true" aria-describedby="request-client-archived"><%= icon "file-plus" %> <%= quotes ? "Create quote" : "Create job" %></span>
+  <% elsif quotes %>
     <%= button_to quote_admin_service_request_path(request_record), class: button_classes, form: { class: "contents" } do %><%= icon "file-plus" %> Create quote<% end %>
+  <% else %>
+    <%= button_to job_admin_service_request_path(request_record), class: button_classes, form: { class: "contents" }, id: "create-job" do %><%= icon "file-plus" %> Create job<% end %>
   <% end %>
 <% end %>
 <% if client.archived? %>
   <p class="-mt-2 mb-4 text-sm2 text-muted" id="request-client-archived"><%= client.display_name %> is archived.
-    <%= link_to "Restore them", admin_client_path(client), class: "font-medium text-ink underline-offset-2 hover:underline" %> to quote this request.</p>
+    <%= link_to "Restore them", admin_client_path(client), class: "font-medium text-ink underline-offset-2 hover:underline" %> to <%= current_business.quotes_on? ? "quote this request" : "make a job from this request" %>.</p>
 <% end %>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -38,6 +45,10 @@
       <% if request_record.description %>
         <h2 class="section-title mt-5">What they need</h2>
         <p class="mt-1 whitespace-pre-line text-sm text-body"><%= request_record.description %></p>
+      <% end %>
+      <% if (left_out = request_record.events.find { _1.kind == "photos_left_out" }) %><%# #625 %>
+        <div class="banner banner-warning mt-5" role="note" id="photos-left-out"><%= icon "alert-triangle" %>
+          <p class="flex-1"><%= request_event_text(left_out, {}) %></p></div>
       <% end %>
       <% if request_record.photos.attached? %>
         <h2 class="section-title mt-5">Photos</h2>

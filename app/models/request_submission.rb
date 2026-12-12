@@ -65,13 +65,42 @@ class RequestSubmission
       request = ServiceRequest.new(client:, property:, source: "form", location: chosen_location, description:, timing:, address: typed_address,
                                    services: services.map { { "catalog_item_id" => _1.id, "name" => _1.name } },
                                    contact_name: name, contact_email: email, contact_phone: phone, matched_existing_client: matched.present?)
-      @cleaned_photos.each { request.photos.attach(_1) }
+      fitting_photos.each { request.photos.attach(_1) }
       request.save!
+      ServiceRequestEvent.record!(request, :photos_left_out, by: nil, count: photos_left_out.size) if photos_left_out.any?
       request
     end
   end
 
+  # #625: the names of photos sent that didn't fit the business's storage (the sent page lists
+  # them; the request's history says how many).
+  def photos_left_out = @photos_left_out ||= []
+
+  # Whether the form offers photos: not while the business's storage is already full (the
+  # request itself still works).
+  def photos_open? = !StorageUsage.full?(business)
+
   private
+
+  # #625: the cleaned photos that fit what's left of the storage, in the order sent, counted
+  # afresh under the business's lock (as StorageUsage::Cap does, which checks again on save).
+  # The rest are left out, by name.
+  def fitting_photos
+    limit = Entitlements.for(business).limit(:storage_bytes)
+    return @cleaned_photos if limit.nil? || @cleaned_photos.empty?
+
+    Business.where(id: business.id).lock.pick(:id)
+    room = limit - StorageUsage.count(business)
+    @cleaned_photos.each_with_index.select do |photo, index|
+      size = photo[:io].size
+      next room -= size if size <= room
+
+      photos_left_out << photo_name(@photo_results.filter_map { |file, result| file unless result.error }[index])
+      false
+    end.map(&:first)
+  end
+
+  def photo_name(file) = file.try(:original_filename).to_s.first(80).presence || "A photo"
 
   def normalized_email = ClientContactMethod.normalize("email", email)
   def normalized_phone = ClientContactMethod.normalize("phone", phone)
@@ -115,9 +144,15 @@ class RequestSubmission
   end
 
   # Photos are re-encoded without their metadata (phone photos carry GPS), as on quotes. Once
-  # per submission, however often it's validated.
+  # per submission, however often it's validated. #625: with the storage full (an old page) they
+  # aren't processed at all, only listed as left out.
   def photos_are_allowed
     return errors.add(:photos, "You can add up to #{ServiceRequest::MAX_PHOTOS} photos.") if photos.size > ServiceRequest::MAX_PHOTOS
+
+    if @photo_results.nil? && photos.any? && !photos_open?
+      @photo_results = []
+      @photos_left_out = photos.map { photo_name(_1) }
+    end
 
     @photo_results ||= photos.map { [ _1, LogoUpload.clean_photo(_1, max_bytes: ServiceRequest::PHOTO_MAX_BYTES) ] }
     @photo_results.each do |file, result|

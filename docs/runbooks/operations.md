@@ -199,6 +199,7 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `DATABASE_PASSWORD` | secret | | | The role's password |
 | `SECRET_KEY_BASE` | secret | `openssl rand -hex 64` | another one | Signs sessions and derives client-link tokens (ADR 0016) |
 | `MAIL_FROM` | var | `Shadetree <no-reply@getshadetree.com>` | same | The platform sender |
+| `PLATFORM_POSTAL_ADDRESS` | var | the registered address | same | Shadetree's postal address, one line, in the footer of the trial tips emails (#617): the law on marketing email requires it, so while it's unset those tips aren't sent (the rest of email is unaffected). The owner sets it once the registered address is settled (#629) |
 | `SMTP_ADDRESS`, `SMTP_PORT` | vars | the provider's relay | its relay | Port default 587 (STARTTLS); nothing is sent without an address |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | secrets | staging's own credentials | production's own credentials | |
 | `MAIL_SANDBOX` | var, optional | unset (off) | leave unset (`true` is refused) | `true` turns on the mail sandbox: only `MAIL_ALLOWLIST` receives mail (ADR 0025) |
@@ -383,6 +384,19 @@ keeps a file that is attached again.
 kamal app exec -d production --reuse -i "bin/rails console"
 StoredFilePurge.where(business_id: Business.find_by!(uid: "<uid>").id).order(created_at: :desc).limit(20).map { [ _1.blob_id, _1.record_type, _1.record_id, _1.created_at ] }
 Tenancy.with_business(Business.find_by!(uid: "<uid>")) { Job.find(<record_id>).attachments.attach(ActiveStorage::Blob.find(<blob_id>)) }
+```
+
+### Storage caps and retention (#625)
+
+Each business's photos and attachments are counted against its plan (BIL-07). The count is kept
+as files come and go and counted again daily (`StorageDailyJob`, 3:10am), which also runs each
+business's retention policy and the support-file policy (set in the console's Support page; each
+run is in the audit log). Deletions go through the 30-day wait above, so a file the policy or a
+clean-up deleted can be got back the same way within 30 days. After the release that adds caps,
+count every business once so the figures show before the first daily run:
+
+```sh
+kamal app exec -d production --reuse "bin/rails storage:reconcile"
 ```
 
 ### Lifecycle rules

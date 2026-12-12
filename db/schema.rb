@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -278,6 +278,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.datetime "first_payment_recorded_at"
     t.datetime "subscribed_at"
     t.string "locale", default: "en", null: false
+    t.boolean "requests_enabled", default: true, null: false
+    t.boolean "quotes_enabled", default: true, null: false
+    t.bigint "storage_bytes_used", default: 0, null: false
+    t.datetime "storage_counted_at"
+    t.integer "file_retention_days", default: 1095, null: false
+    t.integer "file_retention_next_days"
+    t.datetime "file_retention_next_at"
+    t.string "trial_tips_sent", default: [], null: false, array: true
+    t.datetime "trial_extended_at"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -291,6 +300,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.index ["stripe_customer_id"], name: "index_businesses_on_stripe_customer_id", unique: true, where: "(stripe_customer_id IS NOT NULL)"
     t.index ["team_over_limit_since"], name: "index_businesses_on_team_over_limit_since", where: "(team_over_limit_since IS NOT NULL)"
     t.index ["uid"], name: "index_businesses_on_uid", unique: true
+    t.check_constraint "file_retention_days >= 30 AND file_retention_days <= 1095", name: "businesses_file_retention_days"
+    t.check_constraint "file_retention_next_days IS NULL OR file_retention_next_days >= 30 AND file_retention_next_days <= 1095", name: "businesses_file_retention_next_days"
     t.check_constraint "locale::text = ANY (ARRAY['en'::character varying, 'es'::character varying]::text[])", name: "businesses_locale_supported"
     t.check_constraint "time_over_estimate::text = ANY (ARRAY['cap'::character varying, 'bill_actual'::character varying]::text[])", name: "businesses_time_over_estimate"
     t.check_constraint "time_rounding_minutes = ANY (ARRAY[1, 5, 6, 10, 15, 30])", name: "businesses_time_rounding"
@@ -1010,6 +1021,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.string "picker_token"
     t.bigint "series_id"
     t.integer "occurrence"
+    t.bigint "service_request_id"
     t.index ["business_id", "location_id"], name: "index_jobs_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_jobs_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "created_at"], name: "index_jobs_on_business_id_and_status_and_created_at"
@@ -1020,6 +1032,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.index ["quote_id", "picker_token"], name: "index_jobs_on_quote_id_and_picker_token", unique: true, where: "(picker_token IS NOT NULL)"
     t.index ["quote_id"], name: "index_jobs_on_quote_id"
     t.index ["series_id", "occurrence"], name: "index_jobs_on_series_id_and_occurrence", unique: true, where: "(series_id IS NOT NULL)"
+    t.index ["service_request_id"], name: "index_jobs_on_service_request_id"
     t.index ["uid"], name: "index_jobs_on_uid", unique: true
     t.check_constraint "(series_id IS NULL) = (occurrence IS NULL)", name: "jobs_series_occurrence"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "jobs_discount_kind"
@@ -1226,6 +1239,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.index ["default"], name: "index_plans_one_default", unique: true, where: "\"default\""
     t.index ["key"], name: "index_plans_on_key", unique: true
     t.check_constraint "platform_fee_bps >= 0 AND platform_fee_bps <= 1000", name: "plans_platform_fee_bps"
+  end
+
+  create_table "platform_settings", force: :cascade do |t|
+    t.string "key", null: false
+    t.jsonb "value"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_platform_settings_on_key", unique: true
   end
 
   create_table "profile_events", force: :cascade do |t|
@@ -1569,7 +1590,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.index ["business_id"], name: "index_service_request_events_on_business_id"
     t.index ["service_request_id"], name: "index_service_request_events_on_service_request_id"
     t.index ["user_id"], name: "index_service_request_events_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['assigned'::character varying::text, 'reassigned'::character varying::text, 'rescheduled'::character varying::text, 'updated'::character varying::text, 'unassigned'::character varying::text, 'ended'::character varying::text, 'done'::character varying::text, 'passed_back'::character varying::text])", name: "service_request_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['assigned'::character varying::text, 'reassigned'::character varying::text, 'rescheduled'::character varying::text, 'updated'::character varying::text, 'unassigned'::character varying::text, 'ended'::character varying::text, 'done'::character varying::text, 'passed_back'::character varying::text, 'photos_left_out'::character varying::text])", name: "service_request_events_kind"
   end
 
   create_table "service_request_notes", force: :cascade do |t|
@@ -1620,7 +1641,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.index ["property_id"], name: "index_service_requests_on_property_id"
     t.index ["uid"], name: "index_service_requests_on_uid", unique: true
     t.check_constraint "source::text = ANY (ARRAY['form'::character varying::text, 'phone'::character varying::text, 'email'::character varying::text, 'walk_in'::character varying::text, 'other'::character varying::text])", name: "service_requests_source"
-    t.check_constraint "status::text = ANY (ARRAY['new'::character varying::text, 'in_progress'::character varying::text, 'quoted'::character varying::text, 'archived'::character varying::text])", name: "service_requests_status"
+    t.check_constraint "status::text = ANY (ARRAY['new'::character varying::text, 'in_progress'::character varying::text, 'quoted'::character varying::text, 'job_created'::character varying::text, 'archived'::character varying::text])", name: "service_requests_status"
+  end
+
+  create_table "storage_cleanups", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "uid", null: false
+    t.string "kind", null: false
+    t.integer "files_count", default: 0, null: false
+    t.bigint "bytes", default: 0, null: false
+    t.integer "retention_days"
+    t.bigint "user_id"
+    t.datetime "created_at", null: false
+    t.index ["business_id", "created_at"], name: "index_storage_cleanups_on_business_id_and_created_at"
+    t.index ["uid"], name: "index_storage_cleanups_on_uid", unique: true
+    t.index ["user_id"], name: "index_storage_cleanups_on_user_id"
+    t.check_constraint "kind::text = ANY (ARRAY['retention'::character varying::text, 'cleanup'::character varying::text])", name: "storage_cleanups_kind"
   end
 
   create_table "stored_file_purges", force: :cascade do |t|
@@ -1796,7 +1832,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.datetime "occurred_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "client_id"
     t.index ["business_id", "kind", "occurred_at"], name: "index_usage_events_on_business_id_and_kind_and_occurred_at"
+    t.index ["business_id", "occurred_at", "client_id"], name: "index_usage_events_on_business_occurred_client"
     t.index ["kind", "subject_type", "subject_id"], name: "index_usage_events_on_kind_and_subject_type_and_subject_id", unique: true
   end
 
@@ -1843,6 +1881,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
     t.string "google_uid"
     t.datetime "google_linked_at"
     t.boolean "password_set", default: true, null: false
+    t.boolean "trial_tips_off", default: false, null: false
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["google_uid"], name: "index_users_on_google_uid", unique: true, where: "(google_uid IS NOT NULL)"
@@ -2047,6 +2086,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
   add_foreign_key "jobs", "locations"
   add_foreign_key "jobs", "properties", on_delete: :nullify
   add_foreign_key "jobs", "quotes", on_delete: :nullify
+  add_foreign_key "jobs", "service_requests", on_delete: :nullify
   add_foreign_key "jobs", "users", column: "cancelled_by_id", on_delete: :nullify
   add_foreign_key "jobs", "users", column: "completed_by_id", on_delete: :nullify
   add_foreign_key "jobs", "users", column: "created_by_id", on_delete: :nullify
@@ -2142,6 +2182,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_240100) do
   add_foreign_key "service_requests", "locations"
   add_foreign_key "service_requests", "properties", on_delete: :nullify
   add_foreign_key "service_requests", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "storage_cleanups", "businesses", on_delete: :cascade
+  add_foreign_key "storage_cleanups", "users", on_delete: :nullify
   add_foreign_key "stored_file_purges", "active_storage_blobs", column: "blob_id", on_delete: :cascade
   add_foreign_key "stored_file_purges", "businesses", on_delete: :nullify
   add_foreign_key "stored_file_purges", "clients", on_delete: :nullify

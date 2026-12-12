@@ -19,7 +19,6 @@ en:
         pricing: "Pricing"
         about: "About"
         sign_in: "Sign in"
-        start_free: "Start free"
         menu: "Menu"
       language_switch:
         label: "Language"
@@ -52,11 +51,49 @@ en:
         english_only: "%{label}"
         made_for: "Made for the people who keep neighborhoods running."
   marketing:
+    # #615: trial-first calls to action (MarketingHelper#trial_cta), worded from the trial every new
+    # business gets (Billing.trial_plan, Billing.trial_days); "Start free" when there's no trial.
+    trial_cta:
+      main: "Start your %{days}-day %{plan} trial"
+      free_plan: "Start free (includes a %{days}-day %{plan} trial)"
+      trial_plan: "Try %{plan} free for %{days} days"
+      other_plan: "Start with a %{plan} trial"
+      # The nav's button on a phone, where the full wording doesn't fit.
+      short: "Try %{plan} free"
+      start_free: "Start free"
+      note: "No card needed. Keep Free after, or pick a plan."
+      note_no_trial: "No card needed."
+    # #615: repeated beside the main calls to action.
+    # #616: the pricing page's question on what happens after the trial (MarketingHelper#trial_end_faq).
+    # The list is built from the plans: one "limit" per smaller limit, then the features that go.
+    trial_end:
+      question: "What happens after the %{days}-day trial?"
+      moves: "If you haven’t chosen a plan, your business moves to %{free} by itself. You never gave a card, so nothing is charged."
+      compared: "Compared with %{trial}: %{changes}."
+      limit: "%{label} from %{from} to %{to}"
+      unlimited: "unlimited"
+      features_off:
+        one: "%{features} turns off"
+        other: "%{features} turn off"
+      powered_by: "“Powered by Shadetree” returns"
+      last_connector: "; and "
+      nothing_deleted: "Nothing is deleted: anything above %{free}’s limits stays, but new work beyond them waits until there’s room, and a bigger team is brought within %{free}’s size (see “%{people_question}”)."
+      any_time: "You can choose a plan any time, before or after the trial ends."
+    cta_promises:
+      - "No contracts, cancel anytime"
+      - "Export your data anytime"
     plans:
+      # #615: plans meter clients served.
       quota:
-        unlimited: "Unlimited quotes"
-        one: "%{number} quote a month"
-        other: "%{number} quotes a month"
+        unlimited: "Unlimited clients"
+        one: "%{number} client a month"
+        other: "%{number} clients a month"
+      # "1 GB of photos and attachments"
+      storage: "%{size} of photos and attachments"
+      # The automations row on a plan with a limit.
+      automations_limit:
+        one: "Automations, up to %{count} active"
+        other: "Automations, up to %{count} active"
       team:
         unlimited: "Unlimited team members"
         one: "%{count} team member"
@@ -72,9 +109,7 @@ en:
         - "Book it."
         - "Get paid."
       hero_text: "Shadetree helps small service crews send professional quotes, get them approved online, schedule the work and get paid. Run it all from your phone."
-      start_free: "Start free"
       see_how: "See how it works"
-      free_note: "Free plan with the whole workflow. No card needed."
       who_for: "Who it's for"
       made_for: "Made for"
       other_crews: "and other crews of 1 to 10"
@@ -114,7 +149,7 @@ en:
         - "Clients get a confirmation and a reminder the day before"
         - "Technicians see only what they need. Prices stay private unless you choose otherwise"
       pricing_title: "Start free. Move up as you grow."
-      pricing_text: "Every plan has the whole workflow: requests, quotes, scheduling, invoices and payments. No setup fees, no contracts."
+      pricing_text: "Every plan has the whole workflow: requests, quotes, scheduling, invoices and payments. Plans differ by how many clients you serve each month and who’s on your team. No setup fees, no contracts."
       per_month: "/month"
       compare_plans: "Compare plans"
       promises_title: "Built for small businesses, and fair to them."
@@ -124,11 +159,10 @@ en:
         - title: "Clients never need an account"
           text: "Every quote, visit and invoice opens from a secure link. Nothing to download, no password to forget."
         - title: "No surprise lockouts"
-          text: "Hit a limit and we’ll tell you. Quotes you’ve already sent keep working, and clients can still approve them."
+          text: "Hit a limit and we’ll tell you. Clients you’ve already served keep working, and new requests and payments always come in."
       cta_title: "Send your first quote today."
       your_email: "Your email"
       email_placeholder: "you@yourbusiness.com"
-      cta_note: "Free plan, no card needed."
     hero_visual:
       caption: "An example quote in Shadetree, then the client approving it."
       title: "Q-1041 · Hannah Brooks"
@@ -182,7 +216,7 @@ en:
       quoting:
         alt: "The quote builder: a client, a title and valid-until date, line items with quantities, prices and discounts, and the totals with two tax rates."
         title: "Build a quote in a few minutes"
-        text: "Start from your own services and prices, then change anything for this job. Shadetree adds up the discounts and taxes, saves as you go, and tells you how many quotes your plan has left."
+        text: "Start from your own services and prices, then change anything for this job. Shadetree adds up the discounts and taxes, saves as you go, and shows how many clients your plan has left this month."
         points:
           - "Your catalog of services, with units and prices you set once"
           - "Discounts per line or on the whole quote, and more than one tax rate"
@@ -221,26 +255,28 @@ en:
           - "Bill a big job in stages, with more than one invoice"
           - "Your clients can always find what they owe from their link"
       try_title: "Try it with your own services."
-      try_text: "The Free plan has every feature on this page. No card needed."
-      start_free: "Start free"
+      try_text: "The Free plan has every feature on this page."
       see_pricing: "See pricing"
     section:
       open_full_size: "Open full size"
   pricing:
     index:
       title: "Pricing"
-      description: "Free to start, with the whole workflow. Paid plans by how many quotes you send each month. No contracts, no setup fees."
+      description: "Free to start, with the whole workflow. Paid plans by how many clients you serve each month. No contracts, no setup fees."
       monthly_status: "Showing monthly prices: %{plans}."
       monthly_status_plan: "%{plan} %{price} a month"
       yearly_status: "Showing yearly prices: %{plans}."
       yearly_status_plan: "%{plan} %{monthly} a month, %{yearly} billed yearly"
       heading: "Free until it’s paying for itself."
-      lede: "Every plan has the whole workflow, from request to payment. Paid plans are about how many quotes you send each month and how many people are on your team."
+      lede: "Every plan has the whole workflow, from request to payment. Paid plans are about how many clients you serve each month and how many people are on your team."
       billing: "Billing"
       monthly: "Monthly"
       yearly: "Yearly"
       yearly_saving: "Yearly, %{saving}"
       plans: "Plans"
+      recommended: "Recommended"
+      # #615: one plain payback line by the monthly/yearly switch, with no invented numbers.
+      payback: "One extra job a month covers %{plan}."
       forever: "forever"
       per_month: "/ month"
       no_card: "No card needed"
@@ -250,16 +286,17 @@ en:
       everything_in: "Everything in %{plan}"
       coming_soon: "Coming soon"
       powered_by: "Shows “Powered by Shadetree” on client pages and emails"
-      start_free: "Start free"
       trial: "A new business starts with a %{days}-day %{plan} trial, no card needed, then moves to Free unless you choose a plan."
       starts_free: "Every account starts on Free."
       choose_plan: "Owners choose a paid plan in Settings → Plan and pay by card; switch or cancel any time."
       currency: "Prices in %{currencies}."
       currency_tax: "Prices in %{currencies}, plus sales tax where it applies."
+      # #615 (storage) and #626 (inactive Free accounts).
+      small_print: "Quotes, invoices and receipts (PDFs) never count toward storage. A Free account with no activity for 6 months is closed after 30 days’ notice by email."
       every_plan: "Included on every plan"
       free_included: "Free included."
       included:
-        - "Unlimited clients"
+        - "Visit reminders and “On my way”"
         - "Your own request page"
         - "Online approval with a signature"
         - "Scheduling and calendar"
@@ -270,15 +307,19 @@ en:
         - "Export all your data"
         - "Email support"
       faq: "Questions, answered"
-      quote_question: "What counts as a quote?"
-      quote_answer: "A quote counts once, the first time you send it, by email or by copying its link. Drafts, revisions and sending it again don’t count. Jobs, invoices and requests never count."
+      clients_question: "What counts as a client served?"
+      clients_answer: "A client counts once in a month when they get a quote, a visit booked or an invoice from you, however many they get. Drafts, requests, and payments on invoices you’ve already sent never count, and you can keep as many clients on file as you like."
       limit_question: "What happens when I reach my limit?"
-      limit_answer: "We let you know as you get close. At the limit you can still create and edit drafts, but new quotes wait until your count resets at the start of your next period: the 1st of the month (in your time zone) on Free, your billing date on a paid plan. Quotes you’ve already sent keep working: clients can still open and approve them, and your request page keeps taking requests."
+      limit_answer: "We let you know as you get close. At the limit, clients you’ve already served this month keep working without limit: send them more quotes, book more visits, send more invoices. Work you’ve already agreed, like booking an approved quote or invoicing a job, always goes ahead too. Only starting something new for a new client waits until your count resets at the start of your next period: the 1st of the month (in your time zone) on Free, your billing date on a paid plan. Your request page keeps taking requests and clients can always pay."
       people_question: "Do you charge per person?"
       people_answer: "No. Each plan includes a number of team members%{free_plan}. If you move to a plan with fewer, invitations not yet accepted are withdrawn first, then the people who joined most recently lose access (never the owner). Your plan page tells you who before you switch, so you can choose who stays by deactivating others first. Nothing they did is deleted."
       people_free_plan: " (%{team} on %{plan})"
       cancel_question: "Can I cancel any time?"
       cancel_answer: "Yes. There’s no contract and no setup fee. Cancel in Settings → Plan: your plan runs to the end of what you’ve paid for, then you’re on Free, with nothing deleted."
+      storage_question: "How much room is there for photos and files?"
+      # %{sizes}: "1 GB on Free, 50 GB on Pro and 150 GB on Business"
+      storage_answer: "Photos and attachments have room on every plan: %{sizes}. Quotes, invoices and receipts (the PDFs Shadetree makes) never count, on any plan."
+      storage_size: "%{size} on %{plan}"
       data_question: "Can I take my data with me?"
       data_answer: "Yes, on every plan. Download your clients, quotes, jobs, invoices and payments as spreadsheets, or everything at once with your PDFs and photos."
       something_else: "Something else?"
@@ -297,7 +338,7 @@ en:
         - title: "Clients never need an account"
           text: "Every quote, visit and invoice opens from a secure link. Nothing for your clients to download or remember."
         - title: "Honest pricing"
-          text: "Free to start, and paid plans priced by how many quotes you send. Hitting a limit never breaks something a client is already doing."
+          text: "Free to start, and paid plans priced by how many clients you serve. Hitting a limit never breaks something a client is already doing."
         - title: "Your data is yours"
           text: "Export your clients, quotes, jobs and invoices whenever you like, on any plan."
         - title: "Your brand, not ours"
@@ -313,7 +354,6 @@ en:
         - "I believe the back office should fit around the work instead of getting in its way, and that clients deserve the best possible experience. It should be easy for them to know when the work is scheduled, what's getting done, and how much it's going to cost."
         - "Transparency is a first principle for me, and for Shadetree."
       get_in_touch: "Get in touch"
-      start_free: "Start free"
   contact:
     index:
       title: "Contact"

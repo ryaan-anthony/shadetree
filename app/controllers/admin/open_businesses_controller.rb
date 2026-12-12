@@ -1,4 +1,4 @@
-# BIL-07 (#626): where a closure notice's links land ("Sign in to keep it", "Export your data").
+# BIL-08 (#626): where a closure notice's links land ("Sign in to keep it", "Export your data").
 # Signing in is enough when it's the business already open (BusinessContext keeps it); someone
 # in another business gets a button to switch to it (a POST, as the switcher's is). A business
 # that's gone, or one they're not on, gets the same plain page (404), so it gives nothing away.

@@ -3,7 +3,7 @@ title: Take a request and turn it into a quote
 summary: Where new work lands, how to log a call, and how to quote it without retyping anything.
 category: clients-requests
 topics: [requests]
-reviewed: 2026-12-03
+reviewed: 2026-12-09
 screenshots:
   - name: requests-list
     path: /admin/requests
@@ -67,3 +67,10 @@ that draft instead, so two people don't quote the same job. Once it's been sent,
 another.
 
 Next: [Build a quote](build-a-quote).
+
+## Turn it into a job (without quotes)
+
+If you switched quotes off (see [Choose how you work](choose-how-you-work)), the request has
+**Create job** instead. The job opens with the client, their property, the services they asked
+for at today's prices and their photos. What they wrote goes into the job's internal notes. The
+request moves to **Job made**, and its page links to the job. Then schedule it.

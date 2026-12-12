@@ -127,7 +127,7 @@ class Admin::MoneyTrustTest < ActionDispatch::IntegrationTest
       AutomationRule.create!(name: "On send", trigger: "quote_sent", delay_minutes: 0, conditions: {}, actions: [ { "type" => "notify_team", "team" => "office" } ])
     end
     @business.update_columns(first_quote_sent_at: nil)
-    used = as_business(@business) { Entitlements.for(@business).used(:quotes_sent) }
+    used = as_business(@business) { Entitlements.for(@business).used(:clients_served) }
     get admin_quote_path(quote)
     assert_select "a[href=?]", new_admin_quote_send_path(quote), text: /Send again/
 
@@ -135,7 +135,7 @@ class Admin::MoneyTrustTest < ActionDispatch::IntegrationTest
     assert_select "h1", /Send a copy of quote #{quote.number}/
     assert_select "input[name='quote_send[subject]'][value=?]", "Your approved quote #{quote.number} from #{@business.name}"
     assert_select "textarea[name='quote_send[message]']", /a copy of the quote you approved/
-    assert_select "#quote-usage", 0
+    assert_select "#client-usage", 0
 
     with_fake_pdf_renderer do
       post admin_quote_send_path(quote), params: { quote_send: { to: "grace@example.com", subject: "Your copy", message: "Here it is" } }
@@ -143,7 +143,7 @@ class Admin::MoneyTrustTest < ActionDispatch::IntegrationTest
       perform_enqueued_jobs
     end
     assert_equal "approved", as_business(@business) { quote.reload.status }
-    assert_equal used, as_business(@business) { Entitlements.for(@business).used(:quotes_sent) }, "a copy is never usage"
+    assert_equal used, as_business(@business) { Entitlements.for(@business).used(:clients_served) }, "a copy is never usage"
     assert_nil @business.reload.first_quote_sent_at, "nor a first quote"
     assert_equal 0, as_business(@business) { AutomationRun.count }, "nor does it start quote-sent automations"
     assert_match(/Approved/, ActionMailer::Base.deliveries.last.text_part.body.to_s)
@@ -175,14 +175,14 @@ class Admin::MoneyTrustTest < ActionDispatch::IntegrationTest
     helper = ApplicationController.new.view_context
     as_business(@business) do
       entitlements = @business.entitlements
-      assert_equal "Used 0 of your 5 free quotes this month", helper.quote_allowance(entitlements)
-      assert_equal "Of your 5 free quotes this month", helper.quote_allowance(entitlements, count: false)
-      assert_equal "You've used all 5 free quotes this month", helper.quote_allowance(entitlements, used: 6)
-      assert_equal "All 5 free quotes used this month", helper.quote_allowance(entitlements, used: 5, count: false)
+      assert_equal "Served 0 of your 10 free clients this month", helper.client_allowance(entitlements)
+      assert_equal "Of your 10 free clients this month", helper.client_allowance(entitlements, count: false)
+      assert_equal "You've served all 10 free clients this month", helper.client_allowance(entitlements, used: 11)
+      assert_equal "All 10 free clients served this month", helper.client_allowance(entitlements, used: 10, count: false)
       @business.update!(plan: plans(:starter), billing_status: "trialing")
-      assert_match(/\AUsed 0 of your 30 Starter quotes this (month|billing period) \(trial\)\z/, helper.quote_allowance(Entitlements.for(@business)))
+      assert_match(/\AServed 0 of your 30 Starter clients this (month|billing period) \(trial\)\z/, helper.client_allowance(Entitlements.for(@business)))
       @business.update!(plan: plans(:business))
-      assert_nil helper.quote_allowance(Entitlements.for(@business)), "no limit, nothing to say"
+      assert_nil helper.client_allowance(Entitlements.for(@business)), "no limit, nothing to say"
     end
   end
 

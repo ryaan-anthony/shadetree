@@ -86,7 +86,7 @@ stand in for it. The operator console, marketing site and client pages don't cha
   solid for #487.
 - Approved: the light sidebar, figure strips, inset frame and collapsible menu (owner, 2026-11-30).
 - No warning-tone toast (owner, 2026-11-30).
-- Mockup data follows the dev seeds: Dana Whitaker owns Oakline, on Starter (3 of 30 quotes), and
+- Mockup data follows the dev seeds: Dana Whitaker owns Oakline, on Pro (#615; it was Starter, 3 of 30 quotes, then), and
   *Backyard trees and gutters* is Grace Chen's (owner, 2026-11-30).
 - Team page: "Invite someone" sits beside the lists from 1280px and under them below it
   (owner, 2026-12-01).

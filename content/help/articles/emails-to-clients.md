@@ -3,7 +3,7 @@ title: Choose the emails your clients get
 summary: Read every email Shadetree sends your clients, choose the visit emails, add your own wording, and let automations follow up for you.
 category: settings-team
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-09
 screenshots:
   - name: emails-to-clients
     path: /admin/messages
@@ -55,8 +55,8 @@ it. Check the preview for anything else.
 
 ## Let automations follow up
 
-**Automations**, in the same group, sends things for you when something happens, like thanking a
-client when a job is done.
+**Automations**, under **Settings**, then **Workflow**, sends things for you when something
+happens, like thanking a client when a job is done, or makes the invoice when a job is finished.
 
 ![Automations: press Turn on beside a ready-made one, then change its wording if you like](automations)
 

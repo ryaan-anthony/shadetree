@@ -40,6 +40,11 @@ Rails.application.routes.draw do
   # ACC-06: signing out one of your other browsers, from the account page
   delete "users/browsers/:id", to: "users/browser_sessions#destroy", as: :user_browser_session
 
+  # #617: "Stop these tips" from a trial tips email: the signed token (?token=) says who; the page
+  # confirms, only a POST changes it (also RFC 8058's one-click POST from the mail app).
+  get "tips/email", to: "trial_tips#show", as: :trial_tips_stop
+  post "tips/email", to: "trial_tips#update"
+
   # Team invitations (ACC-03)
   resources :invitations, only: :show, param: :token do
     member do
@@ -102,13 +107,14 @@ Rails.application.routes.draw do
     resources :contact_messages, only: %i[index show update destroy], path: "messages" do # MKT-02
       delete :erase, on: :member
     end
-    resources :inactive_closures, only: %i[index update destroy], path: "closures" # BIL-07: inactive Free businesses
+    resources :inactive_closures, only: %i[index update destroy], path: "closures" # BIL-08: inactive Free businesses
     resources :send_reviews, only: %i[index update], path: "trust" do # #580: held sends, reports, template links
       patch :handle_report, on: :collection
       patch :review_template, on: :collection
     end
     resource :funnel, only: :show, controller: "funnel" # #614: sign-ups to activation, payment and subscription
     resource :help, only: :show, controller: "help" # OPS-06: searches with no results, "Was this helpful?"
+    resource :support_files, only: :update # #625: how long support ticket files are kept
     resources :tickets, only: %i[index show] do # OPS-05: the support inbox
       member do
         patch :assign
@@ -122,6 +128,11 @@ Rails.application.routes.draw do
 
   namespace :admin do
     # Clients (CLI-01)
+    # Storage (#625): space used, the retention policy, cleaning up the oldest 10%
+    resource :storage, only: %i[show update], controller: "storage" do
+      get :cleanup
+      post :cleanup, action: :clean_up
+    end
     # Your data (INS-02): CSV downloads and the export log
     resources :data_exports, only: %i[index show create], path: "data" do
       get "download/:table", action: :download, on: :collection, as: :download, constraints: { table: /[a-z_]+/ }
@@ -153,13 +164,14 @@ Rails.application.routes.draw do
     get "settings", to: "settings#show", as: :settings
     # Business settings (tabs for profile, documents, branding, request form; hours and taxes have their own)
     get "access-ended", to: "access_ended#show", as: :access_ended # #583
-    get "open/:business", to: "open_businesses#show", as: :open_business # BIL-07: the links in a closure notice
+    get "open/:business", to: "open_businesses#show", as: :open_business # BIL-08: the links in a closure notice
     resource :business, only: [ :new, :create, :edit, :update ] do
       post :switch, on: :collection
       get :request_form_qr # CLI-03
     end
 
     # Settings → Automations (NTF-04)
+    resource :workflow, only: %i[edit update] # #621: Settings → Workflow → How you work (and setup's "How do you work?")
     resources :automations, only: %i[index new create edit update destroy] do
       post :recipe, on: :collection
       patch :toggle, on: :member
@@ -222,6 +234,7 @@ Rails.application.routes.draw do
       member do
         patch :status
         post :quote
+        post :job # #621: with Quotes off
       end
       resources :notes, only: :create, controller: "service_request_notes"
       resource :follow_up, path: "follow-up", only: %i[edit update destroy], controller: "request_follow_ups" # CLI-07
@@ -321,6 +334,7 @@ Rails.application.routes.draw do
         patch :done
         patch :pass_back, path: "pass-back"
         post :quote # QTE-07
+        post :job # #621: with Quotes off
       end
       resources :notes, only: :create, controller: "my_request_notes"
       resources :photos, only: %i[create destroy], controller: "my_request_photos"
@@ -382,6 +396,7 @@ Rails.application.routes.draw do
     resource :hours, only: %i[show update], controller: "hours"
     resource :location_filter, only: :update # CAT-07: remembers which location a member's lists show (#590)
     resource :plan, only: :show, controller: "plans" # BIL-01
+    resource :trial_extension, only: %i[show create], path: "plan/extend-trial" # #617
     # BIL-04: Stripe Checkout and the customer portal (Owners)
     scope "plan/billing", controller: "billing", as: :billing do
       post "checkout", action: :checkout, as: :checkout

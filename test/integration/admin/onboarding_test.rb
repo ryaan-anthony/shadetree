@@ -17,7 +17,8 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
 
   test "a new business sees the checklist, ticking from real data" do
     post admin_business_path, params: { business: { name: "Fresh Start Lawns", industry: "landscaping" } }
-    follow_redirect!
+    assert_redirected_to edit_admin_workflow_path(from: "setup") # #621: how they work, first
+    get admin_root_path
     assert_select "h2", /Set up your business/
     assert_select ".card", /0 of 3 done/
     assert_select "#setup-checklist[data-tour=checklist] progress[max='3'][value='0']" # ACC-08's tour points here

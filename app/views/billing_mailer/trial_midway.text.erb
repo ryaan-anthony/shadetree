@@ -1,0 +1,22 @@
+<% lines = trial_activity_lines(@progress.activity) -%>
+Hi <%= @user.first_name.presence || "there" %>,
+
+<% if @progress.anything? -%>
+You're a week into the <%= @plan.name %> trial for <%= @business.name %>. Here's what you've done so far:
+
+<% lines.each do |line| -%>
+- <%= line %>
+<% end -%>
+<% else -%>
+You're a week into the <%= @plan.name %> trial for <%= @business.name %>, and there's still time to try it on real work. Your checklist shows the next step: <%= admin_root_url(business: @business.uid) %>
+<% end -%>
+<% if (key = @progress.untried_feature) -%>
+<% heading, text, button, url = trial_feature_tip(key, @business) -%>
+
+<%= heading %>
+<%= text %> It's part of <%= @plan.name %>.
+<%= button %>: <%= url %>
+<% end -%>
+
+The trial ends on <%= @business.trial_ends_at.in_time_zone(@business.time_zone).to_date.to_fs(:long) %>. We'll email you before then.
+<%= render "tips_footer" %>

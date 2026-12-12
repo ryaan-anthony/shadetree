@@ -45,6 +45,10 @@ class Billing::PlanSync
       return
     end
 
+    # #615: a hidden (retired) plan is never created; one already in Stripe keeps its prices for
+    # anyone still subscribed. Archiving it in Stripe is the owner's call, in the dashboard.
+    return if product.nil? && !plan.public
+
     attributes = { name: "Shadetree #{plan.name}", description: plan.description.presence, metadata: { plan_key: plan.key } }.compact
     if product.nil?
       gateway.create_product(attributes.merge(id: plan.stripe_product_id))

@@ -22,7 +22,7 @@ class SeoController < ApplicationController
     @urls += SPANISH.map { "#{base}#{public_send(_1, locale: "es")}" } # PLT-24
     @urls += [ legal_path, *LegalDocument::ALL.keys.excluding("terms", "privacy").map { legal_document_path(_1) } ].map { "#{base}#{_1}" } # MKT-03
     @urls += HelpCentre.library.articles.map { "#{base}#{help_article_path(_1.slug)}" } # OPS-06
-    @urls += Business.active.where(request_form_enabled: true, request_form_indexable: true).order(:id).pluck(:handle)
+    @urls += Business.active.where(request_form_enabled: true, request_form_indexable: true, requests_enabled: true).order(:id).pluck(:handle)
                      .map { "#{base}#{public_request_path(_1)}" }
     expires_in 1.hour, public: true
     render formats: :xml

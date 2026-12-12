@@ -6,6 +6,7 @@ class Admin::MessageTemplatesController < Admin::BaseController
   impersonation :allowed, reads: %i[preview]
   include MessageTemplatePreviews
   requires_permission :business_settings
+  follow_business_link only: :index # #617: the trial emails link here with ?business=<uid>
   before_action :set_template, only: %i[edit update destroy preview]
   before_action :require_feature, only: %i[update destroy]
   rate_limit to: 120, within: 1.minute, only: :preview, with: -> { head :too_many_requests }

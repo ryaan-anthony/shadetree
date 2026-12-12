@@ -72,6 +72,12 @@ class FakeStripeGateway
 
   def retrieve_checkout_session(id) = record(:retrieve_checkout_session, id) { object(checkout_sessions.fetch(id)) }
 
+  def open_checkout_sessions(customer)
+    record(:open_checkout_sessions, customer) { checkout_sessions.values.select { _1[:customer] == customer && _1[:status] == "open" }.map { object(_1) } }
+  end
+
+  def expire_checkout_session(id) = record(:expire_checkout_session, id) { object(checkout_sessions.fetch(id).merge!(status: "expired")) }
+
   def create_portal_session(params)
     record(:create_portal_session, params) do
       session = { object: "billing_portal.session", id: next_id("bps"), url: "https://billing.stripe.com/p/session/#{portal_sessions.size + 1}", **params }

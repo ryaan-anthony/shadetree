@@ -58,6 +58,8 @@ class ClientErasure
       DataExport.create!(kind: "client_erased", requested_by: @by, requested_by_email: @by.email)
     end
     blob_ids = @blob_ids.compact.uniq
+    business_id = @client.business_id
+    ActiveRecord.after_all_transactions_commit { StorageUsage.refresh_quietly(business_id) } # #625: its files no longer count
     # Once committed (an outer transaction included): a rollback mustn't leave records pointing at deleted files.
     if blob_ids.any?
       ActiveRecord.after_all_transactions_commit do
@@ -207,7 +209,7 @@ class ClientErasure
       RequestFollowUp.where(service_request_id: request.id).delete_all # CLI-07: off the assignee's day, nobody told
       scrub_events(request.events)
       changes = { contact_name: nil, contact_email: nil, contact_phone: nil, description: nil, address: {} }
-      changes[:status] = "archived" unless request.status == "quoted"
+      changes[:status] = "archived" unless request.status.in?(%w[quoted job_created])
       ServiceRequest.where(id: request.id).update_all(changes)
     end
   end

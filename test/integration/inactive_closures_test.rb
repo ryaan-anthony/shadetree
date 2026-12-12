@@ -1,6 +1,6 @@
 require "test_helper"
 
-# BIL-07 (#626): signing in keeps a business that was going to be closed for inactivity, the
+# BIL-08 (#626): signing in keeps a business that was going to be closed for inactivity, the
 # notice's links open the right business, Owners see a banner while it's scheduled, and
 # operators list, postpone and call off closures, each audited.
 class InactiveClosuresTest < ActionDispatch::IntegrationTest

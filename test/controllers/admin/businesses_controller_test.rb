@@ -50,7 +50,7 @@ class Admin::BusinessesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Test Business", business.name
     assert_equal "landscaping", business.industry
     assert_equal @user.id, business.owner_id
-    assert_redirected_to admin_root_path
+    assert_redirected_to edit_admin_workflow_path(from: "setup") # #621
     assert_equal "Test Business is ready.", flash[:notice]
   end
 

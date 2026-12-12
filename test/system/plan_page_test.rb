@@ -14,9 +14,9 @@ class PlanPageTest < ApplicationSystemTestCase
   test "at 390 px the choose buttons are a short scroll away at most, and the labels stay put" do
     resize_window(390, 844)
     visit admin_plan_path
-    assert_selector "#choose-starter button", text: "Choose Starter"
+    assert_selector "#choose-pro button", text: "Choose Pro"
     assert_eventually(-> { "the fonts loaded" }) { evaluate_script("document.fonts.status") == "loaded" }
-    assert_operator scroll_needed("#choose-starter button"), :<=, 0, "Choose Starter is on screen without scrolling"
+    assert_operator scroll_needed("#choose-pro button"), :<=, 0, "Choose Pro is on screen without scrolling"
     assert_operator scroll_needed("#choose-business button"), :<=, 160, "Choose Business is a short scroll away"
     doc, viewport = evaluate_script("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
     assert_operator doc, :<=, viewport, "the page itself doesn't scroll sideways"

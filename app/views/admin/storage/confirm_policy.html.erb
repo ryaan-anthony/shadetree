@@ -1,0 +1,21 @@
+<%# #625: before a shorter retention policy: what it deletes, the 7-day wait, and the export. %>
+<% content_for :title, "Keep files for #{FileRetention.label(@days)}?" %>
+<%= page_header "Keep photos and attachments for #{FileRetention.label(@days)}?" %>
+<div class="form-split">
+  <%= card id: "confirm-policy" do %>
+    <% if @batch.empty? %>
+      <p class="text-sm text-ink" id="policy-impact">Nothing you have now is that old, so nothing would be deleted yet.</p>
+    <% else %>
+      <p class="text-sm text-ink" id="policy-impact">At today's count this deletes <strong><%= pluralize(@batch.files, "file") %></strong>, freeing <strong><%= StorageUsage.size(@batch.bytes) %></strong>.</p>
+    <% end %>
+    <p class="mt-3 text-sm text-subtle">The first deletion waits <%= FileRetention::WAIT.in_days.to_i %> days, and Owners get an email about it. After that, files older than <%= FileRetention.label(@days) %> are deleted every day. Deleted files can't be got back.</p>
+    <p class="mt-3 text-sm text-subtle">Quotes, invoices, payments, clients and jobs are never deleted, nor are team profile photos or files on work that's still open.</p>
+    <% if can?(:export_data) %><p class="mt-3 text-sm text-subtle">To keep a copy, <%= link_to "export your data", admin_data_exports_path, class: "font-medium text-canopy hover:underline" %> first.</p><% end %>
+    <%= form_with url: admin_storage_path, method: :patch, class: "mt-5 flex flex-wrap justify-end gap-2" do %>
+      <%= hidden_field_tag :file_retention_days, @days, id: nil %>
+      <%= hidden_field_tag :confirmed, "1", id: nil %>
+      <%= link_to "Cancel", admin_storage_path, class: button_classes(:tertiary) %>
+      <%= submit_tag "Keep for #{FileRetention.label(@days)}", class: button_classes(:destructive), name: nil %>
+    <% end %>
+  <% end %>
+</div>

@@ -40,8 +40,8 @@ nobody loses data because a card expired.
 
 ## Follow-ups
 
-- Add Trial / Past due / payment-account status and billing history to the OPS-02 directory
-  and business page. *Done here except the payment-account status (PAY-03).*
+- Trial / Past due and billing history on the OPS-02 directory: *done; payment-account status is PAY-03.*
+- #617: the funnel's "Extended" trial outcome and the runbook's "The funnel", once #630 lands.
 
 ## Out of scope
 
@@ -65,35 +65,36 @@ nobody loses data because a card expired.
   emailed), then the most recently joined members are deactivated, never an Owner, their open
   visits left unassigned; the Owners get the list. Settings → Plan warns beforehand who a smaller
   plan (or the trial's end) would deactivate, and that the owner can deactivate others first.
-- Owners can't leave the trial early; while it runs, Settings → Plan says Free starts by itself
-  on the end date with no card needed, and what changes on Free: live numbers for quotes this
-  month and team size, a general sentence for the other features (#484) (owner, 2026-12-01).
+- Owners can't leave the trial early; Settings → Plan says Free starts by itself (owner, 2026-12-01).
+- What changes at the trial's end is one list built from the plans' limits and features, with the
+  business's numbers, in both reminders, the last-3-days banner ("Keep Pro", "See plans"), Settings
+  → Plan, the moved-to-Free email (as what changed) and the pricing FAQ; calm, no countdown (#616).
+- #617 (owner, 2026-12-09): tips at 9 am business time, once each, none after subscribing or a day late:
+  day 1 before a first client served, day 7 with the work so far (by workflow) and an untried feature;
+  "Stop these tips" (NTF-01). "Add 7 days": once, while trialing and open, after a first client served,
+  via a confirm page; refused with a live subscription, open Checkouts expired first; moves when a
+  card added in the trial is first charged; "Trial Extended" event (MKT-04). "Keep Pro" picks the cycle.
 
 ## Implementation notes
 
 - `Billing::PlanResolver` works the plan out in one order: a live Stripe subscription (to the
   end of a cancelled period; while past due, until the grace period from
-  `subscriptions.past_due_since` ends), an operator's comp (until its end date), the business's
-  trial, then Free.
-  It keeps `businesses.billing_status` (free, trialing, active, past_due, comped) and
-  `billing_check_at`; `BillingChecksJob` (hourly) re-resolves businesses that are due and sends
-  trial reminders (3 days and 1 day before, once each, `Billing::TrialReminders`).
+  `subscriptions.past_due_since` ends), an operator's comp (until its end date), the trial, Free.
+  It keeps `businesses.billing_status` and `billing_check_at`; `BillingChecksJob` (hourly) re-resolves
+  businesses that are due and sends trial reminders (3 days and 1 day before, once each,
+  `Billing::TrialReminders`) and tips (`Billing::TrialTips`); `Billing::TrialExtension` (#617).
 - A move to Free is in the billing history with its reason and emailed to each Owner
-  (`BillingMailer#moved_to_free`); BIL-03's rules apply and nothing is deleted (a Free business unused for 6 months from its move to Free is closed after 30 days' notice, BIL-07, #626). Paying again
+  (`BillingMailer#moved_to_free`); BIL-03's rules apply and nothing is deleted (a Free business unused for 6 months from its move to Free is closed after 30 days' notice, BIL-08, #626). Paying again
   (Stripe's retry, or a new Checkout) restores the plan as soon as the event or return arrives.
-- Owners see the trial's days left and a failing renewal on Settings → Plan (with "Update
-  payment method", the portal's card flow) and a banner on every page while past due (and in a
-  trial's last three days).
-- Operators (OPS-04): comp a plan with an optional end date (refused while there's a live
-  subscription: a live subscription always decides the plan), set a trial's end, apply a
-  Stripe coupon or promotion code; each needs a reason and a recent code, is audited and in the
-  billing history. The directory filters Trial and Past due (OPS-02).
+- Owners see the trial's days left and a failing renewal on Settings → Plan ("Update payment
+  method") and a banner on every page while past due and in a trial's last three days.
+- Operators (OPS-04): comp a plan with an optional end date (refused with a live subscription,
+  which always decides the plan), set a trial's end, apply a Stripe coupon; each needs a reason and
+  a recent code, is audited and in the billing history. The directory filters Trial and Past due.
 - Subscribing during a trial with 48 hours or more left keeps billing until the trial's end.
-  Reminders go out from 9 am business time; the grace period starts at the invoice's first
-  failed attempt; emails are queued after the business's lock commits; the hourly check
-  re-cancels a closed business's live subscription. The migration keeps a paid plan set before
-  billing as a comp with no end date.
-- Dev seeds: the demo business's subscription sets its billing status; a business created in
-  development starts the 14-day trial.
-- Tests: `test/models/billing/lifecycle_test.rb`, `test/integration/ops/billing_actions_test.rb`,
-  `test/integration/admin/billing_test.rb`.
+  Reminders go out from 9 am business time; grace starts at the invoice's first failed attempt;
+  emails are queued after the business's lock commits; the hourly check re-cancels a closed
+  business's live subscription. The migration keeps a paid plan set before billing as a comp.
+- Dev seeds: the demo business's subscription sets its status; new businesses start the trial.
+- Tests: `test/models/billing/`, `test/integration/ops/billing_actions_test.rb`,
+  `test/integration/admin/billing_test.rb` and `trial_extension_test.rb`.

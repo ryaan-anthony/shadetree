@@ -1,7 +1,7 @@
 <% content_for :analytics, "on" %><%# MKT-04: "Sign-up started" %>
 <%= render layout: "devise/shared/card", locals: {
       title: t(".title"),
-      lede: t(".lede"),
+      lede: Billing.trial_plan ? t(".lede_trial", cta: trial_cta, note: trial_cta_note) : t(".lede"), # #615
       footer: safe_join([ t(".have_account"), " ", link_to(t(".sign_in"), new_session_path(resource_name), class: "font-semibold text-canopy hover:underline") ]) } do %>
   <%# PLT-24: inside the card's block a lazy t(".key") would look under the card's path, so keys are written in full here. %>
   <%= render "users/shared/google_button" %><%# ACC-10: no confirmation email needed %>

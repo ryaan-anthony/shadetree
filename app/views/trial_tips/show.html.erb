@@ -1,0 +1,12 @@
+<%# #617: where this person's trial tips stand, with the one button that changes it (a POST). %>
+<% off = @user.trial_tips_off? %>
+<%= render layout: "devise/shared/card", locals: {
+      title: off ? "Tips are off" : "Stop these tips?",
+      lede: off ? "You won't get any more trial tips by email, for any of your businesses." :
+                  "Trial tips are the emails with setup steps and ideas to try during your trial. Stop them for all your businesses?" } do %>
+  <div class="space-y-4 text-center" id="trial-tips">
+    <p class="text-sm text-subtle">Emails about your account, like the reminders before a trial ends, still come.</p>
+    <%= button_to off ? "Turn tips back on" : "Stop these tips", trial_tips_stop_path, params: { token: params[:token], on: (off ? "1" : nil) }.compact,
+                  class: "#{button_classes(off ? :secondary : :primary, :lg)} w-full", form: { data: { turbo: false } } %>
+  </div>
+<% end %>

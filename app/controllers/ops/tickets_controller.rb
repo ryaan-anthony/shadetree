@@ -19,6 +19,8 @@ class Ops::TicketsController < Ops::BaseController
     end
     @plans = Plan.order(:position, :id)
     @operators = Operator.active.includes(:user).map(&:user)
+    @support_files = SupportFileRetention.totals # #625
+    @support_file_runs = AuditEntry.where(action: "support_files.purged").newest_first.limit(3)
   end
 
   def show

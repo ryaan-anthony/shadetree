@@ -1,4 +1,4 @@
-# BIL-07 (#626): telling a Free business's Owners it will be closed after 6 months without
+# BIL-08 (#626): telling a Free business's Owners it will be closed after 6 months without
 # activity, reminding them 7 days and 1 day before, that it stays open (someone used it, or an
 # operator called it off) and, last, that it's gone. One email per Owner (InactiveClosure).
 class InactiveClosureMailer < ApplicationMailer

@@ -6,13 +6,24 @@
     <p class="text-ink" id="trial-status"><strong class="font-semibold"><%= business.trial_plan.name %> trial: <%= pluralize(days, "day") %> left.</strong>
       It ends on <%= local_date(business.trial_ends_at) %>; choose a plan to keep <%= business.trial_plan.name %>. If you do nothing, you move to <%= free_plan.name %> that day by itself: no card needed, nothing to pay.
       <% if (kept = Billing::Checkout.trial_kept_until(business)) %>If you subscribe now, you're on the plan you choose straight away and your first payment is on <%= local_date(kept) %>, when the trial would have ended.<% else %>If you subscribe now, the trial ends and billing starts straight away.<% end %></p>
-    <%# #484: what changes on Free, with the owner's own numbers for quotes and team (owner, 2026-12-01). %>
-    <div class="mt-3" id="trial-on-free">
-      <p class="font-semibold text-ink">On <%= free_plan.name %>:</p>
-      <ul class="mt-1 list-disc space-y-1 pl-5 text-subtle">
-        <% trial_free_changes(business).each do |line| %><li><%= line %></li><% end %>
-      </ul>
-    </div>
+    <%# #617: the one self-serve extension, once the business has served a client. %>
+    <% if local_assigns[:extension_offer] %>
+      <p class="mt-3 text-ink" id="trial-extension-offer"><strong class="font-semibold">Need more time?</strong> You can add <%= Billing::TrialExtension::DAYS %> days to your trial, once.
+        <%= link_to "Add #{Billing::TrialExtension::DAYS} days", admin_trial_extension_path, class: "text-action" %></p>
+    <% elsif business.trial_extended_at %>
+      <p class="mt-3 text-subtle" id="trial-extended">You added <%= Billing::TrialExtension::DAYS %> days to this trial on <%= local_date(business.trial_extended_at) %>.</p>
+    <% end %>
+    <%# #616 (from #484): what changes on Free, from the plans' own limits and features, with this business's numbers. %>
+    <% changes = trial_changes(business) %>
+    <% if changes.any? %>
+      <div class="mt-3" id="trial-on-free">
+        <p class="font-semibold text-ink">What changes on <%= free_plan.name %> on <%= local_date(business.trial_ends_at) %>, if you don't choose a plan:</p>
+        <ul class="mt-1 list-disc space-y-1 pl-5 text-subtle">
+          <% plan_change_lines(changes).each do |line| %><li><%= line %></li><% end %>
+        </ul>
+        <p class="mt-2 text-subtle">You can choose a plan any time, before or after.</p>
+      </div>
+    <% end %>
   <% elsif business.billing_status == "comped" %>
     <p class="text-ink" id="comp-status">Shadetree has given you <%= business.comp_plan.name %><% if business.comp_ends_at %> until <%= local_date(business.comp_ends_at) %><% end %>.</p>
   <% end %>

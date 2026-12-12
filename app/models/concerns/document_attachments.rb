@@ -15,6 +15,7 @@ module DocumentAttachments
     end
 
     validate :attachments_are_allowed
+    include StorageUsage::Cap # #625: new files must fit the plan's storage
   end
 
   # The files actually saved, from the database: after a refused save, the attachments that

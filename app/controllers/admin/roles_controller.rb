@@ -8,6 +8,7 @@ class Admin::RolesController < Admin::BaseController
   impersonation :allowed
   requires_permission :manage_owners
   requires_permission :manage_team, only: %i[index edit] # read only without manage_owners
+  follow_business_link only: :index # #617: the trial emails link here with ?business=<uid>
   before_action :require_feature, except: %i[index edit delete destroy] # old roles can always be removed
   before_action :set_role, only: %i[edit update delete destroy]
 

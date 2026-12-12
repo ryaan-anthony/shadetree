@@ -84,7 +84,7 @@ class RequestFollowUp < ApplicationRecord
   end
 
   # Why a follow-up ended, for the assignee's notice ("left_team" needs none: they've gone).
-  ENDINGS = { "quoted" => "A quote was made from the request.", "archived" => "The request was archived.",
+  ENDINGS = { "quoted" => "A quote was made from the request.", "job_created" => "A job was made from the request.", "archived" => "The request was archived.",
               "role_changed" => "Your role changed, so it's back with the office." }.freeze
 
   # Taken off the assignee: unassigned by staff, or (`reason`, ENDINGS) the request was quoted
