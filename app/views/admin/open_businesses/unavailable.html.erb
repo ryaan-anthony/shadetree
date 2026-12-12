@@ -1,0 +1,10 @@
+<%# BIL-08: a closure notice's link to a business that has since been closed (or one this person isn't on). %>
+<% content_for :title, "Business not available" %>
+<div class="form-split" id="business-unavailable">
+  <%= card do %>
+    <%= empty_state level: 1, icon: "archive", title: "This business isn't available",
+                    text: "It may have been closed after a long time without use, or you're no longer on its team. Your other businesses are still here." do %>
+      <%= link_to "Go to Home", admin_root_path, class: button_classes(:primary) %>
+    <% end %>
+  <% end %>
+</div>

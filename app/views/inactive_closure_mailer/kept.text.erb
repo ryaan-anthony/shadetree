@@ -1,0 +1,7 @@
+Hi <%= @user.first_name.presence || "there" %>,
+
+Good news: <%= @business.name %> stays open. It won't be closed, and nothing in it will be deleted.
+
+Free businesses are closed only after 6 months without anyone signing in or a client paying, and you'd be emailed 30 days before.
+
+Open <%= @business.name %>: <%= admin_open_business_url(@business.uid) %>

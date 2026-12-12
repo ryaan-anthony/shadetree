@@ -36,6 +36,7 @@ module BusinessContext
     Current.membership = membership
     Current.business = membership&.business
     touch_last_active(membership)
+    keep_inactive_business(membership)
   end
 
   # #617: on the pages an email links to with ?business=<uid> (follow_business_link), open that
@@ -68,6 +69,17 @@ module BusinessContext
     return unless membership && (membership.last_active_at.nil? || membership.last_active_at < 10.minutes.ago)
 
     membership.update_column(:last_active_at, Time.current)
+  end
+
+  # BIL-08: a member using a Free business that was going to be closed for inactivity keeps it
+  # open, there and then (its Owners are emailed).
+  def keep_inactive_business(membership)
+    business = membership&.business
+    return unless business&.inactivity_closes_at && InactiveClosure.keep!(business, user: membership.user)
+
+    message = "#{business.name} stays open. It was going to be closed for inactivity, and now it won't be."
+    flash.now[:notice] = message
+    flash[:notice] = message unless request.get? || request.head? # a POST redirects: show it on the next page
   end
 
   # The business this session was using is gone (membership removed or deactivated).

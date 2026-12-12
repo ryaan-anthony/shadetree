@@ -1,0 +1,5 @@
+Hi <%= @user.first_name.presence || "there" %>,
+
+A reminder: <%= @business.name %> will be closed on <%= @closes_on.to_fs(:long) %>, <%= { 0 => "today", 1 => "tomorrow" }.fetch(@days_left) { "in #{@days_left} days" } %>, because nobody has used it for over 6 months.
+
+<%= render "what_goes" %>

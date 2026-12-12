@@ -1,0 +1,10 @@
+<%# BIL-08: a closure notice's link to a business other than the one open. %>
+<% content_for :title, "Open #{@business.name}" %>
+<div class="form-split" id="open-business">
+  <%= card do %>
+    <%= empty_state level: 1, icon: "briefcase", title: "Open #{@business.name}?",
+                    text: "You're in #{current_business.name}. Open #{@business.name} to keep it open#{" and download its data" if @to}." do %>
+      <%= button_to "Open #{@business.name}", switch_admin_business_path(business: @business.uid, to: @to), class: button_classes(:primary) %>
+    <% end %>
+  <% end %>
+</div>

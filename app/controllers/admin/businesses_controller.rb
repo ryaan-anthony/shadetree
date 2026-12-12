@@ -85,7 +85,7 @@ class Admin::BusinessesController < Admin::BaseController
     if membership
       switch_business_to(membership.business)
       respond_to do |format|
-        format.html { redirect_to admin_root_path, notice: "Switched to #{helpers.sentence_end(membership.business.name)}" }
+        format.html { redirect_to switched_path, notice: "Switched to #{helpers.sentence_end(membership.business.name)}" }
         format.json { render json: { success: true, business: { id: membership.business.uid, name: membership.business.name } } }
       end
     else
@@ -97,6 +97,9 @@ class Admin::BusinessesController < Admin::BaseController
   end
 
   private
+
+  # BIL-08: a closure notice's "Export your data" opens Your data in that business.
+  def switched_path = params[:to] == "data" ? admin_data_exports_path : admin_root_path
 
   # OPS-04: someone whose business is suspended can't start a fresh one to carry on (owner's
   # decision); they can still switch to another business they already belong to.

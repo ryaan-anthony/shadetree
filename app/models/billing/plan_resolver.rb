@@ -54,6 +54,8 @@ class Billing::PlanResolver
         BillingMailer.notify_owners(@business, :moved_to_free, from_plan: from.name, from_plan_key: from.key, reason: result.reason) if result.reason
         Funnel.moved_to_free!(@business, reason: result.reason) # #614
       end
+      # BIL-08: a business's 6 months without activity start no earlier than its move to Free.
+      @business.update_columns(inactivity_counted_from: @now) if result.plan.default
       # #579: a smaller team size applies now (no grace period): invitations that don't fit are
       # withdrawn and the most recently joined members deactivated. Only when the plan's own team
       # size went down (never on an upgrade, nor when an operator's override sets it either way).

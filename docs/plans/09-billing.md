@@ -42,7 +42,8 @@ invoice generation, dunning, payment-method storage, proration and financial rep
   action (a new client's first quote, visit or invoice) shows an upgrade prompt instead.
 - **R7** Limits never interrupt anything a client is doing: approvals, payments, and links for
   already-sent documents always work, even on a lapsed or downgraded account.
-- **R8** Downgrading never deletes data; what is above the plan stays, and new work beyond it waits (#616).
+- **R8** Downgrading never deletes data; what is above the plan stays, and new work beyond it waits (#616); a Free
+  business unused for 6 months is closed (R17).
 
 ### Storage
 - **R15** Photos and attachments count toward the plan's space; at the cap new uploads stop and
@@ -58,6 +59,11 @@ invoice generation, dunning, payment-method storage, proration and financial rep
 - **R11** Failed payments: provider handles retries and emails; Shadetree shows a banner, keeps
   the plan through a grace period, then moves the business to Free.
 - **R12** Optional free trial of a paid plan for new businesses (length configurable; may be 0).
+
+### Inactive Free accounts
+- **R17** A Free business with no activity for 6 months is closed and its data deleted after 30
+  days' notice, with reminders and an offer to export; any activity keeps it (owner, 2026-12-09).
+  This is the only automatic deletion on Free besides the owner's own attachment retention.
 
 ### Operator controls
 - **R13** Operators can comp a plan, extend a trial, and apply a coupon (see 10-operator).
@@ -83,6 +89,7 @@ invoice generation, dunning, payment-method storage, proration and financial rep
 | [BIL-05](../specs/billing/BIL-05-subscription-lifecycle.md) | Trials, failed payments & downgrades | M5 | BIL-04, BIL-03 |
 | [BIL-06](../specs/billing/BIL-06-quota-meter.md) | Quota meter | M6 | BIL-03, BIL-05 |
 | [BIL-07](../specs/billing/BIL-07-storage.md) | Storage caps, retention and the Storage page | M5 | BIL-01, BIL-03 |
+| [BIL-08](../specs/billing/BIL-08-inactive-free-accounts.md) | Inactive Free accounts | M5 | BIL-05, OPS-04 |
 
 ## Backlog (M6)
 
