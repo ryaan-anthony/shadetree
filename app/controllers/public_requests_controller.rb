@@ -23,7 +23,7 @@ class PublicRequestsController < ApplicationController
   end
 
   def create
-    return render(:new, status: :unprocessable_content) unless @business.request_form_enabled?
+    return render(:new, status: :unprocessable_content) unless @business.request_form_open? # #621: off with Requests
     # Only bots fill the hidden field: they get the "sent" page and nothing is created.
     return redirect_to(public_request_sent_path(@business.handle)) if honeypot_filled?
 

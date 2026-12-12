@@ -1,12 +1,14 @@
 <%# locals: (messages:) %>
 <%# flash[:undo] ({ "path", "params" }) puts an Undo button on the notice (JOB-03's calendar moves).
-    flash[:sign_out] (true) puts a Sign out button on it (#512: someone else's email confirmed here). %>
+    flash[:sign_out] (true) puts a Sign out button on it (#512: someone else's email confirmed here).
+    flash[:upgrade] (true) puts a "See plans" link on an error, for people who manage billing (#615). %>
 <%# Errors are role="alert" (announced as they appear). A Turbo visit swaps the whole body, and a
     live region that arrives with its text isn't read out, so the other toasts are read through
     #announcer, which stays on the page between visits (role="status" on them too would read
     them twice). Toasts are data-turbo-temporary: a page restored by Back doesn't bring them. %>
 <% undo = messages.delete("undo") %>
 <% sign_out = flash[:sign_out] == true && user_signed_in? %>
+<% upgrade = flash[:upgrade] == true && Current.membership&.can?(:billing) %>
 <% line_names = flash[:line_names] == true %><%# #590: "Line 1 has no name", removed by the builder's autosave once every line is named %>
 <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-turbo-permanent></div>
 <div class="toast-stack" id="flash">
@@ -20,6 +22,9 @@
       <span data-announce-target="text"><%= message %></span>
       <% if with_undo %>
         <%= button_to "Undo", undo["path"], method: :patch, params: undo["params"], class: "font-semibold underline underline-offset-2", form: { class: "contents" } %>
+      <% end %>
+      <% if upgrade && tone == :danger %>
+        <%= link_to "See plans", admin_plan_path, class: "font-semibold underline underline-offset-2" %>
       <% end %>
       <% if with_sign_out %>
         <%= button_to "Sign out", destroy_user_session_path, method: :delete, class: "font-semibold underline underline-offset-2", form: { class: "contents" } %>

@@ -25,7 +25,7 @@ class Admin::BusinessesController < Admin::BaseController
       Analytics.track("Business Created", request:) # MKT-04
       OperatorMailer.new_business_signed_up(@business) # OPS-02
       switch_business_to(@business)
-      redirect_to admin_root_path, notice: "#{@business.name} is ready."
+      redirect_to edit_admin_workflow_path(from: "setup"), notice: "#{@business.name} is ready." # #621: one step: how they work
     else
       render :new, status: :unprocessable_content
     end

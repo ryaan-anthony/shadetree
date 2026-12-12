@@ -48,7 +48,81 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     assert_select "footer a[href='/help']", text: "Ayuda (en inglés)"
     assert_select "a[href*='locale=']", false, "no ?locale= on links outside the Spanish site"
     assert_select "h1", "Gratis hasta que se pague solo."
-    assert_select "li", /\d+ cotizaciones al mes/
+    assert_select "li", /\d+ clientes al mes/
+  end
+
+  # #615: the plans, their rows and the trial-first calls to action, in both languages.
+  def with_trial(days)
+    settings = Rails.configuration.x.billing
+    before = [ settings.trial_days, settings.trial_plan ]
+    settings.trial_days, settings.trial_plan = days, "pro"
+    yield
+  ensure
+    settings.trial_days, settings.trial_plan = before
+  end
+
+  test "the Spanish pricing page shows the plans, their rows, the FAQ and the trial-first calls to action" do
+    with_trial(14) do
+      get "/es/pricing"
+      assert_match(/cuántos clientes atiendes al mes/, css_select("meta[name=description]").first["content"])
+      assert_select "p", /Los planes de pago dependen de cuántos clientes atiendes al mes/
+      assert_select "#plan-pro #recommended-badge", "Recomendado"
+      assert_select "#plan-free a", "Empieza gratis (incluye una prueba de 14 días del plan Pro)"
+      assert_select "#plan-pro a", "Prueba el plan Pro gratis por 14 días"
+      assert_select "#plan-business a", "Empieza con una prueba del plan Pro"
+      assert_select "#main-cta a", "Empieza tu prueba de 14 días del plan Pro"
+      assert_select "#main-cta", /Sin tarjeta. Después, sigue en el plan Free o elige un plan.*Sin contratos, cancela cuando quieras · Exporta tus datos cuando quieras/m
+      assert_select "#payback", "Con un trabajo extra al mes, el plan Pro se paga solo."
+      assert_select "#plan-free", /10 clientes al mes.*2 miembros del equipo.*1 GB para fotos y archivos adjuntos/m
+      assert_select "#plan-pro", /Para un equipo con mucho trabajo.*Clientes ilimitados.*5 miembros del equipo.*50 GB para fotos y archivos adjuntos.*Automatizaciones, hasta 10 activas/m
+      assert_select "#plan-business", /Personas y sucursales ilimitadas.*150 GB para fotos y archivos adjuntos.*Sucursales ilimitadas/m
+      assert_select "header a[href='/es/users/sign_up']", "Prueba Pro gratis" # the full wording doesn't fit the Spanish header
+      assert_select "li", "Recordatorios de visitas y aviso de “Voy en camino”"
+      assert_select "#faq ~ div details summary", text: /¿Qué cuenta como un cliente atendido\?/
+      assert_select "#faq ~ div details summary", text: /¿Cuánto espacio hay para fotos y archivos\?/
+      assert_select "#faq ~ div details p", text: /1 GB en el plan Free, 50 GB en el plan Pro y 150 GB en el plan Business/
+      assert_select "#faq ~ div details p", text: /El trabajo ya acordado, como programar una cotización aprobada/
+      assert_select "p", /nunca cuentan para el almacenamiento.*30 días de anticipación/m
+      assert_select "main", text: /cotizaciones al mes|Starter|Unlimited|Recommended|trial/, count: 0
+
+      get "/pricing"
+      assert_select "#plan-pro #recommended-badge", "Recommended"
+      assert_select "#plan-pro", /Automations, up to 10 active/
+      assert_select "#faq ~ div details p", text: /1 GB on Free, 50 GB on Pro,? and 150 GB on Business/
+      assert_select "#main-cta a", "Start your 14-day Pro trial"
+    end
+  end
+
+  test "every Spanish page leads with the trial, and says Empieza gratis when there's none" do
+    with_trial(14) do
+      { "/es" => "Empieza tu prueba de 14 días del plan Pro", "/es/features" => "Empieza tu prueba de 14 días del plan Pro",
+        "/es/about" => "Empieza tu prueba de 14 días del plan Pro" }.each do |path, cta|
+        get path
+        assert_select "main a[href='/es/users/sign_up'], main button", text: cta, minimum: 1
+        assert_select "main", /Sin tarjeta. Después, sigue en el plan Free o elige un plan./ unless path == "/es/about"
+      end
+      get "/es"
+      assert_select "main", /Sin contratos, cancela cuando quieras. Exporta tus datos cuando quieras./
+      assert_select "main", /Los planes cambian según cuántos clientes atiendes al mes/
+      assert_select "main", /Con los clientes que ya atendiste sigues trabajando/
+      get "/es/users/sign_up"
+      assert_select "p", "Empieza tu prueba de 14 días del plan Pro. Sin tarjeta. Después, sigue en el plan Free o elige un plan."
+      get "/users/sign_up"
+      assert_select "p", "Start your 14-day Pro trial. No card needed. Keep Free after, or pick a plan."
+    end
+
+    with_trial(0) do
+      %w[/es /es/features /es/pricing /es/about].each do |path|
+        get path
+        assert_select "a[href='/es/users/sign_up']", text: "Empieza gratis", minimum: 1
+        assert_select "a, button", text: /prueba/i, count: 0
+      end
+      get "/es/pricing"
+      assert_select "#main-cta", /Sin tarjeta\./
+      assert_select "p", /Todas las cuentas empiezan en el plan Free/
+      get "/es/users/sign_up"
+      assert_select "p", "Empieza gratis. Sin tarjeta."
+    end
   end
 
   test "the language comes from the address only: no redirect by browser language, and ?locale= is ignored" do

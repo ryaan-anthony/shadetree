@@ -1,12 +1,12 @@
 <%# MKT-01: one navigation for the public site. On small screens the links fold into a menu (no script needed). %>
-<%# PLT-24: Spanish words are longer, so the links fold into the menu below lg rather than md. Below lg the
-    language switch has its own row above the header, so the header's row is as it was; from lg it sits in that row,
-    divided from "Sign in" by a thin line. %>
-<% wide = I18n.locale == I18n.default_locale ? { links: "hidden items-center gap-7 md:flex", menu: "relative md:hidden" } : { links: "hidden items-center gap-7 lg:flex", menu: "relative lg:hidden" } %>
+<%# PLT-24: Spanish words are longer, so the links fold into the menu below xl rather than md (xl since #615's
+    trial button). Below lg the language switch has its own row above the header, so the header's row is as it
+    was; from lg it sits in that row, divided from "Sign in" by a thin line. %>
+<% wide = I18n.locale == I18n.default_locale ? { links: "hidden items-center gap-7 md:flex", menu: "relative md:hidden" } : { links: "hidden items-center gap-7 xl:flex", menu: "relative xl:hidden" } %>
 <% links = [ [ t(".how_it_works"), root_path(anchor: "how-it-works") ], [ t(".features"), features_path ], [ t(".pricing"), pricing_path ], [ t(".about"), about_path ] ] %>
 <nav class="flex h-9 items-center justify-end border-b border-line bg-surface px-5 sm:px-8 lg:hidden" aria-label="<%= t("shared.marketing.language_switch.label") %>"><%= render "shared/marketing/language_switch" %></nav>
 <header class="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
-  <nav class="mx-auto flex h-16 max-w-6xl items-center gap-8 px-5 sm:px-8" aria-label="<%= t(".main") %>">
+  <nav class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5 sm:gap-8 sm:px-8" aria-label="<%= t(".main") %>">
     <%= brand_logo(href: root_path, "aria-label": t(".home")) %>
     <ul class="<%= wide[:links] %>">
       <% links.each do |label, path| %>
@@ -17,7 +17,15 @@
       <div class="-mr-1.5 hidden lg:block"><%= render "shared/marketing/language_switch" %></div>
       <span class="hidden h-5 w-px bg-line lg:block" aria-hidden="true"></span><%# divides the language from signing in %>
       <%= link_to t(".sign_in"), new_user_session_path, class: "hidden text-sm font-medium text-subtle hover:text-ink sm:inline" %>
-      <%= link_to t(".start_free"), new_user_registration_path, class: button_classes(:primary) %>
+      <%# #615: the full wording doesn't fit beside the logo on a phone; "Try Pro free" there. PLT-24: the
+          Spanish wording is longer still, so Spanish pages use the short one at every width. %>
+      <% if !Billing.trial_plan %>
+        <%= link_to trial_cta, new_user_registration_path, class: button_classes(:primary) %>
+      <% elsif I18n.locale == I18n.default_locale %>
+        <%= link_to new_user_registration_path, class: button_classes(:primary) do %><span class="sm:hidden"><%= trial_cta_short %></span><span class="hidden sm:inline"><%= trial_cta %></span><% end %>
+      <% else %>
+        <%= link_to trial_cta_short, new_user_registration_path, class: button_classes(:primary) %>
+      <% end %>
       <details class="<%= wide[:menu] %>">
         <summary class="<%= button_classes(:tertiary, :icon) %> list-none" aria-label="<%= t(".menu") %>"><%= icon "menu" %></summary>
         <ul class="absolute right-0 top-full mt-2 w-56 rounded-card border border-line bg-surface p-2 shadow-pop">

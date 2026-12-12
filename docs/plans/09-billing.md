@@ -18,25 +18,28 @@ invoice generation, dunning, payment-method storage, proration and financial rep
   features) and editable by operators without a deploy. Each business is on exactly one plan.
 - **R2** An entitlement check answers two questions anywhere in the app: "is feature X available
   to this business?" and "how much of limit Y remains this period?".
-- **R3** Working plan shape (prices/limits are placeholders, see open questions):
+- **R3** The plans (owner, 2026-12-09, #615; Starter retired):
 
-| Plan | Price | Quotes sent / month | Team members | Notable features |
-| --- | --- | --- | --- | --- |
-| Free | $0 | 5 | 2 | Core loop, online payments, "Powered by Shadetree" |
-| Starter | ~$19 | 30 | 3 | Remove branding badge |
-| Pro | ~$49 | 150 | 10 | Message templates, automations, custom roles |
-| Business | ~$99 | Unlimited | Unlimited | Multiple locations, priority support |
+| Plan | Price | Clients served / month | Team members | Locations | Photos and attachments | Notable features |
+| --- | --- | --- | --- | --- | --- | --- |
+| Free | $0 | 10 | 2 | 1 | 1 GB | Core loop, online payments, "Powered by Shadetree" |
+| Pro (Recommended) | $49 / $490 a year | Unlimited | 5 | 1 | 50 GB | Branding removed, message templates, custom roles, up to 10 automations |
+| Business | $99 / $990 a year | Unlimited | Unlimited | Unlimited | 150 GB | Unlimited automations, priority support |
+
+  Generated PDFs (quotes, invoices, receipts) never count toward storage; storage is metered by
+  #625. New businesses get a 14-day Pro trial (BIL-05).
 
 ### Usage metering
-- **R4** Billable usage (quotes sent, decided G3) is counted per business per billing period,
-  exactly once per event, and is visible to the business ("3 of 5 quotes sent this month").
+- **R4** Billable usage (clients served, decided G3 and changed by #615) is counted per business
+  per billing period: a client counts once when they get a quote, a visit or an invoice, and it's
+  visible to the business ("3 of 10 clients served this month").
 - **R5** Free plans reset on calendar month; paid plans reset on their billing cycle.
-- **R14** Usage is visible at a glance from every staff page: quotes used of the limit and the
+- **R14** Usage is visible at a glance from every staff page: clients served of the limit and the
   reset date, for the people who look after it.
 
 ### Limit enforcement
 - **R6** Approaching a limit (e.g. 80%) shows a non-blocking notice. At the limit, the gated
-  action (sending a new quote) shows an upgrade prompt instead.
+  action (a new client's first quote, visit or invoice) shows an upgrade prompt instead.
 - **R7** Limits never interrupt anything a client is doing: approvals, payments, and links for
   already-sent documents always work, even on a lapsed or downgraded account.
 - **R8** Downgrading never deletes data; features above the plan become read-only.
@@ -58,7 +61,7 @@ invoice generation, dunning, payment-method storage, proration and financial rep
 | # | Decision | Rationale |
 | --- | --- | --- |
 | D1 | Use the payment provider's subscription billing, hosted checkout and billing portal. | Invoicing, proration, tax, dunning and card storage are solved problems; avoids PCI scope. |
-| D2 | Price on usage (quotes sent), not seats. | Matches value; service pros share logins to dodge seat pricing anyway. |
+| D2 | Price on usage (clients served, #615; was quotes sent), not seats. | Matches value, whether or not a business quotes (#621); service pros share logins to dodge seat pricing anyway. |
 | D3 | Generous Free plan with the full core loop. | Mission: low-cost platform with a free tier; reduces "SaaS trap" fear. |
 | D4 | Limits are soft at the edges and never break client flows. | Trust is the brand; a client hitting an error page costs the business a job. |
 | D5 | Plans are data, not code. | Pricing will change often pre-product-market-fit. |
@@ -84,11 +87,10 @@ invoice generation, dunning, payment-method storage, proration and financial rep
 
 ## Open questions
 
-1. ~~**Usage metric (G3):** quotes sent vs jobs booked vs invoices paid.~~ Decided: quotes sent
-   (a quote's first send), with upgrades only and no overage pricing.
-2. Exact prices and limits, especially Free (3 vs 5 vs 10 quotes/month)? Decide before MKT-01.
+1. ~~**Usage metric (G3):** quotes sent vs jobs booked vs invoices paid.~~ Decided: clients
+   served (owner, 2026-12-09, #615; first quotes sent), with upgrades only and no overage pricing.
+2. ~~Exact prices and limits?~~ Decided (owner, 2026-12-09): see R3.
 3. Platform fee on client card payments (e.g. 0.5–1% on Free only) as a revenue line instead of
    or in addition to subscriptions?
-4. Trial: none (free plan is the trial) vs 14-day Pro trial? Recommend 14-day Pro trial with no
-   card required.
+4. ~~Trial?~~ Decided: a 14-day Pro trial with no card, and calls to action that say so (#615).
 5. Sales tax/VAT on our subscriptions — use provider tax calculation? Recommend yes.

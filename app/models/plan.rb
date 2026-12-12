@@ -7,16 +7,21 @@ class Plan < ApplicationRecord
   # Every limit and feature the app knows, with the words for the plan page. A key a plan
   # doesn't list is unlimited (limits) or off (features).
   LIMITS = {
-    "quotes_sent" => "Quotes sent a month",
+    "clients_served" => "Clients served a month", # #615: replaces quotes sent
     "team_members" => "Team members",
-    "active_automations" => "Active automations" # NTF-04
+    "active_automations" => "Active automations", # NTF-04
+    "storage_bytes" => "Photos and attachments" # #615: shown on the plans; metered and enforced by #625
   }.freeze
+  # Limits that are a number of bytes, shown as sizes ("1 GB").
+  SIZE_LIMITS = %w[storage_bytes].freeze
+  # #615: the plan the pricing page badges "Recommended".
+  RECOMMENDED = "pro"
   FEATURES = {
     "remove_powered_by" => "No “Powered by Shadetree” on client pages and emails",
     "message_templates" => "Editable message templates",
     "automations" => "Automations",
     "custom_roles" => "Custom roles",
-    "locations" => "More than one location",
+    "locations" => "Unlimited locations", # #615: one location on Free and Pro
     "sms" => "Text messages",
     "priority_support" => "Priority support"
   }.freeze
@@ -60,6 +65,7 @@ class Plan < ApplicationRecord
   def monthly_price = Money.new(monthly_price_cents, currency)
   def annual_price = Money.new(annual_price_cents, currency)
   def free? = monthly_price_cents.zero? && annual_price_cents.zero?
+  def recommended? = key == RECOMMENDED
 
   # Adds the plans in db/seeds/plans.yml that don't exist yet; existing plans keep their edits
   # unless overwrite: true. Returns the keys it wrote.

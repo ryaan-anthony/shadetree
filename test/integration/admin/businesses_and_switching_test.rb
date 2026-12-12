@@ -28,7 +28,7 @@ class Admin::BusinessesAndSwitchingTest < ActionDispatch::IntegrationTest
     sign_in @user
     post admin_business_path, params: { business: { name: "Second Shop", industry: "cleaning", email: "ignored@example.com" } }
     business = Business.find_by!(name: "Second Shop")
-    assert_redirected_to admin_root_path
+    assert_redirected_to edit_admin_workflow_path(from: "setup") # #621
     assert_equal "owner", business.business_users.find_by(user: @user).role
     assert_nil business.email, "only name and industry are taken at setup"
     follow_redirect!

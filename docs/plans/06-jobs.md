@@ -74,7 +74,7 @@ optimization before basic scheduling existed.
 | D4 | No per-member weekly availability at launch. | Only needed for self-booking; business hours suffice for warnings. |
 | D5 | No two-way calendar sync; a read-only calendar feed is backlog. | Two-way sync is a support burden. |
 | D6 | Shifting many visits at once (a weather delay) is later; dragging each visit is enough for now (owner, 2026-12-01, #503). | Small teams have few visits a day; a bulk move needs one client email and one undo to be safe. |
-| D7 | Custom fields on jobs: not for Free and Starter; revisit for Pro or Business (owner, 2026-12-01, #503). | Keeps the job page simple for 1 to 10 person businesses. |
+| D7 | Custom fields on jobs: not for Free (nor the retired Starter, #615); revisit for Pro or Business (owner, 2026-12-01, #503). | Keeps the job page simple for 1 to 10 person businesses. |
 | D8 | A job whose items come to more than its approved quote (lines added on site, prices raised) shows a plain notice on the job and its invoices, saying it's billed once it is; nothing is blocked. Help says a price above the quote's is billed on the final invoice. Change orders stay with QTE-10 (#368) (owner, 2026-12-01, #505). | Legitimate on-site extras go on, but nobody is surprised; asking the client is QTE-10's job. |
 | D9 | A quote's job is valued as its invoices will bill it: after its share of the quote's discounts, so its live jobs and the work not in a job add up to the quote's total; each job matches its own invoices to within a cent (owner, 2026-12-01, #507). How the shares are split and tax rounded: [ADR 0031](../adr/0031-job-values-share-the-quote.md). | The Value is a number the customer will actually be billed. |
 

@@ -22,7 +22,7 @@ class Admin::GuidedTourTest < ActionDispatch::IntegrationTest
     membership = BusinessUser.find_by!(business: Business.find_by!(name: "Fresh Start Lawns"), user: users(:one))
     assert_equal "offered", membership.tour_status
     assert membership.tour_offered_at
-    follow_redirect!
+    get admin_root_path # #621: after "How do you work?"
     assert_select "#tour-offer button[data-tour-start]", "Take a 2-minute tour"
     tour = JSON.parse(css_select("[data-controller=tour]").first["data-tour-tour-value"])
     assert_equal %w[home requests quotes schedule invoices settings], tour["stops"].map { _1["key"] }

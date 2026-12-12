@@ -6,10 +6,10 @@
       <% if @query.present? %>
         <%= empty_state title: "No requests match", text: "Try part of the client's name, phone or address, or what they asked for.", icon: "search" %>
       <% elsif @status == "new" && @assignee.nil? %>
-        <%= empty_state title: "You're all caught up", text: current_business.request_form_enabled? ? "New requests from your form and the ones you log show up here." : "Turn on your request form to take requests online, or log one from a call.", icon: "inbox" do %>
+        <%= empty_state title: "You're all caught up", text: current_business.request_form_open? ? "New requests from your form and the ones you log show up here." : (current_business.requests_on? ? "Turn on your request form to take requests online, or log one from a call." : "Requests are switched off in How you work. You can still log one from a call."), icon: "inbox" do %>
           <%# #498: one click turns the form on, for those who can change settings (one action: Log a
               request is in the header) %>
-          <% if !current_business.request_form_enabled? && can?(:business_settings) %>
+          <% if current_business.requests_on? && !current_business.request_form_enabled? && can?(:business_settings) %>
             <%= button_to "Turn it on", admin_business_path, method: :patch, params: { tab: "request_form", from: "requests", business: { request_form_enabled: "1" } },
                           class: button_classes, form: { class: "contents" } %>
           <% else %>

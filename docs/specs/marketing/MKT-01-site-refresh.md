@@ -79,16 +79,15 @@ Part 2 (Features and About):
   team" line.
 
 Part 3 (Pricing):
-- Every listed plan from `Plan.listed`, in order: price (monthly, or a year's price shown per
-  month with what it saves, through a script-free Monthly/Yearly switch), quotes a month, team
-  members, and the features it adds over the plan before ("Everything in Starter"). Features a
-  plan can list before they're built are marked "Coming soon" (`MarketingHelper::COMING_SOON`;
-  remove a key when its spec merges). No "most popular" badge or trial: neither exists.
-- Every plan's button is "Start free": accounts start on Free; choosing a paid plan comes with
-  BIL-04 (until then the page says to ask us). A plan with no yearly price shows its monthly
-  price either way; the switch's "N months free" appears only when every plan saves the same. "Included on every plan" lists the shared workflow.
-- FAQ: what counts as a quote, what happens at the limit (BIL-03's behavior: no more new quotes
-  until the reset at the next period, the 1st on Free or the billing date on paid), people per
+- Every listed plan from `Plan.listed`, in order: price (monthly or yearly, script-free switch),
+  clients served a month, team members, storage, and the features it adds over the plan before;
+  unbuilt ones say "Coming soon" (`MarketingHelper::COMING_SOON`). Pro is badged "Recommended"
+  (#615). Calls to action are trial-first ("Start your 14-day Pro trial"; "Start free" with no
+  trial), with the two promises, one payback line, and small print on PDFs and inactive Free
+  accounts (#626). A plan with no yearly price shows its monthly price either way.
+- FAQ: what counts as a client served, what happens at the limit (BIL-03's behavior: clients
+  already served keep working; a new client's first quote, visit or invoice waits until the reset
+  at the next period, the 1st on Free or the billing date on paid), storage, people per
   plan, cancelling (no contract or fee; downgrades are BIL-04's), and taking your data (INS-02). The old pricing page's
   invented tiers, toggle script and comparison table are gone, as is its test.
 

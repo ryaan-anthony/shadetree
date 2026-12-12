@@ -156,8 +156,7 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     assert_select "#automation-runs", /Tell the office.*Notified 1 person/m
   end
 
-  test "on a paid plan without automations, the banner names the plan that has them (#289)" do
-    Plan.create!(key: "pro", name: "Pro", public: true, position: 5, monthly_price_cents: 4900, annual_price_cents: 49_000, limits: {}, features: { "automations" => true })
+  test "on a paid plan without automations (the retired Starter, still kept by a few), the banner names the plan that has them (#289, #615)" do
     @business.update!(plan: plans(:starter), plan_overrides: {})
     get admin_automations_path
     assert_select ".banner", /View only on Starter\. Automations come with Pro and up\./
@@ -167,7 +166,7 @@ class Admin::AutomationsTest < ActionDispatch::IntegrationTest
     rule = as_business(@business) { AutomationRule.create!(name: "Kept", trigger: "quote_sent", actions: [ { "type" => "notify_team", "team" => "office" } ]) }
     @business.update!(plan_overrides: {})
     get admin_automations_path
-    assert_select ".banner", /View only on Free\. Automations come with a bigger plan.*paused/m
+    assert_select ".banner", /View only on Free\. Automations come with Pro and up.*paused/m
     assert_select "#automation-#{rule.uid}", /Kept/
     assert_select "#recipe-quote_follow_up", count: 0
     get new_admin_automation_path

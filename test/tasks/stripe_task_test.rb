@@ -18,7 +18,8 @@ class StripeTaskTest < ActiveSupport::TestCase
   test "syncs the plans and says what changed, then that nothing did" do
     output = run_task
     assert_match "Syncing plans to Stripe (test mode)", output
-    assert_match "starter: product created", output
+    assert_match "pro: product created", output
+    assert_no_match "starter", output, "#615: Starter is retired, so it's never created"
     again = run_task
     assert_no_match "created", again
     assert_match "customer portal: settings updated", again

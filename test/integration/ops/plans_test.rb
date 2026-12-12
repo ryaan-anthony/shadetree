@@ -41,22 +41,22 @@ class Ops::PlansTest < ActionDispatch::IntegrationTest
     get edit_ops_plan_path(plan)
     assert_response :success
     patch ops_plan_path(plan), params: { plan: { name: "Starter+", monthly_price: "35.50", annual_price: "350", public: "1", position: "1",
-                                                 limits: { "quotes_sent" => "40", "team_members" => "", "active_automations" => "3" },
+                                                 limits: { "clients_served" => "40", "team_members" => "", "active_automations" => "3" },
                                                  features: { "automations" => "1", "sms" => "0" } } }
     assert_redirected_to ops_plans_path
     plan.reload
     assert_equal [ "Starter+", 3550, 35_000 ], [ plan.name, plan.monthly_price_cents, plan.annual_price_cents ]
-    assert_equal({ "quotes_sent" => 40, "active_automations" => 3 }, plan.limits)
+    assert_equal({ "clients_served" => 40, "active_automations" => 3 }, plan.limits)
     assert_equal({ "automations" => true }, plan.features)
     entry = AuditEntry.find_by!(action: "plan.updated")
     assert_equal "starter", entry.data["plan"]
     assert_equal({ "from" => "Starter", "to" => "Starter+" }, entry.data["changes"]["name"])
-    assert_equal({ "quotes_sent" => 40, "active_automations" => 3 }, entry.data["changes"]["limits"]["to"])
+    assert_equal({ "clients_served" => 40, "active_automations" => 3 }, entry.data["changes"]["limits"]["to"])
 
     [ "3O", "-1" ].each do |typo|
-      patch ops_plan_path(plan), params: { plan: { name: "Starter+", limits: { "quotes_sent" => typo, "team_members" => "", "active_automations" => "3" } } }
+      patch ops_plan_path(plan), params: { plan: { name: "Starter+", limits: { "clients_served" => typo, "team_members" => "", "active_automations" => "3" } } }
       assert_response :unprocessable_content
-      assert_equal 40, plan.reload.limits["quotes_sent"], "#{typo} isn't taken as unlimited"
+      assert_equal 40, plan.reload.limits["clients_served"], "#{typo} isn't taken as unlimited"
     end
 
     patch ops_plan_path(plan), params: { plan: { name: "", monthly_price: "lots" } }
@@ -75,21 +75,21 @@ class Ops::PlansTest < ActionDispatch::IntegrationTest
     sign_in_operator
     get edit_ops_business_plan_overrides_path(@business)
     assert_response :success
-    params = { limits: { "quotes_sent" => { mode: "custom", value: "500" }, "team_members" => { mode: "unlimited" }, "active_automations" => { mode: "" } },
+    params = { limits: { "clients_served" => { mode: "custom", value: "500" }, "team_members" => { mode: "unlimited" }, "active_automations" => { mode: "" } },
                features: { "automations" => "on", "sms" => "", "remove_powered_by" => "off" } }
     patch ops_business_plan_overrides_path(@business), params: params
     assert_match "Give a reason", flash[:alert]
     patch ops_business_plan_overrides_path(@business), params: params.merge(reason: "Beta customer")
     assert_redirected_to ops_business_path(@business, anchor: "plan")
     @business.reload
-    assert_equal({ "limits" => { "quotes_sent" => 500, "team_members" => nil }, "features" => { "automations" => true, "remove_powered_by" => false } }, @business.plan_overrides)
-    assert_equal [ 500, nil, true ], [ @business.entitlements.limit(:quotes_sent), @business.entitlements.limit(:team_members), @business.entitlements.feature?(:automations) ]
+    assert_equal({ "limits" => { "clients_served" => 500, "team_members" => nil }, "features" => { "automations" => true, "remove_powered_by" => false } }, @business.plan_overrides)
+    assert_equal [ 500, nil, true ], [ @business.entitlements.limit(:clients_served), @business.entitlements.limit(:team_members), @business.entitlements.feature?(:automations) ]
     entry = AuditEntry.find_by!(action: "business.plan_overrides_changed")
     assert_equal [ @business, "Beta customer", {} ], [ entry.business, entry.reason, entry.data["from"] ]
     get ops_business_path(@business)
-    assert_select "#overrides", /Quotes sent a month 500/
+    assert_select "#overrides", /Clients served a month 500/
 
-    patch ops_business_plan_overrides_path(@business), params: { limits: { "quotes_sent" => { mode: "custom", value: "-3" } }, reason: "x" }
+    patch ops_business_plan_overrides_path(@business), params: { limits: { "clients_served" => { mode: "custom", value: "-3" } }, reason: "x" }
     assert_response :unprocessable_content
     patch ops_business_plan_overrides_path(@business), params: { reason: "Back to normal" }
     assert_equal({}, @business.reload.plan_overrides)

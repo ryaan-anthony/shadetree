@@ -17,7 +17,7 @@ module ServiceRequestsHelper
     when "passed_back" then "Passed back from #{name.(data["from_user_id"])} to #{name.(data["to_user_id"])}"
     when "unassigned" then "Taken off #{name.(data.dig("from", "user_id"))}"
     when "ended"
-      why = { "quoted" => "the request was quoted", "archived" => "the request was archived", "left_team" => "they left the team",
+      why = { "quoted" => "the request was quoted", "job_created" => "a job was made from it", "archived" => "the request was archived", "left_team" => "they left the team",
               "role_changed" => "their role changed" }.fetch(data["reason"], data["reason"])
       "Taken off #{name.(data.dig("from", "user_id"))}: #{why}"
     else event.kind.humanize

@@ -31,17 +31,17 @@ class MarketingTest < ApplicationSystemTestCase
 
   test "the pricing switch shows yearly prices without any script" do
     visit pricing_path
-    within("#plan-starter") { assert_text "$19"; assert_text "billed monthly" }
+    within("#plan-pro") { assert_text "$49"; assert_text "billed monthly" }
     find("label", text: /Yearly/).click
-    within("#plan-starter") do
-      assert_text "$15.83"
-      assert_text "$190 billed yearly"
+    within("#plan-pro") do
+      assert_text "$40.83"
+      assert_text "$490 billed yearly"
       assert_no_text "billed monthly"
     end
     # QA #274: screen readers are told what changed.
-    assert_selector "[role=status]", text: /Showing yearly prices: Starter \$15\.83 a month, \$190 billed yearly/, visible: :all
+    assert_selector "[role=status]", text: /Showing yearly prices: Pro \$40\.83 a month, \$490 billed yearly/, visible: :all
     find("label", text: /Monthly/).click
-    assert_selector "[role=status]", text: /Showing monthly prices: Starter \$19 a month/, visible: :all
+    assert_selector "[role=status]", text: /Showing monthly prices: Pro \$49 a month/, visible: :all
   end
 
   test "the skip link is the first stop, and an open FAQ question shows a minus" do

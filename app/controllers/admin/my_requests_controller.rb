@@ -37,6 +37,22 @@ class Admin::MyRequestsController < Admin::BaseController
     redirect_to admin_my_day_path, alert: error.message
   end
 
+  # #621: with Quotes off, the same people turn the request into a job instead (the office books it).
+  def job
+    return deny!(:quote_requests, "can't make jobs from requests") unless can?(:office) || can?(:quote_requests)
+    return redirect_to(admin_my_request_path(@request), alert: "Mark it done first.") unless @follow_up.done?
+    if @request.client.archived?
+      return redirect_to(admin_my_request_path(@request), alert: "#{@request.client.display_name} is archived. #{can?(:office) ? "Restore them" : "Ask the office to restore them"} to make a job from this.")
+    end
+
+    job = @request.create_job!(by: current_user)
+    return redirect_to(admin_job_path(job), notice: "Job #{job.number} from the request. Check what's on it, then schedule it.") if can?(:office)
+
+    redirect_to admin_my_day_path, notice: "Job #{job.number} is made from the request. The office will schedule it."
+  rescue ArgumentError => error
+    redirect_to admin_my_day_path, alert: error.message
+  end
+
   def pass_back
     to = @follow_up.pass_back_to
     @follow_up.pass_back!(by: current_user, note: params[:note].to_s.strip.first(5_000))

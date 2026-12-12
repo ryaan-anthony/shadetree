@@ -17,7 +17,7 @@ change without a deploy, and give the whole app one way to ask "can this busines
 
 ## User stories
 
-- As the operator, I want to change the Free plan's quote limit without shipping code.
+- As the operator, I want to change the Free plan's clients-served limit without shipping code.
 - As a developer, I want a single, simple check for features and limits so that gating is
   consistent everywhere.
 - As an owner, I want to see what plan I'm on and what it includes.
@@ -25,7 +25,7 @@ change without a deploy, and give the whole app one way to ask "can this busines
 ## Acceptance criteria
 
 - [x] Plans exist as data with: name, description, public/hidden, monthly and annual price
-      display values, billing-provider price references, limits (e.g. quotes sent per period,
+      display values, billing-provider price references, limits (e.g. clients served per period,
       team members, photo storage) and feature switches (e.g. remove "Powered by", SMS).
 - [x] Every business has exactly one current plan; new businesses get the default (Free) plan;
       existing businesses are migrated to Free.
@@ -45,12 +45,20 @@ change without a deploy, and give the whole app one way to ask "can this busines
 - Counting usage (BIL-02), enforcement UX (BIL-03), payment (BIL-04). Marketing pricing page
   (MKT-01 consumes this data).
 
-## Open questions
-
-- **(blocking for launch, not for build)** Final plan names, prices and limits (09-billing open
-  question 2). Built with the placeholder shape from 09-billing R3, editable without a deploy.
-
 ## Decisions
+
+- (owner, 2026-12-09, #615) The plans: **Free** ($0: 10 clients served a month, 2 people, 1
+  location, "Powered by Shadetree" shown, 1 GB of photos and attachments), **Pro** ($49 / $490 a
+  year, badged "Recommended": unlimited clients, 5 people, 1 location, branding removed,
+  editable message templates, custom roles, up to 10 active automations, 50 GB) and **Business**
+  ($99 / $990: unlimited clients and people, unlimited locations and automations, priority
+  support, 150 GB). Generated PDFs never count toward storage, on any plan; storage is shown on
+  the plans now and metered and enforced by #625. Quotes, jobs, invoices, visits and payments are
+  never metered on Pro or Business.
+- (#615) Starter is retired: hidden, so it's no longer listed, compared or offered. A business
+  still on it (staging and demo data only) keeps working on it until it changes plan, as with any
+  hidden plan (BIL-04: its own interval switch stays open, Checkout offers it nobody else, and
+  `stripe:sync_plans` never creates a hidden plan's product).
 
 - Limits are per business, plus a cap of three businesses on a free plan per owner.
 - The team size counts everyone with access, the owner included, plus pending invitations; it's
@@ -69,20 +77,22 @@ change without a deploy, and give the whole app one way to ask "can this busines
 
 - `Plan` (platform-wide): key, name, description, public, default, position, monthly and annual
   prices, provider price references, `limits` and `features` (JSON by key; a missing limit is
-  unlimited). `db/seeds/plans.yml` holds Free, Starter, Pro and Business; `Plan.sync!` (every
+  unlimited). `db/seeds/plans.yml` holds Free, Pro and Business (#615); `Plan.sync!` (every
   `db:seed` and `db:prepare`) adds missing plans and never overwrites edits.
 - Each business has a `plan` (the default, Free, when created; the migration moved existing
   businesses to Free) and `plan_overrides` for comped limits or features.
 - `Entitlements.for(business)` (also `business.entitlements`): `feature?`, `limit`,
   `unlimited?`, `used`, `remaining`, `within?(adding:)`. Unknown keys raise, so a typo can't
-  silently gate. Quotes sent count the calendar month in the business's time zone until
-  BIL-02 moves paid plans to their billing cycle.
+  silently gate. Clients served count the usage period (BIL-02). `storage_bytes` is a limit
+  with no usage yet (#625), shown as a size ("1 GB").
 - Gates wired: "Powered by Shadetree" on client pages and emails (`remove_powered_by`); team
   size (above); free businesses per owner (a Business validation on create, counted with the
   owner's row locked). A business's `plan_overrides` and a plan's limits and features are
   validated (known keys, whole numbers or unlimited, features true or false).
 - Operators: `bin/rails plans:list`, `plans:set PLAN= LIMIT=|FEATURE=|FIELD= VALUE=`,
   `plans:comp BUSINESS= LIMIT=|FEATURE= VALUE=` (or `CLEAR=1`), `plans:sync`.
-- #495: the Plan page says what counts: a quote counts once, when first sent; sending again or
-  revising doesn't count, and archiving doesn't give it back. The sidebar meter is unchanged (it
-  links here).
+- #495, #615: the Plan page says what counts: a client counts once when they get a quote, a visit
+  or an invoice, however many; requests, and payments on invoices already sent, never count. The sidebar meter links here.
+- #615: a migration (plain SQL) dropped the retired `quotes_sent` key from plans and overrides,
+  gave Free 10 clients served and hid Starter; `OVERWRITE=1 bin/rails plans:sync` re-applies
+  `db/seeds/plans.yml` to an existing environment.

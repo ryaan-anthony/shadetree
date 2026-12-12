@@ -199,6 +199,13 @@ class Business < ApplicationRecord
     @primary_location ||= Tenancy.with_business(self) { Location.find_by(primary: true) }&.tap { _1.association(:business).target = self }
   end
 
+  # #621: the business's workflow. Requests and Quotes can each be switched off (Settings → How you
+  # work); Jobs and Invoices are always on. Switching a stage off hides it, never its data.
+  def requests_on? = requests_enabled?
+  def quotes_on? = quotes_enabled?
+  # The public request form takes requests only while Requests are on, and the form is.
+  def request_form_open? = requests_enabled? && request_form_enabled?
+
   # Whether the business has ever added a second location (archived ones count): until then
   # nothing about locations shows anywhere.
   def multiple_locations?

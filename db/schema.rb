@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_210100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_210200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -272,6 +272,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210100) do
     t.datetime "first_payment_recorded_at"
     t.datetime "subscribed_at"
     t.string "locale", default: "en", null: false
+    t.boolean "requests_enabled", default: true, null: false
+    t.boolean "quotes_enabled", default: true, null: false
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -1003,6 +1005,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210100) do
     t.string "picker_token"
     t.bigint "series_id"
     t.integer "occurrence"
+    t.bigint "service_request_id"
     t.index ["business_id", "location_id"], name: "index_jobs_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_jobs_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "created_at"], name: "index_jobs_on_business_id_and_status_and_created_at"
@@ -1013,6 +1016,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210100) do
     t.index ["quote_id", "picker_token"], name: "index_jobs_on_quote_id_and_picker_token", unique: true, where: "(picker_token IS NOT NULL)"
     t.index ["quote_id"], name: "index_jobs_on_quote_id"
     t.index ["series_id", "occurrence"], name: "index_jobs_on_series_id_and_occurrence", unique: true, where: "(series_id IS NOT NULL)"
+    t.index ["service_request_id"], name: "index_jobs_on_service_request_id"
     t.index ["uid"], name: "index_jobs_on_uid", unique: true
     t.check_constraint "(series_id IS NULL) = (occurrence IS NULL)", name: "jobs_series_occurrence"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "jobs_discount_kind"
@@ -1613,7 +1617,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210100) do
     t.index ["property_id"], name: "index_service_requests_on_property_id"
     t.index ["uid"], name: "index_service_requests_on_uid", unique: true
     t.check_constraint "source::text = ANY (ARRAY['form'::character varying::text, 'phone'::character varying::text, 'email'::character varying::text, 'walk_in'::character varying::text, 'other'::character varying::text])", name: "service_requests_source"
-    t.check_constraint "status::text = ANY (ARRAY['new'::character varying::text, 'in_progress'::character varying::text, 'quoted'::character varying::text, 'archived'::character varying::text])", name: "service_requests_status"
+    t.check_constraint "status::text = ANY (ARRAY['new'::character varying::text, 'in_progress'::character varying::text, 'quoted'::character varying::text, 'job_created'::character varying::text, 'archived'::character varying::text])", name: "service_requests_status"
   end
 
   create_table "stored_file_purges", force: :cascade do |t|
@@ -1789,7 +1793,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210100) do
     t.datetime "occurred_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "client_id"
     t.index ["business_id", "kind", "occurred_at"], name: "index_usage_events_on_business_id_and_kind_and_occurred_at"
+    t.index ["business_id", "occurred_at", "client_id"], name: "index_usage_events_on_business_occurred_client"
     t.index ["kind", "subject_type", "subject_id"], name: "index_usage_events_on_kind_and_subject_type_and_subject_id", unique: true
   end
 
@@ -2040,6 +2046,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_210100) do
   add_foreign_key "jobs", "locations"
   add_foreign_key "jobs", "properties", on_delete: :nullify
   add_foreign_key "jobs", "quotes", on_delete: :nullify
+  add_foreign_key "jobs", "service_requests", on_delete: :nullify
   add_foreign_key "jobs", "users", column: "cancelled_by_id", on_delete: :nullify
   add_foreign_key "jobs", "users", column: "completed_by_id", on_delete: :nullify
   add_foreign_key "jobs", "users", column: "created_by_id", on_delete: :nullify

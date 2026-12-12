@@ -154,16 +154,16 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
   end
 
   test "at the plan's limit, someone who doesn't send sees when the office can, not the plan notice" do
-    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil, "quotes_sent" => 0 } })
+    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil, "clients_served" => 0 } })
     quote = quote_it
     get edit_admin_quote_path(quote)
-    assert_select "#quote-limit-notice", 0, "no plan talk for someone who never sends"
+    assert_select "#client-limit-notice", 0, "no plan talk for someone who never sends"
     assert_select "#office-sends-later", /The office can't send quotes on the current plan yet/
     assert_no_match(/bigger plan|See plans/, css_select("main").text)
 
     as_business(@business) { @senior.update!(permissions: %w[field_work quote_requests send_own_quotes]) }
     get edit_admin_quote_path(quote)
-    assert_select "#quote-limit-notice"
+    assert_select "#client-limit-notice"
     assert_select "#office-sends-later", 0
   end
 
@@ -268,7 +268,7 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     assert_select "button[form=ready-for-review-form]", 0
     get new_admin_quote_send_path(quote)
     assert_response :success
-    used = as_business(@business) { @business.reload.entitlements.used(:quotes_sent) }
+    used = as_business(@business) { @business.reload.entitlements.used(:clients_served) }
     post admin_quote_send_path(quote), params: { channel: "link" }
     assert_redirected_to new_admin_quote_send_path(quote)
     follow_redirect!
@@ -276,7 +276,7 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     as_business(@business) do
       assert_equal "sent", quote.reload.status
       assert_equal @tech, quote.sends.sole.user
-      assert_equal used + 1, Business.find(@business.id).entitlements.used(:quotes_sent)
+      assert_equal used + 1, Business.find(@business.id).entitlements.used(:clients_served), "Maria is served"
     end
     get edit_admin_quote_path(quote)
     assert_response :not_found, "sent: no more editing"
@@ -360,23 +360,25 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     send_email.(to: "maria@example.com", cc: "boss@elsewhere.example")
     assert_response :unprocessable_content
 
-    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil, "quotes_sent" => 0 } })
+    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil, "clients_served" => 0 } })
     send_email.(to: "maria@example.com")
     assert_equal "draft", as_business(@business) { quote.reload.status }, "the plan's limit holds for them too"
 
     # BIL-03: at the limit there's no grace send for them either.
     as_business(@business) do
+      other = Client.create!(display_name: "Ana Diaz", contact_methods_attributes: [ { kind: "phone", value: "5550100177" } ])
+      @office_quote.update!(client: other, property: nil)
       @office_quote.sync_line_items([ { "key" => "a", "name" => "Edging", "quantity" => "1", "unit_price" => "30" } ])
       @office_quote.save!
       @office_quote.mark_sent!(by: @owner, channel: "link")
     end
-    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil, "quotes_sent" => 1 } })
+    @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil, "clients_served" => 1 } })
     get new_admin_quote_send_path(quote)
-    assert_select "#quote-limit-notice", /New quotes can be sent again/
+    assert_select "#client-limit-notice", /New clients can wait until/
     assert_select "form[action=?]", admin_quote_send_path(quote), 0, "but the send options give way"
     send_email.(to: "maria@example.com")
     assert_redirected_to new_admin_quote_send_path(quote)
-    assert_match "used this period's quotes", flash[:alert]
+    assert_match "you've reached it", flash[:alert]
     assert_equal "draft", as_business(@business) { quote.reload.status }
 
     @business.update!(plan_overrides: { "features" => { "custom_roles" => true }, "limits" => { "team_members" => nil } })

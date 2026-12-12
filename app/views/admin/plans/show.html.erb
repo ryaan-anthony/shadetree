@@ -8,18 +8,18 @@
 <%= card title: "You're on #{plan.name}", subtitle: plan.description, id: "current-plan", flush: true do %>
   <%# PLT-23's figure strip: what's used of each limit. %>
   <dl class="figures" aria-label="What you've used" id="plan-usage">
-    <% Plan::LIMITS.each do |key, label| %>
+    <% Plan::LIMITS.except(*Plan::SIZE_LIMITS).each do |key, label| %><%# storage isn't metered yet (#625): in Compare plans below %>
       <div id="limit-<%= key %>"><dt><%= label %></dt>
         <dd class="figure"><%= plan_limit_usage(@entitlements.limit(key), @entitlements.used(key), plan) %></dd>
         <% if key == "team_members" %><dd class="figure-note">Counting you and pending invitations</dd><% end %>
         <%# #495: what counts, so archiving one to "get it back" isn't tried. %>
-        <% if key == "quotes_sent" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.
-          A quote counts once, the first time it's sent. Sending it again or revising it doesn't count, and archiving it doesn't give it back.</dd><% end %></div>
+        <% if key == "clients_served" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.
+          A client counts once when they get a quote, a visit or an invoice, however many they get. Requests, and payments on invoices you've already sent, never count.</dd><% end %></div>
     <% end %>
   </dl>
   <%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>
   <% if !@entitlements.feature?("locations") && !current_business.multiple_locations? %>
-    <p class="border-t border-line px-4.5 py-3 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle"><%= Plan::FEATURES["locations"] %> isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
+    <p class="border-t border-line px-4.5 py-3 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle">More than one location isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
   <% end %>
   <%= render "billing", subscription: @subscription, business: @business %>
 <% end %>
@@ -87,9 +87,15 @@
           <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= label %></th>
           <% @plans.each do |option| %>
             <% limit = option == plan ? @entitlements.limit(key) : option.limits[key] %><%# yours with any override Shadetree gave you %>
-            <td class="p-3 text-ink <%= "bg-sunken" if option == plan %>"><%= { nil => "Unlimited", 0 => "Not included" }.fetch(limit) { limit } %></td>
+            <td class="p-3 text-ink <%= "bg-sunken" if option == plan %>"><%= plan_limit_label(key, limit) %></td>
           <% end %>
         </tr>
+        <% if key == "storage_bytes" %><%# #615: generated PDFs never count, on any plan (#625) %>
+          <tr class="border-b border-line" id="limit-documents">
+            <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= BillingHelper::PLAN_DOCUMENTS_LABEL %></th>
+            <% @plans.each do |option| %><td class="p-3 text-ink <%= "bg-sunken" if option == plan %>">No limit</td><% end %>
+          </tr>
+        <% end %>
       <% end %>
       <% Plan::FEATURES.each do |key, label| %>
         <tr class="border-b border-line last:border-b-0" id="feature-<%= key %>">

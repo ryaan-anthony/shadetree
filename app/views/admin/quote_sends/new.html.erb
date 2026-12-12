@@ -5,7 +5,7 @@
    end %>
 <% lede = safe_join([ lede, " ", learn_more(:send, new_tab: true) ]) %><%# OPS-06: what the client will see; a new tab keeps the message being written %>
 <%= page_header (@quote.approved? ? "Send a copy of quote #{@quote.number}" : "Send quote #{@quote.number}"), lede: do %>
-  <%= render "admin/usage/quotes" if @quote.counts_toward_usage? %>
+  <%= render "admin/usage/clients" if @quote.counts_toward_usage? %>
   <%= link_to "Back", (own_quotes_only? ? after_send_path(@quote) : staff_quote_path(@quote)), class: button_classes(:tertiary) %>
 <% end %>
 
@@ -23,8 +23,8 @@
 <% else %>
 <% counts = @quote.counts_toward_usage? %>
 <% team_over = counts && current_business.entitlements.over_team_limit? %><%# #579 %>
-<% blocked = counts && (!current_business.entitlements.can_send_new_quote? || team_over) %>
-<%= render "admin/usage/limit_notice" if counts %>
+<% blocked = counts && (!current_business.entitlements.allows?(@quote) || team_over) %>
+<%= render "admin/usage/limit_notice", work: @quote if counts %>
 <% if team_over %>
   <div class="banner banner-danger mb-4" role="note" id="team-over-notice"><%= icon "danger" %><p class="flex-1"><%= TeamLimit.frozen_message(current_business) %></p></div>
 <% end %>

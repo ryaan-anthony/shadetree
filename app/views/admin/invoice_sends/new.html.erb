@@ -5,6 +5,13 @@
   <%= link_to "Back", staff_invoice_path(@invoice), class: button_classes(:tertiary) %>
 <% end %>
 
+<%# #615: an invoice's first send serves its client; at the plan's limit, one for a client not yet
+    served this period waits, and the notice replaces the send options. %>
+<% first_send = @invoice.sent_at.nil? %>
+<%= render "admin/usage/limit_notice", work: @invoice if first_send %>
+<% if first_send && !current_business.entitlements.allows?(@invoice) %>
+  <%= link_to "Back to the invoice", staff_invoice_path(@invoice), class: button_classes(:secondary) %>
+<% else %>
 <% unless current_user.can_send_to_clients? %>
   <div class="banner banner-warning mb-4"><%= icon "alert-triangle" %>
     <p class="flex-1">Confirm your email address before sending anything to clients. Check your inbox for the link.</p>
@@ -76,4 +83,5 @@
     <% end %>
   </div>
 </div>
+<% end %>
 <% end %>

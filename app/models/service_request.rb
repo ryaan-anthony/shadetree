@@ -6,7 +6,7 @@ class ServiceRequest < ApplicationRecord
   include BusinessOwned
   include AtLocation # CAT-07
 
-  STATUSES = %w[new in_progress quoted archived].freeze
+  STATUSES = %w[new in_progress quoted job_created archived].freeze # #621: job_created, straight to a job with Quotes off
   OPEN_STATUSES = %w[new in_progress].freeze # CLI-07: can be assigned and followed up
   SOURCES = %w[form phone email walk_in other].freeze
   MAX_PHOTOS = 5 # until plans set their own (BIL-01)
@@ -20,6 +20,7 @@ class ServiceRequest < ApplicationRecord
   has_many :views, class_name: "ServiceRequestView", dependent: :delete_all
   has_many :notes, -> { order(:created_at, :id) }, class_name: "ServiceRequestNote", dependent: :delete_all
   has_many :quotes, -> { order(:created_at) }, dependent: :nullify
+  has_many :jobs, -> { order(:created_at) }, dependent: :nullify # #621: made straight from it, with Quotes off
   # CLI-07: who's following it up, and the history of that.
   has_one :follow_up, class_name: "RequestFollowUp", inverse_of: :service_request, dependent: :delete
   has_many :events, -> { order(:occurred_at, :id) }, class_name: "ServiceRequestEvent", inverse_of: :service_request, dependent: :delete_all
@@ -53,7 +54,7 @@ class ServiceRequest < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
-  LABELS = { "new" => "New", "in_progress" => "In progress", "quoted" => "Quoted", "archived" => "Archived" }.freeze
+  LABELS = { "new" => "New", "in_progress" => "In progress", "quoted" => "Quoted", "job_created" => "Job made", "archived" => "Archived" }.freeze
   SOURCE_LABELS = { "form" => "Request form", "phone" => "Phone", "email" => "Email", "walk_in" => "In person", "other" => "Other" }.freeze
   def status_label = LABELS.fetch(status)
 
@@ -169,6 +170,36 @@ class ServiceRequest < ApplicationRecord
       update!(status: "quoted", property: property || self.property)
       follow_up&.end!(by:, reason: "quoted") # CLI-07
       quote
+    end
+  end
+
+  # #621: with Quotes off, the request becomes a job directly, as create_quote! makes a draft:
+  # the client, property and location, the services asked for at the catalog's prices (at this
+  # location), the description as the job's internal notes and the request's photos. The request
+  # becomes "Job made" and its follow-up ends. A second press returns the job the first made.
+  def create_job!(by:)
+    transaction do
+      lock!
+      return jobs.reorder(:id).last if status == "job_created" && jobs.exists?
+      raise ArgumentError, "This request was archived meanwhile." if status == "archived"
+
+      property = self.property || property_matching_address
+      job = Job.new(client:, property:, created_by: by, location:, service_request: self, internal_notes: description,
+                    title: service_names.first(3).join(", ").presence || description.to_s.squish.truncate(80).presence || "Work for #{client.display_name}")
+      items = CatalogItem.where(id: services.map { _1["catalog_item_id"] }).index_by(&:id)
+      overrides = LocationPrice.cents_at(location, items.values) # CAT-08
+      services.each_with_index do |service, index|
+        item = items[service["catalog_item_id"]]
+        row = { "name" => service["name"], "quantity" => "1" }
+        row = row.merge("catalog_item" => item.uid, "name" => item.name, "description" => item.description, "unit" => item.unit_label,
+                        "unit_price" => item.price_at(location, overrides:)&.to_s || "0", "taxable" => item.taxable ? "1" : "0") if item
+        job.line_items.build.assign_row(row, position: index)
+      end
+      photos.each { job.attachments.attach(_1.blob) }
+      job.save!
+      update!(status: "job_created", property: property || self.property)
+      follow_up&.end!(by:, reason: "job_created") # CLI-07
+      job
     end
   end
 

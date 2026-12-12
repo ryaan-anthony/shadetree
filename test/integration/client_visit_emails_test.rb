@@ -130,10 +130,10 @@ class ClientVisitEmailsTest < ActionDispatch::IntegrationTest
     assert @business.client_visit_email?(:reminder)
   end
 
-  test "on Starter (templates view only) the switches still save" do
-    @business.update!(plan: plans(:starter), plan_overrides: {})
+  test "on Free (templates view only) the switches still save" do
+    @business.update!(plan: plans(:free), plan_overrides: {})
     get admin_message_templates_path
-    assert_select ".banner", /View only on Starter/
+    assert_select ".banner", /View only on Free/
     assert_select "form#visit-emails-form input[type=submit][value=?]", "Save visit emails"
     patch admin_business_path(tab: "messages"), params: { business: { client_visit_emails: { changed: "0" } } }
     assert_redirected_to admin_message_templates_path

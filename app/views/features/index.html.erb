@@ -32,9 +32,9 @@
 <section class="border-t border-line bg-canvas">
   <div class="mx-auto max-w-3xl px-5 py-16 text-center sm:px-8">
     <h2 class="text-3xl font-extrabold tracking-[-0.035em] text-ink"><%= t(".try_title") %></h2>
-    <p class="mt-3 text-lg text-subtle"><%= t(".try_text") %></p>
+    <p class="mt-3 text-lg text-subtle"><%= t(".try_text") %> <%= trial_cta_note %></p>
     <div class="mt-7 flex flex-wrap justify-center gap-3">
-      <%= link_to t(".start_free"), new_user_registration_path, class: button_classes(:primary, :lg) %>
+      <%= link_to trial_cta, new_user_registration_path, class: "#{button_classes(:primary, :lg)} #{trial_cta_wrap(:lg)}" %><%# #615 %>
       <%= link_to t(".see_pricing"), pricing_path, class: button_classes(:secondary, :lg) %>
     </div>
   </div>

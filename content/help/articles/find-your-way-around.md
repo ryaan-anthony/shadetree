@@ -3,7 +3,7 @@ title: Find your way around Shadetree
 summary: Your first steps, what's on Home, where everything lives in the menu, and how to get help on any page.
 category: getting-started
 topics: []
-reviewed: 2026-12-03
+reviewed: 2026-12-09
 screenshots:
   - name: home-get-set-up
     path: /admin
@@ -58,7 +58,8 @@ The menu on the left (behind the menu button on a phone) has:
 
 - **Home**: what needs you today, your visits and how the business is doing.
 - **Requests**, **Clients**, **Quotes**, **Jobs**, **Invoices** and **Schedule**: the work, in
-  the order it happens.
+  the order it happens. If you switched requests or quotes off (see
+  [Choose how you work](choose-how-you-work)), they're not in the menu.
 - **Team**, **Services & prices** and **Settings**: how your business runs.
 
 The crew sees **My day** instead: only their own visits and follow-ups. What each person sees

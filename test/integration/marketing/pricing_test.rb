@@ -20,17 +20,46 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
           assert_select "span", text: plan_price(plan.monthly_price)
           assert_select "span", text: "#{plan_price(plan.annual_price)} billed yearly"
         end
-        assert_select "a[href=?]", new_user_registration_path, text: "Start free"
+        assert_select "a[href=?]", new_user_registration_path, text: trial_cta(plan)
       end
     end
   end
 
+  test "#615: trial-first calls to action, Pro recommended, storage rows, Starter retired" do
+    settings = Rails.configuration.x.billing
+    settings.trial_days, settings.trial_plan = 14, "pro"
+    get pricing_path
+    assert_equal %w[Free Pro Business], css_select("[aria-label=Plans] > ul > li h2").map { _1.text.strip }
+    assert_select "#plan-starter", 0
+    assert_select "#plan-pro #recommended-badge", "Recommended"
+    assert_select "#plan-free a", "Start free (includes a 14-day Pro trial)"
+    assert_select "#plan-pro a", "Try Pro free for 14 days"
+    assert_select "#plan-business a", "Start with a Pro trial"
+    assert_select "#main-cta a", "Start your 14-day Pro trial"
+    assert_select "#main-cta", /No card needed. Keep Free after, or pick a plan.*No contracts, cancel anytime · Export your data anytime/m
+    assert_select "#payback", "One extra job a month covers Pro."
+    assert_select "#plan-free", /10 clients a month.*2 team members.*1 GB of photos and attachments/m
+    assert_select "#plan-pro", /Unlimited clients.*5 team members.*50 GB of photos and attachments/m
+    assert_select "#plan-business", /150 GB of photos and attachments.*Unlimited locations/m
+    assert_select "#plan-pro", /Automations, up to 10 active/
+    assert_select "#plan-business", text: /up to \d+ active/, count: 0
+    assert_select "header nav a[href=?]:not([aria-label])", new_user_registration_path, text: /Try Pro free\s*Start your 14-day Pro trial/ # one shown per width (WCAG 2.5.3)
+    assert_select "body", /closed after 30 days’ notice/
+
+    settings.trial_days = 0
+    get pricing_path
+    assert_select "a[href=?]", new_user_registration_path, text: "Start free", minimum: 4
+    assert_select "a", text: /trial/i, count: 0
+  ensure
+    settings.trial_days = 0
+  end
+
   test "editing a plan changes the page; a hidden plan isn't shown" do
     plan = Plan.listed.where.not(monthly_price_cents: 0).first
-    plan.update!(monthly_price_cents: 2_500, limits: plan.limits.merge("quotes_sent" => 42))
+    plan.update!(monthly_price_cents: 2_500, limits: plan.limits.merge("clients_served" => 42))
     get pricing_path
     assert_select "#plan-#{plan.key} span", text: "$25"
-    assert_select "#plan-#{plan.key}", text: /42 quotes a month/
+    assert_select "#plan-#{plan.key}", text: /42 clients a month/
     plan.update!(public: false)
     get pricing_path
     assert_select "#plan-#{plan.key}", false
@@ -41,12 +70,12 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     plan.update!(features: plan.features.merge("sms" => true, "remove_powered_by" => true, "locations" => true, "custom_roles" => true))
     get pricing_path
     assert_select "#plan-#{plan.key} li", text: /Text messages\s*Coming soon/
-    [ /More than one location/, /Custom roles/ ].each do |feature| # CAT-07 and ACC-07 shipped
-      assert_select "#plan-#{plan.key} li", text: feature do |items|
+    [ [ plan.key, /Unlimited locations/ ], [ "pro", /Custom roles/ ] ].each do |key, feature| # CAT-07 and ACC-07 shipped
+      assert_select "#plan-#{key} li", text: feature do |items|
         items.each { assert_no_match(/Coming soon/, _1.text) }
       end
     end
-    assert_select "#plan-starter li", text: /No “Powered by Shadetree”/ do |items|
+    assert_select "#plan-pro li", text: /No “Powered by Shadetree”/ do |items|
       items.each { assert_no_match(/Coming soon/, _1.text, "a built feature is just listed") }
     end
   end
@@ -64,12 +93,12 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
   end
 
   test "a plan without a yearly price shows its monthly price either way, and mixed savings are shown per plan" do
-    Plan.find_by!(key: "starter").update!(annual_price_cents: 0)
+    Plan.find_by!(key: "pro").update!(annual_price_cents: 0)
     get pricing_path
-    assert_select "#plan-starter span", text: "$19"
-    assert_select "#plan-starter", text: /billed monthly/
+    assert_select "#plan-pro span", text: "$49"
+    assert_select "#plan-pro", text: /billed monthly/
     assert_no_match(/\$0 billed yearly|12 months free/, response.body)
-    Plan.find_by!(key: "starter").update!(annual_price_cents: 20_900) # one month free; Business saves two
+    Plan.find_by!(key: "pro").update!(annual_price_cents: 53_900) # one month free; Business saves two
     get pricing_path
     assert_includes css_select("fieldset label").map { _1.text.squish }, "Yearly"
     assert_select "#plan-business", text: /2 months free/
@@ -77,7 +106,7 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
 
   test "the FAQ answers limits, what happens at the limit, people, cancelling and data export" do
     get pricing_path
-    assert_select "#faq ~ div details summary", text: /What counts as a quote/
+    assert_select "#faq ~ div details summary", text: /client served/
     assert_select "#faq ~ div details summary", text: /reach my limit/
     assert_select "#faq ~ div details summary", text: /per person/
     assert_select "#faq ~ div details summary", text: /cancel/

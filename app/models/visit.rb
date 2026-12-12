@@ -122,6 +122,7 @@ class Visit < ApplicationRecord
           visit.sync_assignments
           VisitEvent.record!(visit, :scheduled, by:, to: visit.snapshot, crew: visit.crew_names, crew_ids: visit.assignees.map(&:id))
           ClientEvent.record!(job.client, :visit_scheduled, subject: visit, by:, when: visit.when_label(with_year: true), **({ series: true } if series).to_h) # CLI-05
+          UsageEvent.record!("visit_scheduled", visit, client: job.client) # #615: its client is served
         end
         visits.first.reset_all_visits_done
         Funnel.reached!(job.business, :visit_scheduled) # #614

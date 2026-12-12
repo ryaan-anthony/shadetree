@@ -112,9 +112,9 @@ class MarketingAccessibilityTest < ActionDispatch::IntegrationTest
     assert_select "details summary.group-open\\:text-canopy", minimum: 4
   end
 
-  test "the seeded Free plan allows 5 quotes a month, the limit the features screenshot shows" do
+  test "the seeded Free plan serves 10 clients a month, the limit the features screenshot shows" do
     free = YAML.safe_load_file(Rails.root.join("db/seeds/plans.yml")).fetch("free")
-    assert_equal 5, free.dig("limits", "quotes_sent"), "retake app/assets/images/marketing/builder*.webp (MKT-01) when this changes"
+    assert_equal 10, free.dig("limits", "clients_served"), "retake app/assets/images/marketing/builder*.webp (MKT-01) when this changes"
   end
 
   test "staff emails carry the wordmark" do

@@ -3,7 +3,7 @@ title: Set up your business details
 summary: Your name, contact details and address go on every quote, invoice and email. Here's where to set them, and what else is in Settings.
 category: settings-team
 topics: [settings]
-reviewed: 2026-12-03
+reviewed: 2026-12-09
 screenshots:
   - name: business-details
     path: /admin/business/edit
@@ -38,7 +38,9 @@ Settings is grouped at the top of the page:
   (your logo and color on what clients see) and **Request form** (your online form for new work).
 - **Money**: **Quotes, jobs & invoices** (how long quotes stay valid, numbering, terms, days
   to pay and **How clients can pay**), **Taxes** and **Card payments** (getting paid online).
-- **Messages**: **Emails to clients** (the wording of each email) and **Automations**.
+- **Workflow**: **How you work** (whether you use requests and quotes; see
+  [Choose how you work](choose-how-you-work)) and **Automations**.
+- **Messages**: **Emails to clients** (the wording of each email).
 - **Plan and data**: your **Plan**, and **Your data** to download it.
 
 Changes to what new quotes and invoices start with don't change documents you've already made.

@@ -1,0 +1,59 @@
+---
+id: ACC-11
+title: Choose your workflow
+domain: accounts
+milestone: M5
+depends_on: [ACC-05, CLI-03, NTF-04]
+---
+# ACC-11 · Choose your workflow
+
+> Requirements: [02-accounts](../../plans/02-accounts.md) R17
+
+## Summary
+
+Not every service business quotes before the work or takes online requests. An owner says how
+they work at setup, and can change it any time: Requests and Quotes can each be switched off,
+while Jobs and Invoices are always on. A step that's off disappears from the app without losing
+anything, so the app fits the business instead of the other way round.
+
+## User stories
+
+- As an owner who just goes and does the work, I want to skip quotes so the app starts at jobs.
+- As an owner, I want to switch quotes back on later and find everything where I left it.
+
+## Acceptance criteria
+
+- [x] After naming the business, one step asks "How do you work?": "Clients ask through a
+      request form" and "I send quotes before the work" (both on by default), with Jobs and
+      Invoices shown as always on. It can be skipped (the defaults apply).
+- [x] Settings has a Workflow group, for Owners and Admins: "How you work" (the same switches,
+      any time) and "Automations" (moved from Messages, same address).
+- [x] A stage switched off disappears from the menu, Home (its figures, empty-state action, and
+      groups once empty), the setup checklist, the tour and new-item buttons. With Quotes off,
+      "New job" is the main action and a request's next step is "Create job" (office and
+      technicians), with the client, services and photos; with Requests off, the public request
+      form stops taking requests and leaves the sitemap.
+- [x] Its data is kept; switching it back on restores everything; links to existing records
+      still work.
+- [x] Automations that start on a switched-off stage are paused, and the automations page says
+      why.
+- [x] Turning Quotes off with drafts or sent quotes waiting warns with the counts, and doesn't
+      block.
+- [x] Help: "Choose how you work", and the articles that pointed to Messages → Automations.
+- [x] Tests cover each combination, data kept, the warning, paused automations, roles and
+      tenancy.
+
+## Out of scope
+
+- Plans and pricing speak of clients served (BIL-01, BIL-02, #615).
+- Test quotes or invoices to yourself and the checklist past the first send (#618).
+
+## Decisions
+
+- (owner, 2026-12-09) Automations whose trigger belongs to a switched-off stage pause: none
+  start, and runs already scheduled are skipped with the reason. They still count as switched on
+  toward the plan's active automations (chosen by Claude with the owner's go-ahead, 2026-12-09).
+- (owner, 2026-12-09) Turning Quotes off with quotes waiting warns with the counts, and doesn't
+  block. Clients can still open and approve quotes they were sent.
+- There's no app-wide search; each list's search belongs to its page, which leaves the menu
+  with its stage (chosen by Claude, 2026-12-09).

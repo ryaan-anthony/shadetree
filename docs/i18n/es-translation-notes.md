@@ -23,8 +23,8 @@ files still have the same keys.
   Some words are Mexican-leaning ("alberca", "plomería"); see the table.
 - **Numbers and money** are written as in Mexico and the US: $1,333.12 (not 1.333,12). Prices
   are in US dollars.
-- **Plan names stay in English** (Free, Starter, Pro, Business): they're names in billing and in
-  the app. In sentences they always read "el plan Free", "Todo lo del plan Starter", never a bare
+- **Plan names stay in English** (Free, Pro, Business; Starter was retired by #615): they're names in billing and in
+  the app. In sentences they always read "el plan Free", "Todo lo del plan Pro", never a bare
   "Free" (review of #609). Calling the free plan "Gratis" can be weighed in phase 2.
   "Powered by Shadetree" stays in English too: it's the exact text clients see.
 - **The app is still English.** After signing up, a Spanish-speaking owner lands in the English
@@ -55,6 +55,10 @@ files still have the same keys.
 | request page | página de solicitudes | formulario de solicitudes | — |
 | sign in / sign up | iniciar sesión / crear cuenta | entrar / registrarse | Standard web wording. |
 | Start free | Empieza gratis | Comienza gratis, Prueba gratis | "Prueba" suggests a trial, and the Free plan isn't one. |
+| trial (#615) | prueba (del plan Pro) | periodo de prueba | "Empieza tu prueba de 14 días del plan Pro"; used only for the real trial. |
+| client served (#615) | cliente atendido | cliente activo, cliente servido | What the plans count: "10 clientes al mes", "¿Qué cuenta como un cliente atendido?". "Servido" sounds like food service. |
+| storage / photos and attachments (#615) | almacenamiento / fotos y archivos adjuntos | espacio, adjuntos | "1 GB para fotos y archivos adjuntos". |
+| location (branch) | sucursal | ubicación, local | "Sucursales ilimitadas" on Business. |
 | setup fee | costo de activación | costo de instalación, cargo inicial | "Instalación" suggests installing something (review of #609). |
 | typed signature | firma escribiendo su nombre | firma escrita, firma digital | "Firma escrita" reads as handwritten (review of #609). |
 | industry | tipo de negocio | industria, rubro, giro | "Industria" means manufacturing to many readers; "giro" is Mexican. |
@@ -106,6 +110,9 @@ files still have the same keys.
 | No setup fees | Sin costos de activación | Sin cargos iniciales, Sin costo de alta | Review of #609. |
 | typed signature | firma escribiendo su nombre / firmando con su nombre escrito | firma escrita, firma digital | Review of #609; a little long. |
 | 1 more to go / 5 more to go (password) | Falta 1 carácter / Faltan 5 caracteres | Te falta 1 carácter | The browser's plural rules pick the form. |
+| Try Pro free (nav button) | Prueba Pro gratis | Prueba el plan Pro | #615; the short form the header has room for, with a bare plan name. |
+| One extra job a month covers Pro. | Con un trabajo extra al mes, el plan Pro se paga solo. | Un trabajo extra al mes cubre el plan Pro | #615; echoes "Gratis hasta que se pague solo". |
+| Visit reminders and “On my way” | Recordatorios de visitas y aviso de “Voy en camino” | “En camino” | #615; the app's button is still English ("On my way") until phase 2. |
 | (new, Spanish only) Prefer Spanish? View in Spanish | ¿Prefieres español? Ver en español | ¿Hablas español? Ver esta página en español | Shown to Spanish browsers on English pages. |
 
-36 strings in this table.
+39 strings in this table.

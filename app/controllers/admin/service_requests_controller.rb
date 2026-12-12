@@ -8,7 +8,7 @@ class Admin::ServiceRequestsController < Admin::BaseController
   PER_PAGE = 50
 
   requires_permission :office
-  before_action :set_request, only: %i[show status quote]
+  before_action :set_request, only: %i[show status quote job]
 
   filters_by_location ServiceRequest, only: %i[index search] # CAT-07
 
@@ -85,6 +85,18 @@ class Admin::ServiceRequestsController < Admin::BaseController
     drafter = error.quote.created_by
     by = " by #{drafter.full_name}" if drafter && drafter != current_user
     redirect_to edit_admin_quote_path(error.quote), notice: "This request already has a draft quote#{by}, #{error.quote.number}. Here it is: send it before starting another."
+  end
+
+  # #621: with Quotes off, a request becomes a job directly, pre-filled as a quote would be.
+  def job
+    if @request.client.archived?
+      return redirect_to(admin_service_request_path(@request), alert: "#{@request.client.display_name} is archived. Restore them to make a job from this request.")
+    end
+
+    job = @request.create_job!(by: current_user)
+    redirect_to admin_job_path(job), notice: "Job #{job.number} from the request. Check what's on it, then schedule it."
+  rescue ArgumentError => error
+    redirect_to admin_service_request_path(@request), alert: error.message
   end
 
   private

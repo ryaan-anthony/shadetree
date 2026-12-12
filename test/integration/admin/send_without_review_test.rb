@@ -8,7 +8,7 @@ class Admin::SendWithoutReviewTest < ActionDispatch::IntegrationTest
   # (require_quote_allowance) runs after them. Inert unless a test sets the hook.
   module LateChange
     mattr_accessor :hook
-    def can_send_new_quote? = super.tap { LateChange.hook&.call.tap { LateChange.hook = nil } }
+    def can_serve?(...) = super.tap { LateChange.hook&.call.tap { LateChange.hook = nil } }
   end
   Entitlements.prepend(LateChange) unless Entitlements <= LateChange
 
@@ -165,17 +165,17 @@ class Admin::SendWithoutReviewTest < ActionDispatch::IntegrationTest
   end
 
   test "no grace send: at the limit it's blocked, they're told to ask the owner, and can mark it ready" do
-    @business.update!(plan_overrides: { "limits" => { "quotes_sent" => 1, "team_members" => nil } })
+    @business.update!(plan_overrides: { "limits" => { "clients_served" => 1, "team_members" => nil } })
     get edit_admin_quote_path(@quote)
     assert_select "#send-without-review", 1, "one left still sends"
     as_business(@business) do
-      other = Quote.start(client: @maria)
+      other = Quote.start(client: Client.create!(display_name: "Ana Diaz", contact_methods_attributes: [ { kind: "phone", value: "5550100177" } ]))
       other.sync_line_items([ { "key" => "a", "name" => "Work", "quantity" => "1", "unit_price" => "10" } ]) && other.save!
       other.mark_sent!(by: @owner, channel: "link")
     end
     get edit_admin_quote_path(@quote)
     assert_select "#send-without-review", 0
-    assert_select "#quote-limit-notice", /Ask John about a bigger plan/
+    assert_select "#client-limit-notice", /Ask John about a bigger plan/
     assert_select "#review-state button", /Ready for review/
     post admin_quote_send_path(@quote), params: { channel: "link" }
     assert_redirected_to edit_admin_quote_path(@quote)

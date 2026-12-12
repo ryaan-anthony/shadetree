@@ -5,12 +5,17 @@ class Admin::InvoicePaymentsController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
   requires_permission :office
+  include ClientAllowance
 
   RECEIPTS_PER_CLIENT_PER_DAY = 5
 
   before_action :set_invoice
   before_action :set_payment, only: %i[edit update destroy]
   before_action :require_named_lines, only: %i[new create]
+  # #615 (review MF2): paid on the spot, a draft goes to the client and serves them, so at the
+  # plan's limit it waits like a first send for a client not yet served. Payments on invoices
+  # already sent are never blocked.
+  before_action :require_client_allowance, only: %i[new create]
 
   def new
     return redirect_to(helpers.staff_invoice_path(@invoice), alert: cannot_pay_message) unless @invoice.payable?
@@ -21,7 +26,10 @@ class Admin::InvoicePaymentsController < Admin::BaseController
   end
 
   def create
-    @payment = @invoice.record_payment!(by: current_user, **payment_params)
+    @payment = Invoice.transaction do
+      claim_client_allowance!(@invoice) if paid_on_the_spot?
+      @invoice.record_payment!(by: current_user, **payment_params)
+    end
     return render(:new, status: :unprocessable_content) if @payment.errors.any?
 
     redirect_to admin_invoice_path(@invoice), notice: "#{helpers.money(@payment.amount)} recorded. #{balance_notice}#{send_receipt}#{send_nudge}"
@@ -30,6 +38,8 @@ class Admin::InvoicePaymentsController < Admin::BaseController
 
     problems = error.record.errors.full_messages.map { _1.delete_suffix(".") }.to_sentence
     redirect_to helpers.staff_invoice_path(@invoice.reload), alert: "Fix the invoice before recording a payment: #{problems}."
+  rescue ClientAllowance::LimitReached
+    refuse_new_client(helpers.staff_invoice_path(@invoice))
   rescue ArgumentError
     redirect_to helpers.staff_invoice_path(@invoice), alert: cannot_pay_message
   end
@@ -60,6 +70,13 @@ class Admin::InvoicePaymentsController < Admin::BaseController
   end
 
   private
+
+  # A draft never sent: recording a payment on it sends it (PAY-05).
+  def paid_on_the_spot? = @invoice.draft? && @invoice.sent_at.nil?
+
+  def require_client_allowance
+    refuse_new_client(helpers.staff_invoice_path(@invoice)) if paid_on_the_spot? && !client_allowed?(@invoice)
+  end
 
   def set_invoice = @invoice = Invoice.find_by_param!(params[:invoice_id])
 

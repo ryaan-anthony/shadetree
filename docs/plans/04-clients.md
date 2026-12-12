@@ -76,7 +76,7 @@ users, which conflicts with the "clients never sign in" principle.
 | D4 | Client portal ("see all my stuff") is backlog. | Per-document client links cover the core loop. |
 | D5 | The public request page is on every plan, Free included. | It brings in requests that turn into quotes, which is what the plans meter (owner, 2026-11-21). |
 | D6 | One search box across clients, quotes, jobs and invoices is later; each list searches itself (PLT-19) (owner, 2026-12-01, #503). | Owners mostly look for a client first; the lists already search. |
-| D7 | Custom fields on clients: not for Free and Starter; revisit for Pro or Business (owner, 2026-12-01, #503). | Notes and tags cover the common cases. |
+| D7 | Custom fields on clients: not for Free (nor the retired Starter, #615); revisit for Pro or Business (owner, 2026-12-01, #503). | Notes and tags cover the common cases. |
 
 ## Specifications
 

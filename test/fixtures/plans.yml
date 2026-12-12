@@ -1,26 +1,37 @@
-# BIL-01: the plans tests run against (the same shape as db/seeds/plans.yml).
+# BIL-01: the plans tests run against (the same shape as db/seeds/plans.yml, #615).
 free:
   key: free
   name: Free
   default: true
   position: 0
-  limits: { "quotes_sent": 5, "team_members": 2 }
+  limits: { "clients_served": 10, "team_members": 2, "storage_bytes": 1073741824 }
   features: {}
 
-starter:
-  key: starter
-  name: Starter
+pro:
+  key: pro
+  name: Pro
   position: 1
-  monthly_price_cents: 1900
-  annual_price_cents: 19000
-  limits: { "quotes_sent": 30, "team_members": 3 }
-  features: { "remove_powered_by": true }
+  monthly_price_cents: 4900
+  annual_price_cents: 49000
+  limits: { "team_members": 5, "active_automations": 10, "storage_bytes": 53687091200 }
+  features: { "remove_powered_by": true, "message_templates": true, "automations": true, "custom_roles": true }
 
 business:
   key: business
   name: Business
-  position: 3
+  position: 2
   monthly_price_cents: 9900
   annual_price_cents: 99000
-  limits: {}
-  features: { "remove_powered_by": true, "locations": true }
+  limits: { "storage_bytes": 161061273600 }
+  features: { "remove_powered_by": true, "message_templates": true, "automations": true, "custom_roles": true, "locations": true, "priority_support": true }
+
+# #615: retired, so no longer listed or offered; a business still on it keeps working (BIL-04).
+starter:
+  key: starter
+  name: Starter
+  public: false
+  position: 3
+  monthly_price_cents: 1900
+  annual_price_cents: 19000
+  limits: { "clients_served": 30, "team_members": 3 }
+  features: { "remove_powered_by": true }
