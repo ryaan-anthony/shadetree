@@ -44,6 +44,9 @@ used up, so the client never pays twice and always sees how much of the deposit 
 - [x] When the quote closes (QTE-09) with deposit money unused, staff see "Unused deposit $X" on
       the quote. Refunds stay in the provider's dashboard (07-payments D4).
 - [x] The client's quote page shows deposits paid, applied and left (QTE-09).
+- [x] #645 (owner, D1, M5): a job without a quote takes deposits the same way ($ or % of the job's
+      total, at most its value less what's billed and deposits not yet applied), on its own work
+      invoices; the job page shows paid, taken off and left.
 - [x] Deposits count in the client's balance and the invoice list as any invoice does; the export
       marks deposit invoices and lists credits applied (new columns at the end).
 - [x] Owners, Admins and ACC-07 roles with office access take deposits; technicians can't
@@ -54,7 +57,7 @@ used up, so the client never pays twice and always sees how much of the deposit 
 
 ## Out of scope
 
-- Requiring a deposit for the client to approve (05-quotes backlog). Refunds from Shadetree.
+- Requiring a deposit to approve (05-quotes backlog). Refunds from Shadetree. Take back on a job.
 
 ## Decisions
 
@@ -67,15 +70,13 @@ used up, so the client never pays twice and always sees how much of the deposit 
   (owner, 2026-11-22).
 - The cap is still expected less deposits not yet applied; for a recurring quote with no end
   date it counts the first occurrence only (owner, 2026-11-22).
-- With several, the oldest deposit is applied first. Asking for a deposit at approval is a later
-  spec, with online payment required (owner, 2026-11-22).
+- With several, the oldest is applied first; asking at approval is later (owner, 2026-11-22).
 - A refund after a deposit was applied is taken back on the next work invoice, shown as
   "Deposit refunded +$X". Deposits credit work invoices only, not progress invoices
   (owner, 2026-11-22).
 - A deposit with payments can't be voided: with nothing left for it to come off, staff press
   **Stop asking for the rest**; it's never released on its own (owner, 2026-12-02).
-- With no end, a series' deposit is at most the first visit's price; a percent is of one
-  visit (owner, 2026-12-02).
+- With no end, a series' deposit is at most one visit's price, a percent of one (owner, 2026-12-02).
 
 ## Implementation notes
 
@@ -88,9 +89,8 @@ used up, so the client never pays twice and always sees how much of the deposit 
 - A deposit owes total − paid − refunded after applying − released (`covered_cents`, `OWED_SQL`;
   `DepositInvoice#deposit_settlement`): a refund after applying stays settled as paying lowers the
   balance; past what's applied (a void) it's released. Its pages add rows for these.
-- A series: cap from `SeriesProgress` (no end: one visit), oldest first per visit.
-- Progress billing isn't capped by deposits; once one is paid the progress dialog says "Bill at
-  most $X (still expected less deposits paid) or the rest of the deposit will be refunded".
+- A series: cap from `SeriesProgress` (no end: one visit). A lone job: `JobDeposits`.
+- Progress isn't capped by deposits; the dialog says "Bill at most $X" once one is paid.
 - The cap counts each deposit's owed and left. A deposit credit is held to the total before
   deposits plus take-backs, so none sits unused beside a take-back and a due is never below zero.
 - A take-back invoice: one untaxed line, `deposit_invoice_id`; a draft holds its amount. Take back

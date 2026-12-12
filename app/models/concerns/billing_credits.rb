@@ -90,7 +90,7 @@ module BillingCredits
       earlier = quote ? Invoice.where(quote_id: quote.id) : Invoice.where(id: InvoiceJob.where(job_id: job.id).select(:invoice_id))
       # Work and progress only: deposits (PAY-07) aren't billed work; a recurring quote's are its
       # own rows below.
-      deposits = QuoteDeposits.new(quote).summary if quote
+      deposits = QuoteDeposits.for(quote || job).summary # #645: a job without a quote has its own
       earlier = earlier.where(kind: KINDS).where.not(id:).where.not(status: "void").where.not(sent_at: nil).includes(:revisions, :line_items, :credits).to_a
       before = earlier.select { sent_at.nil? || _1.sent_at < sent_at }.sum { _1.charged_document.totals.charged.cents }
       billed = earlier.sum { _1.charged_document.totals.charged.cents } + this
@@ -293,7 +293,7 @@ module BillingCredits
   def crediting_invoices = Invoice.where(id: InvoiceCredit.counted.where(source_invoice_id: id).where.not(invoice_id: id).select(:invoice_id)).order(:id)
 
   # PAY-07: a deposit applied on a later invoice that went out waits for that one too.
-  def credited_later? = ((progress? && billing_credits?) || (deposit? && quote_id.present?)) && sent_at.present? && crediting_invoices.exists?
+  def credited_later? = ((progress? && billing_credits?) || (deposit? && (quote_id || job_id).present?)) && sent_at.present? && crediting_invoices.exists?
 
   # Drafts of the same quote (or job) never sent work out their shares and credits again.
   def rework_drafts!
@@ -419,9 +419,11 @@ module BillingCredits
 
   # PAY-07: after the pre-tax credits, what's been paid of the quote's deposits and not yet applied,
   # oldest first, up to the total due; then any refunded deposit's over-applied money, added back.
-  # Not on a forecast (QTE-09's still expected is before deposits) or a job without a quote.
+  # Not on a forecast (QTE-09's still expected is before deposits). #645: a job without a quote
+  # applies its own deposits.
   def work_out_deposit_credits(position)
-    wanted = quote_id && !forecast? ? QuoteDeposits.new(quote, except: self).credits_for([ totals(after_tax: false).total.cents, 0 ].max, position:) : []
+    source = quote || job
+    wanted = source && !forecast? ? QuoteDeposits.for(source, except: self).credits_for([ totals(after_tax: false).total.cents, 0 ].max, position:) : []
     return if wanted == after_tax_credits.map { _1.snapshot.symbolize_keys }
 
     after_tax_credits.each(&:mark_for_destruction)

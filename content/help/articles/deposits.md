@@ -1,6 +1,6 @@
 ---
 title: Take a deposit
-summary: Take money up front on an approved quote, and see how it comes off the invoices for the work.
+summary: Take money up front on an approved quote or a job, and see how it comes off the invoices for the work.
 category: invoices-payments
 topics: [deposits]
 reviewed: 2026-12-12
@@ -18,6 +18,20 @@ screenshots:
 Many jobs need money up front, for materials or to hold a date. A **deposit** is an invoice of its
 own for an approved quote. Once your client pays it, it comes off their invoices for the work, so
 they never pay twice.
+
+## Take a deposit on a job without a quote
+
+If you don't send quotes, take the deposit on the job:
+
+1. Open the job before the work starts.
+2. Under **Invoices**, press **Take a deposit**.
+3. Type the deposit and choose **% of the job's total** (like **50**) or a dollar **amount**.
+4. Press **Take a deposit**, then send the draft as you would any invoice. It's due on receipt.
+
+It works like a quote's deposit: no tax is added, it can be at most what's left to bill on the
+job, and once it's paid it comes off the job's invoice for the work. Only what your client has
+paid comes off; the rest stays owed on the deposit. The job's **Invoices** card shows what's
+paid, taken off and left. Once the work is under way, **Create progress invoice** takes its place.
 
 ## Take a deposit
 

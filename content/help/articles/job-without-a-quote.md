@@ -47,3 +47,9 @@ On a job from a quote, an item the quote doesn't have isn't billed until your cl
 in a change order (unless the quote shows it as used), and a higher price is flagged on the job.
 See
 [Change a quote after it's approved](change-orders).
+
+## Take money up front
+
+Before the work starts, press **Take a deposit** under **Invoices** on the job for a percent of
+the job's total or a dollar amount. Once it's paid, it comes off the job's invoice for the work.
+See [Take a deposit](deposits).

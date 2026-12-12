@@ -356,6 +356,7 @@ Rails.application.routes.draw do
     resources :jobs, only: %i[index show new create edit update] do
       post :search, on: :collection # POST keeps client names out of URLs
       resources :invoices, only: :create, controller: "job_invoices" # PAY-01: the job's work, billed
+      resources :deposits, only: :create, controller: "job_deposits" # #645: Take a deposit on a job without a quote
       resource :work, only: %i[new create], controller: "job_work" # JOB-09: more to-do work from its quote
       resource :change_order, only: :create, controller: "job_change_orders" # QTE-10: ask the client about work done beyond the quote
       resource :quote_location, only: :update, controller: "job_quote_locations" # #585: a draft quote follows its job to another location
