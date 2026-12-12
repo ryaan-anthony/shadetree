@@ -27,6 +27,8 @@
 <%= render "client/documents/lines", document: invoice, totals: %>
 <% if invoice.deposit? && invoice.quote %><%# PAY-07: marked as a deposit for the client %>
   <p class="quote-doc-message" id="invoice-deposit-note">A deposit for quote <%= invoice.quote.number %>. Once it's paid, it comes off your invoices for the work.</p>
+<% elsif invoice.progress? && invoice.upfront? %><%# #645: billed before any work was done %>
+  <p class="quote-doc-message" id="invoice-deposit-note">A deposit before the work starts. It comes off your final invoice for the work.</p>
 <% elsif invoice.take_back? && invoice.deposit_invoice %>
   <p class="quote-doc-message" id="invoice-take-back-note">Part of deposit <%= invoice.deposit_invoice.number %> was refunded after it came off your invoices, so it's billed back here.</p>
 <% end %>

@@ -3,7 +3,7 @@ title: Take a deposit
 summary: Take money up front on an approved quote, and see how it comes off the invoices for the work.
 category: invoices-payments
 topics: [deposits]
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: quote-deposits-card
     path: /admin/quotes/:quote
@@ -26,6 +26,7 @@ they never pay twice.
    other buttons; once a job is under way it's still there, next to **Create progress invoice**.
 3. Type the deposit and choose **% of the quote's total** (like **30**) or a dollar **amount**.
 4. Press **Take a deposit**. A draft deposit invoice opens, with one line, "Deposit for Q-0004".
+   It's due on receipt; change **Payment terms** on the draft if you agreed otherwise.
 5. Send it, and record the payment, as you would any invoice.
 
 No tax is added to a deposit: tax goes on the invoices for the work. It can be at most what's still

@@ -168,7 +168,7 @@ class QuoteDeposits
       raise Refused, limit_message(quote, room) if cents > room
 
       invoice = Invoice.new(kind: "deposit", client: quote.client, property: quote.property, quote:, created_by: by, currency: quote.currency,
-                            title: "Deposit for #{quote.title || quote.number}", tax_rates: [], prices_include_tax: false)
+                            title: "Deposit for #{quote.title || quote.number}", tax_rates: [], prices_include_tax: false).due_on_receipt! # #645
       item = invoice.line_items.build(key: SecureRandom.uuid, position: 0, name: "Deposit for #{quote.number}", quantity: 1, taxable: false)
       item.unit_price_cents = cents
       invoice.save!

@@ -156,6 +156,7 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_admin_invoice_path(deposit)
     assert_equal "Deposit invoice #{deposit.number} started for quote #{@quote.number}. Send it when it's ready.", flash[:notice]
     assert_equal [ "deposit", 330_00, 0 ], [ deposit.kind, deposit.total_cents, deposit.tax_cents ]
+    assert_equal [ "due_on_receipt", deposit.issued_on ], [ deposit.payment_terms, deposit.due_on ], "#645: whatever the usual terms"
 
     get edit_admin_invoice_path(deposit)
     assert_select "#invoice-deposit-items", /A deposit has one line, its amount/

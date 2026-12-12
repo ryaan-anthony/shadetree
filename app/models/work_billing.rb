@@ -187,6 +187,8 @@ module WorkBilling
 
       invoice = Invoice.new(kind: "progress", client: source.client, property: source.property, job:, quote:, created_by: by, title: source.title, currency: source.currency)
       invoice.copy_pricing_from(source, lines: [])
+      # #645: billed before any work is done, it's a deposit to the client, due on receipt.
+      invoice.tap { _1.upfront = true }.due_on_receipt! unless work_under_way?(job:, quote:)
       quote_discount_off!(invoice)
       items = invoice.sync_line_items(BuiltDocument.rows_from(rows.map(&:first)))
       items.zip(rows) do |item, (line, _)|
@@ -210,10 +212,22 @@ module WorkBilling
     end
   end
 
-  # "Bill N% of what's left": blank is all of it; else a number from 1 to 100 ("30", "30%", "12.5").
+  # #645: work under way (PAY-07's test): a job started or done, or work or progress billed that
+  # went out. Before it, billing is a deposit to the client.
+  def work_under_way?(job:, quote:)
+    return QuoteDeposits.new(quote).work_under_way? if quote
+
+    job.status.in?(%w[in_progress completed]) ||
+      Invoice.where(id: InvoiceJob.where(job_id: job.id).select(:invoice_id), kind: %w[work progress]).where.not(sent_at: nil).where.not(status: "void").exists?
+  end
+
+  # "Bill N% of what's left": a number from 1 to 100 ("30", "30%", "12.5"). Left out (nil) is all of
+  # it; the dialog's box left empty is refused (#645: it has no 100% default).
   def progress_percent(text)
+    return 100.to_d if text.nil?
+
     text = text.to_s.strip.delete_suffix("%").strip
-    return 100.to_d if text.empty?
+    raise BadPercent, "Type how much of what's left to bill, like 30." if text.empty?
 
     value = text.match?(/\A\d{1,3}(\.\d{1,2})?\z/) ? text.to_d : nil
     raise BadPercent, "Bill from 1% to 100% of what's left, like 30." unless value&.between?(1, 100)

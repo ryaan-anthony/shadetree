@@ -76,7 +76,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     get admin_quote_path(@quote)
     assert_select "button#quote-progress-invoice.btn-secondary", /Create progress invoice/ # #506: visible, Secondary
     assert_select "#quote-progress-invoice-dialog form[action=?]", admin_quote_invoices_path(@quote, progress: 1) do
-      assert_select "input#quote-progress-invoice-percent[name=percent][value=?]", "100"
+      assert_select "input#quote-progress-invoice-percent[name=percent][value=?][required]", "" # #645: no 100% default
       assert_select "input[name=discount]", 0 # the draft asks (PAY-08)
     end
     job = make
@@ -292,11 +292,14 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
   test "#506: Bill N% of what's left starts each line at that share; a percent that isn't one is refused" do
     job = make
     get admin_job_path(job)
-    assert_select "#job-progress-invoice-dialog input#job-progress-invoice-percent[name=percent][value=?]", "100"
+    assert_select "#job-progress-invoice-dialog input#job-progress-invoice-percent[name=percent][value=?][required][placeholder=?]", "", "30" # #645: no 100% default
+    post admin_job_invoices_path(job, progress: 1, percent: "")
+    assert_equal "Couldn't start an invoice: Type how much of what's left to bill, like 30.", flash[:alert]
     post admin_job_invoices_path(job, progress: 1, percent: "30%")
     invoice = as_business(@business) { Invoice.last }
     assert_equal [ [ 0.3.to_d, 1000_00 ] ], as_business(@business) { invoice.line_items.map { [ _1.quantity, _1.unit_price_cents ] } }
     assert_equal 300_00, invoice.total_cents
+    assert_not as_business(@business) { invoice.upfront }, "the job is under way: a progress invoice"
     as_business(@business) { invoice.mark_sent!(by: users(:one), channel: "link") }
 
     post admin_job_invoices_path(job, progress: 1, percent: "50") # half of the $700 left
@@ -307,6 +310,28 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     end
     post admin_quote_invoices_path(@quote, progress: 1, percent: "200")
     assert_equal "Couldn't start an invoice: Bill from 1% to 100% of what's left, like 30.", flash[:alert]
+  end
+
+  # #645 (Rapid Rooter): a job without a quote billed before any work is done.
+  test "#645: progress billed before any work is a deposit to the client, due on receipt" do
+    job = as_business(@business) do
+      Job.create!(client: @quote.client, title: "Water heater", line_items_attributes: [ { name: "Water heater", quantity: 1, unit_price: "2070" } ])
+    end
+    post admin_job_invoices_path(job, progress: 1, percent: "50")
+    invoice = as_business(@business) { Invoice.last }
+    assert_equal [ true, "Deposit invoice", "due_on_receipt", 1035_00 ], as_business(@business) { [ invoice.upfront, invoice.kind_label, invoice.payment_terms, invoice.total_cents ] }
+    assert_equal as_business(@business) { @business.today }, invoice.due_on
+    as_business(@business) { invoice.mark_sent!(by: users(:one), channel: "link") }
+    get admin_invoice_path(invoice)
+    assert_select "#invoice-progress", /billed before any work was done, so your client sees it as a deposit/
+    get client_link_path(as_business(@business) { invoice.client_link! }.token)
+    assert_select ".quote-doc-kicker", "Deposit invoice #{invoice.number}"
+    assert_select "#invoice-deposit-note", /A deposit before the work starts/
+    assert_match(/\ADeposit invoice #{invoice.number} from/, as_business(@business) { InvoiceMailer.default_subject(invoice.reload) })
+
+    as_business(@business) { job.reload.update_columns(status: "in_progress") }
+    post admin_job_invoices_path(job, progress: 1, percent: "50")
+    assert_equal [ false, "Progress invoice" ], as_business(@business) { Invoice.last.then { [ _1.upfront, _1.kind_label ] } }, "under way: progress"
   end
 
   test "#506: a progress invoice tells the client how much of the quote is billed (the page and PDF share the document)" do

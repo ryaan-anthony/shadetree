@@ -24,7 +24,9 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
 - [x] "Create progress invoice" (owner, 2026-11-23) on a job or quote before the work is done
       makes a progress invoice of its unbilled lines, which staff can lower; under PAY-06's lock
       a line's progress can't pass what's left of it. Not offered once the work left is needed
-      for the quote's discount. #506 (N%, client summary) and #507: 07-payments D5, D6.
+      for the quote's discount. #506 (N%, client summary) and #507: 07-payments D5, D6. #645:
+      "Bill N%" starts empty and is required (no 100% default); billed before any work is under
+      way, it's a "Deposit invoice" to the client, due on receipt.
 - [x] Progress on a job line is credited on that line's final bill; on a quote line (or a
       cancelled job's), on its quote line's. Credit = min(progress not yet credited, this bill's
       amount for the line), the job line's own first: a negative line before tax at its rates, so
@@ -93,8 +95,6 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
   any send or void. A credit is what progress charged, with its tax (`invoice_credits.tax_charged`;
   `invoices.tax_prior`: what went out before an invoice, net, per rate).
 - Fit: PAY-07 adds deposit/take_back credits; JOB-10 skips `quote_discount_off!`; QTE-09 adds Not
-  going ahead to `nothing_left?`/`done?`/`all_done?`. Dev seeds: "Roof replacement".
+  going ahead to `nothing_left?`/`done?`/`all_done?`. Seeds: "Roof replacement". #645: `upfront`.
 - `quote_discount_chosen_cents` (nil: $0) is held to [min, max] in `quote_discount_share_cents`;
   `QuoteDiscountPlan` places it by group, then line (needs, credit room first): `…_parts`.
-- Done with `split_jobs`'s removal (owner, 2026-11-27): run-your-day, turn-a-quote-into-a-job,
-  invoice-finished-work and job-without-a-quote are updated and recaptured; new: progress-invoices.

@@ -25,8 +25,8 @@ used up, so the client never pays twice and always sees how much of the deposit 
 - [x] **Take a deposit** on an approved quote makes a deposit invoice for a fixed amount or a
       percent of the quote's total, at most still expected (QTE-09) less deposits not yet
       applied; for a series, still expected is the occurrences left, or the first one with no end
-      (JOB-10). It has one untaxed line ("Deposit for Q-0004"), is sent and paid like any invoice
-      (PAY-02, PAY-04, PAY-05), and is marked as a deposit on staff and client pages. Several.
+      (JOB-10). It has one untaxed line ("Deposit for Q-0004"), is due on receipt (#645), is sent
+      and paid like any invoice, and is marked as a deposit on staff and client pages. Several.
 - [x] Billing before any work is done becomes "Take a deposit"; progress billing (PAY-08) stays
       for work under way.
 - [x] Work invoices for the quote (PAY-06, job and quote alike, not progress invoices) apply what's
