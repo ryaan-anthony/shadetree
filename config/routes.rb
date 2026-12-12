@@ -360,6 +360,11 @@ Rails.application.routes.draw do
       resource :change_order, only: :create, controller: "job_change_orders" # QTE-10: ask the client about work done beyond the quote
       resource :quote_location, only: :update, controller: "job_quote_locations" # #585: a draft quote follows its job to another location
       patch :work_log, on: :member, to: "job_work#correct" # JOB-09: the office corrects anyone's logged work
+      # JOB-13: a repeating job's series (on the job it was set up on): skip one visit, or stop it.
+      resource :series, only: [], controller: "quote_series" do
+        post :skip
+        post :stop
+      end
       member do
         patch :complete
         patch :cancel

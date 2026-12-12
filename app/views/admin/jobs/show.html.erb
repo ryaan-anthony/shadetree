@@ -12,6 +12,10 @@
 <% from_quote = if job.series_id && job.quote # JOB-10: one visit of a repeating quote
                   safe_join([ " · visit #{job.occurrence}#{" of #{job.series.planned_count}" if job.series.planned_count} from ",
                               link_to(job.quote.number, admin_quote_path(job.quote, anchor: "series"), class: "font-medium text-ink hover:underline"), " (repeats)" ])
+                elsif job.series # JOB-13: one visit of a repeating job (the first one holds the series)
+                  first = job.series.anchor_job
+                  safe_join([ " · visit #{job.occurrence}#{" of #{job.series.planned_count}" if job.series.planned_count}",
+                              (safe_join([ " from ", link_to(first.number, admin_job_path(first, anchor: "series"), class: "font-medium text-ink hover:underline") ]) unless first == job), " (repeats)" ])
                 elsif job.quote
                   safe_join([ " · from ", link_to(job.quote.number, admin_quote_path(job.quote), class: "font-medium text-ink hover:underline"),
                               ": #{job.claims.count} of #{pluralize(job.quote.line_items.size, "service")}" ])
@@ -25,6 +29,7 @@
     <% unbooked = can?(:schedule) && job.visits.where.not(status: "cancelled").none? %>
     <% if unbooked %>
       <%= link_to new_admin_job_visit_path(job), class: button_classes(:primary) do %><%= icon "calendar" %> Schedule visit<% end %>
+      <% if job.repeatable? %><%= link_to edit_admin_job_path(job, anchor: "job-repeat-card"), class: button_classes(:secondary), id: "job-repeat" do %><%= icon "repeat" %> Repeat<% end %><% end %><%# JOB-13 %>
     <% end %>
     <%# #496: once every visit is done, Complete sits in the banner below instead. %>
     <%= render "admin/jobs/complete", job:, rank: unbooked ? :secondary : :primary unless visits_done %>
@@ -114,6 +119,7 @@
     </section>
 
     <%= render "admin/jobs/visits", job: %>
+    <%= render "admin/quotes/series", series: job.anchored_series if job.anchored_series&.started? %><%# JOB-13 %>
 
     <%# PAY-01: a job can be billed more than once (progress billing). PAY-06: it bills
         completed work once, so Create invoice is offered only while some of it is unbilled; its
