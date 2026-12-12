@@ -45,6 +45,27 @@ class Admin::MyRequestsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", admin_client_path(@maria), 0
   end
 
+  test "#654: a site visit with no property goes to the client's only one, and an email-only client can be emailed" do
+    request_record = as_business(@business) do
+      acme = Client.create!(display_name: "Acme Offices", contact_methods_attributes: [ { kind: "email", value: "office@example.com" } ],
+                            properties_attributes: [ { address_line1: "9 Main St", city: "Austin" } ])
+      ServiceRequest.create!(client: acme, source: "phone", description: "Rooftop unit").tap do
+        RequestFollowUp.assign!(_1, { user: @tech, scheduled_on: Date.new(2026, 11, 23), timing: "exact", start_time: "15:00" }, by: @owner)
+      end
+    end
+    get admin_my_day_path
+    assert_select "#my-request-#{request_record.uid}", /Acme Offices.*9 Main St, Austin/m
+    get admin_my_request_path(request_record)
+    assert_select "p", "9 Main St, Austin"
+    assert_select "a[href^='https://www.google.com/maps/dir/']", /Directions/
+    assert_select "a[href='mailto:office@example.com']", /Email office@example.com/
+    assert_no_match(/No address on file/, response.body)
+
+    as_business(@business) { request_record.client.properties.delete_all }
+    get admin_my_request_path(request_record)
+    assert_select "p", "No address on file. Call to ask where to go."
+  end
+
   test "before it's done, the page says how the quote starts; Quotes points back to it (#500)" do
     get admin_my_request_path(@request_record)
     assert_select "#quote-hint", "Finished the site visit? Mark it done, then Create quote."

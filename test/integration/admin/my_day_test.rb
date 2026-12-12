@@ -67,6 +67,36 @@ class Admin::MyDayTest < ActionDispatch::IntegrationTest
     assert_select "#visit-work", /Leaf cleanup.*Booked 2 hours at \$90\.00 each/m
   end
 
+  # #654: a job made before the client had an address has no property: it goes to the client's
+  # billing or only one; "No address on file" only when they have none. Every way to reach them,
+  # email included.
+  test "#654: a job with no property goes to the client's billing or only one, and every contact shows" do
+    visit = as_business(@business) do
+      acme = Client.create!(display_name: "Acme Offices", contact_methods_attributes: [ { kind: "email", value: "office@example.com" }, { kind: "email", value: "ap@example.com" } ])
+      job = Job.create!(client: acme, title: "Rooftop unit")
+      job.visits.new(scheduled_on: @today, timing: "exact", start_time: "11:00", duration_minutes: 60, assignee_ids: [ @tech.id ]).tap { _1.schedule!(by: @owner) }
+    end
+    get admin_my_visit_path(visit)
+    assert_select "main p", "No address on file. Ask the office where to go."
+    assert_select "a[href='mailto:office@example.com']", /Email office@example.com/
+    assert_select "a[href='mailto:ap@example.com']", /Email ap@example.com/
+    assert_select "a[href^='tel:']", 0
+
+    as_business(@business) { visit.job.client.properties.create!(address_line1: "9 Main St", city: "Austin", access_notes: "Front desk") }
+    get admin_my_day_path
+    assert_select "#my-visit-#{visit.uid}", /Acme Offices.*9 Main St, Austin/m
+    get admin_my_visit_path(visit)
+    assert_select "main p", "9 Main St, Austin"
+    assert_select "main", /Front desk/
+
+    as_business(@business) { visit.job.client.properties.create!(address_line1: "1 Side St", city: "Austin") }
+    get admin_my_visit_path(visit)
+    assert_select "main p", "No address on file. Ask the office where to go.", "two, and neither is for billing: the office says which"
+    as_business(@business) { visit.job.client.properties.last.update!(billing: true) }
+    get admin_my_visit_path(visit)
+    assert_select "main p", "1 Side St, Austin"
+  end
+
   test "start, complete, reopen the same day, and the office hears when the job's work is done" do
     patch start_admin_my_visit_path(@morning)
     assert_equal [ "in_progress", "in_progress" ], [ @morning.reload.status, @job.reload.status ]

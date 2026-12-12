@@ -99,11 +99,11 @@ my-day:
   digest: f75aea3e98ab061be47eea00e2752718fcdef7f0869610fa32bb6fc4dbd1c761
   captured_on: '2026-12-02'
 my-day-request:
-  digest: 17cae346a3a8fcfa8d197cf7d1bca0ca378d0ef6358ba9f8e45e51a7cde31df3
-  captured_on: '2026-12-02'
+  digest: 1396f86b613cff8b573e6303f7f7a83ff5cb0db313fe4ed87a4da155b7ea83bf
+  captured_on: '2026-12-12'
 my-visit:
-  digest: 20ca0fb4a9c960bb8e9801fffec6a15a84268a50553c3f96f7e764866ec3ee0c
-  captured_on: '2026-12-03'
+  digest: 9d563db8285a3a0906148b7faf4730746d2edd547b10edd460dabd6482bc0994
+  captured_on: '2026-12-12'
 my-visit-work:
   digest: dff97c84f95335dd36408716d106cf301e4ee0ee3d75f00ffbb590340aed55f8
   captured_on: '2026-12-02'

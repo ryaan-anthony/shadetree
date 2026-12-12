@@ -3,7 +3,7 @@ title: Run your day from your phone with My day
 summary: "For the crew: today's visits and follow-ups, getting there, telling the client you're on your way, and logging the work with photos."
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: my-day
     path: /admin/my-day
@@ -28,10 +28,12 @@ app.
 ## Get to the job
 
 Open a visit to see the client, the address, **Getting in** (gate codes and access notes) and
-**What to know** from the office.
+**What to know** from the office. When the office didn't pick an address, it's the client's
+billing address, or their only one. If they have none, or several, ask the office where to go.
 
 - **Directions** opens the address in your maps app.
-- **Call** and **Text** reach the client.
+- **Call** and **Text** reach the client, for each phone number they have.
+- **Email** writes to the client, for each email address they have.
 - **On my way** tells the client you're coming, if your business has turned that email on. Tap
   how long you'll be (15, 30, 45 or 60 min) and it's sent straight away. For another time, choose
   **Pick a time**, then press **Send**. The client is emailed your arrival time, and again if it

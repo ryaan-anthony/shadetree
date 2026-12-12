@@ -61,6 +61,11 @@ module ArrivalTiming
   # When it's expected to finish: the start (or the window's end) plus the duration.
   def ends_at = starts_at && ((window_ends_at || starts_at) + duration_minutes.minutes)
 
+  # JOB-02 (#654): how late the place needs to be open for it, for the hours check: a window's
+  # latest arrival, or its earliest finish (its start plus the duration) if that's later. A window
+  # ending at closing is normal: the work starts by then, it needn't end by then.
+  def needs_open_until = starts_at && (window? ? [ window_ends_at, starts_at + duration_minutes.minutes ].compact.max : ends_at)
+
   # "9 am", "Arrive 8–10 am", "Anytime".
   def time_label
     case timing

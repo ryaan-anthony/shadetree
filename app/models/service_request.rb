@@ -236,6 +236,11 @@ class ServiceRequest < ApplicationRecord
   # The service address as typed, one line ("12 Maple St, Austin, 06804").
   def address_line = address.values_at(*%w[address_line1 address_line2 city region postal_code]).compact.join(", ").presence
 
+  # #654: where to go for a site visit: the request's property, the address as typed, else the
+  # client's billing or only property (Client#visit_property). Nil when there's none at all.
+  def site_property = property || (client&.visit_property unless address_line)
+  def site_address = site_property&.one_line || address_line
+
   # Whether the acknowledgment email was queued (set when the request is created).
   def acknowledgment_queued? = @acknowledgment_queued == true
 

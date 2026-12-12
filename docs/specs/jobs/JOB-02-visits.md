@@ -38,7 +38,7 @@ work (windows, "anytime"), and helpful about conflicts without being bossy.
       One finished meanwhile is skipped and the notice says so ("2 visits marked done. 1 was already done or cancelled.").*
 - [x] Non-blocking warnings appear when a visit is outside business hours, on a closure
       (CAT-06), or overlaps another visit for an assigned member.
-      *Shown on the form before booking or moving a visit, with "Schedule anyway". A visit runs from its start to its latest arrival plus the duration; "anytime" visits are checked against the day.*
+      *Shown on the form before booking or moving a visit, with "Schedule anyway". A visit runs from its start to its latest arrival plus the duration; "anytime" visits are checked against the day. For the hours, a window needs to fit only up to its latest arrival or its earliest finish, whichever is later, so a window ending at closing doesn't warn (#654).*
 - [x] A visit whose time has already passed, or whose date is more than 2 years away or ago, warns
       the same way, with "Schedule anyway" (#502; warn, not refuse: owner, 2026-12-01).
       *"That time has passed." (a start time 15 minutes after it; a window, once its latest arrival

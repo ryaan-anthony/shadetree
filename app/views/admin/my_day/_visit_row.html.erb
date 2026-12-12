@@ -5,7 +5,7 @@
     <span class="w-20 shrink-0 pt-0.5 text-sm font-semibold text-ink"><%= visit.time_label.delete_prefix("Arrive ") %><%= other_zone_label(visit) %></span>
     <span class="min-w-0 flex-1">
       <span class="block truncate font-semibold text-ink"><%= job.client.display_name %></span>
-      <span class="block truncate text-sm2 text-muted"><%= job.property&.one_line || "No address on file" %></span>
+      <span class="block truncate text-sm2 text-muted"><%= job.site_property&.one_line || "No address on file" %></span>
       <span class="block truncate text-sm2 text-subtle"><%= job.title %> · about <%= visit.duration_label %></span>
       <% if (tracked = @tracked.to_h[visit.id].to_i).positive? || @running_timer&.visit_id == visit.id %><%# JOB-11: my time here %>
         <span class="mt-1 flex items-center gap-1 text-sm2 text-muted" id="my-visit-time-<%= visit.uid %>"><%= icon "clock", class: "size-3.5" %>

@@ -34,8 +34,12 @@ class VisitWarningsTest < ActiveSupport::TestCase
 
   test "outside the hours, on a closed day, and on a closure" do
     assert_equal [ "That's outside your hours (8 am–5 pm)." ], warnings(build(start_time: "16:00"))
-    assert_equal [ "That's outside your hours (8 am–5 pm)." ], warnings(build(timing: "window", start_time: "13:00", window_end_time: "15:00", duration_minutes: 180)),
-                 "the latest arrival plus the duration runs past closing"
+    assert_equal [ "That's outside your hours (8 am–5 pm)." ], warnings(build(timing: "window", start_time: "13:00", window_end_time: "15:00", duration_minutes: 300)),
+                 "even arriving at the window's start, the work runs past closing"
+    assert_equal [ "That's outside your hours (8 am–5 pm)." ], warnings(build(timing: "window", start_time: "16:00", window_end_time: "18:00", duration_minutes: 30)),
+                 "the window runs past closing"
+    assert_empty warnings(build(timing: "window", start_time: "15:00", window_end_time: "17:00", duration_minutes: 60)), "#654: a window ending at closing is normal"
+    assert_empty warnings(build(timing: "window", start_time: "13:00", window_end_time: "15:00", duration_minutes: 180)), "#654: arriving at 1 pm, the work is done by 4 pm"
     assert_equal [ "You're closed on Saturdays." ], warnings(build(scheduled_on: Date.new(2026, 11, 28), timing: "anytime"))
     as_business(@business) do
       Closure.create!(reason: "Thanksgiving", starts_on: Date.new(2026, 11, 26))

@@ -23,7 +23,7 @@ class Admin::VisitRescheduleRequestsController < Admin::BaseController
     sent = @visit.with_lock do
       next "That visit isn't booked any more." unless @visit.status == "scheduled" && @visit.scheduled_on >= place.today
 
-      problem = OpeningHours.new(place).problems(@visit.scheduled_on, *(@visit.anytime? ? [] : [ @visit.starts_at, @visit.ends_at ])).first
+      problem = OpeningHours.new(place).problems(@visit.scheduled_on, *(@visit.anytime? ? [] : [ @visit.starts_at, @visit.needs_open_until ])).first
       next "You're open then, so there's nothing to reschedule." unless problem
       next "#{@job.client.display_name} was just asked." if @visit.events.where(kind: "reschedule_asked", occurred_at: REPEAT_WITHIN.ago..).exists?
       next "That's a lot of emails to clients in an hour. Try again later." unless ClientEmailBudget.take(current_business)
