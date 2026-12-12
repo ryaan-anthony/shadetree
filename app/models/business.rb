@@ -153,8 +153,16 @@ class Business < ApplicationRecord
   SEND_REVIEW_NOTICE = "Held for a quick check by Shadetree (usually within a few hours)."
   SEND_REVIEW_LINK_ALERT = "Your business name changed, so Shadetree is doing a quick check before your next send (usually within a few hours). " \
                            "Until then, send it by email: it goes out as soon as it's checked."
+  # #673: scam wording in the first 14 days (ScamWording), or clients' reports (AbuseReport). Members
+  # aren't told which: a report stays between the client and Shadetree.
+  SEND_REVIEW_REASONS = %w[rename wording reports].freeze
+  SEND_REVIEW_CHECK_ALERT = "Shadetree is doing a quick check before your next send (usually within a few hours). " \
+                            "Until then, send it by email: it goes out as soon as it's checked."
   # A change of case, spacing or punctuation only ("oakline lawn" → "Oakline Lawn") isn't a rename.
   after_update :request_send_review, if: -> { saved_change_to_name? && renamed? && !send_review_pending? && sent_documents? }
+  after_update(if: -> { saved_change_to_payment_instructions? || saved_change_to_quote_terms? || saved_change_to_invoice_terms? }) do
+    check_wording!("payment instructions or terms", payment_instructions, quote_terms, invoice_terms) # #673
+  end
 
   # #580: no payment, bank or platform brand in the name or handle (BrandBlocklist), on sign-up and
   # on rename; names already saved aren't re-checked until they change.
@@ -366,6 +374,26 @@ class Business < ApplicationRecord
   # #580: a rename since the last check, so client email waits for an operator.
   def send_review_pending? = send_review_requested_at.present?
 
+  def renamed_for_review? = send_review_reason.in?([ nil, "rename" ])
+
+  # What members are told when a client link can't be handed out during the check.
+  def send_review_link_alert = renamed_for_review? ? SEND_REVIEW_LINK_ALERT : SEND_REVIEW_CHECK_ALERT
+
+  # #673: client email waits for an operator (Ops::SendReviewsController). Once per check.
+  def request_send_review!(reason:, detail: nil)
+    return if send_review_pending?
+
+    update_columns(send_review_requested_at: Time.current, send_review_reason: reason, send_review_detail: detail.to_s.first(255).presence)
+  end
+
+  # #673 (D3): scam wording in a business's first 14 days holds its client email for a check.
+  def check_wording!(where, *texts)
+    return if send_review_pending? || created_at.nil? || created_at <= NewAccountLimits::DAYS.days.ago
+
+    found = ScamWording.match(texts.compact.join("\n")) or return
+    request_send_review!(reason: "wording", detail: "#{found} in #{where}")
+  end
+
   # #581: keeps the current logo for documents being sent with it (SentDetails).
   def keep_sent_logo!
     return unless logo.attached? && attachment_changes["logo"].nil?
@@ -377,7 +405,7 @@ class Business < ApplicationRecord
   def sent_documents? = Tenancy.with_business(self) { Quote.where.not(sent_at: nil).exists? || Invoice.where.not(sent_at: nil).exists? }
 
   # The operator's decision: the held email goes, and sends go straight out again.
-  def clear_send_review! = update_columns(send_review_requested_at: nil, send_review_previous_name: nil, updated_at: Time.current)
+  def clear_send_review! = update_columns(send_review_requested_at: nil, send_review_previous_name: nil, send_review_reason: nil, send_review_detail: nil, updated_at: Time.current)
 
   # OPS-04: an operator stops a business (spam, abuse, a dispute). It stops being active, so its
   # members see a contact-support page, client links show "unavailable", its request form and
@@ -411,7 +439,7 @@ class Business < ApplicationRecord
   def renamed? = self.class.name_key(name_before_last_save) != self.class.name_key(name)
 
   def request_send_review
-    update_columns(send_review_requested_at: Time.current, send_review_previous_name: name_before_last_save)
+    update_columns(send_review_requested_at: Time.current, send_review_previous_name: name_before_last_save, send_review_reason: "rename")
   end
 
   def not_a_brand

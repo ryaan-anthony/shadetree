@@ -61,7 +61,10 @@ class Admin::BusinessesController < Admin::BaseController
       # #498: the checklist's one-click "Turn it on" says what happened.
       notice = attributes.keys == [ "request_form_enabled" ] && @business.request_form_enabled? ? "Your request form is on." : "Settings saved."
       # #580: a rename after sending: the next client emails wait for Shadetree's quick check.
-      notice = "Settings saved. Your business name changed, so your next emails to clients wait for a quick check by Shadetree (usually within a few hours)." if !review_before && @business.send_review_pending?
+      if !review_before && @business.send_review_pending? # #673: or after scam wording, without saying which
+        why = @business.renamed_for_review? ? "Your business name changed, so your" : "Your"
+        notice = "Settings saved. #{why} next emails to clients wait for a quick check by Shadetree (usually within a few hours)."
+      end
       # #673: a new business email reaches clients once it's confirmed by link.
       confirmation = ContactEmailConfirmation.notice(ContactEmailConfirmation.request(@business, by: current_user), @business.email) if @business.saved_change_to_email?
       notice = "#{notice} #{confirmation}" if confirmation

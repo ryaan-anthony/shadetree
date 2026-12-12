@@ -17,6 +17,8 @@ class Invoice < ApplicationRecord
   include SentDetails # #581
   include RevisionNotice # #582
   include EmailedDocument # QTE-04, PAY-02: delivery warnings
+  include ScamWordingCheck
+  checks_wording :message, :terms, where: -> { "invoice #{number}" } # #673
   include BillingCredits # PAY-08: progress invoices, credits and discount shares
   include DepositInvoice # PAY-07: deposits and take-backs
 

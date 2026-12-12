@@ -110,6 +110,9 @@ module BrandBlocklist
     "can't be #{brand}'s or look like it, so clients aren't misled. Use your own email"
   end
 
+  # #673: the text as lowercase words in each reading (ScamWording reads text the same way).
+  def self.readings(text) = forms(text.to_s)
+
   # The message a form shows.
   def self.message(brand) = "can't include #{brand} or look like it, so clients aren't misled. Choose a name of your own"
 

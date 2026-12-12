@@ -29,7 +29,7 @@ class Admin::BaseController < ApplicationController
   # email is held, and a link copied now would get round the check.
   helper_method def links_held? = current_business&.send_review_pending? || false
 
-  def refuse_links_during_review(path) = redirect_to(path, alert: Business::SEND_REVIEW_LINK_ALERT)
+  def refuse_links_during_review(path) = redirect_to(path, alert: current_business.send_review_link_alert)
 
   # What staff are told after emailing a document: on its way, held for Shadetree's check (#580),
   # or over a new account's daily limit, so it goes tomorrow (#673).

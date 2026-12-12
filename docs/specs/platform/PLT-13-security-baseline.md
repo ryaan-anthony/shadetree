@@ -58,13 +58,12 @@ public endpoints. Run a focused review and fix what it finds.
   hosted checkout (BIL-04) will need `form-action` once we post to it. Self-hosted Plausible
   (MKT-04) is in: its host joins `script-src` and `connect-src` only when analytics is on.
 
-- **Outbound trust & safety** (#673, owner's D3, 2026-12-12; builds on #580): client email spends
-  the one shared sending domain's reputation (ADR 0017). Names can't pass for tech-support brands
-  and the business email can't be Shadetree's or a brand's (CAT-01). A business or location email
-  reaches clients only once confirmed by a link sent to it (3 days; at most 5 links a business a
-  day); meanwhile clients see the owner's confirmed sign-in email. Until 14 days old or on a paid
-  plan: 20 client emails a day, more held for the next day; 3 CCs a send always. Operators:
-  [trust and safety runbook](../../runbooks/trust-and-safety.md).
+- **Outbound trust & safety** (#673, owner's D3, 2026-12-12; builds on #580): names can't pass
+  for tech-support brands; the business email can't be Shadetree's or a brand's (CAT-01) and
+  reaches clients only once confirmed by link (meanwhile the owner's sign-in email). Until 14 days
+  old or paid: 20 client emails a day, more held for the next day; 3 CCs a send always. Scam
+  wording in the first 14 days, or reports about 2 emails or pages, hold client email in #580's
+  queue (OPS-04). See the [trust and safety runbook](../../runbooks/trust-and-safety.md).
 
 ## Implementation notes
 

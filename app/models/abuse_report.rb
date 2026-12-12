@@ -28,6 +28,18 @@ class AbuseReport < ApplicationRecord
   scope :recent, -> { order(created_at: :desc, id: :desc) }
   scope :unhandled, -> { where(handled_at: nil) }
 
+  # #673: unhandled reports about this many different emails or pages within the window hold the
+  # business's client email for a check (as a rename does, #580). Two reports about one quote (its
+  # email and its page) count once, so one client can't hold a business with one document.
+  REVIEW_THRESHOLD = 2
+  REVIEW_WINDOW = 30.days
+  after_create_commit :hold_sends_after_reports
+
+  def self.reported_items(business)
+    unhandled.where(business:, created_at: REVIEW_WINDOW.ago..).pluck(:document_type, :document_id, :email_message_id, :id)
+             .map { |type, document, email, id| document ? [ type, document ] : [ "EmailMessage", email || "report-#{id}" ] }.uniq.size
+  end
+
   def to_param = uid
   def handled? = handled_at.present?
 
@@ -76,5 +88,12 @@ class AbuseReport < ApplicationRecord
   def document_label
     doc = document or return
     doc.try(:number) || doc.class.model_name.human
+  end
+
+  private
+
+  def hold_sends_after_reports
+    count = self.class.reported_items(business)
+    business.request_send_review!(reason: "reports", detail: "#{count} reports from clients") if count >= REVIEW_THRESHOLD
   end
 end
