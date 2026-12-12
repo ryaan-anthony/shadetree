@@ -23,10 +23,7 @@ class SampleQuote
     quote
   end
 
-  private
-
-  attr_reader :business
-
+  # The rows a sample (or #618's test quote or invoice) is made of.
   def lines
     priced = CatalogItem.active.ordered.where.not(unit_price_cents: [ nil, 0 ]).limit(3).to_a
     return priced.each_with_index.map { |item, i| row(i, item.name, item.description, i.zero? ? 1 : 2, item.unit_label, item.unit_price.to_s) } if priced.any?
@@ -40,6 +37,10 @@ class SampleQuote
       row(1, "Labor", "Two-person crew", 4, "hour", "65"),
       row(2, "Materials", "Supplied and installed", 1, nil, "180") ]
   end
+
+  private
+
+  attr_reader :business
 
   def row(index, name, description, quantity, unit, price)
     { "key" => "sample-#{index}", "name" => name, "description" => description, "quantity" => quantity.to_s, "unit" => unit,

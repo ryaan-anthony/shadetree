@@ -44,7 +44,7 @@
             <ul class="mt-1 space-y-1">
               <% visits.each do |visit| %>
                 <li class="flex items-baseline justify-between gap-2 text-sm">
-                  <%= link_to visit.job.client.display_name, admin_job_path(visit.job), class: "min-w-0 truncate text-ink hover:underline" %>
+                  <span class="min-w-0 truncate"><%= link_to visit.job.client.display_name, admin_job_path(visit.job), class: "text-ink hover:underline" %><%= test_badge(visit.job.client) %></span>
                   <span class="shrink-0 text-sm2 <%= visit.status == "completed" ? "text-success" : "text-muted" %>"><%= { "completed" => "Done", "in_progress" => "In progress" }.fetch(visit.status) { visit.time_label } %></span>
                 </li>
               <% end %>

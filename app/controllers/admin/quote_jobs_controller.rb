@@ -23,7 +23,7 @@ class Admin::QuoteJobsController < Admin::BaseController
   def create
     property = @quote.client.properties.find_by(uid: params.dig(:job, :property).to_s) if params.dig(:job, :property).present?
     job = Job.from_quote!(@quote, by: current_user, picks: QuoteWork.picks_from(@quote, params[:picks]), token: params[:picker_token].to_s.first(64), property:)
-    redirect_to admin_job_path(job), notice: (job.previously_new_record? ? "Job #{job.number} created from quote #{@quote.number}." : nil)
+    redirect_after_setup_step admin_job_path(job), notice: (job.previously_new_record? ? "Job #{job.number} created from quote #{@quote.number}." : nil) # #618
   rescue Job::NeedsProperty => error
     # #495: the picker again as it was sent (ticks, quantities, token), with the property marked.
     @lines = @quote.line_items.to_a

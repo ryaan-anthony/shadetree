@@ -31,6 +31,15 @@
   <% end %>
 <% end %>
 
+<% if @client.test_client? && !@client.archived? %><%# #618: you, trying things out; put away in one click %>
+  <div class="banner banner-info mb-6" id="test-client-banner"><%= icon "info" %>
+    <p class="flex-1">This is a test client: you, trying things out. It counts like any client. When you're done, archive it with its quotes.</p>
+    <% if can?(:office) %>
+      <%= button_to "Archive test client", admin_archive_test_client_path(@client), method: :patch, class: button_classes(:secondary, :sm), form: { class: "contents" },
+                    data: { turbo_confirm: "Archive your test client and its quotes? Jobs and invoices stay as they are." } %>
+    <% end %>
+  </div>
+<% end %>
 <% if @client.erased? %>
   <div class="banner banner-info mb-6" id="erased-banner"><%= icon "user-x" %>
     <p>Their details were erased on <%= local_date(@client.erased_at.to_date) %>, at their request. Documents and payments are kept.</p></div>

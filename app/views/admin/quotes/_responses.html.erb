@@ -14,6 +14,7 @@
                     description: "For an approval your client gave you another way. It's recorded with your name and this note." do %>
             <%= form_with model: form, scope: :quote_response,
                           url: admin_quote_approval_path(quote), class: "space-y-4" do |f| %>
+              <%= hidden_field_tag :from, "setup", id: nil if from_setup? %><%# #618: from the checklist, back Home %>
               <%= f.field :signer_name, label: "Who approved", maxlength: 120, required: true %>
               <%= f.field :message, as: :textarea, label: "How they approved", rows: 3, maxlength: QuoteResponse::MESSAGE_MAX, required: true,
                           placeholder: "e.g. Approved on the phone on Tuesday" %>

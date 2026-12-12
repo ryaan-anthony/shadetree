@@ -7,6 +7,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   include ConfirmedSender
   include ZeroTotalGuard
   include ClientAllowance
+  include TestSendGuard
 
   requires_permission :office
   include OwnQuoteAccess
@@ -23,6 +24,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   before_action :require_named_lines
   before_action :require_without_review, if: -> { without_review? && @quote.draft? }
   before_action :require_confirmed_sender, only: :create
+  before_action -> { refuse_test_send_elsewhere(@quote, :quote_send, new_admin_quote_send_path(@quote, from: ("setup" if from_setup?))) }, only: :create # #618
   before_action -> { require_reachable_business(@quote, new_admin_quote_send_path(@quote)) }, only: :create # #519
   before_action :require_quote_allowance, only: :create
   before_action :require_team_within_plan, only: :create # #579

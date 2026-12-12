@@ -206,6 +206,20 @@ class Business < ApplicationRecord
   # The public request form takes requests only while Requests are on, and the form is.
   def request_form_open? = requests_enabled? && request_form_enabled?
 
+  # #618 (#621's follow-up to #614): the workflow as one word, for analytics ("First Client Served")
+  # and the operator funnel's split. Labels are the operator's.
+  WORKFLOWS = { "full" => "Requests and quotes", "no_requests" => "Quotes, no requests",
+                "no_quotes" => "Requests, no quotes", "jobs_only" => "Jobs and invoices only" }.freeze
+  def self.workflow_key(requests:, quotes:)
+    if requests && quotes then "full"
+    elsif quotes then "no_requests"
+    elsif requests then "no_quotes"
+    else "jobs_only"
+    end
+  end
+
+  def workflow_key = Business.workflow_key(requests: requests_enabled?, quotes: quotes_enabled?)
+
   # Whether the business has ever added a second location (archived ones count): until then
   # nothing about locations shows anywhere.
   def multiple_locations?

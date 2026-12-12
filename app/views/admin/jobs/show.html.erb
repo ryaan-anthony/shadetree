@@ -18,7 +18,7 @@
                 end %>
 <% content_for :title, "#{job.number} #{job.title}" %>
 <%= page_header job.title, lede: safe_join([ "#{job.number} for ", link_to(job.client.display_name, admin_client_path(job.client), class: "font-medium text-ink hover:underline"),
-                                              from_quote, location_badge(job) ].compact) do %>
+                                              test_badge(job.client), from_quote, location_badge(job) ].compact) do %>
   <% if job.open? %>
     <%= link_to edit_admin_job_path(job), class: button_classes(:secondary) do %><%= icon "edit-2" %> Edit<% end %>
     <%# PLT-14 (owner, 2026-11-22): with nothing booked, the next step is a visit; then Complete. %>

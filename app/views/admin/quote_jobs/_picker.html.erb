@@ -5,6 +5,7 @@
 <% held = JobClaim.live.where(quote_line_item_id: lines.map(&:id)).where.not(job_id: nil).includes(:job).order(:job_id).group_by(&:quote_line_item_id) %>
 <%= form_with url:, method: :post, id: "job-picker" do %>
   <%= hidden_field_tag :picker_token, token, id: nil if token %>
+  <%= hidden_field_tag :from, "setup", id: nil if from_setup? %><%# #618: from the checklist, back Home %>
   <% if token && quote.property.nil? && quote.client.properties.many? %><%# #495: the quote names no property, so the new job asks %>
     <%= card class: "mb-4" do %><%= render "admin/quotes/property_select", client: quote.client, name: "job[property]",
                                        selected: (params.dig(:job, :property) if params[:job].is_a?(ActionController::Parameters)), error: @property_error %><% end %>

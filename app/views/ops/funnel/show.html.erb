@@ -17,6 +17,24 @@
   <%= card title: "First steps", subtitle: "Each counted on its own: a business can serve its first client without a quote.", flush: true do %>
     <%= render "rows", rows: @report.first_steps, id: "funnel-first-steps", heading: "Step", of: "Of created" %>
   <% end %>
+  <%# #618: activation and paid by the workflow each business has now (#621). %>
+  <%= card title: "By workflow", subtitle: "How each business works now (Settings → How you work). Percentages of that workflow's sign-ups.", flush: true do %>
+    <div class="overflow-x-auto">
+      <table class="data-table" id="funnel-workflows">
+        <thead><tr><th scope="col">Workflow</th><th scope="col" class="num">Created</th><th scope="col" class="num">Served a client</th><th scope="col" class="num">Paid</th></tr></thead>
+        <tbody>
+          <% @report.workflows.each do |row| %>
+            <tr id="funnel-workflows-<%= row.key.dasherize %>">
+              <td><%= row.label %></td>
+              <td class="num"><%= number_with_delimiter(row.created) %></td>
+              <td class="num"><%= number_with_delimiter(row.served) %> <span class="text-muted">(<%= row.served_percent ? "#{row.served_percent}%" : "–" %>)</span></td>
+              <td class="num"><%= number_with_delimiter(row.paid) %> <span class="text-muted">(<%= row.paid_percent ? "#{row.paid_percent}%" : "–" %>)</span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
   <%= card title: "Trial outcomes", subtitle: "#{pluralize(@report.trials[:total], "business")} started a trial. Percentages of those.", flush: true do %>
     <%= render "rows", rows: @report.trials[:rows], id: "funnel-trials", heading: "Outcome", of: "Of trials" %>
   <% end %>

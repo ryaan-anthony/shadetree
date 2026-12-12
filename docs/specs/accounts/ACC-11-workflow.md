@@ -46,7 +46,7 @@ anything, so the app fits the business instead of the other way round.
 ## Out of scope
 
 - Plans and pricing speak of clients served (BIL-01, BIL-02, #615).
-- Test quotes or invoices to yourself and the checklist past the first send (#618).
+- Test quotes or invoices to yourself and the checklist past the first send: ACC-05 (#618).
 
 ## Decisions
 
@@ -57,3 +57,7 @@ anything, so the app fits the business instead of the other way round.
   block. Clients can still open and approve quotes they were sent.
 - There's no app-wide search; each list's search belongs to its page, which leaves the menu
   with its stage (chosen by Claude, 2026-12-09).
+- #618 (#614's follow-up): "First Client Served" carries the workflow at the time (`workflow`:
+  full, no_requests, no_quotes, jobs_only), and the operator funnel splits activation and paid by
+  each business's current workflow (chosen by Claude, 2026-12-09).
+- #618: with Quotes off, the checklist offers **Send a test invoice to yourself** (owner, 2026-12-09).

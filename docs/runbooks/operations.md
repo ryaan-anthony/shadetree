@@ -728,6 +728,9 @@ instead of the period), then **Show**.
   it when the trial ends. Each percentage is of the businesses created; a business can pay
   without recording a payment, so the steps aren't nested.
 - **First steps:** first quote sent, approved, visit scheduled and invoice sent, each on its own.
+- **By workflow** (#618): created, served a first client and paid, split by how each business
+  works now (Requests and Quotes on or off, Settings → How you work). A business that changes its
+  workflow moves rows; the "First Client Served" event keeps the workflow it had then.
 - **Trial outcomes:** of the businesses in the period that started a trial: paid (during the
   trial, as it ended or later), card added but not charged yet, still on their trial, moved to
   Free (trial over, never paid), and other (comped by an operator, or a first charge failing).
@@ -752,10 +755,16 @@ conversions, not unique visitors), with properties only from `Analytics::PROPS`'
 | --- | --- | --- |
 | First Quote Approved | the first quote approval (by the client or recorded by staff) | none |
 | First Job Scheduled | the first visit scheduled | none |
-| First Client Served | activation, as above | `via`: quote_approved, visit_scheduled, invoice_sent |
+| First Client Served | activation, as above | `via`: quote_approved, visit_scheduled, invoice_sent; `workflow`: full, no_requests, no_quotes, jobs_only (#618) |
 | First Payment Recorded | the first payment from a client, recorded or online | none |
 | Plan Subscribed | the first charge of Shadetree's subscription | `plan`, `cycle` (monthly, yearly), `trial`: during (before or as the trial ended), after (within 14 days), none |
 | Moved to Free | each move from a paid plan to Free | `reason`: trial_ended, subscription_ended, unpaid, comp_ended, other |
+| Test Sent | each test quote or invoice a member sends themselves (#618), first send only | `kind`: quote, invoice |
+
+#618: a test client (the member trying it on themselves) never sets a funnel step or sends a
+"First …" event: activation is the first **real** client served, and the backfill skips test
+clients too. Tries are counted by "Test Sent". The plan's clients served still counts the test
+client (owner's decision).
 
 ## Monthly cost
 
