@@ -83,7 +83,9 @@ class InvoiceTest < ActiveSupport::TestCase
   test "from a job: the job's items as they are now (with on-site changes), and the job's quote too; its work is billed once" do
     quote = approved_quote
     job = Job.from_quote!(quote)
-    job.line_items.create!(name: "Extra mulch", quantity: 3, unit_price: "20", position: 9)
+    mulch = CatalogItem.create!(name: "Extra mulch", unit: "each", unit_price: "20", billed_as_used: true) # #642 (D2): the quote approved it as used
+    quote.line_items.create!(key: "mulch", name: "Extra mulch", catalog_item: mulch, billed_as_used: true, quantity: 0, unit_price_cents: 20_00, position: 9)
+    job.line_items.create!(name: "Extra mulch", catalog_item: mulch, quantity: 3, unit_price: "20", position: 9)
     job.save!
     job.reload.complete!(by: @owner)
     first = Invoice.from_job!(job.reload, by: @owner, discount: "all") # the quote's whole 10% now

@@ -40,6 +40,8 @@ class Admin::InvoicePaymentsController < Admin::BaseController
     redirect_to helpers.staff_invoice_path(@invoice.reload), alert: "Fix the invoice before recording a payment: #{problems}."
   rescue ClientAllowance::LimitReached
     refuse_new_client(helpers.staff_invoice_path(@invoice))
+  rescue Invoice::UnapprovedWork => error # #642: paid on the spot, it would bill work the client hasn't approved
+    redirect_to helpers.staff_invoice_path(@invoice), alert: error.message
   rescue ArgumentError
     redirect_to helpers.staff_invoice_path(@invoice), alert: cannot_pay_message
   end

@@ -647,15 +647,21 @@ class Quote < ApplicationRecord
 
   # QTE-08: the catalog price at the quote's location of each line just added (or given another
   # service), so a later price list change is told apart from a price typed in.
+  # #642 (owner, D2): a line of a "Billed as used" service takes the flag with it, and its quantity
+  # isn't counted: the client approves its price each, and a job bills what it uses.
   def note_catalog_prices
     return unless association(:line_items).loaded? # no lines were added in memory
 
     due = line_items.select(&:catalog_price_due?)
-    return if due.empty?
-
-    items = CatalogItem.where(id: due.filter_map(&:catalog_item_id)).index_by(&:id)
-    overrides = LocationPrice.cents_at(location, items.values)
-    due.each { |line| line.catalog_price_cents = items[line.catalog_item_id]&.price_at(location, overrides:)&.cents }
+    if due.any?
+      items = CatalogItem.where(id: due.filter_map(&:catalog_item_id)).index_by(&:id)
+      overrides = LocationPrice.cents_at(location, items.values)
+      due.each do |line|
+        line.catalog_price_cents = items[line.catalog_item_id]&.price_at(location, overrides:)&.cents
+        line.billed_as_used = items[line.catalog_item_id]&.billed_as_used || false
+      end
+    end
+    line_items.each { _1.quantity = 0 if _1.billed_as_used && !_1.marked_for_destruction? }
   end
 
   def property_belongs_to_client

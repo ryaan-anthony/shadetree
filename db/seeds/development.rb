@@ -82,6 +82,8 @@ Tenancy.with_business(business) do
   mowing = CatalogItem.find_by(name: "Lawn mowing")
   LocationPrice.find_or_create_by!(location: north, catalog_item: mowing) { _1.unit_price = "55" } if mowing
   north.update!(tax_rate_ids: TaxRate.where(name: "State sales tax").pluck(:id)) if north.tax_rate_ids.nil?
+  # #642 (D2): a service billed as used: a quote shows it at its price each, and a job bills what it uses.
+  CatalogItem.find_or_create_by!(name: "Weed control, as needed") { _1.assign_attributes(unit: "each", unit_price: "12", billed_as_used: true) }
   # PLT-19: a retired service, so the services list shows its Archived tab.
   CatalogItem.find_or_create_by!(name: "Snow plowing") { _1.assign_attributes(unit: "visit", unit_price: "95") }.then { _1.archive! unless _1.archived? }
 

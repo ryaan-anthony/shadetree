@@ -38,7 +38,7 @@ replaces "an approved quote can't be revised" for work in progress (QTE-06).
       it's logged, a change order for the extra is drafted for the office to send. Once the
       client approves, the extra is added as done work to the job that did it if that job is
       still unbilled; otherwise it's billed on its own invoice, linked to that job (PAY-06).
-      Declined, nothing is billed for it.
+      Until approved, and once declined, nothing is billed for it (#642).
       *JOB-09 overruns done in #576; capped hours land with JOB-11 via
       `draft_work_done!(job, extras:)`.*
 - [x] Applying a change takes the quote's lock, then its open jobs' by id, then the lines. Lines
@@ -80,8 +80,10 @@ replaces "an approved quote can't be revised" for work in progress (QTE-06).
 - Technicians proposing change orders from the field is a later spec (owner, 2026-11-22).
 - Changed prices reach to-do work and open jobs (staff see which changed); completed jobs keep
   theirs (owner, 2026-11-22).
-- Until this ships, a job above its approved quote shows a plain notice on the job and its
-  invoices (#505, JOB-09); this spec replaces it with the client's approval (owner, 2026-12-01).
+- On a quote's job, every line the quote doesn't have (added on site or with Edit items) goes
+  through a change order: held off invoices, Still expected and the job's Value until approved
+  (or staff record a phone approval), unless it's a "Billed as used" service the quote shows
+  (CAT-03). Jobs without a quote bill as entered (owner, D2, 2026-12-12, #642).
 - Extra found once a job is complete is offered with that job's overrun change order, also on a
   closed (not archived) quote (owner, 2026-12-02).
 - A setting "Staff can mark a change approved for the client" (off by default; Quotes, jobs &
@@ -91,10 +93,8 @@ replaces "an approved quote can't be revised" for work in progress (QTE-06).
 ## Implementation notes
 
 - `quote_change_orders`/`_lines`, `quote_responses.change_order_id`, `quotes.rest_of_quote_id`.
-  Raised = added line, higher quantity or price, smaller discount. Apply locks quote, change order,
-  open jobs (and an overrun's job), lines; writes a QTE-06 revision, then `refresh_progress!`.
+  Apply locks quote, change order, open jobs, lines; writes a revision, then `refresh_progress!`.
 - Kept prices (ADR 0031 amendment): `KeptPrices` is the base of Approved, PAY-08's discount base,
   #505 and a change's totals, so what's approved applies and Still expected = Left to bill.
-- Overrun typed at completion is kept on its claim (`overrun_quantity`) until answered; approved,
-  it goes to the job while no live invoice bills it, else its own invoice. No client confirmation
-  email for a change order. JOB-11 calls `draft_work_done!(job, extras:)`.
+- Overrun typed at completion stays on its claim (`overrun_quantity`) until answered. No client
+  confirmation email. JOB-11 calls `draft_work_done!`; #642's hold: `held_job_line_ids`.

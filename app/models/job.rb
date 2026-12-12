@@ -509,7 +509,7 @@ class Job < ApplicationRecord
       raise NotOpen, "#{number} is #{status_label.downcase}, so its work can't change." unless open?
 
       attributes = { position: line_items.maximum(:position).to_i + 1, quantity: }
-      attributes.merge!(catalog_item ? catalog_item.line_attributes.except("catalog_item_uid").merge("catalog_item_id" => catalog_item.id, "unit_price_cents" => catalog_item.price_at(location)&.cents || 0)
+      attributes.merge!(catalog_item ? catalog_item.line_attributes.except("catalog_item_uid").merge("catalog_item_id" => catalog_item.id, "unit_price_cents" => site_price(catalog_item))
                                      : { name: name.to_s.squish.first(200), unit_price_cents: 0, price_pending: true })
       line = line_items.create!(attributes.merge(added_on_site_by: by))
       WorkEntry.create!(job: self, job_line_item: line, visit:, user:, recorded_by: by, quantity:)
@@ -519,6 +519,13 @@ class Job < ApplicationRecord
       notify_priced_site_line(line, by:) if line.unit_price_cents.positive?
       line
     end
+  end
+
+  # A service's price here; #642: one the quote has "Billed as used" at no more than the quote's.
+  def site_price(catalog_item)
+    cents = catalog_item.price_at(location)&.cents || 0
+    as_used = quote&.line_items&.find { _1.billed_as_used && _1.catalog_item_id == catalog_item.id } unless quote&.recurring?
+    as_used ? [ cents, as_used.unit_price_cents ].min : cents
   end
 
   # #582 (owner, 2026-12-02): a technician may add a catalog service at its price from a visit,
@@ -659,14 +666,15 @@ class Job < ApplicationRecord
   # #505 (owner, 2026-12-01): how much more the job's items come to than its approved quote has for
   # the same work, before tax and the quote's discount. Change orders (QTE-10, #368) will ask the
   # client. 0 without an approved quote.
-  # #642: lines a change order offered aren't billed until the client approves them, so they aren't
-  # above the quote: the job page says where each stands (admin/jobs/_site_priced_lines).
+  # #642 (D2): lines the quote doesn't have aren't billed until the client approves them, and a
+  # "Billed as used" service the quote shows is approved with it, so neither is above the quote: the
+  # job page says where each stands (admin/jobs/_site_priced_lines). What's left is a price raised.
   def above_quote_cents(value = quote_value)
     return 0 unless quote&.approved? && value
 
     lines = current_line_items
-    held = QuoteChangeOrder.held_job_line_ids(lines.filter_map(&:id))
-    [ value.above_quote_cents(self) - lines.select { held.include?(_1.id) }.sum { BillingLedger.subtotal_cents(_1, currency) }, 0 ].max
+    as_used = QuoteChangeOrder.as_used_job_line_ids(lines.filter_map(&:id)) # held lines aren't in the Value (QuoteValue#held?)
+    [ value.above_quote_cents(self) - lines.select { as_used.include?(_1.id) }.sum { BillingLedger.subtotal_cents(_1, currency) }, 0 ].max
   end
 
   def above_quote(value = quote_value) = Money.new(above_quote_cents(value), currency)

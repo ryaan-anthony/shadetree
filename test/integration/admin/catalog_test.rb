@@ -62,6 +62,16 @@ class Admin::CatalogTest < ActionDispatch::IntegrationTest
     assert_nil as_business(@business) { CatalogItem.find_by(name: "Weekly mow") }
   end
 
+  test "#642: a service can be billed as used" do
+    as_member(@owner)
+    get new_admin_catalog_item_path
+    assert_select "input[type=checkbox][name='catalog_item[billed_as_used]']"
+    post admin_catalog_items_path, params: { catalog_item: { name: "Pool chemicals", unit_price: "12", unit: "each", billed_as_used: "1" } }
+    assert as_business(@business) { CatalogItem.find_by!(name: "Pool chemicals").billed_as_used }
+    follow_redirect!
+    assert_select "li", /Pool chemicals\s*Billed as used/
+  end
+
   test "an existing category is reused when typed with different case" do
     lawn = as_business(@business) { CatalogCategory.create!(name: "Lawn care") }
     as_member(@owner)

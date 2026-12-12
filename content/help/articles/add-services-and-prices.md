@@ -32,6 +32,16 @@ service up once with its usual price; you can still change the price on any quot
 
 ![Add a service: fill in the name, description, default price and unit, then press Add service](add-a-service)
 
+### Things billed as used
+
+Some things you can't count in advance, like pool chemicals or small parts. Tick **Billed as used**
+on the service. When you add it to a quote, the quote shows it as **As used** at its price each,
+and it adds nothing to the quote's total. Once your client approves the quote, what a job uses is
+billed at that price without asking them again.
+
+Anything else added to a job that the quote doesn't have waits for your client's approval in a
+change order. See [Change a quote after it's approved](change-orders).
+
 ## Start from common services
 
 New to Shadetree? **Add starter services** offers common services for your trade. They come

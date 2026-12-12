@@ -9,6 +9,8 @@
 #   tax adds up to the tax on their sum.
 #
 # Work added on site, or priced above the quote, adds to its job's Value and takes no discount.
+# #642 (D2): a line the client hasn't approved (QuoteChangeOrder.held_job_line_ids) isn't billed,
+# so it adds nothing to its job's Value until they do (`held?`; the job page shows its amount).
 # Work marked not going ahead (QTE-09) isn't a part. QTE-09's Still expected is PAY-08's own
 # forward figure (QuoteProgress#forward_cents); it uses this sum for what work not going ahead and
 # a shortfall come to (`dropped:`, `booked:`). Work added on site takes no share of the quote's
@@ -46,7 +48,10 @@ class QuoteValue
     # QTE-10: a completed job's work keeps the price it had when a change order changed its line's.
     @kept = claims.select { _4 }.to_h { [ _1, [ _4, _5 ] ] }
     @by_id = @quote_lines.index_by(&:id)
+    @held = QuoteChangeOrder.held_job_line_ids(ids)
   end
+
+  def held?(line) = line.id.present? && @held.include?(line.id)
 
   def totals_for(job) = parts.fetch(job_key(job))
   def rest_totals = parts[:rest]
@@ -185,7 +190,7 @@ class QuoteValue
       share = line_share(line)
       priced = line.to_pricing(job.tax_rate_list)
       priced = priced.with(discount: nil) if percent_taker?(line) # its share of the line's percent comes as `share`
-      priced.with(quantity: Money.decimal(quantity_of(line)), share: (Money.new(share, quote.currency) if share.positive?))
+      priced.with(quantity: Money.decimal(held?(line) ? 0 : quantity_of(line)), share: (Money.new(share, quote.currency) if share.positive?))
     end
     return [ lines, job.pricing_discount, job.prices_include_tax, nil ] if discount_shares.empty?
 

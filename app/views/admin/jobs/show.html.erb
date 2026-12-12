@@ -181,8 +181,9 @@
                   <td><span class="font-medium text-ink"><%= line.name.presence || "Item" %></span><%= badge("Needs a price", tone: :warning, class: "ml-1") if line.price_pending %>
                     <% if line.description %><span class="sub whitespace-pre-line"><%= line.description %></span><% end %>
                     <span class="sub"><%= line_quantity(line) %></span>
-                    <% if (people = work[line.id]).present? %><span class="sub">Logged: <%= people.map { |user, quantity| "#{user&.first_name.presence || user&.full_name || "Someone"} #{QuoteWork.number(quantity)}" }.join(", ") %></span><% end %></td>
-                  <td class="money num"><%= money(priced.subtotal) %></td>
+                    <% if (people = work[line.id]).present? %><span class="sub">Logged: <%= people.map { |user, quantity| "#{user&.first_name.presence || user&.full_name || "Someone"} #{QuoteWork.number(quantity)}" }.join(", ") %></span><% end %>
+                    <% if value&.held?(line) %><span class="sub" data-held>Not in the Value: not billed until <%= job.client.display_name %> approves it</span><% end %><%# #642 (D2) %></td>
+                  <td class="money num"><%= money(value&.held?(line) ? Money.new(BillingLedger.subtotal_cents(line, job.currency), job.currency) : priced.subtotal) %></td>
                 </tr>
               <% end %>
             </tbody>

@@ -117,8 +117,9 @@ class QuoteChangeOrder < ApplicationRecord
 
   # What `job` did beyond its quote, still to be offered: { quote line => extra quantity } for more
   # done than the quote has (logged work, less what's billed apart for it), and the lines added on
-  # site that the quote doesn't have (priced, not yet in a change order that's waiting or answered;
-  # `asked_again` also offers those the client declined).
+  # site or with Edit items that the quote doesn't have (priced, not "Billed as used" on the quote,
+  # not yet in a change order that's waiting or answered; `asked_again` also offers those the
+  # client declined).
   WorkDone = Data.define(:raises, :site_lines) do
     def empty? = raises.empty? && site_lines.empty?
   end
@@ -146,27 +147,49 @@ class QuoteChangeOrder < ApplicationRecord
     statuses = asked_again ? %w[draft sent approved applied] : %w[draft sent approved applied declined]
     covered = QuoteChangeOrderLine.joins(:change_order).where(quote_change_orders: { status: statuses }).where.not(job_line_item_id: nil).pluck(:job_line_item_id)
     site_lines = lines.select { _1.claim.nil? && _1.extra_hours_for_id.nil? && !_1.price_pending && _1.quantity.to_d.positive? && !covered.include?(_1.id) }
-    WorkDone.new(raises:, site_lines:)
+    as_used = as_used_job_line_ids(site_lines.map(&:id)) # #642: the quote approved them
+    WorkDone.new(raises:, site_lines: site_lines.reject { as_used.include?(_1.id) })
   end
 
-  # #642: a line the client was asked about in an overrun change order (one the quote doesn't have)
-  # is theirs to decide. It bills once approved, by them or by staff recording their approval, which
-  # claims it onto the quote's new line. While it waits, and once declined, expired or withdrawn,
-  # it's held off every invoice and off Still expected (PAY-06, QTE-09). A line never sent to the
-  # client (not offered, or only in a draft) bills as entered (06-jobs D8; D2 is the owner's).
-  # Of these job line ids, the ones held: asked, never approved, unclaimed, with no final bill (one
-  # already billed stays billed).
-  ASKED = %w[sent declined expired withdrawn].freeze
-
-  def self.held_job_line_ids(ids)
+  # #642 (owner, D2, 2026-12-12): on a quote's job, work above the approved quote goes through a
+  # change order. A line the job has that the quote doesn't (added on site, or by the office with
+  # Edit items) is held off every invoice and off Still expected (PAY-06, QTE-09) until the client
+  # approves it, or staff record their approval ("Staff can mark a change approved"): approval
+  # claims it onto the quote's new line. Declined, expired or withdrawn, it stays held. Not held:
+  # - a "Billed as used" service the quote shows at that price or more (as_used_job_line_ids);
+  # - JOB-11's Extra hours line, which bills the quote's hourly line past its estimate;
+  # - a recurring quote's occurrences, which can't take a change order (JOB-10);
+  # - a line already billed (a final bill, `except_invoice`'s aside), which stays billed.
+  # Jobs without a quote bill as entered. Of these job line ids, the ones held.
+  def self.held_job_line_ids(ids, except_invoice: nil)
     ids = Array(ids).compact.uniq.sort
     return Set.new if ids.empty?
 
-    offered = QuoteChangeOrderLine.where(job_line_item_id: ids).joins(:change_order)
-    approved = offered.where(quote_change_orders: { status: %w[approved applied] }).select(:job_line_item_id)
-    JobLineItem.where(id: offered.where(quote_change_orders: { status: ASKED }).select(:job_line_item_id)).where.not(id: approved).where.missing(:claim)
-               .where.not(id: InvoiceLineItem.final_bills.where(job_line_item_id: ids).select(:job_line_item_id)).pluck(:id).to_set
+    billed = InvoiceLineItem.final_bills.where(job_line_item_id: ids)
+    billed = billed.where.not(invoice_id: except_invoice.id) if except_invoice
+    extra_lines(ids).where.not(id: billed.select(:job_line_item_id)).where.not(id: as_used_scope(ids).select(:id)).pluck(:id).to_set
   end
+
+  # Of these job line ids, the lines of a "Billed as used" service on the job's quote, at no more
+  # than the quote's price each: approving the quote approved them (D2).
+  def self.as_used_job_line_ids(ids)
+    ids = Array(ids).compact.uniq.sort
+    ids.empty? ? Set.new : as_used_scope(ids).pluck(:id).to_set
+  end
+
+  # A quote's (not recurring) job's lines that the quote doesn't have: no claim, no Extra hours.
+  def self.extra_lines(ids)
+    JobLineItem.where(id: ids, extra_hours_for_id: nil).where.missing(:claim).joins(:job)
+               .where.not(jobs: { quote_id: nil }).where.not(jobs: { quote_id: JobSeries.select(:quote_id) })
+  end
+
+  def self.as_used_scope(ids)
+    extra_lines(ids).where(<<~SQL.squish)
+      EXISTS (SELECT 1 FROM quote_line_items WHERE quote_line_items.quote_id = jobs.quote_id AND quote_line_items.billed_as_used
+              AND quote_line_items.catalog_item_id = job_line_items.catalog_item_id AND job_line_items.unit_price_cents <= quote_line_items.unit_price_cents)
+    SQL
+  end
+  private_class_method :extra_lines, :as_used_scope
 
   # The latest change order that offered each of these job lines: { job line id => change order }.
   def self.offers_for(ids)

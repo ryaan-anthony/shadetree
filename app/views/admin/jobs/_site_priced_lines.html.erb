@@ -1,39 +1,43 @@
 <%# locals: (job:) -%>
 <%# #582 (owner, 2026-12-02): services a teammate added from a visit at their catalog price. They're
     allowed, but they change what's billed, so the office sees them here before invoicing (and got a
-    "Priced work added on site" notification). A line goes once an invoice for the job has gone out
-    after it was added. #642: with any line a change order offered, each says where it stands: one
-    the client hasn't approved isn't billed (QuoteChangeOrder.held_job_line_ids). %>
-<% billed_until = job.invoices.reject(&:void?).filter_map(&:sent_at).max %>
-<% offers = job.status == "cancelled" ? {} : QuoteChangeOrder.offers_for(job.line_items.map(&:id)) %>
+    "Priced work added on site" notification). #642 (owner, D2): on a quote's job every line the quote
+    doesn't have is listed with where it stands: not billed until the client approves it
+    (QuoteChangeOrder.held_job_line_ids), unless it's "Billed as used" on the quote. One that's
+    billed goes once an invoice for the job has gone out after it was added; a held one stays. %>
+<% quoted = job.quote && !job.quote.recurring? %>
+<% claimed = job.status == "cancelled" ? [] : JobClaim.where(job_line_item_id: job.line_items.map(&:id)).pluck(:job_line_item_id) %>
 <% priced = job.site_priced_lines %>
-<% lines = job.status == "cancelled" ? [] : job.line_items.select { (priced.include?(_1) || offers.key?(_1.id)) && (billed_until.nil? || _1.created_at > billed_until) } %>
+<% lines = job.status == "cancelled" ? [] : job.line_items.select { !claimed.include?(_1.id) && _1.extra_hours_for_id.nil? && (quoted || priced.include?(_1)) } %>
+<% held = QuoteChangeOrder.held_job_line_ids(lines.map(&:id)) %>
+<% billed_until = job.invoices.reject(&:void?).filter_map(&:sent_at).max %>
+<% lines = lines.select { held.include?(_1.id) || billed_until.nil? || _1.created_at > billed_until } %>
 <% if lines.any? %>
-  <% held = QuoteChangeOrder.held_job_line_ids(lines.map(&:id)) %>
+  <% ids = lines.map(&:id) %>
+  <% as_used = quoted ? QuoteChangeOrder.as_used_job_line_ids(ids) : Set.new %>
+  <% offers = quoted ? QuoteChangeOrder.offers_for(ids) : {} %>
   <% client = job.client.display_name %>
-  <% unasked = false %>
   <div class="banner banner-info mb-4" id="job-site-priced-lines"><%= icon "plus-circle" %>
     <div class="min-w-0 flex-1">
       <p class="font-semibold">Added during the work</p>
       <ul class="mt-1 list-disc pl-5">
         <% lines.each do |line| %>
           <% order = offers[line.id] %>
-          <li id="site-line-<%= line.id %>"><%= line.name %>: <%= number_with_precision(line.quantity, precision: 4, strip_insignificant_zeros: true) %> × <span class="money"><%= money(Money.new(line.unit_price_cents, job.currency)) %></span><% if line.added_on_site_by_id %>,
+          <li id="site-line-<%= line.id %>"><%= line.name.presence || "Item" %>: <%= number_with_precision(line.quantity, precision: 4, strip_insignificant_zeros: true) %> × <span class="money"><%= money(Money.new(line.unit_price_cents, job.currency)) %></span><% if line.added_on_site_by_id %>,
             by <%= line.added_on_site_by&.full_name || "a former teammate" %> on <%= local_date(line.created_at.in_time_zone(job.business.time_zone).to_date) %><% end %>.
-            <span class="font-medium" data-status><% if held.include?(line.id) %><%= case order.display_status
-                  when "draft" then "In a draft #{order.label.downcase} to ask again: not billed unless #{client} approves it."
+            <span class="font-medium" data-status><% if held.include?(line.id) %><%= case order&.display_status
+                  when nil then "Not billed until #{client} approves it."
+                  when "draft" then "In a draft #{order.label.downcase}: not billed until #{client} approves it."
                   when "sent" then "Waiting for #{client} to approve #{order.label.downcase}: not billed until they do."
                   when "declined" then "#{client} declined it: not billed."
                   when "expired" then "#{client} didn't answer #{order.label.downcase} in time: not billed."
                   else "#{order.label} was withdrawn: not billed unless #{client} approves it."
                   end %>
-            <% elsif order&.in_effect? %>Approved in <%= order.label.downcase %>: billed with the job.
-            <% elsif order&.draft? %><% unasked = true %>In a draft <%= order.label.downcase %>: billed with the job unless you send it to <%= client %> first.
-            <% elsif job.quote %><% unasked = true %>Billed with the job without asking <%= client %>.
-            <% else %><% unasked = true %>Billed with the job.<% end %></span></li>
+            <% elsif as_used.include?(line.id) %>Billed as used, at the price quote <%= job.quote.number %> shows.
+            <% else %>Billed with the job.<% end %></span></li>
         <% end %>
       </ul>
-      <% if unasked %><p class="mt-1">Check what's billed with the job before you invoice, and let the client know about anything they didn't expect.</p><% end %>
+      <% if lines.any? { !held.include?(_1.id) && !as_used.include?(_1.id) } %><p class="mt-1">Check what's billed with the job before you invoice, and let the client know about anything they didn't expect.</p><% end %>
     </div>
   </div>
 <% end %>

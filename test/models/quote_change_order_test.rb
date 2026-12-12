@@ -296,7 +296,7 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     approved_quote(tax: nil)
     job = make(t: 10)
     site = as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, name: "Fence repair").tap { _1.update!(unit_price: "600", price_pending: false) } }
-    assert_equal 600_00, as_business(@business) { job.reload.above_quote_cents }
+    assert_equal 0, as_business(@business) { job.reload.above_quote_cents }, "#642 (D2): held until approved, so not billed above the quote"
     order = as_business(@business) { QuoteChangeOrder.draft_work_done!(job.reload, by: @owner) }
     assert_equal [ "Fence repair added" ], as_business(@business) { order.summary }
     approve!(order)
@@ -322,7 +322,7 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
   test "#642: declined, a line added on site is on no invoice and not in Still expected" do
     job, site, order = refrigerant_job
     assert_equal [ site.id ], as_business(@business) { order.line_items.filter_map(&:job_line_item_id) }
-    assert_equal 1_390_00, totals.still_expected, "a draft isn't asked yet: billed as entered"
+    assert_equal 1_200_00, totals.still_expected, "D2: held from the start, while the change order is a draft too"
 
     as_business(@business) { order.reload.mark_sent!(by: @owner, channel: "link") }
     assert_equal 1_200_00, totals.still_expected, "waiting: not billed until approved"
@@ -391,13 +391,73 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     assert_includes as_business(@business) { QuoteChangeOrder.held_job_line_ids([ site.id ]) }, site.id
   end
 
-  test "#642: a line nobody asked the client about bills as entered (06-jobs D8, the Edit items path until D2)" do
+  # #642, D2 (Blue Lagoon): a line the office adds with Edit items goes through a change order too.
+  test "#642 D2: a line added with Edit items isn't billed until approved; staff can record a phone approval" do
     approved_quote(tax: nil)
     job = make(t: 10)
-    as_business(@business) { job.reload.line_items.create!(name: "Haul away", quantity: 1, unit_price: "50", position: 9) }
+    haul = as_business(@business) { job.reload.line_items.create!(name: "Haul away", quantity: 1, unit_price: "50", position: 9) }
+    assert_equal [ haul.id ], as_business(@business) { QuoteChangeOrder.held_job_line_ids([ haul.id ]).to_a }
+    assert_equal 1_000_00, as_business(@business) { job.reload.totals.total.cents }, "not in the job's Value until approved"
+    assert_equal 1_000_00, as_business(@business) { Job.find(job.id).total_cents }, "the cached Value too"
     complete(job)
-    assert_includes billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) }), "Haul away"
-    assert_one_figure
+    order = as_business(@business) { @quote.reload.waiting_change_order }
+    assert_equal [ haul.id ], as_business(@business) { order.line_items.filter_map(&:job_line_item_id) }, "completion drafts it for the client"
+    assert_equal [ "Tree removal" ], billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) })
+    assert_one_figure("held")
+
+    as_business(@business) do
+      @business.update!(staff_approve_change_orders: true)
+      order.reload.mark_sent!(by: @owner, channel: "link")
+      order.reload.record_response!(:approve, by: @owner, version: order.lock_version, signer_name: "Pat Lee", message: "Agreed on the phone")
+    end
+    assert_empty as_business(@business) { QuoteChangeOrder.held_job_line_ids([ haul.id ]) }
+    assert_equal 1_050_00, as_business(@business) { Job.find(job.id).total_cents }, "approved: in the Value"
+    assert_one_figure("approved by phone")
+  end
+
+  def as_used_quote
+    @mulch = as_business(@business) { CatalogItem.create!(name: "Chemicals", unit: "each", unit_price: "12", billed_as_used: true) }
+    approved_quote(tax: nil, lines: [ { "key" => "t", "name" => "Tree removal", "quantity" => "10", "unit_price" => "100" },
+                                      { "key" => "c", "name" => "Chemicals", "quantity" => "3", "unit_price" => "12", "catalog_item" => @mulch.uid } ])
+  end
+
+  test "#642 D2: a Billed as used service on the quote bills as used, without a change order" do
+    as_used_quote
+    chemicals = line("c")
+    assert_equal [ true, 0 ], [ chemicals.billed_as_used, chemicals.quantity.to_i ], "its quantity isn't counted: the client approves its price each"
+    assert_equal 1_000_00, as_business(@business) { @quote.reload.totals.total.cents }
+    job = make(t: 10)
+    used = as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 3, catalog_item: @mulch) }
+    office = as_business(@business) { job.reload.line_items.create!(name: "Chemicals", catalog_item: @mulch, quantity: 1, unit_price: "12", position: 9) }
+    dearer = as_business(@business) { job.reload.line_items.create!(name: "Chemicals", catalog_item: @mulch, quantity: 1, unit_price: "15", position: 10) }
+    assert_equal [ dearer.id ], as_business(@business) { QuoteChangeOrder.held_job_line_ids([ used.id, office.id, dearer.id ]).to_a }, "above the quote's price, it's asked"
+    assert_equal 0, as_business(@business) { job.reload.above_quote_cents }
+    complete(job)
+    order = as_business(@business) { @quote.reload.waiting_change_order }
+    assert_equal [ dearer.id ], as_business(@business) { order.line_items.filter_map(&:job_line_item_id) }
+    assert_equal [ "Tree removal", "Chemicals", "Chemicals" ], billed_names(as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) })
+    assert_one_figure("as used")
+  end
+
+  test "#642 D2: a job without a quote bills as entered" do
+    job = as_business(@business) do
+      client = Client.create!(display_name: "Sam Ray", contact_methods_attributes: [ { kind: "phone", value: "5550100101" } ])
+      Job.create!(client:, title: "Repair", line_items_attributes: [ { name: "Valve", quantity: 1, unit_price: "40" } ])
+    end
+    assert_empty as_business(@business) { QuoteChangeOrder.held_job_line_ids(job.line_items.ids) }
+  end
+
+  test "#642: a draft invoice that took the line before it was held isn't sent with it" do
+    approved_quote(tax: nil)
+    job = complete(make(t: 10))
+    invoice = as_business(@business) { WorkBilling.bill_job!(job.reload, by: @owner) }
+    as_business(@business) do # a draft from before D2 that bills a line the quote doesn't have
+      haul = job.line_items.create!(name: "Haul away", quantity: 1, unit_price: "50", position: 9)
+      invoice.reload.line_items.build(key: "h", name: "Haul away", quantity: 1, job_line_item: haul, final: true, position: 9).tap { _1.unit_price = "50" }.save!
+    end
+    error = assert_raises(Invoice::UnapprovedWork) { send!(invoice) }
+    assert_match "Haul away is work beyond the quote the client hasn't approved", error.message
+    assert as_business(@business) { invoice.reload.draft? }
   end
 
   test "#642: another business's lines are never held or offered from here" do
@@ -405,6 +465,7 @@ class QuoteChangeOrderTest < ActiveSupport::TestCase
     as_business(@business) { order.reload.mark_sent!(by: @owner, channel: "link") }
     as_business(businesses(:two)) do
       assert_empty QuoteChangeOrder.held_job_line_ids([ site.id ])
+      assert_empty QuoteChangeOrder.as_used_job_line_ids([ site.id ])
       assert_empty QuoteChangeOrder.offers_for([ site.id ])
     end
   end

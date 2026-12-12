@@ -106,6 +106,8 @@ class Invoice < ApplicationRecord
 
   # A new draft for a client, with the business's defaults (terms, due date, taxes).
   class NotApproved < StandardError; end
+  # #642: sending (or paid on the spot) would bill a quote job's line the client hasn't approved.
+  class UnapprovedWork < ArgumentError; end
 
   def self.start(client:, property: nil, created_by: nil, location: nil)
     transaction { create!(client:, property: property || client.primary_property, created_by:, location:).tap { _1.record!(:created, by: created_by) } }
@@ -174,6 +176,7 @@ class Invoice < ApplicationRecord
     transaction do
       lock_with_quote!
       raise ArgumentError, "Invoice #{number} can't be sent." unless sendable? && !client.erased? # INS-02
+      refuse_unapproved_work! if draft? && !revising?
 
       if draft?
         issued, due = dates_when_sent
@@ -189,6 +192,18 @@ class Invoice < ApplicationRecord
       rework_drafts! # PAY-08: the quote's other drafts credit what it now charges and leaves over-billed
       sends.create!(business:, user: by, channel:, recipient:, cc:, revision:)
     end
+  end
+
+  # #642 (D2): a draft that took a quote job's line before the client was asked about it (or before
+  # this rule) doesn't bill it until they approve it. What a revision bills already went out.
+  def refuse_unapproved_work!
+    lines = line_items.select(&:job_line_item_id)
+    held = QuoteChangeOrder.held_job_line_ids(lines.map(&:job_line_item_id), except_invoice: self)
+    names = lines.select { held.include?(_1.job_line_item_id) }.map { _1.name.presence || "Item" }.uniq
+    return if names.empty?
+
+    raise UnapprovedWork, "#{names.to_sentence} #{names.one? ? "is" : "are"} work beyond the quote the client hasn't approved. " \
+                         "Remove #{names.one? ? "it" : "them"} from this invoice, or ask the client with a change order first."
   end
 
   # Keeps what the client was sent as revision N and reopens the invoice as the draft of
@@ -346,6 +361,7 @@ class Invoice < ApplicationRecord
       return payment unless payment_fits?(payment, available: balance.cents)
 
       if draft?
+        refuse_unapproved_work! # #642
         issued, due = dates_when_sent
         update!(status: "sent", sent_at: Time.current, sent_by: by, issued_on: issued, due_on: due)
         UsageEvent.record!("invoice_sent", self, client:, at: sent_at) # #615: counts (InvoicePaymentsController checks the limit first)
