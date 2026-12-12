@@ -104,7 +104,14 @@ module ImpersonationSupport
     case controller_path
     when "admin/members" then "Owners' roles" if owner_role_change?
     when "admin/businesses" then "the business's email" if params.dig(:business, :email) && params.dig(:business, :email).to_s.strip != impersonation.business.email.to_s
+    when "admin/locations" then "a location's email" if location_email_change? # #673: a change emails a confirmation link
     end
+  end
+
+  def location_email_change?
+    email = params.dig(:location, :email) or return false
+    location = Tenancy.with_business(impersonation.business) { Location.find_by(uid: params[:id].to_s) } if params[:id]
+    email.to_s.strip != location&.email.to_s
   end
 
   def owner_role_change?

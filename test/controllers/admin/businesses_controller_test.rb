@@ -174,7 +174,7 @@ class Admin::BusinessesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "updated@example.com", business.email
     assert_equal "maintenance", business.industry
     assert_redirected_to edit_admin_business_path
-    assert_equal "Settings saved.", flash[:notice]
+    assert_equal "Settings saved. We emailed a link to updated@example.com. Clients see it once it's confirmed.", flash[:notice] # #673
   end
 
   test "should reject update with blank name" do

@@ -3,7 +3,7 @@ title: Work from more than one location
 summary: Add a second base with its own address, hours and team, and charge different prices there.
 category: services-prices
 topics: [locations]
-reviewed: 2026-12-09
+reviewed: 2026-12-12
 screenshots:
   - name: locations-list
     path: /admin/locations
@@ -25,7 +25,8 @@ Locations come with plans that include more than one location.
 2. Give it a **Name** clients will recognize, like "North side". They see it beside your
    business name.
 3. Add its **Address** and **Contact details**. Replies to its emails go to its email, or your
-   business email if it has none.
+   business email if it has none. A new email is used once someone opens the link we send to it
+   and presses **Confirm this email**.
 4. Check its **Time zone**: its visits, hours and reminders use it. If you change it, visits
    already booked there keep their time on the clock.
 5. Choose its **Default taxes**: the business's defaults, or its own.

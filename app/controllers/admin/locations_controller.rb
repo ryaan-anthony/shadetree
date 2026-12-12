@@ -31,7 +31,7 @@ class Admin::LocationsController < Admin::BaseController
   def create
     @location = Location.new(location_params)
     if save_with_members
-      redirect_to admin_locations_path, notice: "#{@location.name} added. Set its hours on the Hours tab."
+      redirect_to admin_locations_path, notice: [ "#{@location.name} added. Set its hours on the Hours tab.", email_confirmation ].compact.join(" ")
     else
       render :new, status: :unprocessable_content
     end
@@ -50,7 +50,7 @@ class Admin::LocationsController < Admin::BaseController
     return redirect_to(edit_admin_location_path(@location), alert: "The time zone was changed meanwhile, so nothing was saved. Here's how it is now.") if saved == :stale
 
     if saved
-      redirect_to admin_locations_path, notice: "#{@location.name} saved."
+      redirect_to admin_locations_path, notice: [ "#{@location.name} saved.", email_confirmation ].compact.join(" ")
     else
       render :edit, status: :unprocessable_content
     end
@@ -92,6 +92,11 @@ class Admin::LocationsController < Admin::BaseController
   private
 
   def set_location = @location = Location.find_by_param!(params[:id])
+
+  # #673: a new email reaches clients once it's confirmed by link.
+  def email_confirmation
+    ContactEmailConfirmation.notice(ContactEmailConfirmation.request(@location, by: current_user), @location.email) if @location.saved_change_to_email?
+  end
 
   def location_params
     permitted = params.require(:location).permit(:name, :address_line1, :address_line2, :city, :region, :postal_code, :country, :phone, :email, :timezone)

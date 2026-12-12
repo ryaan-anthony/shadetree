@@ -290,6 +290,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_400000) do
     t.string "trial_tips_sent", default: [], null: false, array: true
     t.datetime "trial_extended_at"
     t.jsonb "downgrade_choices", default: {}, null: false
+    t.string "confirmed_email"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -1094,6 +1095,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_400000) do
     t.datetime "updated_at", null: false
     t.bigint "tax_rate_ids", array: true
     t.datetime "inactive_at"
+    t.string "confirmed_email"
     t.index ["business_id", "name"], name: "index_locations_on_business_id_and_name", unique: true
     t.index ["business_id"], name: "index_locations_one_primary", unique: true, where: "\"primary\""
     t.index ["uid"], name: "index_locations_on_uid", unique: true

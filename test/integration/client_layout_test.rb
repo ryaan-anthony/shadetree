@@ -5,7 +5,7 @@ require "test_helper"
 class ClientLayoutTest < ActionDispatch::IntegrationTest
   setup do
     @business = businesses(:one)
-    @business.update!(handle: "oakline", request_form_enabled: false, phone: "2155551212", email: "office@oakline.example.com")
+    @business.update!(handle: "oakline", request_form_enabled: false, phone: "2155551212", email: "office@oakline.example.com", confirmed_email: "office@oakline.example.com")
   end
 
   test "the request page with requests off: landmarks, and how to get in touch" do

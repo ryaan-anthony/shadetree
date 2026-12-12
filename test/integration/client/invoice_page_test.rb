@@ -5,7 +5,7 @@ require "test_helper"
 class Client::InvoicePageTest < ActionDispatch::IntegrationTest
   setup do
     @business = businesses(:one)
-    @business.update!(email: "office@example.com", phone: "555-380-0000", timezone: "America/New_York")
+    @business.update!(email: "office@example.com", confirmed_email: "office@example.com", phone: "555-380-0000", timezone: "America/New_York")
     @invoice = as_business(@business) do
       TaxRate.create!(name: "State", percent: "6.25")
       maria = Client.create!(display_name: "Maria Lopez", company_name: "Lopez Rentals", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ],

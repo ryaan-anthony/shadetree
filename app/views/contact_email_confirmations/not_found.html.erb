@@ -1,0 +1,6 @@
+<% content_for :title, "Confirmation link not found" %>
+<%= render layout: "devise/shared/card", locals: { title: "This link doesn't work" } do %>
+  <div class="text-center">
+    <p class="mx-auto max-w-sm text-sm text-subtle">It may be more than 3 days old, copied incompletely, or the email was changed since. In Shadetree, open Settings and choose <strong>Send the link again</strong>.</p>
+  </div>
+<% end %>

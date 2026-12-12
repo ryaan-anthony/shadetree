@@ -1,0 +1,5 @@
+<p style="margin:0 0 12px;font-size:18px;font-weight:700;color:#0f172a;">Confirm this email address</p>
+<p style="margin:0 0 12px;"><%= @sender&.full_name.presence || "Someone" %> added <strong><%= @email %></strong> as the email for <%= @business.name %><%= " (#{@location.name})" if @location %> on Shadetree. Clients will see it on quotes and invoices, and their replies will come here.</p>
+<p style="margin:0 0 12px;">If that's right, confirm it. The link works for 3 days.</p>
+<%= render "shared/mailer/button", label: "Confirm this email", url: @url %>
+<p style="margin:0;font-size:13px;color:#64748b;">If you don't know this business, ignore this email: your address isn't used until it's confirmed.</p>

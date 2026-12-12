@@ -174,6 +174,7 @@ Rails.application.routes.draw do
       post :switch, on: :collection
       get :request_form_qr # CLI-03
     end
+    resource :contact_email_confirmation, only: :create # #673: "Send the link again"
 
     # Settings → Automations (NTF-04)
     resource :workflow, only: %i[edit update] # #621: Settings → Workflow → How you work (and setup's "How do you work?")
@@ -523,4 +524,8 @@ Rails.application.routes.draw do
   get "report/sent", to: "reports#sent", as: :report_sent
   get "report/:token", to: "reports#new", as: :report
   post "report/:token", to: "reports#create"
+
+  # #673: confirming a business (or location) email from the link sent to it.
+  get "confirm-email/:token", to: "contact_email_confirmations#show", as: :contact_email_confirmation
+  patch "confirm-email/:token", to: "contact_email_confirmations#update"
 end

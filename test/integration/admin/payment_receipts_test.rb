@@ -6,7 +6,7 @@ class Admin::PaymentReceiptsTest < ActionDispatch::IntegrationTest
 
   setup do
     @business = businesses(:one)
-    @business.update!(email: "office@example.com")
+    @business.update!(email: "office@example.com", confirmed_email: "office@example.com")
     @invoice = as_business(@business) do
       maria = Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "email", value: "maria@example.com" } ])
       invoice = Invoice.start(client: maria)
@@ -29,7 +29,7 @@ class Admin::PaymentReceiptsTest < ActionDispatch::IntegrationTest
   test "a receipt comes from the invoice's location (CAT-07)" do
     @business.update!(plan_overrides: { "features" => { "locations" => true } })
     as_business(@business) do
-      north = Location.create!(name: "North yard", email: "north@example.com", phone: "555-0177")
+      north = Location.create!(name: "North yard", email: "north@example.com", confirmed_email: "north@example.com", phone: "555-0177")
       @invoice.update_columns(location_id: north.id)
     end
     perform_enqueued_jobs { record("50") }

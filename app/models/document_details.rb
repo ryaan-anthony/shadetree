@@ -12,11 +12,12 @@
 class DocumentDetails
   attr_reader :document
 
+  # #673: the business's email as clients may see it (a confirmed one, else the owner's).
   def self.capture(document)
     business = document.business
     contact = document.contact
     {
-      "business" => { "name" => business.name, "email" => business.email, "phone" => business.phone, "website" => business.website,
+      "business" => { "name" => business.name, "email" => business.contact_email, "phone" => business.phone, "website" => business.website,
                       "address_lines" => business.address_lines, "brand_color" => business.brand_color,
                       "logo_blob_id" => (business.logo.blob.id if business.logo.attached?) },
       "contact" => { "label" => contact.contact_label, "phone" => contact.contact_phone, "email" => contact.contact_email,

@@ -1,0 +1,7 @@
+<%= @sender&.full_name.presence || "Someone" %> added <%= @email %> as the email for <%= @business.name %><%= " (#{@location.name})" if @location %> on Shadetree. Clients will see it on quotes and invoices, and their replies will come here.
+
+If that's right, confirm it within 3 days:
+
+<%= @url %>
+
+If you don't know this business, ignore this email: your address isn't used until it's confirmed.

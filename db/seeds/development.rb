@@ -28,6 +28,7 @@ business = Business.find_or_create_by!(name: "Oakline Lawn & Landscape", owner: 
   b.brand_color = "#9A3412"
   b.onboarded_at = Time.current
 end
+business.confirm_email! unless business.email_confirmed? # #673: as if the link had been opened
 
 # BIL-01: the demo business is on Pro (five people, automations; "Powered by Shadetree" off). Run
 # `bin/rails plans:comp` or change it in the console to see other plans. #615: Starter is
@@ -58,6 +59,7 @@ Tenancy.with_business(business) do
   north = Location.find_or_create_by!(name: "North yard") do |location|
     location.assign_attributes(phone: "(555) 380-4499", email: "north@example.com", address_line1: "88 Ridge Road", city: "Brookfield", region: "CT", postal_code: "06804")
   end
+  north.confirm_email! unless north.email_confirmed? # #673
   LocationMember.find_or_create_by!(location: north, user: admin)
   # Tax rates (CAT-04): state and county, applied to new documents.
   TaxRate.find_or_create_by!(name: "State sales tax") { _1.percent = "6.25" }
