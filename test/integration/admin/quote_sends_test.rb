@@ -36,10 +36,10 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", admin_quote_send_path(@quote), /Get the link/
   end
 
-  test "the quote's message to the client starts the email, above the usual or the business's own wording (#488)" do
+  test "the quote's message to the client goes after the greeting (#651), else above the business's own wording (#488)" do
     as_business(@business) { @quote.update!(message: "Thanks for having us out.\r\nHere's what we discussed.") }
     get new_admin_quote_send_path(@quote)
-    assert_select "textarea[name='quote_send[message]']", text: /\AThanks for having us out.\nHere's what we discussed.\n\nHi Maria,\n\nThanks for the chance/
+    assert_select "textarea[name='quote_send[message]']", text: /\AHi Maria,\n\nThanks for having us out.\nHere's what we discussed.\n\nThanks for the chance/
 
     as_business(@business) do
       MessageTemplate.create!(kind: "quote_sent", subject: "Quote {{quote_number}}", body: "Hello {{client_first_name}}.")

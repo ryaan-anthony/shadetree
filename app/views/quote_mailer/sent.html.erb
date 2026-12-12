@@ -8,6 +8,7 @@
   <tr><td style="padding:14px 16px;">
     <p style="margin:0;font-size:13px;color:#64748b;">Quote <%= @quote.number %><%= " · #{@quote.title}" if @quote.title %></p>
     <p style="margin:6px 0 0;font-size:22px;font-weight:700;color:#0f172a;"><%= money(@quote.totals.total) %></p>
+    <% if @quote.recurring? %><p style="margin:4px 0 0;font-size:13px;color:#64748b;"><%= @quote.series.summary(@quote.totals.total) %></p><% end %><%# #651: as the page and PDF say %>
     <% if @quote.approved? && (approval = @quote.approval) %><%# #289: a copy of an approved quote %>
       <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Approved <%= "by #{approval.signer_name}, recorded by #{@sender.name} on " if approval.on_behalf? %><%= local_date(approval.created_at.in_time_zone(@business.time_zone).to_date) %></p>
     <% elsif @quote.expires_on %>

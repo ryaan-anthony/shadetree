@@ -1,5 +1,24 @@
 # #588: wording shared by client-facing emails (ClientMailer's views and layout).
 module ClientEmailHelper
+  # What happens after a quote is approved (the client page and the "approved" email): the
+  # business's own message, else "will be in touch to schedule the work". #651: a repeating quote
+  # whose visits are booked says when the next one is instead of "will be in touch".
+  def quote_next_steps(quote, business)
+    booked = quote.series.next_booked_on if quote.recurring? && quote.approved?
+    return business.quote_next_steps unless booked
+
+    on = booked.strftime(booked.year == quote.series.today.year ? "%A, %B %-d" : "%A, %B %-d, %Y")
+    which = quote.series.done_count.zero? ? "first" : "next"
+    "#{business.quote_approved_message || "#{business.name} has your approval."} Your #{which} visit is booked for #{on}."
+  end
+
+  # #651: what approving a repeating quote commits to: "$45.00 each visit · 8 × $45.00 = $360.00",
+  # or with no end "$45.00 each visit, until stopped".
+  def series_commitment(series, each)
+    count = series.planned_count
+    count ? "#{money(each)} each visit · #{count} × #{money(each)} = #{money(each * count)}" : "#{money(each)} each visit, until stopped"
+  end
+
   # "Prime Remodel Co." + "." is "Prime Remodel Co.", not "Prime Remodel Co.." (E-MAIL-04).
   def full_stop(text)
     text = text.to_s.rstrip

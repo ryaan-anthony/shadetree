@@ -3,7 +3,7 @@ title: Repeat work on a schedule
 summary: Make a quote repeat, like weekly mowing or monthly pest control, so your client approves once and each visit becomes its own job and invoice.
 category: quotes
 topics: [repeat_work]
-reviewed: 2026-12-02
+reviewed: 2026-12-12
 screenshots:
   - name: quote-repeat-card
     path: /admin/quotes/:quote/edit
@@ -91,6 +91,10 @@ new dates and send it again.
 ## What your client sees
 
 ![Your schedule on the client's quote page: the next visit, how many are done, and what's been billed](client-quote-schedule)
+
+The quote email says how often the work repeats and the price of each visit. When they approve,
+they see the price of each visit and, if the visits end, what they all come to ("4 × $85.00 =
+$340.00"). Once they've approved, their page and email say when the first visit is booked.
 
 Their quote page shows the schedule, the next visit, how many visits are done, what's been billed
 and what's still expected. Their PDF shows how often the work repeats and the price of each visit.

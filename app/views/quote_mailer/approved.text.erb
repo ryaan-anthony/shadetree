@@ -1,10 +1,10 @@
 <% if @intro %><%= @intro %>
 <% else %>Thanks, <%= sentence_end(@approval.signer_name) %> You're all set.
 
-<%= @sender.quote_next_steps %>
+<%= quote_next_steps(@quote, @sender) %>
 <% end %>
 Quote <%= @quote.number %><%= " - #{@quote.title}" if @quote.title %>
-Total: <%= money(@quote.totals.total) %>
+<% if @quote.recurring? %>Repeats: <%= @quote.series.summary(@quote.totals.total) %><% else %>Total: <%= money(@quote.totals.total) %><% end %>
 Approved by <%= @approval.signer_name %> on <%= l(@approval.created_at.in_time_zone(@business.time_zone), format: :long) %>
 Approval code <%= @approval.reference %>
 

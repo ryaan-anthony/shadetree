@@ -3,7 +3,7 @@ title: Send a quote, and what your client sees
 summary: Email the quote or text the link yourself, what your client can do with it, and how to fix a quote you've already sent.
 category: quotes
 topics: [send]
-reviewed: 2026-12-09
+reviewed: 2026-12-12
 screenshots:
   - name: send-quote-page
     path: /admin/quotes/:quote/send/new
@@ -27,7 +27,7 @@ Your client needs a way to reach you, so add your business **Phone** or **Busine
 1. Check the **To** address. It's your client's email, if you have it.
 2. Add anyone else under **CC**: up to three addresses, separated by commas.
 3. Change the **Subject** and **Message** if you like. If you wrote a **Message to client** on
-   the quote, the message starts with it, then your usual wording. If you've added your own
+   the quote, it goes just after the greeting ("Hi Maria,") of your usual wording. If you've added your own
    templates, pick one under **Start from** to fill them in.
 4. Press **Send quote**.
 
@@ -54,9 +54,9 @@ the new details, revise the quote and send it again.
 
 They can:
 
-- **Approve quote**: they type their full name to sign, and you're told straight away. The record
-  of exactly what they agreed to is kept with the quote. If you press **Mark approved** for them
-  instead, their page says it was approved by them and recorded by your business.
+- **Approve quote**: they type their full name to sign (at least 2 letters), and you're told
+  straight away. The record of exactly what they agreed to is kept with the quote. If you press
+  **Mark approved** for them instead, their page says it was approved by them and recorded by your business.
 - **Ask for changes**: they tell you what to change, and you're told. Their page then shows what
   they asked for and that you'll send an updated quote.
 - **Decline quote**: they can say why.

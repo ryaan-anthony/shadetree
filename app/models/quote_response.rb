@@ -23,6 +23,9 @@ class QuoteResponse < ApplicationRecord
 
   validates :kind, inclusion: { in: KINDS }
   validates :signer_name, presence: true, length: { maximum: 120 }, if: -> { approved? && !on_behalf? }
+  # #651 (05-quotes D1): a signature is a name, so at least 2 letters ("k" isn't one). No matching
+  # against the client's name: spouses and property managers sign too.
+  validate { errors.add(:signer_name, :too_few_letters) if approved? && !on_behalf? && signer_name && signer_name.scan(/\p{L}/).size < 2 }
   validates :signer_name, presence: { message: "Add who approved." }, length: { maximum: 120 }, if: -> { approved? && on_behalf? }
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP, message: "doesn't look like an email address" }, length: { maximum: 254 }, allow_nil: true
   validates :message, length: { maximum: MESSAGE_MAX }

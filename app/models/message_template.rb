@@ -139,9 +139,16 @@ class MessageTemplate < ApplicationRecord
 
   EMPTY_GREETING = /^(?:Hi|Hello|Hey|Dear)[ \t]*\{\{\s*(client_(?:first_)?name)\s*\}\}[ \t]*,/
 
-  # #488: the quote's or invoice's own "Message to client", above the wording the send form
-  # starts with (the usual or a template), so the note the owner wrote is in the email.
-  def self.with_note(note, text) = [ note.to_s.gsub("\r\n", "\n").strip.presence, text ].compact.join("\n\n")
+  # #488: the quote's or invoice's own "Message to client", in the wording the send form starts
+  # with (the usual or a template), so the note the owner wrote is in the email. #651: after the
+  # wording's greeting ("Hi Kevin,"), else above it.
+  def self.with_note(note, text)
+    note = note.to_s.gsub("\r\n", "\n").strip.presence or return text
+    greeting = text.to_s[GREETING_LINE] or return [ note, text ].compact.join("\n\n")
+    "#{greeting.rstrip}\n\n#{note}\n\n#{text.delete_prefix(greeting)}"
+  end
+
+  GREETING_LINE = /\A[ \t]*(?:Hi|Hello|Hey|Dear|Hola)\b[^\n]{0,80}[,!:][ \t]*\n+/i
 
   # A subject is one line, and an empty placeholder takes the separator before it and any
   # brackets around it with it: "{{quote_number}}: {{quote_title}} ({{total}})" with no title is

@@ -3,7 +3,7 @@ title: Choose the emails your clients get
 summary: Read every email Shadetree sends your clients, choose the visit emails, add your own wording, and let automations follow up for you.
 category: settings-team
 topics: []
-reviewed: 2026-12-09
+reviewed: 2026-12-12
 screenshots:
   - name: emails-to-clients
     path: /admin/messages
@@ -42,7 +42,8 @@ Press **Save visit emails**. You can still skip the email for one change from th
 
 Templates you add under **Your own templates** show up in the send form for quotes and invoices:
 a follow-up, a seasonal offer, a thank-you. If the quote or invoice has a **Message to client**,
-it goes above whichever wording you start from.
+it goes after the greeting of whichever wording you start from ("Hi Maria,"), or above it when
+the wording doesn't start with one.
 
 Placeholders like {{client_name}} are filled in for each client. Write each one with two curly
 brackets on each side, or it can't be saved. {{client_first_name}} is a person's first name, so

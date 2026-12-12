@@ -234,9 +234,12 @@ class JobSeries < ApplicationRecord
     Occurrence.new(number:, on: (job && visit_date(job)) || date_of(number), state:, job:)
   end
 
+  # The next booked visit's date, from today: nil when none is booked.
+  def next_booked_on(today: self.today) = Visit.open.where(job_id: jobs.select(&:open?).map(&:id)).where(scheduled_on: today..).minimum(:scheduled_on)
+
   # The next date something happens: an open job's next visit, else the next one to be made.
   def next_date(today: self.today)
-    booked = Visit.open.where(job_id: jobs.select(&:open?).map(&:id)).where(scheduled_on: today..).minimum(:scheduled_on)
+    booked = next_booked_on(today:)
     return booked if booked || stopped?
 
     taken = taken_numbers
