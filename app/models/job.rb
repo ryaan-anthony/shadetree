@@ -27,6 +27,7 @@ class Job < ApplicationRecord
   belongs_to_business_record :service_request, optional: true # #621: made from a request, with Quotes off
   # JOB-10: occurrence N of a recurring quote's series ("Mow the lawn (3 of 12)").
   belongs_to :series, class_name: "JobSeries", optional: true, inverse_of: :jobs
+  has_one :anchored_series, class_name: "JobSeries", foreign_key: :anchor_job_id, inverse_of: :anchor_job, autosave: false # JOB-13: saved by the series (start_for_job!)
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :completed_by, class_name: "User", optional: true
   belongs_to :cancelled_by, class_name: "User", optional: true
@@ -217,6 +218,8 @@ class Job < ApplicationRecord
   # their discounts, and the quote's own discount (fixed ones included, in full: each occurrence is
   # billed on its own). Nothing is claimed (JOB-09): every occurrence takes the same lines.
   def self.for_occurrence(series, number)
+    return from_template(series, number) unless series.quote
+
     quote = series.quote
     clients = quote.client.properties
     job = new(client: quote.client, property: quote.property || (clients.first if clients.one?), quote:, series:, occurrence: number,
@@ -227,6 +230,23 @@ class Job < ApplicationRecord
       job_line = job.line_items.build(line.attributes.slice(*JobLineItem::COPIED).merge("position" => index))
       job_line.name = "Item" if job_line.name.blank?
     end
+    job
+  end
+
+  # JOB-13: whether its Repeat card shows. With Quotes off (a quote repeats otherwise), on a job
+  # that isn't a quote's or a series', and has no visits yet: the series books them.
+  def repeatable?
+    !business.quotes_on? && quote_id.nil? && series_id.nil? && open? && (new_record? || (anchored_series.nil? && visits.where.not(status: "cancelled").none?))
+  end
+
+  # JOB-13: occurrence `number` of a job's series, unsaved, from its copy of the first job's work.
+  def self.from_template(series, number)
+    work = series.template
+    property = series.client.properties.find_by(id: work["property_id"])
+    location = series.business.locations.find_by(id: work["location_id"])
+    job = new(business: series.business, client: series.client, property:, location:, series:, occurrence: number,
+              **work.slice(*(JobSeries::TEMPLATE_JOB - %w[title property_id location_id])), title: series.job_title(number, work["title"].to_s))
+    Array(work["lines"]).each { job.line_items.build(_1.slice(*JobLineItem::COPIED)) }
     job
   end
 
@@ -722,13 +742,13 @@ class Job < ApplicationRecord
 
     self.number ||= business.next_document_number(:job)
     self.currency ||= business.currency_code
-    self.tax_rates = TaxRate.for_new_document(client:, location:).map { { "name" => _1.name.to_s, "percent" => _1.percent.to_d.to_s("F") } } if tax_rates.blank? && quote.nil?
+    self.tax_rates = TaxRate.for_new_document(client:, location:).map { { "name" => _1.name.to_s, "percent" => _1.percent.to_d.to_s("F") } } if tax_rates.blank? && quote.nil? && series.nil? # JOB-13: a series' job keeps the first job's tax
   end
 
   def location_source = quote
 
   # #622: the client approved this work, so its job is made even where no new work starts.
-  def continues_work_at_location? = quote&.approved? == true
+  def continues_work_at_location? = quote&.approved? == true || series_id.present? # JOB-13: a job's series, agreed with the client
 
   def forget_values = remove_instance_variable_if(:@totals, :@quote_value)
 

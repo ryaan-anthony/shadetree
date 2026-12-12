@@ -48,15 +48,18 @@ class VisitMailer < ClientMailer
 
   # JOB-10: "Your schedule", once, when a recurring quote's series starts: how often, the price of
   # each visit and the coming dates (each visit's page linked), instead of a "visit booked" email
-  # per visit. Fixed wording.
+  # per visit. Fixed wording. JOB-13: a repeating job's is the client's record of what was agreed,
+  # with no quote page to link to.
   def schedule
-    @series = JobSeries.includes(quote: %i[client property]).find(params[:series_id])
-    @quote = @series.quote
+    @series = JobSeries.includes(:anchor_job, quote: %i[client property]).find(params[:series_id])
+    @client = @series.client
+    @title = @series.quote ? @series.quote.title : @series.template["title"]
+    @property = @series.quote ? @series.quote.property : @series.jobs.first&.property
     jobs = @series.jobs.where.not(status: "cancelled").includes(:visits).to_a
     @items = jobs.flat_map { |job| job.visits.select { _1.status == "scheduled" } }.sort_by { [ _1.scheduled_on, _1.starts_at || Time.at(0) ] }
                  .map { Item.new(_1, "scheduled", nil, _1.when_label, _1.client_link!) }
-    @link = @quote.client_link!
-    client_mail subject: "Your schedule: #{@quote.title || @series.jobs.first&.title&.sub(/ \(\d+( of \d+)?\)\z/, "") || "visits"} from #{@sender.name}"
+    @link = @series.quote&.client_link!
+    client_mail subject: "Your schedule: #{@title.presence || @series.jobs.first&.title&.sub(/ \(\d+( of \d+)?\)\z/, "") || "visits"} from #{@sender.name}"
   end
 
   # JOB-12: someone's on the way. Fixed wording (the business can change the subject and opening

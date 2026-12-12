@@ -30,6 +30,8 @@ optimization before basic scheduling existed.
 - **R19** Technicians track time on client work (a visit or its job), rounded as the business
   sets; on hourly lines, tracked hours are what's done and billed. Timesheets and payroll aren't
   in scope.
+- **R20** With Quotes off, a job agreed by phone repeats as a recurring quote does (R18); the
+  client's "Your schedule" email is the record of the agreement (#650).
 
 ### Visits
 - **R5** A job has one or more visits. A visit has a date, either a start time or an arrival
@@ -94,6 +96,7 @@ optimization before basic scheduling existed.
 | [JOB-10](../specs/jobs/JOB-10-recurring-jobs.md) | Recurring jobs | M6 | JOB-09, PAY-06, JOB-02, QTE-09, QTE-01 |
 | [JOB-11](../specs/jobs/JOB-11-time-tracking.md) | Time tracking | M6 | JOB-09, JOB-04, PAY-06, QTE-10 |
 | [JOB-12](../specs/jobs/JOB-12-on-my-way.md) | "On my way" with arrival time | M6 | ACC-09, JOB-04, JOB-05, NTF-03, CLI-05 |
+| [JOB-13](../specs/jobs/JOB-13-repeat-a-job.md) | Repeat a job without a quote | M5 | ACC-11 |
 
 ## Backlog (M6)
 

@@ -44,7 +44,7 @@ class ClientErasure
 
       @quotes = @client.quotes.order(:id).lock.to_a
       @invoices = @client.invoices.order(:id).lock.to_a
-      JobSeries.stop_for_erasure!(@quotes) # JOB-10: nothing more is made or sent
+      JobSeries.stop_for_erasure!(@quotes, client: @client) # JOB-10, JOB-13: nothing more is made or sent
       @pending_files_on = pending_files_on
       @strong, @all = identifiers
       erase_documents
