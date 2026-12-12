@@ -17,6 +17,13 @@ Each email ends with "Sent using Shadetree" and a **Report this email** link, an
 client opens has **Report this page**. Your client can use it to tell Shadetree if something looks
 wrong, like an email pretending to be their bank. Reports go to Shadetree's team, not to you.
 
+## Limits for new accounts
+
+For your first 14 days, unless you're on a paid plan, you can email clients 20 times a day. That
+counts every email to a client: quotes, invoices, visit emails, receipts and automations. An email
+over the limit isn't lost: it shows **Goes out tomorrow**, and it goes the next day. Any email can
+copy in up to 3 other people (**CC**).
+
 ![Emails to clients: choose your visit emails, then press Edit beside an email to read or change it](emails-to-clients)
 
 ## See and change the emails

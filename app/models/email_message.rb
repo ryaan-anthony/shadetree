@@ -116,8 +116,23 @@ class EmailMessage < ApplicationRecord
   end
 
   # #580: a client email held while Shadetree checks a renamed business (ClientMailer.send_later):
-  # what to send is kept, and releasing it sends it as it would have gone.
+  # what to send is kept, and releasing it sends it as it would have gone. #673: or held because
+  # a new account used its day's emails (hold_reason "daily_limit", NewAccountLimits).
   scope :held, -> { where(status: "held") }
+  scope :held_for_review, -> { held.where(hold_reason: nil) }
+  scope :held_for_limit, -> { held.where(hold_reason: "daily_limit") }
+
+  def daily_limit? = status == "held" && hold_reason == "daily_limit"
+
+  # Releases a business's held emails, oldest first, within a new account's limit for today; the
+  # rest wait for tomorrow (ReleaseHeldEmailsJob). Returns those released.
+  def self.release_held!(business, scope)
+    emails = scope.order(:created_at, :id).lock("FOR UPDATE SKIP LOCKED").to_a
+    remaining = NewAccountLimits.remaining_today(business)
+    now, later = remaining ? [ emails.first(remaining), emails.drop(remaining) ] : [ emails, [] ]
+    later.each { _1.update!(hold_reason: "daily_limit") }
+    now.each(&:release!)
+  end
 
   def release!
     data = held_delivery.to_h
@@ -125,7 +140,7 @@ class EmailMessage < ApplicationRecord
     raise ArgumentError, "not a client email" unless mailer.is_a?(Class) && mailer <= ClientMailer && mailer.action_methods.include?(data["action"].to_s)
 
     params = ActiveJob::Arguments.deserialize(data["params"].to_a).first.to_h
-    update!(status: "queued", held_delivery: nil)
+    update!(status: "queued", held_delivery: nil, hold_reason: nil, released_at: Time.current)
     mailer.with(**params.symbolize_keys, business_id:, email_message_id: id).public_send(data["action"]).deliver_later
   end
 
@@ -134,6 +149,8 @@ class EmailMessage < ApplicationRecord
 
   # Plain words for staff.
   def status_label
+    return "Goes out tomorrow" if daily_limit? # #673
+
     { "queued" => "Sending", "held" => "Held for a quick check", "sent" => "Sent", "bounced" => "Address refused", "failed" => "Couldn't send",
       "suppressed" => "Not sent: address blocked", "complained" => "Marked as spam" }.fetch(status)
   end

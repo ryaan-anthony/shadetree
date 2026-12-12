@@ -20,7 +20,8 @@ class QuoteSendForm
   validate :recipient_not_suppressed
 
   def to = super.to_s.strip.presence
-  def cc_list = cc.to_s.split(/[,;\s]+/).map(&:strip).compact_blank.uniq
+  # #673: at most MAX_CC addresses for every business (owner, D3); the same one twice counts once.
+  def cc_list = cc.to_s.split(/[,;\s]+/).map(&:strip).compact_blank.uniq(&:downcase)
   def cc_header = cc_list.join(", ").presence
 
   private

@@ -62,7 +62,8 @@ public endpoints. Run a focused review and fix what it finds.
   the one shared sending domain's reputation (ADR 0017). Names can't pass for tech-support brands
   and the business email can't be Shadetree's or a brand's (CAT-01). A business or location email
   reaches clients only once confirmed by a link sent to it (3 days; at most 5 links a business a
-  day); meanwhile clients see the owner's confirmed sign-in email. Details for operators:
+  day); meanwhile clients see the owner's confirmed sign-in email. Until 14 days old or on a paid
+  plan: 20 client emails a day, more held for the next day; 3 CCs a send always. Operators:
   [trust and safety runbook](../../runbooks/trust-and-safety.md).
 
 ## Implementation notes

@@ -19,7 +19,7 @@
             <p class="font-medium text-ink"><%= message.subject.presence || EmailCatalog.find(message.kind).name %></p>
             <p class="truncate text-muted">To <%= message.to %> · <%= local_time(message.sent_at || message.created_at) %></p>
           </div>
-          <%= status_badge(:email, message.status) %>
+          <%= status_badge(:email, message.daily_limit? ? "held_daily" : message.status) %>
         </li>
       <% end %>
     </ul>

@@ -222,10 +222,10 @@ class Admin::QuoteSendsController < Admin::BaseController
       email = QuoteMailer.send_later(:sent, business: current_business, to: @form.to, kind: "quote_sent", related: @quote,
                                             quote_id: @quote.id, revision: @quote.revision, link_id: link.id, subject: @form.subject, message: @form.message, cc: @form.cc_header)
       quote_send.update!(email_message: email)
-      @held = email.status == "held"
+      @email = email
     end
     track_first_quote
-    notice = @held ? "#{Business::SEND_REVIEW_NOTICE} Quote #{@quote.number} goes to #{@form.to} once it's checked." : "Quote #{@quote.number} is on its way to #{@form.to}."
+    notice = email_sent_notice(@email, "Quote #{@quote.number}", @form.to)
     redirect_after_setup_step after_send_path(@quote), notice:
   end
 

@@ -58,12 +58,12 @@ class Admin::QuoteChangeOrderSendsController < Admin::BaseController
     @form = QuoteSendForm.new(params.expect(quote_send: %i[to cc subject message]))
     return render(:new, status: :unprocessable_content) unless @form.valid?
 
-    QuoteChangeOrder.transaction do
+    email = QuoteChangeOrder.transaction do
       link = @order.mark_sent!(by: current_user, channel: "email")
       QuoteMailer.send_later(:change_order, business: current_business, to: @form.to, kind: "quote_change_order", related: @quote,
                                             quote_id: @quote.id, change_order_id: @order.id, link_id: link.id, subject: @form.subject, message: @form.message, cc: @form.cc_header)
     end
-    redirect_to admin_quote_path(@quote), notice: "#{@order.label} is on its way to #{@form.to}."
+    redirect_to admin_quote_path(@quote), notice: email_sent_notice(email, @order.label, @form.to)
   end
 
   def default_subject = QuoteMailer.change_order_subject(@quote, @order)

@@ -11,7 +11,8 @@
 #   travels inside the email (see #attach_logo);
 # - isn't sent to an address the business has suppressed (the mail server refused it);
 # - is held, not sent, while Shadetree checks a business renamed after it had sent documents
-#   (#580, Business#send_review_pending?); an operator releases or suspends.
+#   (#580, Business#send_review_pending?); an operator releases or suspends. #673: a new
+#   account's email over the day's limit is held until the next day (NewAccountLimits).
 class ClientMailer < ApplicationMailer
   layout "mailer_client"
   helper FormattingHelper
@@ -23,9 +24,12 @@ class ClientMailer < ApplicationMailer
 
   def self.send_later(action, business:, to:, kind:, related: nil, **params)
     EmailCatalog.find(kind)
-    if business.send_review_pending? && kind.to_s != "test_message" # #580: held for Shadetree's quick check after a rename
+    # #580: held for Shadetree's quick check (after a rename); #673: or, for a new account, until
+    # tomorrow once today's limit is used (NewAccountLimits). Never the owner's test email.
+    if kind.to_s != "test_message" && (business.send_review_pending? || NewAccountLimits.reached?(business))
+      hold_reason = ("daily_limit" unless business.send_review_pending?)
       held = { "mailer" => name, "action" => action.to_s, "params" => ActiveJob::Arguments.serialize([ params ]) }
-      return Tenancy.with_business(business) { EmailMessage.create!(kind:, to:, related:, status: "held", held_delivery: held) }
+      return Tenancy.with_business(business) { EmailMessage.create!(kind:, to:, related:, status: "held", hold_reason:, held_delivery: held) }
     end
 
     message = Tenancy.with_business(business) { EmailMessage.create!(kind:, to:, related:) }
