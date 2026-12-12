@@ -198,6 +198,8 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "html[lang=en]", { count: 1 }, "the staff app is English until phase 2"
     assert_includes response.body, "Welcome! You have signed up successfully.", "and so is its welcome"
+    assert_select "#english-for-now[lang=es]", /Por ahora, la app y los correos que reciben tus clientes están en inglés/,
+                  "#648: the first app screen says so, in Spanish"
 
     post admin_business_path, params: { business: { name: "Jardines Ana", industry: "landscaping" } }
     assert_equal "es", Business.find_by!(name: "Jardines Ana").locale
@@ -207,8 +209,17 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     sign_up(user_registration_path)
     user = User.find_by!(email: "ana@example.com")
     assert_nil user.locale
+    follow_redirect!
+    assert_select "#english-for-now", false, "#648: nothing to disclose in English"
     post admin_business_path, params: { business: { name: "Ana's Lawns", industry: "landscaping" } }
     assert_equal "en", Business.find_by!(name: "Ana's Lawns").locale
+  end
+
+  test "the Spanish sign-up says the app and client emails are in English for now, and the English one doesn't" do
+    get "/es/users/sign_up"
+    assert_select "#english-for-now", /Por ahora, la app y los correos que reciben tus clientes están en inglés\. Pronto también estarán en español\./
+    get "/users/sign_up"
+    assert_select "#english-for-now", false
   end
 
   test "a failed Spanish sign-up comes back in Spanish, posting to /es" do

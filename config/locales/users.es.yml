@@ -68,6 +68,8 @@ es:
           one: "Hay una cosa que corregir antes de continuar. Está marcada abajo."
           other: "Hay %{count} cosas que corregir antes de continuar. Cada una está marcada abajo."
   users:
+    # #648: la app está en inglés hasta la fase 2 (#604).
+    english_for_now: "Por ahora, la app y los correos que reciben tus clientes están en inglés. Pronto también estarán en español."
     omniauth_callbacks:
       failure: "El inicio de sesión con Google no terminó, así que no cambió nada. Inténtalo de nuevo o usa tu contraseña."
     shared:
