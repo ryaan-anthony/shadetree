@@ -3,7 +3,7 @@ title: Invoice finished work and record a payment
 summary: Bill finished work, send the invoice, record cash and check payments, and fix or take tax off an invoice.
 category: invoices-payments
 topics: [invoices]
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: invoice-draft
     path: /admin/invoices/:invoice/edit
@@ -23,8 +23,9 @@ what you're paid.
 
 1. Open the finished job and press **Create invoice**. It bills what was done: the amounts you
    confirmed when you completed the job, and anything added on site. If a teammate added a service
-   on site at its usual price, the job lists it under **Added on site at the price in Services & prices**, so
-   check it first. (Or press **New invoice**
+   on site at its usual price, the job lists it under **Added during the work**, so
+   check it first. Anything you've asked your client to approve in a change order is only billed
+   once they approve it. (Or press **New invoice**
    on **Invoices**, or on the client's page, to start one from scratch.)
    On an approved quote, **Create invoice** bills the unbilled work of every finished job in one
    invoice. A quote with no job can be billed straight away, beside **Create job**.

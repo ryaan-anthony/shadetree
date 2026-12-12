@@ -46,6 +46,11 @@ class BillingLedger
   end
 
   def quote_line(id) = @quote_lines[id]
+
+  # #642: a line a change order offered that the client hasn't approved is never billed
+  # (QuoteChangeOrder.held_job_line_ids): like a cancelled job's lines, it's no work left to bill.
+  def held?(job_line) = (@held_ids ||= QuoteChangeOrder.held_job_line_ids(@job_lines.keys)).include?(job_line.id)
+  def dead?(job_line) = @jobs_by_id[job_line.job_id].status == "cancelled" || held?(job_line)
   def job_line(id) = @job_lines[id]
 
   # { line key => net charged } as the client has the invoice (QTE-09): its sent version while revised.
@@ -88,7 +93,7 @@ class BillingLedger
   # Where a line's progress is credited: [:job, job line id] or [:quote, quote line id].
   def home(line)
     job_line = @job_lines[line.job_line_item_id]
-    if job_line && @jobs_by_id[job_line.job_id].status != "cancelled" then [ :job, job_line.id ]
+    if job_line && !dead?(job_line) then [ :job, job_line.id ]
     elsif line.quote_line_item_id then [ :quote, line.quote_line_item_id ]
     elsif line.job_line_item_id then [ :job, line.job_line_item_id ]
     end
@@ -105,7 +110,7 @@ class BillingLedger
     billed_ids = sent_finals.filter_map(&:job_line_item_id).to_set + billed.filter_map(&:job_line_item_id)
     if kind == :job
       job_line = @job_lines[id]
-      return job_line.nil? || billed_ids.include?(id) || @jobs_by_id[job_line.job_id].status == "cancelled"
+      return job_line.nil? || billed_ids.include?(id) || dead?(job_line)
     end
     line = @quote_lines[id] or return true
     line.to_do_quantity <= 0 && live_job_lines(line).all? { billed_ids.include?(_1.id) } &&
@@ -172,7 +177,7 @@ class BillingLedger
     case line
     when JobLineItem
       job = @jobs_by_id[line.job_id]
-      return 0 if billed_job_line_ids.include?(line.id) || job.nil? || job.status == "cancelled"
+      return 0 if billed_job_line_ids.include?(line.id) || job.nil? || dead?(line)
 
       quote_line = @quote_lines[line.claim&.quote_line_item_id]
       own = after_discounts(subtotal(line) - expected_line_share(line, quote_line), job) - held(@progress.select { _1.job_line_item_id == line.id }) -
@@ -392,7 +397,7 @@ class BillingLedger
   # to bill: that invoice takes the whole of the quote's discount left.
   def finishes?(job_lines)
     ids = job_lines.map(&:id).to_set
-    rest = @job_lines.values.reject { ids.include?(_1.id) || billed_job_line_ids.include?(_1.id) || @jobs_by_id[_1.job_id].status == "cancelled" }
+    rest = @job_lines.values.reject { ids.include?(_1.id) || billed_job_line_ids.include?(_1.id) || dead?(_1) }
     rest.empty? && (job_lines.any? ? @quote_lines.values.none? { _1.to_do_quantity.positive? } : true)
   end
 
@@ -402,7 +407,7 @@ class BillingLedger
   def work_left_by_group(billed: [])
     billed_ids = sent_finals.filter_map(&:job_line_item_id).to_set + billed.filter_map(&:job_line_item_id)
     left = Hash.new(0)
-    @job_lines.values.select { @jobs_by_id[_1.job_id].status != "cancelled" && !billed_ids.include?(_1.id) }.each do |line|
+    @job_lines.values.select { !dead?(_1) && !billed_ids.include?(_1.id) }.each do |line|
       left[group_of(line)] += subtotal(line) - expected_line_share(line, @quote_lines[line.claim&.quote_line_item_id])
     end
     # A line billed directly on this invoice claims its work when it's saved: it isn't to do.

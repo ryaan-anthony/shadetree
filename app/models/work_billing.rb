@@ -27,11 +27,14 @@ module WorkBilling
   def billed_job_line_ids(ids) = InvoiceLineItem.final_bills.where(job_line_item_id: Array(ids).compact.uniq.sort).distinct.pluck(:job_line_item_id).to_set
   def billed_quote_line_ids(ids) = InvoiceLineItem.final_bills.where(job_line_item_id: nil, quote_line_item_id: Array(ids).compact.uniq.sort).distinct.pluck(:quote_line_item_id).to_set
 
-  # A job's completed work not billed yet: what its Create invoice and NTF-04 bill.
+  # A job's completed work not billed yet: what its Create invoice and NTF-04 bill. A line a change
+  # order offered waits for the client's approval, and is never billed if they decline (#642).
   def unbilled_lines(job)
     lines = job.line_items.to_a
     billed = billed_job_line_ids(lines.map(&:id))
-    lines.reject { billed.include?(_1.id) }
+    lines = lines.reject { billed.include?(_1.id) }
+    held = QuoteChangeOrder.held_job_line_ids(lines.map(&:id))
+    lines.reject { held.include?(_1.id) }
   end
 
   # Which of these jobs are completed with something unbilled, in two queries however many there are
@@ -42,7 +45,9 @@ module WorkBilling
 
     lines = JobLineItem.where(job_id: completed).pluck(:id, :job_id)
     billed = billed_job_line_ids(lines.map(&:first))
-    lines.reject { billed.include?(_1.first) }.to_set(&:last)
+    lines = lines.reject { billed.include?(_1.first) }
+    held = QuoteChangeOrder.held_job_line_ids(lines.map(&:first)) # #642
+    lines.reject { held.include?(_1.first) }.to_set(&:last)
   end
 
   def billable?(job) = billable_job_ids([ job ]).include?(job.id)
@@ -63,6 +68,9 @@ module WorkBilling
       raise Refused, "#{job.number} isn't completed yet. An invoice bills completed work." if job.status != "completed"
 
       lines = unbilled_lines(job)
+      if lines.empty? && billed_job_line_ids(job.line_items.map(&:id)).size < job.line_items.size
+        raise Refused, "Nothing on #{job.number} is left to bill: the rest is work beyond the quote the client hasn't approved."
+      end
       raise Refused, "Everything on #{job.number} is billed#{" (#{billed_on(job.line_items)})" if job.line_items.any?}." if lines.empty?
       check_priced!(lines)
 

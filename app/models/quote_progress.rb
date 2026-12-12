@@ -124,10 +124,11 @@ class QuoteProgress
     [ ("#{done.size} done" if done.any?), ("#{dropped.size} not going ahead" if dropped.any?), ("#{to_go.size} to go" if to_go.any?) ].compact.join(" · ")
   end
 
-  # Lines added on site to the quote's live jobs, with what's been billed for each.
+  # Lines added on site to the quote's live jobs, with what's been billed for each. One a change order
+  # offered is the client's to decide: it's in that change order, never here, until approved (#642).
   def added
     @added ||= begin
-      on_site = @job_lines.select { _1.claim.nil? && job_by_id(_1.job_id)&.status != "cancelled" }.map do |job_line|
+      on_site = @job_lines.select { _1.claim.nil? && job_by_id(_1.job_id)&.status != "cancelled" && !ledger.held?(_1) }.map do |job_line|
         bill = sent_finals.find { _1.job_line_item_id == job_line.id }
         Added.new(line: job_line, job: job_by_id(job_line.job_id), billed_cents: (pricing(bill.invoice)[:lines][bill.key] if bill), invoice: bill&.invoice)
       end
@@ -171,7 +172,7 @@ class QuoteProgress
     return @forward_invoice if defined?(@forward_invoice)
 
     live = @jobs.values.reject { _1.status == "cancelled" }.index_by(&:id)
-    job_lines = @job_lines.select { live.key?(_1.job_id) }
+    job_lines = @job_lines.select { live.key?(_1.job_id) && !ledger.held?(_1) } # #642: offered, not approved
     on_invoices = WorkBilling.billed_job_line_ids(job_lines.map(&:id))
     job_lines = job_lines.reject { on_invoices.include?(_1.id) }
     to_do = @lines.select { _1.to_do_quantity.positive? }
