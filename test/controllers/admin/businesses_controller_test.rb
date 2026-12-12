@@ -89,7 +89,7 @@ class Admin::BusinessesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "#business-not-created[role=alert]", /isn't set up yet.*Industry helps us set things up/m
     assert_select "#business_name[value=?]", "Oak & Ash Remodeling"
-    assert_select "input[name='business[timezone]'][value=?]", "America/Denver"
+    assert_select "select[name='business[timezone]'] option[selected][value=?]", "America/Denver"
     assert_empty @user.reload.businesses
 
     get admin_root_path

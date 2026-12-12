@@ -5,6 +5,13 @@
   <%= render "admin/shared/location_filter", path: admin_root_path if can?(:office) %>
 <% end %>
 
+<%# #646: a business with no time zone (or UTC, from a privacy browser) shows every time in UTC. %>
+<% if can?(:business_settings) && current_business.time_zone_unset? %>
+  <div class="banner banner-warning mb-6" id="time-zone-unset" role="note"><%= icon "clock" %>
+    <p>Your times show in UTC. <%= link_to "Set your time zone", edit_admin_business_path(anchor: "business_timezone"), class: "font-medium underline" %></p>
+  </div>
+<% end %>
+
 <%= render "tour_offer" if @tour_offer %><%# ACC-08 %>
 
 <%# #289: a new business starts with the checklist, above the month's numbers. %>

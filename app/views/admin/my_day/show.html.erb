@@ -1,7 +1,8 @@
 <%# JOB-04: the signed-in member's visits. Large tap targets; one tap opens everything about a visit. %>
 <% content_for :title, "My day" %>
 <%# Today never carries the year, days coming up only outside this year (PLT-05); the zone is named once. %>
-<%= page_header "My day", lede: safe_join([ friendly_date(current_business.today, year: false), " · Times in #{time_zone_label(current_business.time_zone)}" ]) %>
+<% fix = time_zone_fix(current_business.time_zone) %><%# #646 %>
+<%= page_header "My day", lede: safe_join([ friendly_date(current_business.today, year: false), " · Times in #{time_zone_label(current_business.time_zone)}", *([ ". ", fix ] if fix) ]) %>
 
 <div class="form-split space-y-4">
   <%# ACC-05: a technician's one-screen welcome. %>

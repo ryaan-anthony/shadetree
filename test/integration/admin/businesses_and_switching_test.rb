@@ -13,7 +13,7 @@ class Admin::BusinessesAndSwitchingTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_admin_business_path
     follow_redirect!
     assert_select "h1", "Name your business"
-    assert_select "form input:not([type=hidden]):not([type=submit]), form select", 2
+    assert_select "form input:not([type=hidden]):not([type=submit]), form select", 3 # name, industry, time zone (#646)
   end
 
   test "setup needs a name and an industry" do

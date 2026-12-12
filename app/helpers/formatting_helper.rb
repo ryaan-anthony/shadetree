@@ -136,6 +136,20 @@ module FormattingHelper
     ActiveSupport::TimeZone::MAPPING.key(zone.tzinfo.identifier) || zone.name.split("/").last.tr("_", " ")
   end
 
+  # #646: a page that says "Times in UTC" (a business that never set its zone) also says how to
+  # fix it: a link to Settings for those who can change it. Nil for any other zone.
+  #   safe_join([ "Times in #{time_zone_label(zone)}.", time_zone_fix(zone) ], " ")
+  def time_zone_fix(zone)
+    zone = ActiveSupport::TimeZone[zone.to_s] unless zone.is_a?(ActiveSupport::TimeZone)
+    return unless zone && zone.tzinfo.identifier.in?(Business::UTC_ZONES)
+
+    if can?(:business_settings)
+      link_to "Set your time zone", edit_admin_business_path(anchor: "business_timezone"), class: "time-zone-fix font-medium text-ink underline"
+    else
+      tag.span("The owner can set your time zone in Settings.", class: "time-zone-fix")
+    end
+  end
+
   # #289: a file's name as staff read it in a list: long names (a stock photo's
   # "close-up-upside-down-dead-cricket-…-284754777.webp") are shortened in the middle, keeping
   # the start and the end. The file itself keeps its name; title and aria-label give it in full.
