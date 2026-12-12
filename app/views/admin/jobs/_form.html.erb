@@ -31,7 +31,7 @@
 
   <%# The work to do: the job's own copy of the items (the quote it came from doesn't change). %>
   <% currency = Money.currency(@job.currency).symbol %>
-  <%= card title: "Work to do", subtitle: (@job.quote ? "Changes here don't change quote #{@job.quote.number}, and the client isn't asked to approve them. Invoices use these items; a price above the quote's is billed on the final invoice." : "Optional. The invoice will use these items.") do %>
+  <%= card title: "Work to do", subtitle: (@job.quote ? (@job.quote.recurring? ? "Changes here don't change quote #{@job.quote.number}. Invoices use these items." : "Changes here don't change quote #{@job.quote.number}. An item the quote doesn't have isn't billed until the client approves it in a change order, unless the quote shows it as used. A price above the quote's is billed on the final invoice.") : "Optional. The invoice will use these items.") do %>
     <div class="space-y-3" id="job-items" data-controller="nested-fields job-lines" data-job-lines-currency-value="<%= @job.currency %>"
          data-action="catalog-picker:pick->job-lines#addFromCatalog input->job-lines#update nested-fields:removed->job-lines#update">
       <%= f.fields_for :line_items do |line| %>

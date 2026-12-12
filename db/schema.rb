@@ -342,6 +342,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "send_without_review", default: false, null: false
+    t.boolean "billed_as_used", default: false, null: false
     t.index ["business_id", "archived_at", "position"], name: "idx_on_business_id_archived_at_position_80c3676433"
     t.index ["business_id"], name: "index_catalog_items_on_business_id"
     t.index ["category_id"], name: "index_catalog_items_on_category_id"
@@ -1412,6 +1413,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
     t.decimal "claimed_quantity", precision: 12, scale: 4, default: "0.0", null: false
     t.decimal "not_going_ahead_quantity", precision: 12, scale: 4, default: "0.0", null: false
     t.text "not_going_ahead_note"
+    t.boolean "billed_as_used", default: false, null: false
     t.index ["business_id"], name: "index_quote_line_items_on_business_id"
     t.index ["catalog_item_id"], name: "index_quote_line_items_on_catalog_item_id"
     t.index ["quote_id", "key"], name: "index_quote_line_items_on_quote_id_and_key", unique: true

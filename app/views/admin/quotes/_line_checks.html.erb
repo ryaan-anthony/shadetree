@@ -7,6 +7,8 @@
     <input type="checkbox" class="checkbox" name="<%= base %>[confirm_large]" value="<%= line.large_values_key %>" data-field="confirm_large">
     Yes, that's right
   </label>
+<% elsif line.try(:billed_as_used) %><%# #642 %>
+  <p class="mt-1.5 flex items-center gap-1.5 text-sm2 text-muted"><%= icon "info" %>Billed as used: the client sees <%= money(line.unit_price) %> each, and a job bills what it uses. It adds nothing to the total here.</p>
 <% elsif line.quantity_rounded? && line.errors.none? %>
   <p class="mt-1.5 flex items-center gap-1.5 text-sm2 text-muted"><%= icon "info" %>Rounded to <%= QuoteWork.number(line.quantity) %>: quantities keep 4 decimal places.</p>
 <% end %>

@@ -1,7 +1,7 @@
 # OPS-06: written by bin/help-screenshots; each screenshot's screen digest when it was captured.
 add-a-service:
-  digest: cfc3226d6a428ffb0024eb25b48c8ab3ac1bd4a454e0cf74b8408aa9431a6e90
-  captured_on: '2026-12-03'
+  digest: 47a91d2babb63708d1f9c017efbbeda56cdd4c06bab87a889cc4a5303fa67be8
+  captured_on: '2026-12-12'
 add-client-form:
   digest: f2ba919d09024c2d406df8051d4dbb16d7a92edbc7d9c0940a5cc1549fbbf227
   captured_on: '2026-12-12'
@@ -81,7 +81,7 @@ invoice-sent:
   digest: 9a1ea6b1362c922a2d787a92d2b55fb0bcf52816fe6ac73cdb8639fcefe57456
   captured_on: '2026-12-02'
 job-page:
-  digest: f2e8fc2438c0824775d3eb0eb593b2aee96d49b6b0962f6ff4bf061e711e396b
+  digest: 910532e2c9b075400c19719ef87a49abd4fa51abf638fa2905c3f7ad82973a49
   captured_on: '2026-12-12'
 job-picker:
   digest: 8df7100777001f8f2097f6a1e17741872a7dfb8dee5c4816026b8ce005877236
@@ -105,11 +105,11 @@ my-day-request:
   digest: 1396f86b613cff8b573e6303f7f7a83ff5cb0db313fe4ed87a4da155b7ea83bf
   captured_on: '2026-12-12'
 my-visit:
-  digest: 9d563db8285a3a0906148b7faf4730746d2edd547b10edd460dabd6482bc0994
+  digest: d477f4abccf53b661eeecc109f7752b9bf06c5c54b864860ed1beaa73ca220c3
   captured_on: '2026-12-12'
 my-visit-work:
-  digest: dff97c84f95335dd36408716d106cf301e4ee0ee3d75f00ffbb590340aed55f8
-  captured_on: '2026-12-02'
+  digest: 5c27ab5999bcdb2dd59b8890e0fc740edfbf7bb72d54c7ca62582646b5604112
+  captured_on: '2026-12-12'
 new-job:
   digest: cd66521c407bb9b3d574112db12168f0a403ff7121bb2746797f7415f8742e6d
   captured_on: '2026-12-12'
@@ -180,8 +180,8 @@ send-quote-page:
   digest: 045de8fda28f85b3ab41ced62243d51d506a0327da371267f8a7a4ad62f62654
   captured_on: '2026-12-12'
 services-list:
-  digest: b08900f127ade63f3a6c8f43a1b283e0926e62ff16b1af16a44003780d450790
-  captured_on: '2026-12-02'
+  digest: 16ac71af779727b4e07f87020846d8e673cabbbfec26f88b716f09f22850f7e4
+  captured_on: '2026-12-12'
 set-your-prices:
   digest: 8fa09b5762900e6892f1dc1762d22059f9d6de52d0e9b8f67209ce2c5c2cd7f9
   captured_on: '2026-12-02'

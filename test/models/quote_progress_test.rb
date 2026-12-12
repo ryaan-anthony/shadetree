@@ -136,14 +136,23 @@ class QuoteProgressTest < ActiveSupport::TestCase
     assert_equal 1_700_00 - 600_00 - 500_00 - 500_00, totals.still_expected
   end
 
+  # #642 (D2): a "Billed as used" service on the quote; anything else added waits for a change order.
+  def default_lines(*more) = [ { "key" => "t", "name" => "Tree removal", "quantity" => "10", "unit_price" => "100" },
+                               { "key" => "g", "name" => "Gutters", "quantity" => "1", "unit_price" => "200" },
+                               { "key" => "s", "name" => "Shed", "quantity" => "1", "unit_price" => "500" }, *more ]
+  def as_used(name, price) = as_business(@business) { CatalogItem.create!(name:, unit: "each", unit_price: price, billed_as_used: true) }
+  def as_used_row(item, price) = { "key" => item.name.parameterize, "name" => item.name, "quantity" => "1", "unit_price" => price, "catalog_item" => item.uid }
+
   test "lines added during the work are listed with what was billed for them" do
-    approved_quote(tax: nil)
+    downspout = as_used("Downspout", "40")
+    approved_quote(tax: nil, lines: default_lines(as_used_row(downspout, "40")))
     job = make(g: 1)
-    as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, name: "Downspout") }
+    as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, name: "Bracket") } # D2: held, never listed here
+    as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, catalog_item: downspout) }
     added = as_business(@business) { @quote.reload.progress.added.sole }
     assert_equal [ "Downspout", nil ], [ added.line.name, added.billed_cents ]
 
-    as_business(@business) { job.reload.complete!(by: @owner, prices: { job.line_items.find_by!(name: "Downspout").id => "40" }) }
+    as_business(@business) { job.reload.complete!(by: @owner, prices: { job.line_items.find_by!(name: "Bracket").id => "15" }) }
     send!(as_business(@business) { Invoice.from_job!(job.reload, by: @owner) })
     added = as_business(@business) { @quote.reload.progress.added.sole }
     assert_equal 40_00, added.billed_cents
@@ -304,9 +313,10 @@ class QuoteProgressTest < ActiveSupport::TestCase
   end
 
   test "a line added on site and billed is added work too (E2)" do
-    approved_quote
+    mulch = as_used("Extra mulch", "1500")
+    approved_quote(lines: default_lines(as_used_row(mulch, "1500")))
     job = make(g: 1)
-    as_business(@business) { job.reload.line_items.create!(name: "Extra mulch", quantity: 1, unit_price: "1500", position: 9) }
+    as_business(@business) { job.reload.line_items.create!(name: "Extra mulch", catalog_item: mulch, quantity: 1, unit_price: "1500", position: 9) }
     complete(job)
     send!(as_business(@business) { Invoice.from_job!(job.reload, by: @owner) })
     assert_equal [ 1_870_00, 1_650_00, 1_650_00 ], [ totals.billed, totals.added, totals.still_expected ]
@@ -377,7 +387,7 @@ class QuoteProgressTest < ActiveSupport::TestCase
 
     as_business(@business) { j1.reload.update!(line_items_attributes: [ { name: "Extra bracing", quantity: "1", unit_price: "80" } ]) }
     added = check.("$80 added on site to J1")
-    assert_in_delta 85_00, added.still_expected - taxed.still_expected, 10, "$80 + 6.25% (the discount's placement over the jobs' rates can move a few cents)"
+    assert_equal taxed.still_expected, added.still_expected, "#642 (D2): not billed until the client approves it"
 
     j3 = make(a: 1)
     [ j1, j2, j3 ].each { complete(_1) }
@@ -501,10 +511,11 @@ class QuoteProgressTest < ActiveSupport::TestCase
   end
 
   test "a line added on site takes none of its job's share of the quote's discount (ADR 0031)" do
-    quote_with(discount: [ "amount", "50" ], lines: [ { "key" => "t", "name" => "Trees", "quantity" => "10", "unit_price" => "100" } ])
+    stumps = as_used("Stump grinding", "75")
+    quote_with(discount: [ "amount", "50" ], lines: [ { "key" => "t", "name" => "Trees", "quantity" => "10", "unit_price" => "100" }, as_used_row(stumps, "75") ])
     job = make(t: 10)
     before = as_business(@business) { job.reload.totals.total.cents }
-    as_business(@business) { job.reload.update!(line_items_attributes: [ { name: "Stump grinding", quantity: "2", unit_price: "75" } ]) }
+    as_business(@business) { job.reload.update!(line_items_attributes: [ { name: "Stump grinding", catalog_item_uid: stumps.uid, quantity: "2", unit_price: "75" } ]) }
     assert_equal before + 165_00, as_business(@business) { job.reload.totals.total.cents }, "$150 + 10%, no discount taken"
     check!("site line")
   end

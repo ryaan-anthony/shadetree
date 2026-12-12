@@ -86,12 +86,14 @@ expected** add up.
 ## Extra work your crew already did
 
 Sometimes the crew does more than the quote has: 12 trees instead of 10, or a fence repair added
-on site. Nothing extra is billed until your client approves it.
+on site. Nothing extra is billed until your client approves it. That includes items you add
+yourself with **Edit items** on a job from a quote.
 
 - When the crew logs more than the quote has, or you complete a job with more done than the quote
   has, the job takes what the quote has, and a change order for the extra is drafted for you. The
   job page says so: check it and send it.
-- On a job with items added on site, press **Ask the client to approve** on the job page.
+- On a job with items added on site or with **Edit items**, press **Ask the client to approve**
+  on the job page. Completing the job drafts the change order for you too.
 - Found something extra after the job was completed? On the job page, press **Ask the client to
   approve it**, and add what was done.
 
@@ -99,12 +101,16 @@ When your client approves, the extra is added to that job as done work if the jo
 billed yet. If it has, the extra goes on its own invoice for that job, as a draft for you to check
 and send. If they decline, nothing is billed for it.
 
-Once you send a change order for extra work, what it offers isn't billed until your client
-approves it: **Create invoice** leaves it out, and so does what your client sees as **Still
-expected**. An item that was declined, or whose change order expired or was withdrawn, is only
-billed if you ask again and your client approves it. While the change order is still a draft,
-an item added on site is billed with the job as usual. Under **Added during the work**, the job
+Until your client approves it, an item the quote doesn't have isn't billed: **Create invoice**
+leaves it out, the job's **Value** doesn't count it, and neither does what your client sees as
+**Still expected**. An item that was declined, or whose change order expired or was withdrawn, is
+only billed if you ask again and your client approves it. Under **Added during the work**, the job
 page says where each added item stands.
+
+If your client agreed by phone and your settings allow it, open the sent change order and record
+their approval. A service marked **Billed as used** that the quote shows is already approved at the
+quote's price, so it's billed as used without a change order (see
+[Add your services and prices](add-services-and-prices)). Jobs without a quote bill what they have.
 
 ## Keep track of changes
 

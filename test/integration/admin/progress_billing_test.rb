@@ -357,17 +357,19 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
       job.reload.save!
     end
     get admin_job_path(job)
-    assert_select "#job-above-quote", /#{job.number} comes to \$1,200\.00 more than the client approved on quote #{@quote.number}, before tax\.\s*They haven't approved the extra/
+    # #642 (D2): the added line waits for the client's approval, so only the raised price is above the quote
+    assert_select "#job-above-quote", /#{job.number} comes to \$200\.00 more than the client approved on quote #{@quote.number}, before tax\.\s*They haven't approved the extra/
     assert_select "#job-above-quote a[href=?]", admin_help_article_path("change-orders") # QTE-10: ask the client with a change order
 
     post admin_job_invoices_path(job, progress: 1)
     invoice = as_business(@business) { Invoice.last }
-    assert_equal [ 1000_00, 1000_00 ], as_business(@business) { invoice.line_items.map(&:unit_price_cents) }, "the raised price waits for the final invoice (#505)"
+    assert_equal [ 1000_00 ], as_business(@business) { invoice.line_items.map(&:unit_price_cents) }, "the raised price waits for the final invoice (#505); the added line isn't billed (#642)"
     get edit_admin_invoice_path(invoice)
-    assert_select "#invoice-above-quote-#{job.uid}", /\$1,200\.00 more than the client approved/
+    assert_select "#invoice-above-quote-#{job.uid}", /\$200\.00 more than the client approved/
     get edit_admin_job_path(job, items: 1)
     assert_select "#job-items", 1
-    assert_match "a price above the quote&#39;s is billed on the final invoice", response.body
+    assert_match "A price above the quote&#39;s is billed on the final invoice", response.body
+    assert_match "An item the quote doesn&#39;t have isn&#39;t billed until the client approves it in a change order", response.body # #642
   end
 
   test "#473: a job completed short shows what was done on the quote's Jobs card" do
@@ -517,7 +519,12 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
       assert_select "p", "50% of the work is billed so far."
     end
 
-    as_business(@business) { job.reload.line_items.create!(name: "Extra", quantity: 1, unit_price: "500", taxable: true, position: 5); job.reload.save! }
+    as_business(@business) do # #642 (D2): work added that the quote approved as used
+      item = CatalogItem.create!(name: "Extra", unit: "each", unit_price: "500", billed_as_used: true)
+      @quote.line_items.create!(key: "extra", name: "Extra", catalog_item: item, billed_as_used: true, quantity: 0, unit_price_cents: 500_00, position: 9)
+      job.reload.line_items.create!(name: "Extra", catalog_item: item, quantity: 1, unit_price: "500", taxable: true, position: 5)
+      job.reload.save!
+    end
     extra = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: users(:one)).tap { _1.reload.mark_sent!(by: users(:one), channel: "link") } }
     get client_link_path(as_business(@business) { extra.client_link! }.token)
     assert_select "#invoice-progress-summary" do
@@ -587,7 +594,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
 
   test "#505: once billed, the notice says what was billed" do
     job = make
-    as_business(@business) { job.line_items.create!(name: "Extra", quantity: 1, unit_price: "200", taxable: true, position: 2); job.reload.save! }
+    as_business(@business) { job.line_items.sole.update!(unit_price: "1200"); job.reload.save! } # a price raised (#642: an added line waits for approval)
     invoice = as_business(@business) { WorkBilling.bill_progress!(job.reload, by: users(:one)).tap { _1.reload.mark_sent!(by: users(:one), channel: "link") } }
     get admin_invoice_path(invoice)
     assert_select "#invoice-above-quote-#{job.uid}", /This invoice bills #{job.number}, which comes to \$200\.00 more than the client approved/

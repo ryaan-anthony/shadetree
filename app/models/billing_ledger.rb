@@ -47,7 +47,7 @@ class BillingLedger
 
   def quote_line(id) = @quote_lines[id]
 
-  # #642: a line a change order offered that the client hasn't approved is never billed
+  # #642: a line above the quote that the client hasn't approved is never billed
   # (QuoteChangeOrder.held_job_line_ids): like a cancelled job's lines, it's no work left to bill.
   def held?(job_line) = (@held_ids ||= QuoteChangeOrder.held_job_line_ids(@job_lines.keys)).include?(job_line.id)
   def dead?(job_line) = @jobs_by_id[job_line.job_id].status == "cancelled" || held?(job_line)

@@ -27,8 +27,9 @@ module WorkBilling
   def billed_job_line_ids(ids) = InvoiceLineItem.final_bills.where(job_line_item_id: Array(ids).compact.uniq.sort).distinct.pluck(:job_line_item_id).to_set
   def billed_quote_line_ids(ids) = InvoiceLineItem.final_bills.where(job_line_item_id: nil, quote_line_item_id: Array(ids).compact.uniq.sort).distinct.pluck(:quote_line_item_id).to_set
 
-  # A job's completed work not billed yet: what its Create invoice and NTF-04 bill. A line a change
-  # order offered waits for the client's approval, and is never billed if they decline (#642).
+  # A job's completed work not billed yet: what its Create invoice and NTF-04 bill. On a quote's job,
+  # a line the quote doesn't have waits for the client's approval, and is never billed if they
+  # decline (#642, D2: QuoteChangeOrder.held_job_line_ids).
   def unbilled_lines(job)
     lines = job.line_items.to_a
     billed = billed_job_line_ids(lines.map(&:id))

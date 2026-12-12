@@ -19,9 +19,15 @@
           <% if result.discount.positive? %><p class="quote-doc-line-discount">Includes <%= money(result.discount) %> off<%= " (#{line.discount_value}%)" if line.discount_kind == "percent" %></p><% end %>
           <% if some_taxed && result.line.tax_rates.any? %><p class="quote-doc-line-tax">Taxed</p><% end %>
         </td>
-        <td role="cell" class="num"><%= line.quantity_number %><% if line.unit %> <span class="quote-doc-unit"><%= line.unit_for_quantity %></span><% end %></td>
-        <td role="cell" class="num"><%= money(line.unit_price || Money.zero(document.currency)) %></td>
-        <td role="cell" class="num"><%= money(result.subtotal) %></td>
+        <% if line.try(:billed_as_used) %><%# #642 (D2): approving the quote approves its price each; a job bills what it uses %>
+          <td role="cell" class="num">As used</td>
+          <td role="cell" class="num"><%= money(line.unit_price || Money.zero(document.currency)) %><% if line.unit %> <span class="quote-doc-unit">/ <%= line.unit %></span><% end %></td>
+          <td role="cell" class="num" data-as-used>Billed as used</td>
+        <% else %>
+          <td role="cell" class="num"><%= line.quantity_number %><% if line.unit %> <span class="quote-doc-unit"><%= line.unit_for_quantity %></span><% end %></td>
+          <td role="cell" class="num"><%= money(line.unit_price || Money.zero(document.currency)) %></td>
+          <td role="cell" class="num"><%= money(result.subtotal) %></td>
+        <% end %>
       </tr>
     <% end %>
   </tbody>

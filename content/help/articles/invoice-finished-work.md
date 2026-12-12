@@ -24,8 +24,8 @@ what you're paid.
 1. Open the finished job and press **Create invoice**. It bills what was done: the amounts you
    confirmed when you completed the job, and anything added on site. If a teammate added a service
    on site at its usual price, the job lists it under **Added during the work**, so
-   check it first. Anything you've asked your client to approve in a change order is only billed
-   once they approve it. (Or press **New invoice**
+   check it first. On a job from a quote, anything the quote doesn't have is only billed once
+   your client approves it in a change order, unless the quote shows it as used. (Or press **New invoice**
    on **Invoices**, or on the client's page, to start one from scratch.)
    On an approved quote, **Create invoice** bills the unbilled work of every finished job in one
    invoice. A quote with no job can be billed straight away, beside **Create job**.

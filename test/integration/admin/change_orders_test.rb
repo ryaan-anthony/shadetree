@@ -203,9 +203,11 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
 
   test "a job's overrun and work added on site are offered to the client from the job" do
     job = as_business(@business) { Job.from_quote!(@quote.reload, by: @owner, picks: { line("t").id => "10" }) }
-    as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, name: "Fence repair").tap { _1.update!(unit_price: "600", price_pending: false) } }
+    site = as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, name: "Fence repair").tap { _1.update!(unit_price: "600", price_pending: false) } }
     get admin_job_path(job)
-    assert_select "#job-above-quote", /ask them with a change order/
+    assert_select "#job-above-quote", false, "#642 (D2): it waits for the client, so it isn't billed above the quote"
+    assert_select "#site-line-#{site.id} [data-status]", /Not billed until Pat Lee approves it/
+    assert_select "#job-lines [data-held]", /not billed until Pat Lee approves it/
     assert_select "#job-work-done", /Work beyond quote #{@quote.number} is drafted|doesn't have/
     post admin_job_change_order_path(job)
     assert_redirected_to edit_admin_quote_change_order_path(@quote, order)
@@ -221,7 +223,7 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     site = as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 2, catalog_item: item) }
     as_business(@business) { QuoteChangeOrder.draft_work_done!(job.reload, by: @owner) }
     get admin_job_path(job)
-    assert_select "#site-line-#{site.id} [data-status]", /In a draft change order 1: billed with the job unless you send it/
+    assert_select "#site-line-#{site.id} [data-status]", /In a draft change order 1: not billed until Pat Lee approves it/
     as_business(@business) { order.mark_sent!(by: @owner, channel: "link") }
     get admin_job_path(job)
     assert_select "#site-line-#{site.id} [data-status]", /Waiting for Pat Lee to approve change order 1: not billed until they do/
@@ -249,6 +251,40 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
 
     other = as_business(businesses(:two)) { Job.create!(client: Client.create!(display_name: "Other", contact_methods_attributes: [ { kind: "phone", value: "5550100" } ]), title: "Theirs") }
     assert_not_found_across_businesses { post admin_job_invoices_path(other) }
+  end
+
+  # #642, D2 (Blue Lagoon): chemicals the quote shows as used bill straight away; a line the office
+  # adds with Edit items waits for the client.
+  test "#642 D2: the quote shows a Billed as used service, the job bills it; an Edit items line waits" do
+    chemicals = as_business(@business) { CatalogItem.create!(name: "Chemicals", unit: "each", unit_price: "12", billed_as_used: true) }
+    quote = as_business(@business) do
+      quote = Quote.start(client: @quote.client, created_by: @owner)
+      quote.sync_line_items([ { "key" => "p", "name" => "Pool service", "quantity" => "1", "unit_price" => "45" },
+                              { "key" => "c", "name" => "Chemicals", "quantity" => "1", "unit" => "each", "unit_price" => "12", "catalog_item" => chemicals.uid } ])
+      quote.save!
+      quote.mark_sent!(by: @owner, channel: "link")
+      quote
+    end
+    get client_link_path(as_business(@business) { quote.reload.client_link! }.token)
+    assert_select ".quote-doc-lines tbody tr:nth-child(2)", /Chemicals\s*As used\s*\$12\.00 \/ each\s*Billed as used/m
+    assert_select ".quote-totals-total", /\$45\.00/
+
+    job = as_business(@business) do
+      quote.reload.record_response!(:approve, by: @owner, signer_name: "Pat Lee", message: "By phone")
+      Job.from_quote!(quote.reload, by: @owner, picks: { quote.line_items.find_by!(key: "p").id => "1" })
+    end
+    patch admin_job_path(job), params: { job: { line_items_attributes: {
+      "0" => { id: as_business(@business) { job.line_items.sole.id }, name: "Pool service", quantity: "1", unit_price: "45" },
+      "1" => { catalog_item_uid: chemicals.uid, name: "Chemicals", quantity: "3", unit_price: "12" },
+      "2" => { name: "Filter", quantity: "1", unit_price: "60" }
+    } } }
+    used, filter = as_business(@business) { [ job.line_items.find_by!(name: "Chemicals"), job.line_items.find_by!(name: "Filter") ] }
+    get admin_job_path(job)
+    assert_select "#site-line-#{used.id} [data-status]", /Billed as used, at the price quote #{quote.number} shows/
+    assert_select "#site-line-#{filter.id} [data-status]", /Not billed until Pat Lee approves it/
+    assert_select "#job-value", "$81.00", "the pool service and the chemicals; the filter waits"
+    assert_select "#job-work-done", /hasn't approved it/
+    assert_select "#job-above-quote", false
   end
 
   test "extra found once the job is complete can be offered from the job" do

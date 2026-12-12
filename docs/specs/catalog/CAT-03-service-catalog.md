@@ -38,6 +38,9 @@ per-location pricing, bundles or pricing rules.
       larger one is refused with a message beside the box (#493).
 - [x] #585: archiving a service used on an open job says so first ("Gutter cleaning is on 1 open
       job"), and doesn't block it; the job keeps the line.
+- [x] #642 (owner, D2): a service can be **Billed as used** (chemicals, parts). On a quote it shows
+      "As used" at its price each and adds nothing to the total; a job then bills what it uses at
+      no more than that price without a change order (QTE-10).
 - [ ] Technicians cannot view or edit the catalog.
 - [ ] Tests cover validations, archive behavior, role access and tenancy.
 

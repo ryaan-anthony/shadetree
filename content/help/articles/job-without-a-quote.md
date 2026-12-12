@@ -42,6 +42,7 @@ booked asks first: check it, tick **Yes, these are right** and press **Complete 
 While a job is open, press **Edit items** under **Work to do** on the job. Add, change or remove
 items, and press **Save job**. Its invoice, when you create it after completing the job, bills
 what was done. Something your crew added on site needs a price before you can complete the job.
-On a job from a quote, these changes alone don't ask your client: when the job comes to more than
-the quote, the job says so, and you can send them a change order to approve. See
+On a job from a quote, an item the quote doesn't have isn't billed until your client approves it
+in a change order (unless the quote shows it as used), and a higher price is flagged on the job.
+See
 [Change a quote after it's approved](change-orders).

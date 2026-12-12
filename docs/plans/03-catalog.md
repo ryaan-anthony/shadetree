@@ -72,6 +72,7 @@ few taps and client-facing pages look like the business, not like Shadetree.
 | D3 | Discounts live on documents, not in the catalog. | Promotions/discount-code engines were speculative. |
 | D4 | Single-level categories, optional. | Nested categories add UI complexity for no clear benefit. |
 | D5 | Industry list is data, not a hard-coded enum. | Presets and marketing pages need to add industries without deploys. |
+| D6 | A service can be "Billed as used" (chemicals, parts). A quote shows it as "as used" at its price each, adding nothing to its total; approving the quote approves what a job uses, at no more than that price, without a change order (owner, D2, 2026-12-12, #642). | Variable add-ons are honest up front without asking the client every visit. |
 
 ## Specifications
 

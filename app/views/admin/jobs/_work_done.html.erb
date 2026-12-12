@@ -8,7 +8,7 @@
 <% found = QuoteChangeOrder.work_done_for(job) %>
 <% if waiting %>
   <div class="banner banner-info mb-4" id="job-work-done"><%= icon "edit-3" %>
-    <p class="flex-1"><% if waiting.draft? %>Work beyond quote <%= job.quote.number %> is drafted as <%= waiting.label.downcase %>. Check it and send it to <%= job.client.display_name %> to approve. Once it's sent, nothing in it is billed until they approve.
+    <p class="flex-1"><% if waiting.draft? %>Work beyond quote <%= job.quote.number %> is drafted as <%= waiting.label.downcase %>. Check it and send it to <%= job.client.display_name %> to approve. Nothing in it is billed until they do.
       <% else %><%= waiting.label %> for work beyond the quote is waiting for <%= job.client.display_name %>'s answer. Nothing is billed for it until they approve.<% end %></p>
     <% if can?(:office) %><%= link_to (waiting.draft? ? "Check it" : "See it"), (waiting.draft? ? edit_admin_quote_change_order_path(job.quote, waiting) : admin_quote_change_order_path(job.quote, waiting)), class: button_classes(:secondary, :sm) %><% end %>
   </div>
@@ -18,9 +18,7 @@
       <% if declined && found.empty? %><%= job.client.display_name %> declined <%= declined.label.downcase %> on <%= local_date(declined.decided_at.in_time_zone(current_business.time_zone).to_date) %>, so nothing is billed for that extra work.
       <% else %>
         <%= job.number %> did work quote <%= job.quote.number %> doesn't have<%= ": #{found.raises.map { |line, extra| "#{QuoteWork.number(extra)} more #{line.name}" }.join(", ")}" if found.raises.any? %>.
-        <%# #642: a line added that no change order offered yet is billed with the job (06-jobs D8) %>
-        <% unoffered = found.site_lines.map(&:id) - QuoteChangeOrder.held_job_line_ids(found.site_lines.map(&:id)).to_a %>
-        <%= job.client.display_name %> hasn't approved it<%= unoffered.empty? ? ", so nothing is billed for it yet." : ". Until you ask them, what was added is billed with the job." %>
+        <%= job.client.display_name %> hasn't approved it, so nothing is billed for it yet.<%# #642 (D2): held until approved %>
       <% end %></p>
     <% if can?(:office) && !found.empty? %>
       <%= button_to admin_job_change_order_path(job), class: button_classes(:secondary, :sm), form: { class: "contents" }, id: "job-ask-work-done" do %><%= icon "send" %> Ask the client to approve<% end %>

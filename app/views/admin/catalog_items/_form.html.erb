@@ -43,6 +43,8 @@
       <%= f.check :show_on_request_form, label: "Show on your request form", hint: "Clients can pick it when asking for work." %>
       <%= f.check :send_without_review, label: "Technicians can send without review",
                   hint: "A technician's quote made only of services like this, at their prices, can go to the client straight away. Anything else still comes to the office." %><%# QTE-08 %>
+      <%= f.check :billed_as_used, label: "Billed as used",
+                  hint: "For things like chemicals or parts. A quote shows it as “as used” at its price each, and what a job uses is billed without asking the client again." %><%# #642, D2 %>
     </div>
   <% end %>
   <% branches = current_business.multiple_locations? ? current_business.active_locations.reject(&:primary?) : [] %>

@@ -73,6 +73,7 @@
                   <%= link_to item.name, edit_admin_catalog_item_path(item), class: "hover:underline" %>
                   <% unless item.taxable %><%= badge "Not taxed", dot: false %><% end %>
                   <% if item.send_without_review %><%= badge "No review needed", tone: :success, dot: false %><% end %><%# QTE-08 %>
+                  <% if item.billed_as_used %><%= badge "Billed as used", tone: :info, dot: false %><% end %><%# #642 %>
                 </p>
                 <p class="truncate text-sm2 text-muted"><%= [ item.description.presence, item.duration_label ].compact.join(" · ") %></p>
                 <% if (overrides = @overrides[item.id]).present? %><%# CAT-08: prices at other locations, at a glance %>
