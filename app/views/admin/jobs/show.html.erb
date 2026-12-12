@@ -141,7 +141,7 @@
                               (button_to(admin_job_invoices_path(job), class: button_classes(:secondary, :sm), form: { class: "contents" }) { icon("plus") + " Create invoice" } if billable) ].compact, " ").presence
                 end %>
     <%= card title: "Invoices", id: "invoices", flush: true, actions: create do %>
-      <%= render "admin/invoices/list", invoices:, empty: "Not invoiced yet. Once it's completed, Create invoice bills what was done." %>
+      <%= render "admin/invoices/list", invoices:, empty: (job.status == "completed" ? "Not invoiced yet. Create invoice bills what was done." : "Not invoiced yet. Once it's completed, Create invoice bills what was done.") %><%# F2 (#655) %>
       <% if progress_blocked %><p class="border-t border-line px-5 py-3 text-sm2 text-muted" id="job-progress-blocked"><%= BillingLedger::PROGRESS_BLOCKED %></p><% end %>
       <%= render "admin/invoices/progress_summary", summary: ledger.summary(job:), currency: job.currency, id: "job-progress" %>
       <%= render "admin/invoices/unused_discount", ledger: (ledger if job.quote&.approved?), currency: job.currency, id: "job-discount-unused" %>

@@ -15,9 +15,10 @@
 <%= render "tour_offer" if @tour_offer %><%# ACC-08 %>
 
 <%# #289: a new business starts with the checklist, above the month's numbers. %>
-<% if can?(:business_settings) && @checklist.visible? %>
+<% owner_checklist = SetupChecklist.for?(Current.membership) %><%# F2 (#655): not for Admins %>
+<% if owner_checklist && @checklist.visible? %>
   <div class="mb-6"><%= render "setup_checklist", checklist: @checklist %></div>
-<% elsif can?(:business_settings) && @checklist.hidden_by_member? %>
+<% elsif owner_checklist && @checklist.hidden_by_member? %>
   <div class="mb-6"><%= button_to "Show setup checklist", admin_show_setup_path, method: :patch, class: button_classes(:tertiary, :sm) %></div>
 <% end %>
 
@@ -54,7 +55,7 @@
 
   <% if !can?(:office) %>
     <%# Settings without office work (a custom role): nothing here is theirs to act on. %>
-  <% elsif dashboard.groups.all?(&:empty?) && !@checklist.visible? %>
+  <% elsif dashboard.groups.all?(&:empty?) && !(owner_checklist && @checklist.visible?) %>
     <%= card do %>
       <% waiting = [ ("new requests" if current_business.requests_on?), ("quotes waiting on clients" if current_business.quotes_on?), "jobs to book", "overdue invoices" ].compact %>
       <%= empty_state title: "You're all caught up",

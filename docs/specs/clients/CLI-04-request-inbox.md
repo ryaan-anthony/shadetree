@@ -43,6 +43,13 @@ archive what isn't going anywhere.
       instead of making another; once it's been sent, more quotes can be made.
       *A sent quote being revised, or an archived draft, doesn't hold it; a draft whose client
       was changed still does. The notice names who drafted it, if someone else.*
+- [ ] With Quotes on, Owners and Admins also have "Create job" next to "Create quote" while the
+      request is New or In progress. It makes the job as ACC-11 does with Quotes off (client,
+      property, services at today's prices, photos, notes), the request becomes "Job made" and
+      links to it. A quoted request offers no "Create job" (its job comes from the quote);
+      technicians can't use it while Quotes are on (#655).
+- [ ] The request page calls the client "New client" when staff logged it for a client added
+      just for it (the "New client" modal), not "Existing client" (#655).
 - [x] Requests appear on the client's page.
 - [x] A form request that matched an existing client under a different name shows the name typed
       ("Typed as …") in its inbox row, on the client's timeline and on the request (#511). *It's
@@ -70,6 +77,10 @@ archive what isn't going anywhere.
   list and the new-request alert instead (owner, 2026-12-01).
 - #590 (R3-63, 2026-12-02): a request that named no service makes a draft with one blank line
   to fill in, and the notice says so.
+- #655 (beta QA, owner's review 2026-12-12): "Create job" with Quotes on reuses ACC-11's path,
+  for the office only. A technician "fix it now" flow is M6 (JOB-04 Out of scope).
+- #655: a staff-logged request is from a new client when the client was added in the day before
+  it and has no earlier request (chosen by Claude).
 
 ## Implementation notes
 

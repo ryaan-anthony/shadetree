@@ -1,9 +1,9 @@
 ---
 title: Take a request and turn it into a quote
-summary: Where new work lands, how to log a call, and how to quote it without retyping anything.
+summary: Where new work lands, how to log a call, and how to turn it into a quote or a job without retyping anything.
 category: clients-requests
 topics: [requests]
-reviewed: 2026-12-09
+reviewed: 2026-12-12
 screenshots:
   - name: requests-list
     path: /admin/requests
@@ -68,9 +68,16 @@ another.
 
 Next: [Build a quote](build-a-quote).
 
-## Turn it into a job (without quotes)
+## Turn it into a job
 
-If you switched quotes off (see [Choose how you work](choose-how-you-work)), the request has
-**Create job** instead. The job opens with the client, their property, the services they asked
-for at today's prices and their photos. What they wrote goes into the job's internal notes. The
-request moves to **Job made**, and its page links to the job. Then schedule it.
+Some work can't wait for a quote, like a furnace out on a cold night. While a request is **New**
+or **In progress**, press **Create job** next to **Create quote**. The job opens with the client,
+their property, the services they asked for at today's prices and their photos. What they wrote
+goes into the job's internal notes. The request moves to **Job made**, and its page links to the
+job. Then schedule it.
+
+Once a request has a quote, its job comes from the quote when the client approves it, so
+**Create job** isn't offered.
+
+If you switched quotes off (see [Choose how you work](choose-how-you-work)), **Create job** is
+the request's only next step.

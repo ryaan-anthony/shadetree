@@ -59,12 +59,8 @@
                                elsif to_send then new_admin_invoice_send_path(to_send, from: "setup")
                                elsif job then admin_job_path(job)
                                else admin_invoices_path end, class: button_classes(:secondary, :sm) %>
-    <% when "payments" %>
-      <% if can?(:billing) %>
-        <%= link_to step.action, admin_payment_account_path, class: button_classes(:secondary, :sm) %>
-      <% else %>
-        <span class="text-sm2 text-muted">The owner sets this up.</span>
-      <% end %>
+    <% when "payments" %><%# only Owners see the checklist (F2, #655) %>
+      <%= link_to step.action, admin_payment_account_path, class: button_classes(:secondary, :sm) %>
     <% when "requests" %>
       <%= button_to step.action, admin_business_path, method: :patch, params: { tab: "request_form", from: "setup", business: { request_form_enabled: "1" } },
                     class: button_classes(:secondary, :sm), form: { class: "contents" } %>

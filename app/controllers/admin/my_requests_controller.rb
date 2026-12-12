@@ -40,6 +40,7 @@ class Admin::MyRequestsController < Admin::BaseController
   # #621: with Quotes off, the same people turn the request into a job instead (the office books it).
   def job
     return deny!(:quote_requests, "can't make jobs from requests") unless can?(:office) || can?(:quote_requests)
+    return deny!(:office, "can't make jobs from requests while the business sends quotes") if current_business.quotes_on? && !can?(:office) # F2 (#655)
     return redirect_to(admin_my_request_path(@request), alert: "Mark it done first.") unless @follow_up.done?
     if @request.client.archived?
       return redirect_to(admin_my_request_path(@request), alert: "#{@request.client.display_name} is archived. #{can?(:office) ? "Restore them" : "Ask the office to restore them"} to make a job from this.")

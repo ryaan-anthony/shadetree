@@ -128,15 +128,15 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", admin_root_path, "Back to Home"
   end
 
-  test "each member can hide the checklist for themselves, and show it again" do
+  test "each Owner can hide the checklist for themselves, and show it again" do
     patch admin_dismiss_setup_path
     assert_redirected_to admin_root_path
     follow_redirect!
     assert_select "h2", { text: /Set up your business/, count: 0 }
     assert_nil @business.reload.onboarded_at
 
-    admin = member_with_role(:admin)
-    sign_in admin
+    owner = member_with_role(:owner)
+    sign_in owner
     post switch_admin_business_path, params: { business: @business.uid }
     get admin_root_path
     assert_select "h2", /Set up your business/
@@ -153,12 +153,12 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/admin#setup-checklist"
   end
 
-  test "an Admin sees the payments step but the owner sets it up" do
+  test "the checklist is the Owner's: an Admin's Home has none, nor its Show button (F2, #655)" do
     sign_in member_with_role(:admin)
     post switch_admin_business_path, params: { business: @business.uid }
     get admin_root_path
-    assert_select "#setup-payments", /The owner sets this up/
-    assert_select "#setup-payments a", 0
+    assert_select "#setup-checklist", 0
+    assert_select "form[action=?]", admin_show_setup_path, 0
   end
 
   test "the payments step follows the Stripe account, and is left out when payments can't be set up" do

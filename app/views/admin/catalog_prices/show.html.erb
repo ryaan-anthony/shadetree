@@ -1,5 +1,5 @@
 <%# #483: one price box per service still on "Price on quote"; blank boxes stay that way. %>
-<%= page_header "Set your prices", lede: "Type a price for the services you know, then save once. Leave a box blank and that service stays \"Price on quote\": you price it on each quote." %>
+<%= page_header "Set your prices", lede: "Type a price for the services you know, then save once. Leave a box blank and that service stays \"#{current_business.unpriced_label}\": you price it #{current_business.priced_where}." %>
 
 <div class="form-split">
   <% if @items.empty? %>

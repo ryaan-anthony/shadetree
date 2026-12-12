@@ -3,7 +3,7 @@ title: Add your services and prices
 summary: Keep the services you sell with their usual prices, so quotes and invoices take a minute, and set up your tax rates.
 category: services-prices
 topics: [services]
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: services-list
     path: /admin/catalog
@@ -24,7 +24,8 @@ service up once with its usual price; you can still change the price on any quot
 2. Type its **Name**, like "Lawn mowing".
 3. Add a **Description for clients**. It's shown under the service on quotes and invoices.
 4. Enter the **Default price**, and choose what it's **Per**: each, hour, visit, sq ft, linear ft,
-   or something else for your own unit. Leave the price blank to price it on each quote.
+   or something else for your own unit. Leave the price blank to price it on each quote (on each
+   job if you switched quotes off).
 5. Choose a **Category**, or type a new one, to keep the list tidy.
 6. Add a **Typical duration (minutes)** if you know it. It helps fill in visit lengths.
 7. Press **Add service**.
@@ -43,7 +44,8 @@ price box. It opens by itself after you add starter services, and from the butto
 of **Services & prices**.
 
 1. Type a price next to each service you know. Use a point for cents, like 12.50.
-2. Leave the rest blank. They stay "Price on quote", and you price them on each quote.
+2. Leave the rest blank. They stay "Price on quote", and you price them on each quote. If you
+   switched quotes off, they say "Priced on the job", and you price them on each job.
 3. Press **Save prices**.
 
 ![Set your prices: type the prices you know, leave the rest blank, then press Save prices](set-your-prices)
