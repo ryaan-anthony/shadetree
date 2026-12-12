@@ -3,7 +3,7 @@ title: Import your clients from a spreadsheet
 summary: Bring your client list over from a spreadsheet or another tool, check it before anything is added, and undo it if it's wrong.
 category: clients-requests
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-12
 screenshots:
   - name: import-clients
     path: /admin/clients/imports/new
@@ -31,7 +31,12 @@ at the top.
    ("Flat 2, 10 High St, …") stays whole in the street line. Check the **Address** in the preview.
 4. Press **Update preview** to see the first rows as they'll be added. A row with the same email
    or phone as an earlier row in your file says **Same as line** and that row's number.
-5. Press **Import** (it says how many rows).
+5. Press **Problems** to see every row in the file that's worth a look first: rows that can't be
+   added and why, rows that match a client you already have, and cells that start with `=`, `+`,
+   `-` or `@`, which a spreadsheet would run as a formula. Fix them in your file and upload it
+   again, or go ahead.
+6. Press **Import**. The button says what will happen, for example "Import 12 clients (1 skipped,
+   2 with problems)".
 
 ## Check what happened
 

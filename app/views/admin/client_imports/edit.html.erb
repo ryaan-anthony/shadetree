@@ -35,27 +35,44 @@
     </fieldset>
   <% end %>
 
-  <% preview = @import.errors.any? ? [] : @import.preview %>
-  <% shown = @import.preview_rows.size %>
-  <%= card title: "Preview", subtitle: shown == 1 ? "The first row as it'll be added." : "The first #{shown} rows as they'll be added.", flush: true do %>
-    <% if preview.empty? %>
+  <%# #657: the first rows, or the rows in the whole file worth a look before importing. %>
+  <% first_rows = @import.errors.any? ? [] : @import.preview %>
+  <% showing = params[:show] == "problems" && first_rows.any? ? "problems" : "first" %>
+  <% rows = showing == "problems" ? @import.problem_rows : first_rows %>
+  <% subtitle = if showing == "problems"
+                  "Rows that won't go in, match a client you have, or have a cell a spreadsheet would run as a formula."
+                else
+                  rows.size == 1 ? "The first row as it'll be added." : "The first #{rows.size} rows as they'll be added."
+                end %>
+  <%= card title: "Preview", subtitle:, flush: true do %>
+    <% if first_rows.any? %>
+      <div class="px-5" data-controller="tabs"><%= tabs({ "first" => "First rows", "problems" => "Problems" }, current: showing, label: "Preview", counts: { "problems" => @import.problem_count },
+                                                       keep: %w[first], name: "show", data: { tabs_target: "row" }) %></div>
+    <% end %>
+    <% if first_rows.empty? %>
       <p class="px-5 py-4 text-sm text-muted">Fix the columns above to see a preview.</p>
+    <% elsif rows.empty? %>
+      <p class="px-5 py-4 text-sm text-muted" id="no-problems">No problems: every row can go in.</p>
     <% else %>
+      <% if showing == "problems" && @import.problem_count > rows.size %>
+        <p class="px-5 py-3 text-sm2 text-muted" id="problems-shown">The first <%= number_with_delimiter(rows.size) %> of <%= number_with_delimiter(@import.problem_count) %>. After the import, the report lists every row that didn't go in.</p>
+      <% end %>
       <div class="table-wrap relative">
         <table class="data-table data-table-stack" id="import-preview">
           <thead><tr><th scope="col">Line</th><th scope="col">Client</th><th scope="col">Contact</th><th scope="col">Address</th><th scope="col"><span class="sr-only">Status</span></th></tr></thead>
           <tbody>
-            <% preview.each do |number, client, problems, duplicates, earlier| %>
+            <% rows.each do |row| %>
               <tr>
-                <td class="tabular text-muted"><span class="sm:hidden">Line </span><%= number %></td>
-                <td class="primary"><%= client.display_name.to_s.truncate(80).presence || "—" %><% if client.company_name.present? %><span class="sub"><%= client.company_name.truncate(80) %></span><% end %></td>
-                <td class="text-sm2"><%= safe_join(client.contact_methods.map { contact_value(_1).truncate(60) }, tag.br) %></td>
-                <td class="text-sm2"><% if (property = client.properties.first) %><%= [ property.address_line1, property.address_line2, property.city, property.region, property.postal_code ].compact_blank.join(", ").truncate(120) %><% end %></td>
+                <td class="tabular text-muted"><span class="sm:hidden">Line </span><%= row["line"] %></td>
+                <td class="primary"><%= row["name"].presence || "—" %><% if row["company"] %><span class="sub"><%= row["company"] %></span><% end %></td>
+                <td class="text-sm2"><%= safe_join(row["contacts"].map { |kind, value| kind == "phone" ? phone_number(value) : value }, tag.br) %></td>
+                <td class="text-sm2"><%= row["address"] %></td>
                 <td>
-                  <% if problems.any? %><%= status_badge(:client_import_row, "invalid", title: problems.to_sentence) %><p class="mt-1 text-sm2 text-danger"><%= problems.to_sentence %></p>
-                  <% elsif duplicates.any? %><%= status_badge(:client_import_row, "duplicate", "Matches #{duplicates.first.display_name}") %>
-                  <% elsif earlier %><%= status_badge(:client_import_row, "duplicate", "Same as line #{earlier}") %><%# #590: in-file duplicate %>
+                  <% if row["problems"].any? %><%= status_badge(:client_import_row, "invalid", title: row["problems"].to_sentence) %><p class="mt-1 text-sm2 text-danger"><%= row["problems"].to_sentence %></p>
+                  <% elsif row["match"] %><%= status_badge(:client_import_row, "duplicate", "Matches #{row["match"]}") %>
+                  <% elsif row["earlier"] %><%= status_badge(:client_import_row, "duplicate", "Same as line #{row["earlier"]}") %><%# #590: in-file duplicate %>
                   <% else %><%= status_badge(:client_import_row, "new") %><% end %>
+                  <% if row["formulas"].any? %><p class="mt-1 text-sm2 text-warning"><%= row["formulas"].to_sentence %>: a spreadsheet would run it as a formula. Check it's right.</p><% end %>
                 </td>
               </tr>
             <% end %>
@@ -68,7 +85,8 @@
   <div class="flex flex-wrap items-center justify-end gap-2">
     <%= link_to "Cancel", new_admin_client_import_path, class: button_classes(:tertiary) %>
     <%= f.submit "Update preview", class: button_classes(:secondary), name: nil %>
-    <%= f.submit "Import #{number_with_delimiter(@import.total_rows)} #{@import.total_rows == 1 ? "row" : "rows"}", class: button_classes, name: "start",
-                 data: { turbo_confirm: "Import #{pluralize(number_with_delimiter(@import.total_rows), "row")} from #{@import.filename}? You can undo it for #{ClientImport::UNDO_WINDOW.in_days.to_i} days.", turbo_confirm_button: "Import" } %>
+    <% label = @import.import_label %>
+    <%= f.submit label, class: button_classes, name: "start",
+                 data: { turbo_confirm: "#{label} from #{@import.filename}? You can undo it for #{ClientImport::UNDO_WINDOW.in_days.to_i} days.", turbo_confirm_button: "Import" } %>
   </div>
 <% end %>

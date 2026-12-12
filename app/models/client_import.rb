@@ -15,6 +15,7 @@ class ClientImport < ApplicationRecord
   UNDO_WINDOW = 7.days
   FILE_KEPT_FOR = 7.days # after it finishes, so a problem can be looked into (PruneClientImportsJob)
   MAX_PROBLEMS = 1_000 # rows kept for the report; counts are always complete
+  PROBLEM_ROWS = 200 # rows kept for the preview's Problems tab (#657); its count is complete
 
   # Client fields a column can map to. Email and phone may be mapped from several columns.
   FIELDS = {
@@ -55,6 +56,7 @@ class ClientImport < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :duplicates, inclusion: { in: DUPLICATES.keys }
   validate :mapping_makes_sense, if: -> { mapping_changed? && !new_record? }
+  before_update :check!, if: -> { mapping? && (mapping_changed? || duplicates_changed?) } # #657
 
   STATUSES.each { |status| define_method(:"#{status}?") { self.status == status } }
 
@@ -66,10 +68,13 @@ class ClientImport < ApplicationRecord
     data = upload.read
     csv = CsvFile.read(data)
     examples = csv.headers.each_index.map { |index| csv.rows.lazy.map { _1[index] }.find(&:present?).to_s.first(80) }
-    create!(created_by: by, filename: upload.original_filename.to_s.first(200).presence || "clients.csv",
-            headers: csv.headers, examples:, mapping: auto_map(csv.headers, examples:), total_rows: csv.rows.size,
-            preview_rows: csv.line_numbers.zip(csv.rows).first(PREVIEW_ROWS),
-            file: { io: StringIO.new(data), filename: "clients.csv", content_type: "text/csv", key: StoragePurge.key(:imports) })
+    import = new(created_by: by, filename: upload.original_filename.to_s.first(200).presence || "clients.csv",
+                 headers: csv.headers, examples:, mapping: auto_map(csv.headers, examples:), total_rows: csv.rows.size,
+                 preview_rows: csv.line_numbers.zip(csv.rows).first(PREVIEW_ROWS),
+                 file: { io: StringIO.new(data), filename: "clients.csv", content_type: "text/csv", key: StoragePurge.key(:imports) })
+    import.business ||= Current.business
+    import.check!(csv.line_numbers.zip(csv.rows)) # #657
+    import.tap(&:save!)
   end
 
   # { column index (string) => field }, guessed from header names; each field once (but email
@@ -138,6 +143,7 @@ class ClientImport < ApplicationRecord
                tag_list: values["tags"].flat_map { _1.split(/,|:::/) }.map(&:strip).reject { _1.start_with?("*") }.join(","), client_import: self,
                contact_methods_attributes: contact.uniq.first(10).each_with_index.map { |method, position| method.merge(position:) },
                properties_attributes: address["address_line1"] ? [ address.merge(billing: true, country: business.country) ] : [])
+          .tap { |client| [ client, *client.contact_methods, *client.properties ].each { _1.business = business } } # one business for all, not a load each (#657)
   end
 
   # Existing clients this one may duplicate (same email or phone).
@@ -145,18 +151,65 @@ class ClientImport < ApplicationRecord
     Client.matching(emails: client.contact_methods.select(&:email?).map(&:value), phones: client.contact_methods.select(&:phone?).map(&:value))
   end
 
-  # The first rows as they'll be imported: [line number, client, problems, duplicates, the line
-  # of an earlier row in the file with the same email or phone]. The import treats that earlier
-  # row as a client you already have by then, so the preview says so too (#590).
-  def preview
+  # One row as importing would see it (#657): its client, why it can't go in (problems), the
+  # client you already have that it matches, the line of an earlier row in the file with the same
+  # email or phone (#590: the import treats that one as a client you have by then), and the cells
+  # a spreadsheet would run as a formula ("Name starts with =").
+  Row = Data.define(:line, :client, :problems, :match, :earlier, :formulas) do
+    def fails? = problems.any?
+    def duplicate? = !match.nil? || !earlier.nil?
+    # Worth a look before importing: it won't go in, it matches a client, or it has a formula.
+    def problem? = fails? || duplicate? || formulas.any?
+
+    # What the preview shows of it, as kept in `checked`.
+    def shown
+      address = client.properties.first&.then { [ _1.address_line1, _1.address_line2, _1.city, _1.region, _1.postal_code ].compact_blank.join(", ").truncate(120) }
+      { "line" => line, "name" => client.display_name.to_s.truncate(80), "company" => client.company_name.to_s.truncate(80).presence,
+        "contacts" => client.contact_methods.map { [ _1.kind, _1.value.to_s.truncate(60) ] }, "address" => address,
+        "problems" => problems, "match" => match, "earlier" => earlier, "formulas" => formulas }
+    end
+  end
+
+  # The first rows as they'll be imported, as the preview shows them.
+  def preview = examine(preview_rows).map(&:shown)
+
+  # #657: every row checked at the chosen columns, kept in `checked` when the file is uploaded and
+  # whenever the columns or the duplicates choice change: what importing would do (as import_row
+  # decides) and the rows worth a look, for the preview's Problems tab. Existing clients are
+  # matched in one query per 1,000 rows.
+  def check!(lines_and_rows = csv_file.line_numbers.zip(rows))
+    found = examine(lines_and_rows)
+    failed = found.count(&:fails?)
+    skipped = duplicates == "skip" ? found.count { !_1.fails? && _1.duplicate? } : 0
+    problem_rows = found.select(&:problem?)
+    self.checked = { "added" => found.size - failed - skipped, "skipped" => skipped, "failed" => failed,
+                     "problem_count" => problem_rows.size, "problem_rows" => problem_rows.first(PROBLEM_ROWS).map(&:shown) }
+  end
+
+  def problem_rows = checked.fetch("problem_rows", [])
+  def problem_count = checked.fetch("problem_count", 0)
+
+  # "Import 12 clients (1 skipped, 2 with problems)", or "Import 12 clients"; "Import 15 rows" for
+  # an import from before the check.
+  def import_label
+    return "Import #{total_rows.to_fs(:delimited)} #{total_rows == 1 ? "row" : "rows"}" unless checked.key?("added")
+
+    added, skipped, failed = checked.values_at("added", "skipped", "failed")
+    extra = [ ("#{skipped.to_fs(:delimited)} skipped" if skipped.positive?), ("#{failed.to_fs(:delimited)} with problems" if failed.positive?) ].compact
+    "Import #{added.to_fs(:delimited)} #{added == 1 ? "client" : "clients"}#{" (#{extra.join(", ")})" if extra.any?}"
+  end
+
+  # [line, row] pairs, checked in order.
+  def examine(lines_and_rows)
     seen = {}
-    preview_rows.map do |line, row|
-      client = build_client(row)
+    built = lines_and_rows.map { |line, row| [ line, row, build_client(row) ] }
+    matches = existing_matches(built.flat_map { contact_keys(_1.last) }.uniq)
+    built.map do |line, row, client|
       problems = problems_for(client)
       keys = contact_keys(client)
       earlier = keys.filter_map { seen[_1] }.min
       keys.each { seen[_1] ||= line } if problems.empty? # a row that won't go in can't be matched later
-      [ line, client, problems, duplicates_of(client).to_a, earlier ]
+      Row.new(line:, client:, problems:, match: keys.filter_map { matches[_1] }.first, earlier:, formulas: formula_cells(row))
     end
   end
 
@@ -299,6 +352,28 @@ class ClientImport < ApplicationRecord
     end
   end
 
+  # { "email:ana@example.com" => "Ana Silva" }: the clients you already have with these emails and
+  # phones (as Client.matching finds them), a name for each.
+  def existing_matches(keys)
+    keys.each_slice(1_000).each_with_object({}) do |slice, found|
+      emails, phones = slice.partition { _1.start_with?("email:") }.map { |list| list.map { _1.split(":", 2).last } }
+      ClientContactMethod.where(kind: "email", normalized: emails).or(ClientContactMethod.where(kind: "phone", normalized: phones))
+                         .joins(:client).merge(Client.all).order(:client_id).pluck(:kind, :normalized, "clients.display_name")
+                         .each { |kind, value, name| found["#{kind}:#{value}"] ||= name }
+    end
+  end
+
+  FORMULA = /\A[=+\-@]/
+
+  # The mapped cells a spreadsheet would run as a formula, as "Name starts with =" (a phone
+  # number like "+1 828 555 0142" is fine).
+  def formula_cells(row)
+    mapping.filter_map do |index, field|
+      value = row[index.to_i].to_s.strip.sub(/\A'(?=[=+\-@])/, "")
+      "#{FIELDS[field]} starts with #{value[0]}" if value.match?(FORMULA) && !value.match?(/\A\+[\d\s().-]+\z/)
+    end
+  end
+
   # A row's emails and phones, normalized as Client.matching compares them.
   def contact_keys(client)
     client.contact_methods.filter_map do |method|
@@ -325,9 +400,9 @@ class ClientImport < ApplicationRecord
   end
 
   def finish!(status)
-    # The preview goes now, the file FILE_KEPT_FOR later (PruneClientImportsJob); only the rows
+    # The preview and the check go now, the file FILE_KEPT_FOR later (PruneClientImportsJob); only the rows
     # that didn't go in are kept, for the report.
-    update!(status:, finished_at: Time.current, preview_rows: [], examples: [])
+    update!(status:, finished_at: Time.current, preview_rows: [], examples: [], checked: {})
     created_by && NotificationType.deliver("client_import_finished", business:, to: [ created_by ], subject: self,
                                            title: summary, body: summary_detail, path: Rails.application.routes.url_helpers.admin_client_import_path(self))
   end

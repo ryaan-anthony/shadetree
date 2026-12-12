@@ -118,13 +118,41 @@ class ClientImportTest < ActiveSupport::TestCase
     end
   end
 
-  test "the preview marks a row with the same email or phone as an earlier row in the file (#590)" do
+  def started(text) = ClientImport.start!(Rack::Test::UploadedFile.new(StringIO.new(text), "text/csv", original_filename: "list.csv"), by: users(:one))
+
+  test "the check marks a row with the same email or phone as an earlier row in the file (#590)" do
     as_business(businesses(:one)) do
-      import = ClientImport.new(business: businesses(:one), mapping: { "0" => "display_name", "1" => "email", "2" => "phone" },
-                                preview_rows: [ [ 2, [ "Ana", "ana@example.com", "" ] ], [ 3, [ "Bo", "", "555-010-0200" ] ],
-                                                [ 4, [ "Ana Silva", "ANA@example.com", "" ] ], [ 5, [ "Bob", "", "(555) 010-0200" ] ], [ 6, [ "Cal", "", "" ] ],
-                                                [ 7, [ "Dee", "not-an-email", "555-010-0300" ] ], [ 8, [ "Dee Okafor", "", "5550100300" ] ] ])
-      assert_equal [ nil, nil, 2, 3, nil, nil, nil ], import.preview.map(&:last), "line 7 won't go in, so line 8 isn't its duplicate"
+      import = started("Name,Email,Phone\nAna,ana@example.com,\nBo,,555-010-0200\nAna Silva,ANA@example.com,\nBob,,(555) 010-0200\nCal,,\nDee,not-an-email,555-010-0300\nDee Okafor,,5550100300\n")
+      assert_equal [ nil, nil, 2, 3, nil, nil, nil ], import.preview.pluck("earlier"), "line 7 won't go in, so line 8 isn't its duplicate"
+    end
+  end
+
+  # #657: Priya's 15 rows: 12 go in, a duplicate is skipped, a bad email and a row with no contact
+  # can't be added, and a formula in a name is flagged (it still goes in).
+  test "#657: every row is checked before importing, with an honest count and formula cells flagged" do
+    as_business(businesses(:one)) do
+      Client.create!(display_name: "Ana Tester", contact_methods_attributes: [ { kind: "email", value: "ana@example.com" } ])
+      good = (1..11).map { "Client #{_1},client#{_1}@example.com,,," }
+      import = started("Name,E-mail,Mobile Phone,Notes,Tags\n#{good.join("\n")}\nAna T,ANA@example.com,,,\nBad,bad-email,,,\nNo Contact,,,,\n" \
+                       "\"=HYPERLINK(\"\"http://evil.example\"\",\"\"click\"\")\",formula@example.com,+1 828 555 0142,-5 off,@vip\n")
+      assert_equal({ "added" => 12, "skipped" => 1, "failed" => 2, "problem_count" => 4 }, import.checked.except("problem_rows"))
+      assert_equal "Import 12 clients (1 skipped, 2 with problems)", import.import_label
+      assert_equal [ 13, 14, 15, 16 ], import.problem_rows.pluck("line")
+      assert_equal [ "Ana Tester", [ "“bad-email” isn't an email address" ], [ "Name starts with =", "Notes starts with -", "Tags starts with @" ] ],
+                   [ import.problem_rows[0]["match"], import.problem_rows[1]["problems"], import.problem_rows[3]["formulas"] ], "a phone number with + is fine"
+      assert_equal 15, import.preview.size + 5, "the first 10 rows only"
+
+      import.update!(duplicates: "create")
+      assert_equal "Import 13 clients (2 with problems)", import.import_label, "checked again when the choice changes"
+      import.update!(mapping: import.mapping.except("1"))
+      assert_equal "Import 1 client (14 with problems)", import.import_label, "and when the columns change"
+    end
+  end
+
+  test "#657: the Problems tab keeps the first 200 problem rows; the counts cover every row" do
+    as_business(businesses(:one)) do
+      import = started("Name,Email\n" + (1..201).map { "Client #{_1}," }.join("\n"))
+      assert_equal [ 201, 200, "Import 0 clients (201 with problems)" ], [ import.problem_count, import.problem_rows.size, import.import_label ]
     end
   end
 

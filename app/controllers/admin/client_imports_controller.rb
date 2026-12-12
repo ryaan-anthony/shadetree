@@ -37,7 +37,7 @@ class Admin::ClientImportsController < Admin::BaseController
 
     @import.assign_attributes(mapping: mapping_param, duplicates: params.dig(:client_import, :duplicates).presence || @import.duplicates)
     return render(:edit, status: :unprocessable_content) unless @import.save
-    return redirect_to(edit_admin_client_import_path(@import)) unless params[:start]
+    return redirect_to(edit_admin_client_import_path(@import, show: params[:show].presence_in(%w[problems]))) unless params[:start] # #657: the tab pressed
 
     @import.start!
     redirect_to admin_client_import_path(@import)

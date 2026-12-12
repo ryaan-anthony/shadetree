@@ -28,6 +28,8 @@ safely and a clear report of anything that didn't go in.
       client name, company, email, phone, address fields, notes and tags.
 - [x] A preview shows the first rows as they will be imported, plus validation errors and likely
       duplicates (existing clients matching email/phone).
+      *#657: a **Problems** tab lists the whole file's rows that won't go in, match a client or have a cell
+      starting `= + - @`; the button says "Import 12 clients (1 skipped, 2 with problems)".*
 - [x] The user chooses how to handle duplicates: skip or create anyway (no automatic merge).
 - [x] Imports run in the background for large files; the user sees progress and gets an
       email/in-app summary: created, skipped, failed (downloadable error report).
