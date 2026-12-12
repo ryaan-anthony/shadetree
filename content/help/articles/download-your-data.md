@@ -3,7 +3,7 @@ title: Download your data
 summary: Download your clients, quotes, jobs, invoices and payments as spreadsheets, one list at a time or everything at once.
 category: plan-billing
 topics: []
-reviewed: 2026-12-09
+reviewed: 2026-12-12
 screenshots:
   - name: your-data
     path: /admin/data
@@ -40,6 +40,9 @@ app.
   which), **Deposits taken back** (a refunded deposit added back on it) and **Takes back deposit**
   (the deposit a take-back invoice is for). **Credits before tax** and **Credits from** count
   progress billed earlier only, never deposits.
+- Quotes, jobs and invoices end with **PO / reference**, your client's purchase order or reference
+  number. Clients end with **Invoices go to**, the email you ticked **Send invoices to this email**
+  on.
 - Columns stay the same over time, and new ones are added at the end, so a spreadsheet you build on
   them keeps working.
 - Spreadsheet apps drop the leading zero from postal codes like 02134. Import that column as text

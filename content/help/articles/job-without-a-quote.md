@@ -20,7 +20,8 @@ yourself.
 1. Open **Jobs** and press **New job**.
 2. Choose the **Client**, and the **Property** where the work is. A client with one property has
    it filled in; with more than one, choose it, as the job can't be made without it.
-3. Give it a **Title**, like "Storm cleanup".
+3. Give it a **Title**, like "Storm cleanup". If your client gave you a purchase order or
+   reference number, type it in **PO / reference**: the job's invoices start with it.
 4. Add **Instructions for the crew**: everyone on its visits sees these. **Internal notes** are for
    Owners and Admins only.
 5. Under **Work to do**, add what you'll do: type in **Add a service** and pick one (the best

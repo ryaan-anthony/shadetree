@@ -32,6 +32,8 @@ what you're paid.
 2. The invoice opens as a draft. Change anything you need: it saves as you go, just like a quote.
    Work is billed once, so a second invoice never bills the same work again. To bill again, void
    the first invoice.
+   **PO / reference** starts as the job's (or the quote's), if it has one. Change it if your
+   client gave you a new one for this bill.
    If the quote has a discount, you're asked how much of it to take on this invoice. See
    [Progress invoices and the quote discount](progress-invoices).
 3. Press **Preview as client** to see it as your client will.
