@@ -89,6 +89,9 @@ class Job < ApplicationRecord
   FILTERS = { "open" => "Not finished", "unscheduled" => "Needs scheduling", "scheduled" => "Scheduled", "in_progress" => "In progress",
               "completed" => "Completed", "to_invoice" => "Ready to invoice", "cancelled" => "Cancelled", "all" => "All" }.freeze
 
+  # #654: where its visits go: its property, else the client's billing or only one.
+  def site_property = property || client&.visit_property
+
   # INS-01: finished, and not billed yet: no invoice that went out (a draft or a void one doesn't
   # count) for the job, or for the quote it came from. PAY-06: a job from a quote
   # stays until each of its lines has a final bill on an invoice that went out, so another job's

@@ -4,8 +4,9 @@
 #
 #   VisitWarnings.for([ visit ])   # => ["Marcus Reyes is on J-0003 Gutter cleaning then (9–11 am)."]
 #
-# A visit's time for these checks runs from its start to its end (a window's latest arrival plus
-# the duration). "Anytime" visits are checked against the day only, and don't overlap anything.
+# A visit's time for overlaps runs from its start to its end (a window's latest arrival plus the
+# duration); for the hours, to ArrivalTiming#needs_open_until, so a window ending at closing is
+# fine (#654). "Anytime" visits are checked against the day only, and don't overlap anything.
 #
 # #502: a visit whose time has already passed, or whose date is more than 2 years away (a
 # mistyped year), warns too.
@@ -29,7 +30,7 @@ class VisitWarnings
 
     several = @visits.size > 1
     @visits.flat_map do |visit|
-      found = when_problems(visit) + hours_for(visit).problems(visit.scheduled_on, visit.starts_at, visit.ends_at).map(&:message) + overlaps(visit)
+      found = when_problems(visit) + hours_for(visit).problems(visit.scheduled_on, visit.starts_at, visit.needs_open_until).map(&:message) + overlaps(visit)
       several ? found.map { "#{visit.scheduled_on.strftime("%a, %b %-d")}: #{_1}" } : found
     end.uniq
   end

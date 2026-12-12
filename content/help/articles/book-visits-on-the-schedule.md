@@ -3,7 +3,7 @@ title: Book visits on the schedule
 summary: See your crew's week, book a visit for a job, choose who's going and when, and tell the client.
 category: schedule-jobs
 topics: [schedule]
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: schedule-week
     path: /admin/schedule
@@ -54,6 +54,9 @@ when someone going is already booked, at a time that has already passed, or more
 away or ago (often a mistyped year). Press **Schedule anyway** to book it as it is, or change it.
 Changing a visit asks the same way, with **Save anyway**, and moving one on the calendar with
 **Move anyway**.
+
+An arrival window can end at closing time: "Arrive 11–1" for a 1-hour visit, when you close at
+1 pm, doesn't warn.
 
 Closed days are checked only once your hours are set. Until then, the form says so, with a link to
 **Set hours**.

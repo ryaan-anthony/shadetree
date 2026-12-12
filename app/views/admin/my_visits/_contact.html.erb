@@ -1,0 +1,20 @@
+<%# locals: (phones:, emails:, name: nil, visit: nil) -%>
+<%# JOB-04 (#654): every way to reach the client from the visit or site visit: Call and Text for each phone, Email for each address. %>
+<% if phones.any? || emails.any? %>
+  <div class="mt-4 space-y-3" id="client-contact">
+    <% phones.each_with_index do |phone, index| %>
+      <div>
+        <p class="text-sm2 text-muted"><%= [ (name if index.zero?), phone_number(phone) ].compact.join(" · ") %></p>
+        <% if (tel = phone_href(phone)) %><%# nothing to dial in "555-0100 or 555-0199": shown, not linked %>
+          <div class="mt-1 grid grid-cols-2 gap-2">
+            <%= link_to tel, class: "#{button_classes(:secondary)} h-auto min-h-11 justify-center" do %><%= icon "phone" %> Call<% end %>
+            <%= link_to visit ? visit_sms_href(visit, tel.delete_prefix("tel:")) : tel.sub("tel:", "sms:"), class: "#{button_classes(:secondary)} h-auto min-h-11 justify-center" do %><%= icon "message-square" %> Text<% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    <% emails.each do |email| %>
+      <%= mail_to email, class: "#{button_classes(:secondary)} h-auto min-h-11 w-full min-w-0 justify-center" do %><%= icon "mail" %> <span class="truncate">Email <%= email %></span><% end %>
+    <% end %>
+  </div>
+<% end %>

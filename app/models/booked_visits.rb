@@ -64,7 +64,7 @@ class BookedVisits
   def when_closed
     hours = saved_hours
     scheduled.filter_map do |visit|
-      problem = hours.problems(visit.scheduled_on, visit.anytime? ? nil : visit.starts_at, visit.anytime? ? nil : visit.ends_at).first
+      problem = hours.problems(visit.scheduled_on, visit.anytime? ? nil : visit.starts_at, visit.anytime? ? nil : visit.needs_open_until).first
       Entry.new(visit, problem.message) if problem
     end
   end
@@ -93,7 +93,7 @@ class BookedVisits
   end
 
   def hours_problems(hours, visit)
-    from, to = visit.anytime? ? [ nil, nil ] : [ visit.starts_at, visit.ends_at ]
+    from, to = visit.anytime? ? [ nil, nil ] : [ visit.starts_at, visit.needs_open_until ]
     hours.problems(visit.scheduled_on, from, to).reject { _1.kind == :closure }
   end
 

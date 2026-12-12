@@ -56,26 +56,19 @@
   </div>
 
   <%= card do %>
-    <% address = request_record.property&.one_line || request_record.address_line %>
+    <% address = request_record.site_address %><%# #654: else the client's billing or only property %>
     <% if address %>
       <p class="font-semibold text-ink"><%= address %></p>
       <%= link_to "https://www.google.com/maps/dir/?api=1&destination=#{ERB::Util.url_encode(address)}", class: "#{button_classes(:secondary)} mt-3 h-auto min-h-11", target: "_blank", rel: "noopener" do %><%= icon "navigation" %> Directions<% end %>
-      <% if request_record.property&.access_notes.present? %>
-        <div class="mt-4 rounded-control bg-warning-50 p-3 text-sm"><p class="font-semibold text-ink">Getting in</p><p class="mt-1 whitespace-pre-line text-body"><%= request_record.property.access_notes %></p></div>
+      <% if (notes = request_record.site_property&.access_notes).present? %>
+        <div class="mt-4 rounded-control bg-warning-50 p-3 text-sm"><p class="font-semibold text-ink">Getting in</p><p class="mt-1 whitespace-pre-line text-body"><%= notes %></p></div>
       <% end %>
     <% else %>
       <p class="text-sm2 text-muted">No address on file. Call to ask where to go.</p>
     <% end %>
-    <% phone = request_record.contact_phone || client.primary_phone&.value %>
-    <% if phone %>
-      <p class="mt-4 text-sm2 text-muted"><%= [ request_record.contact_name, phone_number(phone) ].compact.join(" · ") %></p>
-      <% if (tel = phone_href(phone)) %><%# nothing to dial in "555-0100 or 555-0199": shown, not linked %>
-        <div class="mt-1 grid grid-cols-2 gap-2">
-          <%= link_to tel, class: "#{button_classes(:secondary)} h-auto min-h-11 justify-center" do %><%= icon "phone" %> Call<% end %>
-          <%= link_to tel.sub("tel:", "sms:"), class: "#{button_classes(:secondary)} h-auto min-h-11 justify-center" do %><%= icon "message-square" %> Text<% end %>
-        </div>
-      <% end %>
-    <% end %>
+    <% phones = ([ request_record.contact_phone ] + client.phones.map(&:value)).compact.uniq { ClientContactMethod.normalize("phone", _1) } %>
+    <% emails = ([ request_record.contact_email ] + client.emails.map(&:value)).compact.uniq { _1.downcase } %>
+    <%= render "admin/my_visits/contact", phones:, emails:, name: request_record.contact_name %>
   <% end %>
 
   <%= card title: "What they asked for", id: "request" do %>

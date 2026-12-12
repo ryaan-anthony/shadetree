@@ -142,4 +142,52 @@ class Admin::VisitWarningsTest < ActionDispatch::IntegrationTest
     assert_select "input[name='email[]'][value=visit_cancelled][checked]"
     assert_select "input[name='email[]'][value=quote_approved]", 0
   end
+
+  # #654 (QA, Summit Air): Marcus had 8–10 and 9–10 site visits from requests and a 9–11 job visit
+  # on one Monday, and nothing warned. Each booking path warns about the others.
+  test "#654: site visits from requests and a job visit on the same Monday warn about each other" do
+    @business.update!(plan_overrides: { "limits" => { "team_members" => nil } }) # Summit's crew fits
+    leo = member_with_role(:technician)
+    requests = as_business(@business) do
+      client = Client.create!(display_name: "Acme Offices", contact_methods_attributes: [ { kind: "email", value: "office@example.com" } ])
+      [ ServiceRequest.create!(client:, source: "phone", description: "Rooftop unit"), ServiceRequest.create!(client:, source: "phone", description: "Tune-up") ]
+    end
+    follow_up = ->(**fields) { { user_id: @tech.id, kind: "visit", scheduled_on: "2026-11-30", timing: "window", start_time: "08:00", window_end_time: "10:00", duration_hours: "" }.merge(fields) }
+
+    # Logged after a call, with a site visit for the tech, 8–10: nothing else that day yet.
+    post admin_service_requests_path, params: { service_request: { client: requests.first.client.uid, source: "phone", description: "No heat" }, request_follow_up: follow_up.() }
+    assert_response :redirect
+
+    # Logged with a 9–10 site visit: overlaps the first.
+    post admin_service_requests_path, params: { service_request: { client: requests.first.client.uid, source: "phone", description: "Noisy fan" },
+                                                request_follow_up: follow_up.(start_time: "09:00") }
+    assert_response :unprocessable_content
+    assert_select ".banner-warning li", "#{@tech.full_name} has a site visit for Acme Offices then (8–10 am)."
+    post admin_service_requests_path, params: { service_request: { client: requests.first.client.uid, source: "phone", description: "Noisy fan" },
+                                                request_follow_up: follow_up.(start_time: "09:00"), confirm: shown_confirm }
+    assert_response :redirect
+
+    # Assigned from the request page, 9–10: overlaps both.
+    patch admin_service_request_follow_up_path(requests.first), params: { request_follow_up: follow_up.(start_time: "09:00") }
+    assert_response :unprocessable_content
+    assert_select ".banner-warning li", 2
+
+    # A job visit for two, 9–11: overlaps both site visits for the tech, not for Leo.
+    post admin_job_visits_path(@job), params: { visit: visit_fields(scheduled_on: "2026-11-30", timing: "window", start_time: "09:00", window_end_time: "11:00", assignee_ids: [ "", @tech.id, leo.id ]) }
+    assert_response :unprocessable_content
+    assert_select ".banner-warning li", 2
+    assert_select ".banner-warning li", /\A#{@tech.full_name} has a site visit for Acme Offices then/
+
+    # Assigned from the request page after the job visit is booked: warns about all three.
+    post admin_job_visits_path(@job), params: { visit: visit_fields(scheduled_on: "2026-11-30", timing: "window", start_time: "09:00", window_end_time: "11:00", assignee_ids: [ "", @tech.id, leo.id ]),
+                                                confirm: shown_confirm }
+    assert_redirected_to admin_job_path(@job)
+    patch admin_service_request_follow_up_path(requests.last), params: { request_follow_up: follow_up.(user_id: leo.id, start_time: "10:00", window_end_time: "11:00") }
+    assert_response :unprocessable_content
+    assert_select ".banner-warning li", "#{leo.full_name} is on #{@job.number} Spring cleanup then (9–11 am)."
+    post admin_service_requests_path, params: { service_request: { client: requests.first.client.uid, source: "phone", description: "Thermostat" },
+                                                request_follow_up: follow_up.(user_id: leo.id, start_time: "10:00", window_end_time: "11:00") }
+    assert_response :unprocessable_content, "and when logging a request"
+    assert_select ".banner-warning li", "#{leo.full_name} is on #{@job.number} Spring cleanup then (9–11 am)."
+  end
 end
