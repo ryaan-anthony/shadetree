@@ -29,7 +29,7 @@ class PaidOnTheSpotSystemTest < ApplicationSystemTestCase
     click_on "Record payment"
     assert_text "is paid in full."
     assert_text "Payment recorded: $45.00, Venmo, received"
-    assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth"), "nothing wider than the phone"
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0, "nothing wider than the phone"
 
     link = Tenancy.with_business(@business) { @invoice.reload.client_link! }
     visit client_link_path(link.token)
