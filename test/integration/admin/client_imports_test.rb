@@ -38,6 +38,7 @@ class Admin::ClientImportsTest < ActionDispatch::IntegrationTest
     assert_select "#import-preview tr", /Bo Diaz.*New/m
     assert_select "#import-preview tr", /Cal.*Won't import.*isn't an email/m
     assert_select "#import-preview tr", /Bobby Diaz.*Same as line 3/m # #590: the same phone as an earlier row
+    assert_select "input[type=submit][name=start][value=?]", "Import 1 client (2 skipped, 1 with problems)"
 
     patch admin_client_import_path(import), params: { client_import: { columns: { "0" => "company_name", "1" => "email", "2" => "", "3" => "notes" }, duplicates: "create" } }
     assert_redirected_to edit_admin_client_import_path(import)
@@ -48,6 +49,33 @@ class Admin::ClientImportsTest < ActionDispatch::IntegrationTest
     patch admin_client_import_path(import), params: { client_import: { columns: { "0" => "notes", "1" => "notes" } } }
     assert_response :unprocessable_content
     assert_select ".banner", /Notes is chosen for more than one column.*client's name/m
+  end
+
+  # #657: the rows past the first 10 are checked too: a Problems tab lists the ones worth a look,
+  # and the button says what importing will do.
+  test "#657: the preview's Problems tab lists every problem row in the file, and the button counts honestly" do
+    as_business(@business) { Client.create!(display_name: "Ana Tester", contact_methods_attributes: [ { kind: "email", value: "ana@example.com" } ]) }
+    good = (1..11).map { "Client #{_1},client#{_1}@example.com" }
+    upload("Name,E-mail\n#{good.join("\n")}\nAna T,ana@example.com\nBad,bad-email\nNo Contact,\n=1+1 Formula,formula@example.com\n")
+    import = as_business(@business) { ClientImport.last }
+    follow_redirect!
+    assert_select "#import-preview tbody tr", 10, "the first rows: all clean"
+    assert_select "nav[aria-label=Preview] button[name=show][value=problems]", /Problems\s*4/
+    assert_select "input[type=submit][name=start][value=?]", "Import 12 clients (1 skipped, 2 with problems)"
+    assert_select "input[name=start][data-turbo-confirm^=?]", "Import 12 clients (1 skipped, 2 with problems) from clients.csv?"
+
+    patch admin_client_import_path(import), params: { client_import: { columns: { "0" => "display_name", "1" => "email" } }, show: "problems" }
+    assert_redirected_to edit_admin_client_import_path(import, show: "problems")
+    follow_redirect!
+    assert_select "#import-preview tbody tr", 4
+    assert_select "#import-preview tr", /13.*Ana T.*Matches Ana Tester/m
+    assert_select "#import-preview tr", /14.*Bad.*Won't import.*isn't an email/m
+    assert_select "#import-preview tr", /15.*No Contact.*Won't import/m
+    assert_select "#import-preview tr", /16.*=1\+1 Formula.*New.*Name starts with =: a spreadsheet would run it as a formula/m
+
+    as_business(@business) { import.update!(duplicates: "create") }
+    get edit_admin_client_import_path(import)
+    assert_select "input[type=submit][name=start][value=?]", "Import 13 clients (2 with problems)"
   end
 
   test "a file that's too big is refused before it's read" do
