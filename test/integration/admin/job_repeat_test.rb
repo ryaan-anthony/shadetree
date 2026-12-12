@@ -45,6 +45,7 @@ class Admin::JobRepeatTest < ActionDispatch::IntegrationTest
     assert_select "#series li[id^=series-visit-]", 4
     assert_select "#series", /Weekly from Jan 7, 4 times; \$85\.00 each/
     assert_select "#quote-series-figures", 0
+    assert_select "#series-schedule-email", /“Your schedule” was emailed to Dale's client on Jan 4, 2027\./
     other = as_business(@business) { series.jobs.second }
     get admin_job_path(other)
     assert_select "a[href=?]", admin_job_path(job, anchor: "series"), text: job.number

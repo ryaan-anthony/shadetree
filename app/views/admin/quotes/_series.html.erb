@@ -21,6 +21,9 @@
     <div class="banner banner-warning mx-5 mt-4" id="series-paused"><%= icon "alert-triangle" %>
       <p><%= client.display_name %> is archived, so no new visits are booked.<%= " Dates left: #{left.to_sentence}#{" and more" if series.last_number.nil? || series.last_number > occurrences.last.number}." if left.any? %> Restore the client to carry on; dates that pass meanwhile are missed.</p></div>
   <% end %>
+  <% if job && (sent = series.history.reverse.find { _1["kind"].in?(%w[series_schedule_emailed series_schedule_not_emailed]) }) %><%# JOB-13: the client's record %>
+    <p class="mx-5 mt-4 text-sm2 text-muted" id="series-schedule-email"><% if sent["kind"] == "series_schedule_emailed" %>“Your schedule” was emailed to <%= client.display_name %> on <%= local_date(Time.iso8601(sent["at"]).in_time_zone(current_business.time_zone).to_date) %>.<% else %>“Your schedule” wasn't emailed: <%= sent["reason"] %>.<% end %></p>
+  <% end %>
   <% if series.missed.any? %>
     <p class="mx-5 mt-4 text-sm2 text-muted" id="series-missed">Missed: visit<%= "s" if series.missed.many? %> <%= series.missed.to_sentence %>. Their dates passed before they could be booked.</p>
   <% end %>

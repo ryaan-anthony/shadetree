@@ -116,7 +116,7 @@ and what's still expected. Their PDF shows how often the work repeats and the pr
 If you don't send quotes (**Settings** → **How you work**), you agree the work with your client,
 say by phone, and the job repeats instead.
 
-![The Repeat card on New job, set to every 2 weeks](job-repeat-card)
+![The Repeat card on New job: tick Repeat this work to set how often](job-repeat-card)
 
 1. Press **New job**, choose the client and add the work for **one visit**, with its price.
 2. In the **Repeat** card, tick **Repeat this work**.
