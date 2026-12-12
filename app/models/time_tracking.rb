@@ -354,6 +354,8 @@ module TimeTracking
   # confirmed as typed. Returns { line id => hours } to confirm as typed. The caller holds the
   # quote's and the job's locks; the job is open and its timers stopped.
   def hours_at_completion!(job, hours, by:)
+    return {} if hours.empty?
+
     logged = job.done_so_far
     minutes = job.business.time_rounding_minutes
     hourly_lines(job).each_with_object({}) do |line, typed|
