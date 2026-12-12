@@ -10,6 +10,7 @@ class Quote < ApplicationRecord
   include AtLocation # CAT-07
   include LocationRepricing # CAT-08
   include PricedDocument
+  include PoReference # #656
   include BuiltDocument
   include DocumentAttachments
   include HasPdf
@@ -274,7 +275,7 @@ class Quote < ApplicationRecord
       existing = Quote.where(rest_of_quote_id: id, status: "draft").order(:id).first
       next existing if existing
       copy = Quote.start(client:, property:, created_by: by, location: (location if location.taking_work?))
-      copy.assign_attributes(title: "Rest of #{title.presence || number}".truncate(120), terms:, prices_include_tax:, rest_of_quote_id: id)
+      copy.assign_attributes(title: "Rest of #{title.presence || number}".truncate(120), terms:, prices_include_tax:, rest_of_quote_id: id, po_reference:)
       copy.tax_rate_list = tax_rate_list
       copy.priced_for_location = pricing_location
       copy.sync_line_items(BuiltDocument.rows_from(rows.map(&:first)).zip(rows).map { |row, (line, short)| row.merge("quantity" => QuoteWork.number(short), "discount_kind" => (line.discount_kind if line.discount_kind == "percent")) })

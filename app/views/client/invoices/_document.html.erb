@@ -12,6 +12,7 @@
     <%# #656: the billing address under the name, apart from the property the work is at %>
     <div><dt>Bill to</dt><dd><%= safe_join([ details.client_name, details.client_company_line, *details.billing_lines ].compact, tag.br) %></dd></div>
     <% if (property_lines = details.property_lines).any? %><div><dt>Property</dt><dd><%= safe_join(property_lines, tag.br) %></dd></div><% end %>
+    <% if invoice.po_reference %><div><dt>PO / reference</dt><dd><%= invoice.po_reference %></dd></div><% end %><%# #656 %>
     <div><dt>Issued</dt><dd><%= local_date(invoice.issued_on) %></dd></div>
     <% if invoice.shows_due_date? %><%# #653: paid in full (on the spot), a due date is noise %>
       <div><dt>Due</dt><dd><%= local_date(invoice.due_on) %><br><span class="quote-doc-unit"><%= invoice.terms_label %></span></dd></div>

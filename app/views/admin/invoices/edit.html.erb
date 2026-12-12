@@ -72,6 +72,8 @@
         <%= f.field :title, optional: true, placeholder: example_title, maxlength: 120, help: "Shown at the top of the invoice." %>
         <%= f.field :issued_on, as: :date, label: "Issue date" %>
       </div>
+      <div class="mt-4 sm:max-w-xs"><%= f.field :po_reference, optional: true, label: "PO / reference", maxlength: PoReference::MAX,
+                                                help: "The client's purchase order or reference number. Shown to them." %></div>
       <div class="mt-4 empty:hidden"><%= render "admin/locations/field", f:, document: @invoice, help: "The client sees this location's contact details." %></div>
       <div id="location_reprice"><%= render "admin/locations/reprice", document: @invoice %></div>
       <div class="mt-4"><%= render "due", invoice: @invoice %></div>

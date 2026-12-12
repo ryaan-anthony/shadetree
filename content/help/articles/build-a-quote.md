@@ -30,6 +30,8 @@ until then, so take your time.
 1. Give it a **Title** if you like, such as "Spring cleanup". It's shown at the top of the quote.
 2. Check **Valid until**. After that date your client can't approve it without asking you. The
    starting length comes from your settings.
+   If your client gave you a purchase order or reference number, type it in **PO / reference**.
+   They see it on the quote, and its jobs and invoices start with it.
 3. Under **Items**, use **Add a service** to pick from your
    [services and prices](add-services-and-prices). The name, description and price come across,
    and you can change any of them on this quote. A service marked **Billed as used** shows as

@@ -9,6 +9,7 @@ class Job < ApplicationRecord
   include BusinessOwned
   include AtLocation # CAT-07
   include PricedDocument
+  include PoReference # #656
 
   STATUSES = %w[unscheduled scheduled in_progress completed cancelled].freeze
   OPEN_STATUSES = %w[unscheduled scheduled in_progress].freeze
@@ -79,6 +80,7 @@ class Job < ApplicationRecord
   validate { errors.add(:client, "is archived") if client&.archived? && (new_record? || will_save_change_to_client_id?) }
 
   before_validation :assign_number_and_defaults, on: :create
+  before_validation(on: :create) { self.po_reference ||= quote&.po_reference } # #656
   before_save :lock_quote_work, if: -> { quote_id && persisted? }
   after_save { @quote_lines = nil }
   # Prices typed into a new job's lines need its currency before it's saved.

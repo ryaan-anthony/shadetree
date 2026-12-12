@@ -20,6 +20,7 @@
     <% else %>
       <div><dt>Prepared on</dt><dd><%= local_date(quote.created_at.in_time_zone(business.time_zone).to_date) %></dd></div>
     <% end %>
+    <% if quote.po_reference %><div><dt>PO / reference</dt><dd><%= quote.po_reference %></dd></div><% end %><%# #656 %>
     <% if quote.expires_on %><div><dt>Valid until</dt><dd><%= local_date(quote.expires_on) %></dd></div><% end %>
     <%# The PDF's status comes from the status alone (so a stored file stays the same); the page also shows expiry. %>
     <div><dt>Status</dt><dd><%= pdf ? quote.state_label : quote.client_state_label %></dd></div>

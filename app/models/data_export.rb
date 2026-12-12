@@ -56,6 +56,7 @@ class DataExport < ApplicationRecord
       column("Notes", &:notes)
       column("Archived at", &:archived_at)
       column("Created", &:created_at)
+      column("Invoices go to") { |c| c.contact_methods.find { _1.email? && _1.send_invoices }&.value } # #656
     end,
     Table.new("properties", "Properties", "Client addresses; one client can have several.", scope: -> { Property.includes(:client) }, cursor: %i[client_id position id]) do
       column("Property ID", &:uid)
@@ -124,6 +125,7 @@ class DataExport < ApplicationRecord
       column("Internal notes", &:internal_notes)
       column("Location") { _1.location.name }
       column("Closed", &:closed_at) # QTE-09
+      column("PO / reference", &:po_reference) # #656
     end,
     Table.new("quote_lines", "Quote line items", "Each line on each quote.", scope: -> { QuoteLineItem.includes(:quote) }, cursor: %i[quote_id position id]) do
       instance_exec(&lines.("quote", "Quote number"))
@@ -188,6 +190,7 @@ class DataExport < ApplicationRecord
       column("Instructions", &:instructions)
       column("Internal notes", &:internal_notes)
       column("Location") { _1.location.name }
+      column("PO / reference", &:po_reference) # #656
     end,
     Table.new("job_lines", "Job line items", "Each line on each job.", scope: -> { JobLineItem.includes(:job, claim: :quote_line_item) }, cursor: %i[job_id position id]) do
       instance_exec(&lines.("job", "Job number"))
@@ -294,6 +297,7 @@ class DataExport < ApplicationRecord
       column("Deposits applied from") { _1.credits.select { |credit| credit.kind == "deposit" }.map { |credit| credit.source_invoice.number }.uniq.join(", ") }
       column("Deposits taken back", number: true) { money.(_1.credits.select(&:take_back?).sum(&:amount_cents), _1.currency) }
       column("Takes back deposit") { _1.deposit_invoice&.number }
+      column("PO / reference", &:po_reference) # #656
     end,
     Table.new("invoice_lines", "Invoice line items", "Each line on each invoice.", scope: -> { InvoiceLineItem.includes(:invoice, job_line_item: :job, quote_line_item: :quote) },
               cursor: %i[invoice_id position id]) do

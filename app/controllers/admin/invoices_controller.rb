@@ -162,7 +162,7 @@ class Admin::InvoicesController < Admin::BaseController
 
   def builder_params
     params.require(:invoice).permit(
-      :lock_version, :lines_present, :client, :property, :location, :title, :message, :internal_notes, :terms, :issued_on, :payment_terms, :due_on,
+      :lock_version, :lines_present, :client, :property, :location, :title, :po_reference, :message, :internal_notes, :terms, :issued_on, :payment_terms, :due_on,
       :prices_include_tax, :discount_kind, :discount_value, :quote_discount_applied, tax_rates: [], attachments: [], job_photos: [],
       lines: [ %i[key catalog_item name description quantity unit unit_price taxable discount_kind discount_value confirm_large] ]
     )
@@ -176,7 +176,7 @@ class Admin::InvoicesController < Admin::BaseController
     assign_property(attrs[:property]) if attrs.key?(:property)
     @invoice.location = picked_location(attrs[:location]) || @invoice.location if attrs.key?(:location)
     @location_changed = @invoice.location_id_changed? # CAT-08: offer the new location's prices
-    @invoice.assign_attributes(attrs.slice(:title, :message, :internal_notes, :terms, :issued_on, :payment_terms, :prices_include_tax))
+    @invoice.assign_attributes(attrs.slice(:title, :po_reference, :message, :internal_notes, :terms, :issued_on, :payment_terms, :prices_include_tax))
     @invoice.due_on = attrs[:due_on] if attrs[:payment_terms] == "custom" && attrs.key?(:due_on)
     @invoice.set_discount(attrs[:discount_kind], attrs[:discount_value]) if attrs.key?(:discount_kind)
     @invoice.tax_rate_list = chosen_tax_rates(attrs[:tax_rates]) if attrs.key?(:tax_rates) && !@client_changed
