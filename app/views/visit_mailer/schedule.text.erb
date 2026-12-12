@@ -1,16 +1,16 @@
-Hi <%= @quote.client.display_name %>,
+Hi <%= @client.display_name %>,
 
 Your visits are booked. Here's your schedule.
 
-<%= @quote.title || "Your visits" %>
+<%= @title.presence || "Your visits" %>
 <%= @series.summary %>
-<% if @quote.property %><%= @quote.property.one_line %>
+<% if @property %><%= @property.one_line %>
 <% end %>
 Coming visits:
 <% @items.each do |item| %>- <%= item.when %>
 <% end %>
 <%= schedule_promises(@business) %>
 
-See your schedule and what's been billed: <%= client_link_url(@link.token) %>
-
+<% if @link %>See your schedule and what's been billed: <%= client_link_url(@link.token) %>
+<% end %>
 <%= reach_line("Questions?", @contact) %>

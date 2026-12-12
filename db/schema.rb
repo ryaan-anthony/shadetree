@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_310000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_400000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -959,7 +959,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_310000) do
   create_table "job_series", force: :cascade do |t|
     t.bigint "business_id", null: false
     t.string "uid", null: false
-    t.bigint "quote_id", null: false
+    t.bigint "quote_id"
     t.string "frequency", default: "weekly", null: false
     t.integer "interval_months", default: 3, null: false
     t.date "starts_on"
@@ -982,9 +982,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_310000) do
     t.string "failure"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "anchor_job_id"
+    t.jsonb "template", default: {}, null: false
+    t.jsonb "history", default: [], null: false
+    t.index ["anchor_job_id"], name: "index_job_series_on_anchor_job_id", unique: true
     t.index ["business_id", "stopped_at"], name: "index_job_series_on_business_id_and_stopped_at"
     t.index ["quote_id"], name: "index_job_series_on_quote_id", unique: true
     t.index ["uid"], name: "index_job_series_on_uid", unique: true
+    t.check_constraint "(quote_id IS NULL) <> (anchor_job_id IS NULL)", name: "job_series_one_anchor"
     t.check_constraint "ends::text = ANY (ARRAY['count'::character varying, 'date'::character varying, 'never'::character varying]::text[])", name: "job_series_ends"
     t.check_constraint "frequency::text = ANY (ARRAY['weekly'::character varying, 'every_2_weeks'::character varying, 'monthly'::character varying, 'months'::character varying]::text[])", name: "job_series_frequency"
     t.check_constraint "interval_months >= 2 AND interval_months <= 12", name: "job_series_interval_months"
