@@ -50,7 +50,7 @@ class FunnelTest < ActiveSupport::TestCase
       @business.reload
       assert @business.first_quote_approved_at
       assert_equal @business.first_quote_approved_at, @business.first_client_served_at
-      assert_equal [ [ "First Quote Approved" ], [ "First Client Served", { "via" => "quote_approved" } ] ], events
+      assert_equal [ [ "First Quote Approved" ], [ "First Client Served", { "via" => "quote_approved", "workflow" => "full" } ] ], events
 
       approved = @business.first_quote_approved_at
       travel 1.hour do
@@ -68,7 +68,7 @@ class FunnelTest < ActiveSupport::TestCase
       @business.reload
       assert @business.first_visit_scheduled_at
       assert_equal @business.first_visit_scheduled_at, @business.first_client_served_at
-      assert_equal [ [ "First Job Scheduled" ], [ "First Client Served", { "via" => "visit_scheduled" } ] ], events
+      assert_equal [ [ "First Job Scheduled" ], [ "First Client Served", { "via" => "visit_scheduled", "workflow" => "full" } ] ], events
 
       served = @business.first_client_served_at
       bill = invoice
@@ -84,6 +84,40 @@ class FunnelTest < ActiveSupport::TestCase
       assert @business.reload.first_payment_recorded_at
       assert_equal [ "First Payment Recorded" ], events.last
     end
+  end
+
+  test "a test client's work sets no milestone and sends Test Sent instead; the backfill skips it too (#618)" do
+    tester = as_business(@business) { TestClient.for(@owner) }
+    with_analytics do
+      quote = as_business(@business) do
+        Quote.start(client: tester).tap { _1.sync_line_items([ { "key" => "a", "name" => "Mowing", "quantity" => "1", "unit_price" => "40" } ]) }.tap(&:save!)
+      end
+      as_business(@business) do
+        quote.mark_sent!(by: @owner, channel: "email", recipient: @owner.email)
+        quote.record_response!(:approve, by: @owner, signer_name: "Me", message: "Phone")
+        bill = Invoice.start(client: tester).tap { _1.sync_line_items([ { "key" => "a", "name" => "Work", "quantity" => "1", "unit_price" => "10" } ]) }.tap(&:save!)
+        bill.mark_sent!(by: @owner, channel: "link")
+        bill.record_payment!(by: @owner, amount: "10", payment_method: "cash", received_on: @business.today)
+      end
+      @business.reload
+      assert_equal [ nil ] * 5, [ @business.first_quote_sent_at, @business.first_quote_approved_at, @business.first_invoice_sent_at,
+                                  @business.first_payment_recorded_at, @business.first_client_served_at ]
+      assert_equal [ [ "Test Sent", { "kind" => "quote" } ], [ "Test Sent", { "kind" => "invoice" } ] ], events
+    end
+    Funnel.backfill!
+    assert_nil @business.reload.first_client_served_at, "the backfill ignores test clients"
+  end
+
+  test "First Client Served carries the workflow the business had then (#618)" do
+    @business.update!(requests_enabled: false, quotes_enabled: false)
+    with_analytics do
+      bill = invoice
+      as_business(@business) { bill.mark_sent!(by: @owner, channel: "link") }
+      assert_equal [ [ "First Client Served", { "via" => "invoice_sent", "workflow" => "jobs_only" } ] ], events
+    end
+    assert_equal({ [ true, true ] => "full", [ false, true ] => "no_requests", [ true, false ] => "no_quotes", [ false, false ] => "jobs_only" },
+                 [ true, false ].product([ true, false ]).to_h { |requests, quotes| [ [ requests, quotes ], Business.workflow_key(requests:, quotes:) ] })
+    assert_equal Business::WORKFLOWS.keys, Analytics::PROPS.fetch("workflow")
   end
 
   test "a payment recorded on a draft invoice marks it sent too, so the client counts as served" do

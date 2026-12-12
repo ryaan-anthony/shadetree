@@ -31,7 +31,7 @@ now** to keep every step on.
 - With **Quotes** off, **New job** takes the place of **New quote**, on Home and on each client's
   page, and a request has **Create job** instead of **Create quote**. Home still shows answers
   to quotes you sent before, until there are none left. The setup checklist becomes **Create a job**, **Schedule it**, **Send the invoice** and
-  **Record a payment**.
+  **Record a payment**, and **Send a test invoice to yourself** lets you try it on yourself first.
 - With **Requests** off, your request page stops taking requests and shows your phone and email
   instead.
 - Automations that start with a switched-off step, like **A quote is approved**, are paused.

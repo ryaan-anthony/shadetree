@@ -16,6 +16,7 @@
         <%= render "setup_step", step:, checklist:, latest_draft: %>
       <% end %>
     </ul>
+    <%= render "setup_try_it", checklist: %>
   <% end %>
 <% else %>
 <%= card title: "Set up your business", subtitle: tag.span("#{done} of #{total} done", id: "setup-progress-text"), actions: hide,
@@ -37,9 +38,6 @@
       <% end %>
     </ul>
   <% end %>
-  <div class="card-foot flex flex-wrap items-center justify-between gap-2 text-sm2">
-    <span class="text-muted">Want to see what clients get first?</span>
-    <%= link_to admin_sample_quote_path, class: "font-semibold text-ink underline-offset-2 hover:underline" do %><%= icon "eye", class: "mr-1 inline size-4" %>Preview a sample quote<% end %>
-  </div>
+  <%= render "setup_try_it", checklist: %>
 <% end %>
 <% end %>

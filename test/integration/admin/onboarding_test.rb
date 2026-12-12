@@ -1,8 +1,8 @@
 require "test_helper"
 
 # ACC-05: the setup checklist, returning to it, the sample quote, the metric and the welcome.
-# #289: three required steps (services, a client, the first quote) on Home; #482, #498, #502:
-# optional ones below them (getting paid online, the request form, hours) that never hold it open.
+# #289: required steps (services, a client, the first quote; #618: then approved, scheduled and
+# paid) on Home; #482, #498, #502: optional ones below them (getting paid online, the request form, hours) that never hold it open.
 class Admin::OnboardingTest < ActionDispatch::IntegrationTest
   setup do
     use_fake_payment_gateway # online payments can be set up, so the payments step shows
@@ -20,9 +20,10 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_admin_workflow_path(from: "setup") # #621: how they work, first
     get admin_root_path
     assert_select "h2", /Set up your business/
-    assert_select ".card", /0 of 3 done/
-    assert_select "#setup-checklist[data-tour=checklist] progress[max='3'][value='0']" # ACC-08's tour points here
-    assert_equal %w[setup-services setup-client setup-quote setup-payments setup-requests setup-hours], css_select("#setup-checklist li[id^=setup-]").map { _1["id"] }
+    assert_select ".card", /0 of 6 done/
+    assert_select "#setup-checklist[data-tour=checklist] progress[max='6'][value='0']" # ACC-08's tour points here
+    assert_equal %w[setup-services setup-client setup-quote setup-approved setup-schedule setup-payment setup-payments setup-requests setup-hours],
+                 css_select("#setup-checklist li[id^=setup-]").map { _1["id"] }
     assert_select "#setup-optional", "Optional, when you're ready"
     assert_select "ul[aria-labelledby=setup-optional] > li", 3
     assert_select "#setup-services form[action=?] button", admin_catalog_presets_path, /Add \d+ starter services/
@@ -52,7 +53,8 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "#setup-quote a[href=?]", new_admin_quote_path(from: "setup")
   end
 
-  test "the first quote completes it, without online payments; the time to first quote is recorded" do
+  test "the first quote, approved, scheduled and paid completes it, without online payments; the time to first quote is recorded" do
+    quote = nil
     travel_to(@business.created_at + 2.hours) do
       as_business(@business) do
         @business.update!(phone: "555-0100")
@@ -65,6 +67,20 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
       end
     end
     assert_in_delta 2.hours.to_i, @business.reload.seconds_to_first_quote, 1
+    get admin_root_path
+    assert_select ".card", /3 of 6 done/, "#618: the checklist carries on past the first send"
+    assert_select "#setup-quote .sr-only", "Done:"
+    assert_select "#setup-approved a[href=?]", admin_quote_path(quote, from: "setup"), "Open the quote"
+
+    as_business(@business) do
+      quote.record_response!(:approve, by: users(:one), signer_name: "Maria", message: "Phone")
+      job = quote.jobs.reload.first || Job.create!(client: quote.client, title: "Mowing")
+      job.visits.new(scheduled_on: @business.today + 1, timing: "anytime", duration_minutes: 60).schedule!(by: users(:one))
+      invoice = Invoice.start(client: quote.client)
+      invoice.sync_line_items([ { "key" => "a", "name" => "Mowing", "quantity" => "1", "unit_price" => "40" } ])
+      invoice.save!
+      invoice.record_payment!(by: users(:one), amount: "40", payment_method: "cash", received_on: @business.today)
+    end
     get admin_root_path
     assert_select "h2", { text: /Set up your business/, count: 0 }, "getting paid online, requests and hours are optional (#482)"
     # The optional steps stay, on their own, until they're done too.
@@ -161,7 +177,7 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     use_fake_payment_gateway(configured: false)
     get admin_root_path
     assert_select "#setup-payments", 0, "no Stripe key: the step isn't there"
-    assert_select ".card", /0 of 3 done/
+    assert_select ".card", /0 of 6 done/
   end
 
   test "#482: a phone or an email is enough for the quote step, and it names what's missing" do

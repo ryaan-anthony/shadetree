@@ -72,7 +72,7 @@ class Admin::WorkflowTest < ActionDispatch::IntegrationTest
     job = as_business(@business) { Job.create!(client: @maria, title: "Mowing") }
     get admin_root_path
     assert_select "#setup-job", /Done/
-    assert_select "#setup-schedule a[href=?]", new_admin_job_visit_path(job), "Schedule it"
+    assert_select "#setup-schedule a[href=?]", new_admin_job_visit_path(job, from: "setup"), "Schedule it" # #618: comes back Home
 
     @business.update!(onboarded_at: Time.current)
     as_business(@business) { Job.delete_all }

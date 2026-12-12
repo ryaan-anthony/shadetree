@@ -75,7 +75,7 @@ class Ops::BusinessDirectoryTest < ActionDispatch::IntegrationTest
     assert_select "#usage-clients_served", /0 of 10/
     assert_select "#usage-storage_bytes", "Photos and attachments0 Bytes of 1 GB" # #625: metered
     assert_select "#count-clients", /1/
-    assert_select "#setup-progress", /of [34] steps/
+    assert_select "#setup-progress", /of 6 steps/ # #618: quote sent, approved, scheduled and paid
     assert_select "#payments-account", /Not connected/
     account = as_business(@one) { PaymentAccount.create!(account_id: "acct_test1", details_submitted: true, disabled_reason: "requirements.past_due") }
     get ops_business_path(@one)

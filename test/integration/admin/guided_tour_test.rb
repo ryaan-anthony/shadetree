@@ -81,9 +81,9 @@ class Admin::GuidedTourTest < ActionDispatch::IntegrationTest
     use_fake_payment_gateway(configured: false)
     as_business(@business) do
       CatalogItem.create!(name: "Weekly mowing", unit: "visit", unit_price: "45")
-      Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "phone", value: "5125550100" } ])
     end
-    @business.update_columns(first_quote_sent_at: 1.day.ago, onboarded_at: nil)
+    serve_first_client!(@business, by: users(:one)) # #618: approved, scheduled and paid too
+    @business.update_columns(onboarded_at: nil)
     assert as_business(@business) { SetupChecklist.new(@business.reload, membership: @membership).complete? }, "the precondition: setup is complete"
   end
 

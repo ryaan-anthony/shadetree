@@ -1,5 +1,6 @@
-# ACC-05: the steps a new owner takes from an empty business to a first quote sent (#289), or with
-# Quotes off (#621) to a first job booked, invoiced and paid, then
+# ACC-05: the steps a new owner takes from an empty business to a first quote sent (#289), then on
+# through its approval, the job's visit and a payment (#618), or with Quotes off (#621) to a first
+# job booked, invoiced and paid, then
 # a few optional ones that never hold it open (#482, #498, #502), each ticked from real data
 # (never a stored checkbox), linking into the real feature with from=setup so it returns here.
 #
@@ -55,14 +56,25 @@ class SetupChecklist
   # so once it's set no send is blocked for want of a way to reach someone.
   def details? = business.phone.present? || business.email.present?
 
-  # #621: with Quotes off, where each step's button goes: the newest job still to book, the newest
-  # invoice still to send (or job to bill), the newest invoice still owed.
-  def job_to_schedule = Job.where(status: "unscheduled").order(created_at: :desc).first
-  def invoice_to_send = Invoice.where(status: "draft", sent_at: nil).order(updated_at: :desc).first
-  def job_to_invoice = Job.order(created_at: :desc).first
-  def invoice_to_pay = Invoice.where(status: Invoice::OUTSTANDING).order(sent_at: :desc).first
+  # #621, #618: where each step's button goes, the next thing to do on the newest quote or job: the
+  # newest quote waiting for an answer, the newest job still to book (the approved quote's first),
+  # the approved quote still to make a job of, the newest invoice still to send (or job to bill),
+  # the newest invoice still owed.
+  def quote_waiting = memo(:quote_waiting) { Quote.unarchived.where(status: %w[sent changes_requested]).order(sent_at: :desc, id: :desc).first }
+  def approved_quote = memo(:approved_quote) { Quote.unarchived.where(status: "approved").order(updated_at: :desc, id: :desc).first }
+  def job_to_schedule = memo(:job_to_schedule) { Job.where(status: "unscheduled").order(Arel.sql("jobs.quote_id IS NULL"), created_at: :desc).first }
+  def quote_to_book = memo(:quote_to_book) { (quote = approved_quote) && !quote.recurring? && !quote.jobs.exists? ? quote : nil }
+  def invoice_to_send = memo(:invoice_to_send) { Invoice.where(status: "draft", sent_at: nil).order(updated_at: :desc).first }
+  def job_to_invoice = memo(:job_to_invoice) { Job.order(created_at: :desc).first }
+  def invoice_to_pay = memo(:invoice_to_pay) { Invoice.where(status: Invoice::OUTSTANDING).order(sent_at: :desc).first }
 
-  def latest_draft = defined?(@latest_draft) ? @latest_draft : (@latest_draft = Quote.drafts.order(updated_at: :desc).first)
+  # #618: "Try it on yourself" is offered until a quote has been answered (with Quotes off, until an
+  # invoice has gone out), and the test client can be archived from the card while it's active.
+  def try_it? = quotes? ? !step_done?("approved") : !step_done?("invoice")
+  def test_client = memo(:test_client) { Client.active.test_clients.order(:created_at).first }
+  def quotes? = business.quotes_on?
+
+  def latest_draft = memo(:latest_draft) { Quote.drafts.order(updated_at: :desc).first }
 
   # Starter services come without prices; the step is done when something has a price.
   def unpriced_services? = CatalogItem.active.exists? && !priced_services?
@@ -81,6 +93,12 @@ class SetupChecklist
 
   attr_reader :business, :membership
 
+  # Each finder runs once per checklist: the steps and their buttons ask more than once (#618).
+  def memo(key)
+    @memo ||= {}
+    @memo.key?(key) ? @memo[key] : (@memo[key] = yield)
+  end
+
   # Remembers the first time every step is done, so the checklist stays gone even if a detail is
   # cleared later (and the dashboard stops checking).
   def finish!
@@ -90,12 +108,27 @@ class SetupChecklist
     true
   end
 
-  # #289: the first quote sent; #621: with Quotes off, the work itself: a job, booked, invoiced
-  # and paid (the first steps #618 continues with Quotes on).
+  # A quote has gone out, a test quote to yourself too (it counts like any quote in the checklist,
+  # though not as the business's first quote in the funnel: #618).
+  def quote_sent? = business.first_quote_sent_at.present? || memo(:quote_sent) { Quote.where.not(sent_at: nil).exists? }
+
+  def step_done?(key) = steps.find { _1.key == key }&.done
+
+  # #289: the first quote sent, and #618 on from there: approved, its job scheduled, and paid, each
+  # ticked from real data (a test quote counts like any other: owner, 2026-12-09). #621: with
+  # Quotes off, the work itself: a job, booked, invoiced and paid.
   def first_work_steps
     if business.quotes_on?
-      return [ Step.new(key: "quote", title: "Send your first quote", text: quote_text, done: business.first_quote_sent_at.present?, optional: false,
-                        action: quote_action) ]
+      return [
+        Step.new(key: "quote", title: "Send your first quote", text: quote_text, done: quote_sent?, optional: false,
+                 action: quote_action),
+        Step.new(key: "approved", title: "Get a quote approved", text: approved_text, done: Quote.where(status: "approved").exists?, optional: false,
+                 action: "Open the quote"),
+        Step.new(key: "schedule", title: "Schedule the job", text: "Book a visit for the approved work: the day, the time, and who's going.",
+                 done: Visit.exists?, optional: false, action: quote_to_book && !job_to_schedule ? "Book the job" : "Schedule it"),
+        Step.new(key: "payment", title: "Record a payment (or get paid online)", text: payment_text, done: Payment.exists?, optional: false,
+                 action: payment_action)
+      ]
     end
 
     [
@@ -107,6 +140,27 @@ class SetupChecklist
       Step.new(key: "payment", title: "Record a payment", text: "Cash, check or card: mark what they paid.", done: Payment.exists?, optional: false,
                action: "Record a payment")
     ]
+  end
+
+  # #618: who answers the quote: a test quote waits for the member's own approval from their inbox.
+  def approved_text
+    waiting = quote_waiting
+    return "Your client approves it from the link in their email. Agreed on the phone? Record their approval on the quote." unless waiting&.client&.test_client?
+
+    email = waiting.client.primary_email&.value
+    "Open the email we sent#{" to #{email}" if email} and approve it, just as a client would."
+  end
+
+  def payment_text
+    return "Mark what they paid on the invoice: cash, check or card." if invoice_to_pay
+
+    "Send the invoice from the job, then mark what they paid, or let them pay online from it."
+  end
+
+  def payment_action
+    return "Record a payment" if invoice_to_pay
+
+    invoice_to_send ? "Send the invoice" : "Invoice the job"
   end
 
   def priced_services? = CatalogItem.active.where("unit_price_cents > 0").exists?

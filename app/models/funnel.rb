@@ -33,14 +33,26 @@ module Funnel
 
   module_function
 
-  # Records the milestone for the business if it's the first; true when it was.
-  def reached!(business, milestone, at: Time.current)
+  # Records the milestone for the business if it's the first; true when it was. #618: work for a
+  # test client (the member trying it on themselves) is never a milestone: activation is the first
+  # real client served (chosen by Claude, 2026-12-09). Their tries send "Test Sent" instead.
+  def reached!(business, milestone, client: nil, at: Time.current)
+    return false if client&.test_client?
+
     step = MILESTONES.fetch(milestone)
     return false unless first!(business, step.column, at)
 
     track_after_commit(step.event) if step.event
-    track_after_commit("First Client Served", via: milestone) if SERVED_BY.include?(milestone) && first!(business, :first_client_served_at, at)
+    if SERVED_BY.include?(milestone) && first!(business, :first_client_served_at, at)
+      # #618: with the workflow the business had then (Requests and Quotes on or off, #621).
+      track_after_commit("First Client Served", via: milestone, workflow: business.workflow_key)
+    end
     true
+  end
+
+  # #618: a test quote or invoice went out for the first time (each one, so tries can be counted).
+  def test_sent!(kind)
+    track_after_commit("Test Sent", kind:)
   end
 
   # The business's subscription is paid for the first time (BIL-04: Stripe's status is active, so
@@ -75,10 +87,17 @@ module Funnel
   # deploy, before this ran). Sends no events; running it again changes nothing. Raw SQL over
   # every business (`bin/rails funnel:backfill`). Returns { column => businesses changed }.
   FIRSTS = {
-    first_quote_approved_at: "SELECT business_id, MIN(created_at) AS at FROM quote_responses WHERE kind = 'approved' AND change_order_id IS NULL GROUP BY business_id",
-    first_visit_scheduled_at: "SELECT business_id, MIN(occurred_at) AS at FROM visit_events WHERE kind = 'scheduled' GROUP BY business_id",
-    first_invoice_sent_at: "SELECT business_id, MIN(occurred_at) AS at FROM invoice_events WHERE kind = 'sent' GROUP BY business_id",
-    first_payment_recorded_at: "SELECT business_id, MIN(created_at) AS at FROM payments GROUP BY business_id",
+    first_quote_approved_at: "SELECT quote_responses.business_id, MIN(quote_responses.created_at) AS at FROM quote_responses JOIN quotes ON quotes.id = quote_responses.quote_id " \
+                             "JOIN clients ON clients.id = quotes.client_id AND NOT clients.test_client " \
+                             "WHERE quote_responses.kind = 'approved' AND quote_responses.change_order_id IS NULL GROUP BY quote_responses.business_id",
+    first_visit_scheduled_at: "SELECT visit_events.business_id, MIN(visit_events.occurred_at) AS at FROM visit_events JOIN visits ON visits.id = visit_events.visit_id " \
+                               "JOIN jobs ON jobs.id = visits.job_id JOIN clients ON clients.id = jobs.client_id AND NOT clients.test_client " \
+                               "WHERE visit_events.kind = 'scheduled' GROUP BY visit_events.business_id",
+    first_invoice_sent_at: "SELECT invoice_events.business_id, MIN(invoice_events.occurred_at) AS at FROM invoice_events JOIN invoices ON invoices.id = invoice_events.invoice_id " \
+                            "JOIN clients ON clients.id = invoices.client_id AND NOT clients.test_client " \
+                            "WHERE invoice_events.kind = 'sent' GROUP BY invoice_events.business_id",
+    first_payment_recorded_at: "SELECT payments.business_id, MIN(payments.created_at) AS at FROM payments JOIN invoices ON invoices.id = payments.invoice_id " \
+                                "JOIN clients ON clients.id = invoices.client_id AND NOT clients.test_client GROUP BY payments.business_id",
     # Paid: the first charge on Shadetree's subscription (only charges over zero are recorded).
     subscribed_at: "SELECT business_id, MIN(occurred_at) AS at FROM billing_events WHERE kind = 'payment_succeeded' GROUP BY business_id"
   }.freeze

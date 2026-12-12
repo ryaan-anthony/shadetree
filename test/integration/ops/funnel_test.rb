@@ -64,6 +64,18 @@ class Ops::FunnelTest < ActionDispatch::IntegrationTest
     assert_select "#funnel-summary", /2 businesses created, .* to /, "the last 30 days instead"
   end
 
+  test "activation and paid split by each business's workflow (#618)" do
+    one, two = businesses(:one), businesses(:two)
+    one.update_columns(created_at: 3.days.ago, first_client_served_at: 1.day.ago, subscribed_at: 1.hour.ago)
+    two.update_columns(created_at: 4.days.ago, requests_enabled: false, quotes_enabled: false)
+    sign_in_operator
+    get ops_funnel_path
+    assert_equal [ "Requests and quotes", "1", "1 (100%)", "1 (100%)" ], (0..3).map { cell("funnel-workflows", "full", _1).squish }
+    assert_equal [ "1", "0 (0%)", "0 (0%)" ], (1..3).map { cell("funnel-workflows", "jobs-only", _1).squish }
+    assert_equal [ "0", "0 (–)" ], (1..2).map { cell("funnel-workflows", "no-quotes", _1).squish }
+    assert_select "#funnel-workflows tbody tr", 4
+  end
+
   test "a trial with a card added but not yet charged isn't counted as paid" do
     business = businesses(:one)
     business.update_columns(created_at: 2.days.ago, trial_plan_id: plans(:business).id, trial_ends_at: 5.days.from_now, billing_status: "active")

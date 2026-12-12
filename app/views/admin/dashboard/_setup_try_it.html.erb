@@ -1,0 +1,36 @@
+<%# locals: (checklist:) -%>
+<%# ACC-05 / #618: the checklist's foot. "Try it on yourself" sends a test quote (with Quotes off, a
+    test invoice) to the member's own email through the normal send page, until one's been
+    answered; a sample quote to preview; and, once there's a test client, archiving it in one click. %>
+<% test_client = checklist.test_client %>
+<% if checklist.try_it? || test_client || (checklist.quotes? && !checklist.complete?) %>
+  <div class="card-foot space-y-2 text-sm2" id="setup-try-it">
+    <% if checklist.try_it? && can?(:office) && !current_user.can_send_to_clients? %>
+      <%# #618: a test can't go out until the member's own email is confirmed, so say that first. %>
+      <div class="flex flex-wrap items-center justify-between gap-2" id="try-it-confirm">
+        <span class="text-muted">To send a test to yourself, confirm your email first: check your inbox for the link.</span>
+        <%= button_to "Resend confirmation", resend_users_confirmation_path, class: button_classes(:secondary, :sm), form: { class: "contents" } %>
+      </div>
+    <% elsif checklist.try_it? && can?(:office) %>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-muted">See it the way your clients will: it comes to your own inbox.</span>
+        <%= button_to (checklist.quotes? ? admin_test_quote_path : admin_test_invoice_path), class: button_classes(:secondary, :sm), form: { class: "contents" } do %>
+          <%= icon "send" %> <%= checklist.quotes? ? "Send a test quote to yourself" : "Send a test invoice to yourself" %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if checklist.quotes? && !checklist.complete? %>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-muted">Want a look without sending anything?</span>
+        <%= link_to admin_sample_quote_path, class: "font-semibold text-ink underline-offset-2 hover:underline" do %><%= icon "eye", class: "mr-1 inline size-4" %>Preview a sample quote<% end %>
+      </div>
+    <% end %>
+    <% if test_client && can?(:office) %>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-muted">Done trying it out? Your test client and its quotes go to Archived (unsent drafts are deleted).</span>
+        <%= button_to "Archive test client", admin_archive_test_client_path(test_client), method: :patch, class: button_classes(:tertiary, :sm), form: { class: "contents" },
+                      data: { turbo_confirm: "Archive your test client #{test_client.display_name} and its quotes? Jobs and invoices stay as they are." } %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

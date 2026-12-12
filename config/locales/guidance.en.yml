@@ -25,7 +25,10 @@ en:
       office:
         home_checklist:
           title: "Start here"
-          text: "This is Home. The checklist gets you set up, from your first quote to getting paid; each step opens the real screen and brings you back here."
+          text: "This is Home. The checklist takes you from your first quote to getting paid: sent, approved, scheduled, paid. Try it on yourself first with a test quote to your own email. Each step opens the real screen, and most bring you back here."
+        home_checklist_jobs:
+          title: "Start here"
+          text: "This is Home. The checklist takes you from your first job to getting paid: booked, invoiced, paid. Try it on yourself first with a test invoice to your own email. Each step opens the real screen, and most bring you back here."
         home:
           title: "Start here"
           text: "This is Home. It shows what needs you today: new requests, quotes waiting on clients, jobs to book and money owed."
@@ -34,7 +37,7 @@ en:
           text: "New work lands here, from your online request form or from calls you log. One click turns a request into a quote."
         quotes:
           title: "Quotes"
-          text: "Every quote you send, and where it stands. Clients approve from a link, no account needed."
+          text: "Every quote you send, and where it stands. Clients approve from a link, no account needed. Test quotes you sent yourself are marked Test."
           link: "See what a client sees"
         schedule:
           title: "Schedule"

@@ -74,7 +74,7 @@
             <li class="items-start">
               <div class="min-w-0 flex-1">
                 <p class="truncate font-medium text-ink"><%= link_to_if can?(:office), job.title, admin_job_path(job), class: "hover:underline" %></p>
-                <p class="truncate text-sm2 text-muted"><%= job.client.display_name %><%= ", #{job.property.one_line}" if job.property %></p>
+                <p class="truncate text-sm2 text-muted"><%= job.client.display_name %><%= test_badge(job.client) %><%= ", #{job.property.one_line}" if job.property %></p>
               </div>
               <%= link_to "Schedule", new_admin_job_visit_path(job, on: s.date.iso8601), class: button_classes(:secondary, :sm), "aria-label": "Schedule #{job.number}" %>
             </li>
@@ -107,7 +107,7 @@
                 <li><%= link_to "#{date.strftime("%a")} #{visit.time_label.delete_prefix("Arrive ")} · #{visit.service_request.client.display_name} (#{visit.kind_label.downcase} for a request)", own ? admin_my_request_path(visit.service_request) : admin_schedule_follow_up_path(visit.service_request), class: "text-body hover:underline", data: { schedule_focus: visit.service_request.uid } %></li>
                 <% next %>
               <% end %>
-              <li><%= link_to "#{date.strftime("%a")} #{visit.time_label.delete_prefix("Arrive ")} · #{visit.job.client.display_name}", admin_schedule_visit_path(visit, s.member ? { member: s.member } : {}), class: "text-body hover:underline", data: { schedule_focus: visit.uid } %></li>
+              <li><%= link_to "#{date.strftime("%a")} #{visit.time_label.delete_prefix("Arrive ")} · #{visit.job.client.display_name}#{" (Test)" if visit.job.client.test_client?}", admin_schedule_visit_path(visit, s.member ? { member: s.member } : {}), class: "text-body hover:underline", data: { schedule_focus: visit.uid } %></li>
             <% end %><% end %>
           </ul>
         </details>
@@ -128,7 +128,7 @@
                 <% next concat(render("admin/schedule/follow_up", follow_up: visit, column: ScheduleView::Column.new(date, nil), schedule: s, as: :row, own:)) if visit.is_a?(RequestFollowUp) %><%# JOB-07 %>
                 <li class="p-0"><%= link_to admin_schedule_visit_path(visit, s.member ? { member: s.member } : {}), class: "flex min-w-0 flex-1 items-start gap-3 px-4 py-3", data: { schedule_focus: visit.uid } do %>
                   <span class="w-16 shrink-0 text-sm font-semibold text-ink"><%= visit.time_label.delete_prefix("Arrive ") %></span>
-                  <span class="min-w-0 flex-1"><span class="block truncate font-medium text-ink"><%= visit.job.client.display_name %></span>
+                  <span class="min-w-0 flex-1"><span class="block truncate font-medium text-ink"><%= visit.job.client.display_name %><%= test_badge(visit.job.client) %></span>
                     <span class="block truncate text-sm2 text-muted"><%= visit.job.title %> · <%= crew_first_names(visit) %><%= " · #{visit.job.location.name}" if show_locations %><%= schedule_status_words(visit) %></span>
                     <% if (label = on_the_way_label(visit)) %><span class="block truncate text-sm2 font-semibold text-ink"><%= label %></span><% end %></span>
                   <span class="cal-dot cal-<%= s.visit_color(visit) %> mt-1.5" aria-hidden="true"></span>
@@ -178,7 +178,7 @@
               <% next concat(render("admin/schedule/follow_up", follow_up: visit, column:, schedule: s, as: :chip, own:)) if visit.is_a?(RequestFollowUp) %><%# JOB-07 %>
               <%= link_to admin_schedule_visit_path(visit, params_now), class: "cal-chip cal-#{s.visit_color(visit)}", id: schedule_visit_id(visit, column, s),
                           data: { turbo_frame: "schedule_visit", schedule_focus: visit.uid, **schedule_drag_data(visit, column) } do %>
-                <span class="block truncate font-semibold"><%= visit.job.client.display_name %> <span class="sr-only">, anytime <%= date.strftime("%A, %B %-d") %></span></span>
+                <span class="block truncate font-semibold"><%= visit.job.client.display_name %><%= test_badge(visit.job.client) %> <span class="sr-only">, anytime <%= date.strftime("%A, %B %-d") %></span></span>
                 <span class="block truncate"><%= visit.job.title %><%= ", #{visit.job.property.city}" if visit.job.property&.city.present? %> · <%= crew_first_names(visit) %><%= " · #{visit.job.location.name}" if show_locations %><%= schedule_status_words(visit) %></span>
               <% end %>
             <% end %>

@@ -218,6 +218,9 @@ Rails.application.routes.draw do
     # Guided onboarding (ACC-05)
     get "setup", to: redirect("/admin#setup-checklist", status: 302) # #289: an address people guess; the checklist is on Home
     get "setup/sample-quote", to: "onboarding#sample_quote", as: :sample_quote
+    post "setup/test-quote", to: "test_sends#quote", as: :test_quote # #618: try it on yourself
+    post "setup/test-invoice", to: "test_sends#invoice", as: :test_invoice
+    patch "clients/:client_id/archive-test", to: "test_sends#archive", as: :archive_test_client
     patch "setup/dismiss", to: "onboarding#dismiss", as: :dismiss_setup
     patch "setup/show", to: "onboarding#show", as: :show_setup
     patch "welcome/dismiss", to: "onboarding#dismiss_welcome", as: :dismiss_welcome

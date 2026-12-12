@@ -470,10 +470,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_280000) do
     t.datetime "last_activity_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.bigint "client_import_id"
     t.datetime "erased_at"
+    t.boolean "test_client", default: false, null: false
     t.index "business_id, lower((display_name)::text), id", name: "index_clients_on_business_and_name"
     t.index ["business_id", "created_at"], name: "index_clients_on_business_id_and_created_at"
     t.index ["business_id", "last_activity_at"], name: "index_clients_on_business_id_and_last_activity_at"
     t.index ["business_id"], name: "index_clients_on_business_id"
+    t.index ["business_id"], name: "index_clients_on_business_id_test", where: "test_client"
     t.index ["client_import_id"], name: "index_clients_on_client_import_id"
     t.index ["search_text"], name: "index_clients_on_search_text", opclass: :gin_trgm_ops, using: :gin
     t.index ["tags"], name: "index_clients_on_tags", using: :gin

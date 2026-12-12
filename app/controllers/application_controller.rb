@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
   include ImpersonationSupport # OPS-03
   include LocaleFromPath # PLT-24
 
-  helper_method :feature?, :current_user_session, :staff_viewer?, :staff_viewer_office?
+  helper_method :feature?, :current_user_session, :staff_viewer?, :staff_viewer_office?, :test_member_viewer?
 
   # Pages anyone may open, signed in or not: client links, the request form, the marketing
   # site. A browser whose session was ended elsewhere (ACC-06) is signed out quietly there and
@@ -31,6 +31,7 @@ class ApplicationController < ActionController::Base
   # elsewhere, so the staff previews and every other page answer no.
   def staff_viewer? = false
   def staff_viewer_office? = false
+  def test_member_viewer? = false # #618: ClientLinkAccess
 
   # This browser's session (ACC-06), for the account page.
   def current_user_session
