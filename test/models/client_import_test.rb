@@ -149,6 +149,13 @@ class ClientImportTest < ActiveSupport::TestCase
     end
   end
 
+  test "#657: the Problems tab keeps the first 200 problem rows; the counts cover every row" do
+    as_business(businesses(:one)) do
+      import = started("Name,Email\n" + (1..201).map { "Client #{_1}," }.join("\n"))
+      assert_equal [ 201, 200, "Import 0 clients (201 with problems)" ], [ import.problem_count, import.problem_rows.size, import.import_label ]
+    end
+  end
+
   test "likely duplicates are existing clients with the same email or phone" do
     as_business(businesses(:one)) do
       existing = Client.create!(display_name: "Maria", contact_methods_attributes: [ { kind: "phone", value: "(555) 010-0100" } ])

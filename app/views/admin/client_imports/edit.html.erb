@@ -46,7 +46,8 @@
                 end %>
   <%= card title: "Preview", subtitle:, flush: true do %>
     <% if first_rows.any? %>
-      <div class="px-5"><%= tabs({ "first" => "First rows", "problems" => "Problems" }, current: showing, label: "Preview", counts: { "problems" => @import.problem_count }, keep: %w[first], name: "show") %></div>
+      <div class="px-5" data-controller="tabs"><%= tabs({ "first" => "First rows", "problems" => "Problems" }, current: showing, label: "Preview", counts: { "problems" => @import.problem_count },
+                                                       keep: %w[first], name: "show", data: { tabs_target: "row" }) %></div>
     <% end %>
     <% if first_rows.empty? %>
       <p class="px-5 py-4 text-sm text-muted">Fix the columns above to see a preview.</p>
