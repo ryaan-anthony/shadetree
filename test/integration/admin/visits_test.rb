@@ -21,6 +21,7 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
   end
 
   def visits = as_business(@business) { @job.visits.in_order.to_a }
+  def book(day) = as_business(@business) { @job.visits.new(scheduled_on: Date.iso8601(day), timing: "anytime", assignee_ids: [ @tech.id ]).tap { _1.schedule!(by: users(:one)) } }
 
   test "after the business changes time zone, a visit keeps its clock time and saving only the crew keeps it" do
     @business.update!(timezone: "Pacific/Honolulu")
@@ -129,7 +130,7 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
       assert_select "button[aria-haspopup=dialog]", /Complete/
     end
     assert_select "#job-complete", count: 1, message: "one Complete, in the banner"
-    assert_match "visits not started yet are marked not needed", response.body, "the Complete box says what happens to them (#496)"
+    assert_match "Confirm what was done and which visits happened", response.body, "the Complete box asks about visits (#496, #643)"
     assert_equal "in_progress", @job.reload.status
 
     schedule(scheduled_on: "2026-11-30")
@@ -141,6 +142,45 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
     assert_select ".list li", text: /Cancelled: “Job completed”/, count: 0
     assert_select ".list li", /Not needed: job completed/
     assert_select "[data-status='visit:cancelled']", "Not needed"
+  end
+
+  # #643 (Dale): nobody tapped Start; completing the job marks the visits that happened done.
+  test "Complete lists open visits: today or earlier ticked Done, later ones not needed; each can be changed" do
+    book("2026-11-20") # past, never started
+    book("2026-11-23") # today
+    book("2026-11-30") # later
+    book("2026-12-02") # later, ticked by hand
+    past, today, later, extra = visits
+    get admin_job_path(@job)
+    assert_select "#job-complete-visits" do
+      assert_select "input[type=checkbox][name='visits[#{past.uid}]'][checked]"
+      assert_select "input[type=checkbox][name='visits[#{today.uid}]'][checked]"
+      assert_select "input[type=checkbox][name='visits[#{later.uid}]']:not([checked])"
+      assert_select "input[type=hidden][name='visits[#{later.uid}]'][value=not_needed]"
+    end
+    patch complete_admin_job_path(@job), params: { visits: { past.uid => "done", today.uid => "not_needed", later.uid => "not_needed", extra.uid => "done",
+                                                             "not-this-job" => "done" } } # only the job's own visits are read
+    assert_redirected_to admin_job_path(@job)
+    assert_equal "completed", @job.reload.status
+    statuses = visits.to_h { [ _1.id, [ _1.status, _1.started_at, _1.completed_at.present? ] ] }
+    assert_equal [ "completed", nil, true ], statuses[past.id], "done now, with no start time"
+    assert_equal "cancelled", statuses[today.id][0], "changed by hand"
+    assert_equal "cancelled", statuses[later.id][0]
+    assert_equal "completed", statuses[extra.id][0], "changed by hand"
+    get admin_job_path(@job)
+    assert_select ".list li", /Not needed: job completed/
+  end
+
+  test "a technician can't complete a job; without choices the defaults apply" do
+    book("2026-11-20")
+    book("2026-11-30")
+    past, later = visits
+    assert_permission_matrix(technician: false) { patch complete_admin_job_path(@job) }
+    assert_equal "scheduled", past.reload.status
+    sign_in users(:one)
+    post switch_admin_business_path, params: { business: @business.uid }
+    patch complete_admin_job_path(@job)
+    assert_equal [ "completed", "cancelled" ], [ past.reload.status, later.reload.status ]
   end
 
   test "a visit cancelled by hand with the reason \"Job completed\" still reads as cancelled" do

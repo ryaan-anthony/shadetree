@@ -65,6 +65,62 @@ class TimeTrackingTest < ActiveSupport::TestCase
   def summary = as_business(@business) { waiting&.summary }
   def edit(entry, to) = as_business(@business) { TimeTracking.edit!(entry.reload, by: @owner, started_at: at("08:00"), stopped_at: at(to), line: @pruning) }
 
+  # #643: the Complete dialog's hours ({ line => hours }), as the office confirms them.
+  def complete_with(hours)
+    by_id = hours.to_h { |line, value| [ line.id, value ] }
+    as_business(@business) { @job.reload.complete!(by: @owner, hours: by_id) }
+  end
+  def bill_lines = as_business(@business) { WorkBilling.bill_job!(@job.reload, by: @owner, discount: "all").line_items.to_h { [ _1.name, _1.quantity.to_d ] } }
+
+  test "#643 no timer (Rapid Rooter): the hours start at what was booked and bill it; another figure is office time with history" do
+    setup_job(hours: 2)
+    assert_equal 2, as_business(@business) { TimeTracking.completion_hours(@pruning.reload, @job.reload.done_so_far[@pruning.id]) }
+    complete_with(@pruning => "2")
+    assert_equal 2, bill_lines["Pruning"], "what was booked, not 0"
+    assert_empty as_business(@business) { TimeEntry.where(job_id: @job.id) }, "nothing different, nothing written"
+
+    setup_job(hours: 2)
+    complete_with(@pruning => "2.5")
+    entry = as_business(@business) { TimeEntry.where(job_id: @job.id).sole }
+    assert_equal [ @owner.id, 9000, "added" ], [ entry.user_id, entry.seconds, as_business(@business) { entry.changes_made.sole.action } ]
+    assert_equal 2.5, as_business(@business) { TimeTracking.tracked_hours(@pruning.reload) }
+    assert_equal 2.5, bill_lines["Pruning"], "within the estimate (the quote's 3 h free): billed"
+  end
+
+  test "#643 a short timer (Summit): 1 minute tracks 0 h; typing the real hour adds the rest as office time" do
+    setup_job(hours: 1)
+    add(@marcus, "09:00", "09:01")
+    assert_equal 0, as_business(@business) { TimeTracking.tracked_hours(@pruning.reload) }
+    error = assert_raises(TimeTracking::Refused) { complete_with(@pruning => "1.1") }
+    assert_match "steps of 15 minutes", error.message
+    complete_with(@pruning => "1")
+    assert_equal 1, bill_lines["Pruning"]
+    assert_one_figure("short timer")
+  end
+
+  test "#643 rounding to 1 minute takes any minute; less than tracked is refused; no visit confirms as typed" do
+    setup_job(hours: 2)
+    as_business(@business) { @business.update!(time_rounding_minutes: 1) }
+    add(@marcus, "09:00", "10:00")
+    error = assert_raises(TimeTracking::Refused) { complete_with(@pruning => "0.5") }
+    assert_match "To bill less, change its time under Time", error.message
+    complete_with(@pruning => "1.1") # 66 minutes
+    assert_equal 1.1, bill_lines["Pruning"]
+
+    setup_job(hours: 2)
+    as_business(@business) { @visit.reload.destroy! }
+    complete_with(@pruning => "1.5")
+    assert_equal 1.5, bill_lines["Pruning"], "no visit to put time on: confirmed as typed"
+  end
+
+  test "#643 bill actual hours: hours typed past the estimate bill on the Extra hours line" do
+    setup_job(hours: 5)
+    as_business(@business) { @business.update!(time_over_estimate: "bill_actual") }
+    complete_with(@pruning => "6")
+    assert_equal({ "Pruning" => 5, "Gutters" => 1, "Pruning: extra hours" => 1 }, bill_lines)
+    assert_one_figure("bill actual")
+  end
+
   test "rounding: each interval and its edges, nearest, a half up" do
     { 1 => [ [ 221 * 60 + 29, "3.6833" ], [ 221 * 60 + 30, "3.7" ] ], 5 => [ [ 152 * 60, "2.5" ], [ 153 * 60 - 1, "2.5833" ] ],
       6 => [ [ 2 * 60 + 59, "0" ], [ 3 * 60, "0.1" ] ], 10 => [ [ 4 * 60 + 59, "0" ], [ 5 * 60, "0.1667" ] ],

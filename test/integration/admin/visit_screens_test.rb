@@ -149,11 +149,11 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
       patch complete_ticked_admin_job_visits_path(job), params: { visit_ids: windows.first(2).map(&:uid) }
       assert_equal "2 visits marked done.", flash[:notice]
 
-      patch complete_admin_job_path(job)
+      patch complete_admin_job_path(job), params: { visits: { windows[2].uid => "not_needed" } } # #643: dated today, so ticked Done unless changed
       assert_equal "Job #{job.number} completed.", flash[:notice]
     end
     assert_equal "completed", job.reload.status
-    assert_equal %w[completed completed cancelled completed], windows.map { _1.reload.status }, "the one not started isn't needed; the one under way is done"
+    assert_equal %w[completed completed cancelled completed], windows.map { _1.reload.status }, "the one marked not needed is cancelled; the one under way is done"
     assert windows.all? { _1.starts_at == Time.utc(2027, 3, 14, 7) && _1.window_ends_at == Time.utc(2027, 3, 14, 8) }, "no time moved"
   end
 end

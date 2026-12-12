@@ -3,7 +3,7 @@ title: Turn an approved quote into a job
 summary: What happens when your client approves, how to record an approval they gave you by phone, and how a job takes the work from quote to invoice.
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-03
+reviewed: 2026-12-12
 screenshots:
   - name: job-page
     path: /admin/jobs/:job
@@ -78,8 +78,10 @@ which quote it came from.
 
 ## Plans change
 
-- Completing a job early closes visits that haven't started. They show as "Not needed: job
-  completed", and the client isn't emailed about them.
+- **Complete** lists the job's visits that are still open. Visits under way, or dated today or
+  earlier, are ticked **Done**, even if nobody tapped Start. Later ones aren't ticked, and are
+  marked "Not needed: job completed". Change any tick before you press **Complete job**. The
+  client isn't emailed about visits that weren't needed.
 - **Cancel job** stops a job the client no longer wants, with a reason. Its open visits are
   cancelled too. For a job from a quote, choose what happens to its work: **Rebook later** puts it
   back to do on the quote, and **Not going ahead** marks it as work that won't be done, with a note

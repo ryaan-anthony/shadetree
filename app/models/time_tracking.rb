@@ -338,6 +338,67 @@ module TimeTracking
 
   # --- Completion ------------------------------------------------------------------------------
 
+  # #643: where the Complete dialog's hours box starts for an hourly line: the tracked hours, else
+  # what the crew logged, else what the job booked (JOB-09: "else what was booked"). `logged`:
+  # Job#done_so_far's figure for it.
+  def completion_hours(line, logged)
+    return tracked_hours(line) if time_driven?(line)
+
+    logged.to_d.positive? ? logged.to_d : line.quantity.to_d
+  end
+
+  # #643: the Complete dialog's hours ({ job line id => hours }). A line left where it started
+  # confirms that; a different figure is written as office time (TimeTracking.add!, with its
+  # history) for the difference, so tracked time is what bills, never a typed quantity. Less than
+  # what's tracked is refused: change the entries. With no visit to put time on, the figure is
+  # confirmed as typed. Returns { line id => hours } to confirm as typed. The caller holds the
+  # quote's and the job's locks; the job is open and its timers stopped.
+  def hours_at_completion!(job, hours, by:)
+    return {} if hours.empty?
+
+    logged = job.done_so_far
+    minutes = job.business.time_rounding_minutes
+    hourly_lines(job).each_with_object({}) do |line, typed|
+      next unless (want = hours[line.id])
+
+      want = want.to_d
+      start = completion_hours(line, logged[line.id])
+      next typed[line.id] = want if want == start && !time_driven?(line)
+      next if want == start
+
+      tracked = time_driven?(line) ? tracked_hours(line) : 0
+      raise Refused, "#{line.name} has #{hours_label(tracked)} tracked. To bill less, change its time under Time." if want < tracked
+
+      extra = want - tracked
+      visit = completion_visit(job)
+      next typed[line.id] = want if extra.zero? || visit.nil? || by.nil?
+      raise Refused, "Type #{line.name}'s hours in steps of #{minutes} minutes (your time rounding), like #{hours_label(rounded_hours(extra * 3600, minutes) + tracked)}." if rounded_hours(extra * 3600, minutes) != extra
+
+      add_office_time!(job, visit, line, extra, by:)
+    end
+  end
+
+  # The visit office time goes on: the latest done or under way, else the latest dated by today,
+  # else the first.
+  def completion_visit(job)
+    visits = job.visits.where.not(status: "cancelled").order(:scheduled_on, :id).to_a
+    visits.reverse.find { _1.status.in?(%w[completed in_progress]) } || visits.reverse.find { _1.scheduled_on <= job.business.today } || visits.first
+  end
+
+  # `hours` of office time on `line`, ending now, in entries of at most 24 hours.
+  def add_office_time!(job, visit, line, hours, by:)
+    left = (hours * 3600).to_i
+    stop = Time.current
+    while left.positive?
+      length = [ left, TimeEntry::MAX_LENGTH.to_i ].min
+      entry = TimeEntry.create!(job:, visit:, user: by, job_line_item: line, started_at: stop - length, stopped_at: stop, source: "typed", created_by: by)
+      entry.changes_made.create!(user: by, action: "added")
+      apply!(job, [ entry ], by:, strict: false)
+      stop -= length
+      left -= length
+    end
+  end
+
   # Job#complete!: what each time-driven hourly line confirms (tracked time wins over a typed
   # number), and the hours past the estimate that bill on an Extra hours line.
   def for_completion(job, done)
