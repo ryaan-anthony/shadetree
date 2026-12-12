@@ -4,5 +4,6 @@
 Invoice <%= @invoice.number %><%= " - #{@invoice.title}" if @invoice.title %>
 <%= money(@payment.amount) %>: <%= @payment.method_detail || @payment.method_label %><%= " #{@payment.reference}" if @payment.reference && @payment.recorded? %>, received <%= l(@payment.received_on) %>
 <%= @balance.zero? ? "Paid in full" : "#{money(@balance)} left to pay" %>
-
+<% if @still_owed %>Total still owed, with <%= @still_owed.others.map(&:number).to_sentence %>: <%= money(@still_owed.total) %>
+<% end %>
 View the invoice: <%= client_link_url(@link.token) %>

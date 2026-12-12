@@ -293,6 +293,26 @@ class Invoice < ApplicationRecord
   def amount_paid = Money.new(amount_paid_cents, currency)
   def balance = Money.new([ total_cents - covered_cents, 0 ].max, currency)
 
+  # #644 (07-payments D5): the client's other invoices for the same quote or job that still owe
+  # something (sent or partly paid; never void or a draft), oldest first, so a page or PDF that
+  # credits one of them doesn't read as the last thing to pay.
+  def other_open_invoices
+    return [] unless quote_id || job_id
+
+    related = Invoice.where(id: InvoiceJob.where(job_id: invoice_jobs.select(:job_id)).select(:invoice_id))
+    related = related.or(Invoice.where(quote_id:)) if quote_id
+    related.where(client_id:, currency:, status: OUTSTANDING).where.not(id:).order(:sent_at, :id).to_a.select { _1.balance.positive? }
+  end
+
+  # #644: what the client still owes on this invoice and those others, or nil when there are no
+  # others. `own`: this invoice's balance (a receipt passes it as of its payment).
+  StillOwed = Data.define(:others, :total)
+
+  def still_owed(own = balance)
+    others = other_open_invoices
+    StillOwed.new(others:, total: others.sum(own, &:balance)) if others.any?
+  end
+
   # What counts against the total: what's been paid. PAY-07: for a deposit, also what was refunded
   # after it came off work invoices (take-backs bring that back, so it's never asked again here)
   # and what it no longer asks for (DepositInvoice#deposit_settlement). Other invoices have none of
@@ -549,7 +569,17 @@ class Invoice < ApplicationRecord
     # PAY-07: a deposit's balance moves with what's applied, taken back and no longer asked (only
     # when there's some, so other stored files stay as they are).
     deposit = ([ deposit_refunded_applied_cents, deposit_released_cents ] if deposit? && covered_cents != amount_paid_cents)
-    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, *pdf_details_fingerprint, *how_to_pay, *progress_fingerprint, *deposit ].join(":")
+    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, *pdf_details_fingerprint, *how_to_pay, *progress_fingerprint, *deposit, *owed_fingerprint ].join(":")
+  end
+
+  # #644: what's still due on the invoices it credits, and its other open invoices, move as they're
+  # paid (only when there are some, so other stored files stay as they are).
+  def owed_fingerprint
+    return [] if void?
+
+    credited = client_credits.map(&:first).select { _1.outstanding? && _1.balance.positive? }.map { [ _1.id, _1.balance.cents ] }
+    others = still_owed&.others.to_a.map { [ _1.id, _1.balance.cents ] }
+    credited.any? || others.any? ? [ "owed", *credited, "others", *others ].flatten : []
   end
 
   # QTE-09: a progress invoice's "Where the work stands" moves as the quote's work and billing do, so

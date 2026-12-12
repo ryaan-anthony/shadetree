@@ -41,6 +41,9 @@
         <p class="text-sm <%= invoice.overdue?(@business.today) ? "font-semibold text-danger" : "text-subtle" %>">
           <%= safe_join([ invoice.overdue?(@business.today) ? "Overdue: was due " : "Due ", local_date(invoice.due_on) ]) %></p>
       </div>
+      <% if (owed = invoice.still_owed) %><%# #644: the full picture, listed in the invoice below %>
+        <p class="mt-2 text-sm2 text-subtle" id="amount-still-owed"><%= link_to "Total still owed", "#invoice-still-owed", class: "font-medium text-ink underline underline-offset-2" %> with your other open invoices: <span class="money font-semibold text-ink"><%= money(owed.total) %></span></p>
+      <% end %>
       <% instructions = @business.payment_instructions if invoice.balance.positive? %>
       <% if invoice.online_payable? %>
         <%= render "client/invoices/pay", invoice:, client_link:, preview: %>

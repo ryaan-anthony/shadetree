@@ -9,6 +9,7 @@ class PaymentMailer < ClientMailer
     # What was left right after this payment, not when the email goes (a later one may be in).
     paid = @invoice.payments.unscope(:order).where(id: ..@payment.id).counted_sum.to_i # less refunds and lost disputes (PAY-04)
     @balance = Money.new([ @invoice.total_cents - @invoice.covered_cents(paid), 0 ].max, @invoice.currency) # PAY-07: as the invoice page counts it
+    @still_owed = @invoice.still_owed(@balance) # #644: and on the other open invoices for the same work
     @link = @invoice.client_link!
     subject = custom_subject("payment_receipt", MessageTemplate::Values.invoice(@invoice, link: @link, balance: @balance))
     client_mail subject: subject || "Receipt for invoice #{@invoice.number} from #{@sender.name}"
