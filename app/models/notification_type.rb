@@ -84,7 +84,7 @@ class NotificationType
     # JOB-04 (#496): "All visits done"; the kind keeps its first name (stored email choices).
     Definition.new(kind: "job_ready_to_invoice", label: "All visits done", hint: "The last visit on a job is done, so it's ready to complete and bill.",
                    permission: :office, email_by_default: true, icon: "check-circle"),
-    Definition.new(kind: "series_failed", label: "Repeating visits not booked", hint: "The next visits of a repeating quote or job couldn't be booked (told once until it works again).", # JOB-10, JOB-13
+    Definition.new(kind: "series_failed", label: "Repeating visits not booked", hint: "A repeating quote's next visits couldn't be booked (told once until it works again).", # JOB-10
                    permission: :office, email_by_default: true, icon: "alert-triangle", danger: true),
     # JOB-11: to the person whose timer is still running once the day's hours are over.
     Definition.new(kind: "timer_running", label: "Your timer is still running", hint: "At the end of the business's hours, if you forgot to stop it.",
