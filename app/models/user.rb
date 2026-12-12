@@ -114,6 +114,11 @@ class User < ApplicationRecord
   # A deleted account can't sign in (Devise asks this on every request).
   def active_for_authentication? = super && !deleted?
 
+  # #647: a locked account says so ("Too many attempts…"), though Devise's paranoid mode would say
+  # "Invalid email or password". An unknown address that fails as often gets the same words
+  # (SignInFailure), so the message still doesn't tell whether an account exists.
+  def unauthenticated_message = access_locked? ? :locked : super
+
   # Businesses this person is the only active Owner of, that others depend on: other active
   # members, or any clients, requests, quotes, jobs or invoices. Deletion waits until another
   # member is made an Owner (or Shadetree closes the business).

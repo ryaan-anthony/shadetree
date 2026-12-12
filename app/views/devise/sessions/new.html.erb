@@ -7,15 +7,16 @@
                           # PLT-24: on the English page, Spanish sign-up stays one tap away.
                           (tag.p(link_to(t("shared.marketing.language_hint.sign_up", locale: :es), new_user_registration_path(locale: :es), lang: "es", hreflang: "es", class: "hover:underline"), class: "mt-2 text-sm2") unless spanish) ].compact) } do %>
   <%= render "users/shared/google_button", remember: true %><%# ACC-10 %>
-  <%= form_for(resource, as: resource_name, url: session_path(resource_name), data: { turbo: false }) do |f| %><%# a new session means a new CSP nonce: load the next page in full (PLT-13) %>
+  <%= form_for(resource, as: resource_name, url: session_path(resource_name), data: { turbo: false, controller: "password-visibility", action: "submit->password-visibility#hide" }) do |f| %><%# a new session means a new CSP nonce: load the next page in full (PLT-13) %>
     <%= f.field :email, as: :email, autofocus: resource.email.blank?, autocomplete: "email", required: true %><%# filled in after confirming: the password is next %>
     <div class="field">
       <div class="mb-1.5 flex items-baseline justify-between">
         <%= f.label :password, class: "label mb-0" %>
         <%= link_to t("devise.sessions.new.forgot"), new_password_path(resource_name), class: "text-sm2 font-semibold text-canopy hover:underline" %>
       </div>
-      <%= f.password_field :password, autocomplete: "current-password", required: true, class: "input", autofocus: resource.email.present? %>
+      <%= f.password_field :password, autocomplete: "current-password", required: true, class: "input", autofocus: resource.email.present?, data: { password_visibility_target: "input" } %>
     </div>
+    <%= render "devise/shared/show_password" %>
     <% if devise_mapping.rememberable? %>
       <div class="field"><%= f.check :remember_me, label: t("devise.sessions.new.remember_me"), hint: t("devise.sessions.new.remember_me_hint") %></div>
     <% end %>

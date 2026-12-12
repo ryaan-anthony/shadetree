@@ -1,0 +1,10 @@
+<%# #647: after "Send reset link", the page itself says to check the inbox (a toast is easy to miss).
+    It never says whether the address has an account. %>
+<%= render layout: "devise/shared/card", locals: { title: t("devise.passwords.sent.title"), footer: render("devise/shared/links") } do %>
+  <div class="text-center" id="reset-sent">
+    <span class="empty-icon bg-success-50 text-success"><%= icon "mail" %></span>
+    <p class="mx-auto max-w-sm text-sm text-subtle" role="status"><%= t("devise.passwords.sent.body") %></p>
+    <p class="mx-auto mt-3 max-w-sm text-sm2 text-muted"><%= t("devise.passwords.sent.not_there") %></p>
+    <%= link_to t("devise.passwords.sent.again"), new_user_password_path, class: "#{button_classes(:secondary)} mt-5" %>
+  </div>
+<% end %>

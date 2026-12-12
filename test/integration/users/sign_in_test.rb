@@ -45,13 +45,43 @@ class Users::SignInTest < ActionDispatch::IntegrationTest
     assert_emails(1) { Devise.maximum_attempts.times { sign_in_with user.email, "wrong password" } }
     assert user.reload.access_locked?
 
+    assert_equal "Too many attempts. We've emailed you a link to unlock it.", flash[:alert] # #647
     sign_in_with user.email, "password123"
-    assert_response :unprocessable_entity # still locked, same generic message
-    assert_match(/Invalid email or password/i, flash[:alert])
+    assert_response :unprocessable_entity # still locked, even with the right password
+    assert_equal "Too many attempts. We've emailed you a link to unlock it.", flash[:alert]
 
     travel Devise.unlock_in + 1.minute do
       sign_in_with user.email, "password123"
       assert_redirected_to admin_root_path
+    end
+  end
+
+  test "an unknown address that fails as often gets the same lockout message, so it reveals nothing (#647)" do
+    cache, Rails.cache = Rails.cache, ActiveSupport::Cache::MemoryStore.new
+    known, unknown = [], []
+    Devise.maximum_attempts.times do
+      sign_in_with users(:two).email, "wrong password"
+      known << flash[:alert]
+      sign_in_with " Nobody@Example.com", "wrong password"
+      unknown << flash[:alert]
+    end
+    assert_equal known, unknown
+    assert_equal "Too many attempts. We've emailed you a link to unlock it.", unknown.last
+    assert_equal [ "Invalid email or password." ], unknown[0...-1].uniq
+
+    travel Devise.unlock_in + 1.minute do
+      sign_in_with "nobody@example.com", "wrong password"
+      assert_equal "Invalid email or password.", flash[:alert], "the count ends when a lock would"
+    end
+  ensure
+    Rails.cache = cache
+  end
+
+  test "sign-in has a Show password box, hidden until JavaScript runs" do
+    get new_user_session_path
+    assert_select "form[data-controller~='password-visibility'] [data-password-visibility-target=box][hidden]" do
+      assert_select "input#show-password[type=checkbox]"
+      assert_select "label", /Show password/
     end
   end
 

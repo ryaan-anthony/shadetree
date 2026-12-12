@@ -71,6 +71,11 @@ clear states for unconfirmed accounts.
   as that person already: unchanged. Someone else signed in: the #512 notice.
 - **Password reset to a never-confirmed address stays as is** (owner, 2026-12-01); the banner's
   "Wrong address? Change it" is the owner's fix.
+- **Lockout says so without revealing accounts** (#647, 2026-12-12): a locked account's sign-in
+  says "Too many attempts. We've emailed you a link to unlock it"; an address with no account
+  says the same after as many failures (10), for as long as a lock lasts (1 hour). After a reset,
+  "Save password and sign in" lands in the app (Home, or business setup), never a marketing page;
+  asking for a reset shows "Check your email" on the page. Sign-in and reset have "Show password".
 
 ## Implementation notes
 

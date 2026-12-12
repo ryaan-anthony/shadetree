@@ -295,9 +295,11 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     assert_select "form[action='/es/users/password']"
     assert_select "a[href='/es/users/sign_in']", "Iniciar sesión"
     post "/es/users/password", params: { user: { email: users(:one).email } }
-    assert_redirected_to "/es/users/sign_in"
+    assert_redirected_to "/es/users/password/sent"
     follow_redirect!
-    assert_includes response.body, "recibirás un enlace para restablecer tu contraseña (en inglés)"
+    assert_select "html[lang=es]"
+    assert_select "h1", "Revisa tu correo"
+    assert_includes response.body, "le enviamos un enlace para elegir una nueva contraseña (en inglés)"
   end
 
   test "signing in from /es goes on to the English app, with an English notice" do
