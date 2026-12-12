@@ -62,7 +62,7 @@ class Location < ApplicationRecord
   # Where clients reach this location. The primary location's come from the business profile.
   def address_lines = primary? ? business.address_lines : AddressLines.for(self)
   def contact_phone = primary? ? business.phone : phone || business.phone
-  def contact_email = primary? ? business.email : email || business.email
+  def contact_email = primary? || !email_confirmed? ? business.contact_email : email # #673: its own once confirmed
   # Named beside the business's name only while it has several locations.
   def contact_label = (name if business.multiple_locations?)
 

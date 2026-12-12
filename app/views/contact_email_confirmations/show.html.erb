@@ -1,0 +1,7 @@
+<% content_for :title, "Confirm this email" %>
+<%= render layout: "devise/shared/card", locals: {
+      title: "Confirm this email",
+      lede: "#{@record.email} will be the email for #{business.name}#{" (#{@record.name})" if @record.is_a?(Location)} on Shadetree. Clients will see it, and their replies will come to it." } do %>
+  <%= button_to "Confirm #{@record.email}", contact_email_confirmation_path(params[:token]), method: :patch, data: { turbo: false }, class: "#{button_classes(:primary, :lg)} w-full" %>
+  <p class="mt-4 text-center text-sm2 text-muted">If you don't know this business, close this page: your address isn't used until it's confirmed.</p>
+<% end %>

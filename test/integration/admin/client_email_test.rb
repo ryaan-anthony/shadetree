@@ -63,7 +63,7 @@ class Admin::ClientEmailTest < ActionDispatch::IntegrationTest
 
   # The 3-per-10-minutes rate limit uses the cache store, which is a null store in tests.
   test "send me a test email" do
-    @business.update!(email: "office@example.com")
+    @business.update!(email: "office@example.com", confirmed_email: "office@example.com")
     perform_enqueued_jobs { post admin_test_email_path }
     assert_redirected_to edit_admin_business_path(tab: "branding")
     mail = ActionMailer::Base.deliveries.last

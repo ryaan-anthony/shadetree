@@ -194,7 +194,10 @@ class Business < ApplicationRecord
   # Who clients deal with (CAT-07): a Location answers the same, for its documents.
   def contact_label = nil
   def contact_phone = phone
-  def contact_email = email
+  # #673 (D3): an unconfirmed business email isn't shown or replied to; the owner's confirmed
+  # sign-in email stands in until it's confirmed (CheckedContactDetails).
+  def contact_email = email_confirmed? ? email : (owner_sign_in_email if email.present?)
+  def owner_sign_in_email = (owner.email if owner&.confirmed?)
 
   # CAT-07: the location the profile describes, made with the business.
   def primary_location

@@ -6,7 +6,7 @@ class ClientMailerTest < ActionMailer::TestCase
 
   setup do
     @business = businesses(:one)
-    @business.update!(email: "office@oakline.example", phone: "555-380-0000", address_line1: "1 Main St", city: "Asheville", brand_color: "#9a3412")
+    @business.update!(email: "office@oakline.example", confirmed_email: "office@oakline.example", phone: "555-380-0000", address_line1: "1 Main St", city: "Asheville", brand_color: "#9a3412")
   end
 
   def send_test(to = "dana@example.com")

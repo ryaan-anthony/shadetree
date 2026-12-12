@@ -33,6 +33,10 @@ Your clients see your business details on every quote, invoice and email, so sta
    from your phone or computer; if it couldn't, **Home** says "Your times show in UTC". Press
    **Set your time zone** there to choose yours.
 6. Press **Save changes**.
+7. If you added or changed the business email, open the email we sent to that address and press
+   **Confirm this email**. Until then, clients see your sign-in email instead, and their replies go
+   there. No email? Under **Business email**, press **Send the link again**. Your own sign-in
+   email needs no link.
 
 ## What else is in Settings
 

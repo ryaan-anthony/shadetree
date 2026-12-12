@@ -6,9 +6,9 @@ class LocationDocumentsTest < ActionDispatch::IntegrationTest
 
   setup do
     @business = businesses(:one)
-    @business.update!(handle: "oakline", request_form_enabled: true, email: "office@example.com", plan_overrides: { "features" => { "locations" => true } })
+    @business.update!(handle: "oakline", request_form_enabled: true, email: "office@example.com", confirmed_email: "office@example.com", plan_overrides: { "features" => { "locations" => true } })
     as_business(@business) do
-      @north = Location.create!(name: "North yard", phone: "555-0177", email: "north@example.com", address_line1: "88 Ridge Rd", city: "Yonkers")
+      @north = Location.create!(name: "North yard", phone: "555-0177", email: "north@example.com", confirmed_email: "north@example.com", address_line1: "88 Ridge Rd", city: "Yonkers")
       @maria = Client.create!(display_name: "Maria Lopez", contact_methods_attributes: [ { kind: "email", value: "maria@example.com" } ],
                               properties_attributes: [ { address_line1: "1 Elm St", billing: true } ])
     end

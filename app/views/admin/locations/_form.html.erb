@@ -17,7 +17,7 @@
     <%= card title: "Contact details", subtitle: "Shown to clients on this location's quotes, invoices and emails." do %>
       <div class="grid gap-4 sm:grid-cols-2">
         <%= f.field :phone, as: :phone, optional: true, placeholder: "(555) 123-4567" %>
-        <%= f.field :email, as: :email, optional: true, placeholder: "north@example.com", help: "Replies go here. Empty: your business email." %>
+        <%= f.field :email, as: :email, optional: true, placeholder: "north@example.com", help: unconfirmed_email_help(f.object) || "Replies go here. Empty: your business email." %>
       </div>
     <% end %>
     <%= card title: "Address" do %>

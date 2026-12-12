@@ -8,6 +8,7 @@ one:
   plan: free
   phone: 555-0100
   email: business1@example.com
+  confirmed_email: business1@example.com # #673
   timezone: America/New_York
   website: https://business1.example.com
   currency: USD
@@ -28,6 +29,7 @@ two:
   plan: free
   phone: 555-0200
   email: business2@example.com
+  confirmed_email: business2@example.com
   timezone: America/Los_Angeles
   website: https://business2.example.com
   currency: USD

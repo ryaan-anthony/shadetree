@@ -101,7 +101,7 @@
 <% end %>
 
 <%# Outside the branding form: a button_to inside it would nest forms. %>
-<%= card title: "Client emails", subtitle: "Quotes and invoices go out as \"#{@business.name_was.presence || @business.name} via Shadetree\" with your branding. Replies go to #{@business.email.presence || "your business email"}.", class: "form-split mt-6" do %>
+<%= card title: "Client emails", subtitle: "Quotes and invoices go out as \"#{@business.name_was.presence || @business.name} via Shadetree\" with your branding. Replies go to #{@business.contact_email.presence || "your business email"}.", class: "form-split mt-6" do %>
   <div class="flex flex-wrap items-center gap-3">
     <%= button_to admin_test_email_path, class: button_classes(:secondary) do %><%= icon "mail" %> Send me a test email<% end %>
     <% if @business.email.blank? %>

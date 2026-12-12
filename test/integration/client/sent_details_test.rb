@@ -8,7 +8,7 @@ class Client::SentDetailsTest < ActionDispatch::IntegrationTest
 
   setup do
     @business = businesses(:one)
-    @business.update!(name: "Oakline Lawn", email: "office@oakline.example", phone: "555-380-0000", brand_color: "#0369a1",
+    @business.update!(name: "Oakline Lawn", email: "office@oakline.example", confirmed_email: "office@oakline.example", phone: "555-380-0000", brand_color: "#0369a1",
                       address_line1: "1 Yard Way", city: "Austin", logo: Rack::Test::UploadedFile.new(file_fixture("logo.png"), "image/png"))
     @owner = users(:one)
     as_business(@business) do

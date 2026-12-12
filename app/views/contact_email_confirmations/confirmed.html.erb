@@ -1,0 +1,7 @@
+<% content_for :title, "Email confirmed" %>
+<%= render layout: "devise/shared/card", locals: { title: "Email confirmed" } do %>
+  <div class="text-center">
+    <span class="empty-icon bg-success-50 text-success"><%= icon "check" %></span>
+    <p class="mx-auto max-w-sm text-sm text-subtle" role="status"><%= @record.email %> is confirmed. Clients of <%= business.name %> now see it, and their replies come here.</p>
+  </div>
+<% end %>
