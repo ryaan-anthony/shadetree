@@ -18,7 +18,8 @@ export default class extends Controller {
     if (!zone || ["UTC", "Etc/UTC", "Etc/GMT", "GMT"].includes(zone)) return
 
     if (![...select.options].some((option) => option.value === zone)) {
-      select.add(new Option(zone.replaceAll("_", " "), zone), 1)
+      // At the top, outside "United States" and "Everywhere else", whichever it belongs to.
+      select.insertBefore(new Option(zone.replaceAll("_", " "), zone), select.querySelector("optgroup"))
     }
     select.value = zone
   }

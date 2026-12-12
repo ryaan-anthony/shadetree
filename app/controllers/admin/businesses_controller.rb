@@ -11,7 +11,7 @@ class Admin::BusinessesController < Admin::BaseController
   before_action :refuse_while_suspended, only: %i[new create]
   before_action(only: %i[new create]) { redirect_to admin_access_ended_path if access_ended? } # #583
 
-  # First business after sign-up, or another one from the switcher. Only name and industry.
+  # First business after sign-up, or another one from the switcher. Name, industry and time zone.
   def new
     @business = current_user.owned_businesses.build
   end
@@ -20,7 +20,7 @@ class Admin::BusinessesController < Admin::BaseController
     @business = current_user.owned_businesses.build(params.require(:business).permit(:name, :industry, :timezone))
     @business.owner = current_user
     @business.locale = current_user.locale || I18n.default_locale.to_s # PLT-24: a sign-up from /es makes a Spanish business
-    @business.timezone = nil unless ActiveSupport::TimeZone[@business.timezone.to_s] # browser guess only
+    @business.timezone = nil unless ActiveSupport::TimeZone[@business.timezone.to_s] # #646: the picker, prefilled from the browser
 
     if Business.transaction { @business.save(context: %i[setup create]) }
       Analytics.track("Business Created", request:) # MKT-04
