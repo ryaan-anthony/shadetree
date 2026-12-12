@@ -32,7 +32,9 @@
     <div><dt><%= tax.rate.name %> (<%= tax.rate.percent.to_d.round(4).to_s("F").sub(/\.?0+\z/, "") %>%)<%= " included" if totals.prices_include_tax? %></dt><dd class="money"><%= money(tax.amount) %></dd></div>
   <% end %>
   <% client_credits.each do |invoice, amount| %>
-    <div class="quote-totals-credit"><dt>Credit from <%= invoice.number %></dt><dd class="money">−<%= money(amount) %></dd></div>
+    <%# #644: the owner's wording stays; an invoice credited that isn't fully paid says what's still due on it. %>
+    <% due = invoice.balance if invoice.outstanding? %>
+    <div class="quote-totals-credit"><dt>Credit from <%= invoice.number %><% if due&.positive? %> (billed earlier; <%= money(due) %> of it still due)<% end %></dt><dd class="money">−<%= money(amount) %></dd></div>
   <% end %>
   <%# PAY-07: deposits applied and refunded deposits taken back, after tax, for staff and clients alike. %>
   <% (quote.respond_to?(:after_tax_credits) ? quote.after_tax_credits : []).each do |credit| %>

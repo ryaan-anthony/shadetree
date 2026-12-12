@@ -11,6 +11,9 @@
     <p style="margin:10px 0 0;font-size:14px;font-weight:600;color:#0f172a;">
       <%= @balance.zero? ? "Paid in full" : "#{money(@balance)} left to pay" %>
     </p>
+    <% if @still_owed %>
+    <p style="margin:4px 0 0;font-size:13px;color:#64748b;">Total still owed, with <%= @still_owed.others.map(&:number).to_sentence %>: <strong style="color:#0f172a;"><%= money(@still_owed.total) %></strong></p>
+    <% end %>
   </td></tr>
 </table>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:<%= @branding.button_color %>;">

@@ -47,6 +47,21 @@
   </dl></div>
 <% end %>
 
+<%# #644 (07-payments D5): the other invoices for this work that still owe something, so paying
+    this one never reads as paying everything. Not on a void invoice. %>
+<% if !invoice.void? && (owed = invoice.still_owed) %>
+  <div class="quote-doc-totals" id="invoice-still-owed">
+    <p class="quote-doc-kicker">Still owed for this work</p>
+    <dl class="quote-totals mt-1">
+      <% owed.others.each do |other| %>
+        <div><dt><%= other.kind_label %> <%= other.number %>, due <%= local_date(other.due_on) %></dt><dd class="money"><%= money(other.balance) %></dd></div>
+      <% end %>
+      <div><dt>This invoice</dt><dd class="money"><%= money(invoice.balance) %></dd></div>
+      <div class="quote-totals-total"><dt>Total still owed</dt><dd class="money" id="invoice-total-still-owed"><%= money(owed.total) %></dd></div>
+    </dl>
+  </div>
+<% end %>
+
 <% if (progress = invoice.progress_summary) %><%# #506 (owner, 2026-12-01): how much of the work is billed %>
   <% work = progress[:source].is_a?(Quote) ? "quote" : "job" %>
   <div class="quote-doc-totals" id="invoice-progress-summary">

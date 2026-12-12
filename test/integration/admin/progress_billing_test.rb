@@ -117,7 +117,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     assert_select "#invoice-void", count: 0
 
     get client_link_path(as_business(@business) { final.client_link! }.token)
-    assert_select ".quote-doc-totals", /Credit from #{early.number}\s*−\$990\.00/, "with the tax the client paid (owner, 2026-11-23)"
+    assert_select ".quote-doc-totals", /Credit from #{early.number} \(billed earlier; \$990\.00 of it still due\)\s*−\$990\.00/, "with the tax the client paid (owner, 2026-11-23)"
     assert_select ".quote-doc-totals", text: /Billed earlier/, count: 0
     get client_link_path(as_business(@business) { early.client_link! }.token)
     assert_select ".quote-doc-kicker", "Progress invoice #{early.number}"
@@ -143,8 +143,8 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     post admin_job_invoices_path(job)
     final = as_business(@business) { Invoice.last.tap { _1.mark_sent!(by: users(:one), channel: "link") } }
     get client_link_path(as_business(@business) { final.client_link! }.token)
-    assert_select ".quote-doc-totals", /Credit from #{numbers.first}\s*−\$550\.00/, "the roof's $500 with its 10%"
-    assert_select ".quote-doc-totals", /Credit from #{numbers.last}\s*−\$500\.00/, "the gutters, untaxed"
+    assert_select ".quote-doc-totals", /Credit from #{numbers.first} \(billed earlier; \$550\.00 of it still due\)\s*−\$550\.00/, "the roof's $500 with its 10%"
+    assert_select ".quote-doc-totals", /Credit from #{numbers.last} \(billed earlier; \$500\.00 of it still due\)\s*−\$500\.00/, "the gutters, untaxed"
   end
 
   test "the quote and job pages don't query once per progress invoice" do
