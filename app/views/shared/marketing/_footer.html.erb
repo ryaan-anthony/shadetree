@@ -20,7 +20,7 @@
       <% end %>
     </div>
     <div class="mt-12 flex flex-col gap-2 border-t border-side-line pt-6 text-sm2 sm:flex-row sm:justify-between">
-      <p>© <%= Date.current.year %> Shadetree</p>
+      <p>© <%= Date.current.year %> Shadetree · <%= link_to t(".legal"), legal_path, class: "hover:text-white", id: "footer-legal" %></p>
       <p><%= t(".made_for") %></p>
     </div>
   </div>

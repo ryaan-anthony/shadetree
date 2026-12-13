@@ -36,7 +36,7 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     assert_select "#plan-pro a", "Try Pro free for 14 days"
     assert_select "#plan-business a", "Start with a Pro trial"
     assert_select "#main-cta a", "Start your 14-day Pro trial"
-    assert_select "#main-cta", /No card needed. Keep Free after, or pick a plan.*No contracts, cancel anytime · Export your data anytime/m
+    assert_select "#main-cta", /No card needed. Keep Free after, or pick a plan.*No setup fees, cancel anytime · Export your data anytime/m
     assert_select "#payback", "One extra job a month covers Pro."
     assert_select "#plan-free", /10 clients a month.*2 team members.*1 GB of photos and attachments/m
     assert_select "#plan-pro", /Unlimited clients.*5 team members.*50 GB of photos and attachments/m

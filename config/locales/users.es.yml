@@ -39,9 +39,9 @@ es:
         did_you_mean: "¿Quisiste decir %{email}?"
         use_suggestion: "Usar %{email}"
         keep_typed: "Dejar %{email}"
-        agree_html: "Acepto los %{terms} y la %{privacy} (en inglés)"
-        terms: "términos"
-        privacy: "política de privacidad"
+        agree_html: "Acepto los %{terms} y la %{privacy} (en inglés) en nombre de mi negocio."
+        terms: "Términos del servicio"
+        privacy: "Política de privacidad"
         create_account: "Crear cuenta"
     shared:
       show_password: "Mostrar contraseña"

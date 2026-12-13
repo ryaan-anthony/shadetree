@@ -6,12 +6,9 @@
 # `material: true` on a version means people who accepted an earlier one are asked to accept it
 # on their next sign-in (only Terms and Privacy are accepted). Whether a change is material is
 # the operator's call; it's set here, with the version.
-#
-# `draft: true` shows a "draft, pending legal review" banner (the text is drafted in-house and
-# must be reviewed before public launch, 11-marketing open question 2).
 class LegalDocument
-  Version = Data.define(:version, :effective_on, :summary, :material, :draft) do
-    def initialize(version:, effective_on:, summary:, material: false, draft: false) = super
+  Version = Data.define(:version, :effective_on, :summary, :material) do
+    def initialize(version:, effective_on:, summary:, material: false) = super
   end
 
   attr_reader :slug, :title, :description, :versions
@@ -31,21 +28,43 @@ class LegalDocument
 
   # The first published version. Not material: everyone who signed up before it accepted the
   # placeholder terms, and is taken to have accepted this (their version is blank).
-  FIRST = { version: "2026-11-18", effective_on: Date.new(2026, 11, 18), summary: "First version.", draft: true }.freeze
+  FIRST = { version: "2026-11-18", effective_on: Date.new(2026, 11, 18), summary: "First version." }.freeze
   ACCEPTED = %w[terms privacy].freeze
   # ACC-10: Sign in with Google. Not material (an option people choose; MKT-03 open question).
-  GOOGLE_SIGN_IN = { version: "2026-12-09", effective_on: Date.new(2026, 12, 9), draft: true,
+  GOOGLE_SIGN_IN = { version: "2026-12-09", effective_on: Date.new(2026, 12, 9),
                      summary: "Adds Sign in with Google: if you choose it, Google shares your name and email with us." }.freeze
 
+  # Ready for paid plans: the texts reviewed for launch. Material for the Terms and the Privacy
+  # Policy, so everyone who accepted an earlier version accepts these on their next visit.
+  PAID_LAUNCH = { version: "2026-12-13", effective_on: Date.new(2026, 12, 13) }.freeze
+
   ALL = [
-    new("terms", "Terms of Service", "The agreement between your business and Shadetree.", [ FIRST ]),
-    new("privacy", "Privacy Policy", "What we collect about you, why, and your choices.", [ FIRST, GOOGLE_SIGN_IN ]),
-    new("acceptable-use", "Acceptable Use Policy", "What Shadetree can't be used for.", [ FIRST ]),
-    new("data-processing", "Data Processing Summary", "How we handle your clients' data on your behalf.", [ FIRST ]),
-    new("subprocessors", "Sub-processors", "The companies that help us run Shadetree.",
-        [ FIRST, GOOGLE_SIGN_IN.merge(summary: "Adds Google, for people who choose Sign in with Google.") ]),
-    new("security", "Security & Trust", "How we protect your data.", [ FIRST ])
+    new("terms", "Terms of Service", "The agreement between your business and Shadetree.", [
+      FIRST,
+      PAID_LAUNCH.merge(material: true, summary: "Ready for paid plans. Limits the service to businesses; adds how you accept these terms, automatic renewal, trial (including trial extensions), grace-period and refund details (including yearly plans), Stripe payment terms, quotes, signatures and tax, availability and beta features, our intellectual property, suspension and termination rules (including inactive Free accounts), a clearer disclaimer and liability cap, your indemnity, governing law, legal notices and general terms.")
+    ]),
+    new("privacy", "Privacy Policy", "What we collect about you, why, and your choices, including US state privacy rights.", [
+      FIRST, GOOGLE_SIGN_IN,
+      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree, including error monitoring; adds where we process data, with website traffic passing through Cloudflare's network, your US state privacy rights, children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos.")
+    ]),
+    new("acceptable-use", "Acceptable Use Policy", "What Shadetree can't be used for.", [
+      FIRST,
+      PAID_LAUNCH.merge(summary: "Makes this policy part of our Terms of Service; adds rules on marketing messages, sensitive data, fraudulent invoicing and unlicensed work, and photos that invade privacy; aligns enforcement with the Terms.")
+    ]),
+    new("data-processing", "Data Processing Summary", "How we handle your clients' data on your behalf (our data processing terms).", [
+      FIRST,
+      PAID_LAUNCH.merge(summary: "Becomes our data processing agreement: adds processing details, service-provider commitments, staff confidentiality, 30 days' notice of new sub-processors with a right to object, where data is stored, breach notice within 72 hours, deletion details, audits and how to get a signed copy; confirms we don't send text messages.")
+    ]),
+    new("subprocessors", "Sub-processors", "The companies that help us run Shadetree, and where.", [
+      FIRST, GOOGLE_SIGN_IN.merge(summary: "Adds Google, for people who choose Sign in with Google."),
+      PAID_LAUNCH.merge(summary: "Names the companies we use (Amazon Web Services, Cloudflare, Google, Sentry and Stripe) and what each does, including Cloudflare for delivering the website and Google Cloud Storage for database backups, and says our app and live database run on our own servers; adds where each company processes data; clarifies that Stripe collects card details directly; gives 30 days' notice of new sub-processors.")
+    ]),
+    new("security", "Security & Trust", "How we protect your data.", [
+      FIRST,
+      PAID_LAUNCH.merge(summary: "Adds how files and backups are encrypted at rest, how we respond to incidents, and a safe harbor for security researchers; makes our descriptions of data separation, passwords, audit logs and client links more precise; points to the Privacy Policy for your rights.")
+    ])
   ].index_by(&:slug).freeze
+
 
   def self.find(slug) = ALL.fetch(slug.to_s) { raise ActiveRecord::RecordNotFound, "No legal document #{slug}" }
   def self.terms = find("terms")

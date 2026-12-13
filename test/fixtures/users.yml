@@ -7,6 +7,9 @@ one:
   last_name: Doe
   confirmed_at: <%= Time.current %>
   confirmation_token: <%= SecureRandom.hex(10) %>
+  terms_accepted_at: <%= Time.current %>
+  terms_version: <%= LegalDocument.terms.current.version %>
+  privacy_version: <%= LegalDocument.privacy.current.version %>
 
 two:
   email: user2@example.com
@@ -15,6 +18,9 @@ two:
   last_name: Smith
   confirmed_at: <%= Time.current %>
   confirmation_token: <%= SecureRandom.hex(10) %>
+  terms_accepted_at: <%= Time.current %>
+  terms_version: <%= LegalDocument.terms.current.version %>
+  privacy_version: <%= LegalDocument.privacy.current.version %>
 
 unconfirmed:
   email: unconfirmed@example.com
@@ -23,4 +29,7 @@ unconfirmed:
   last_name: User
   confirmed_at: nil
   confirmation_token: <%= SecureRandom.hex(10) %>
+  terms_accepted_at: <%= Time.current %>
+  terms_version: <%= LegalDocument.terms.current.version %>
+  privacy_version: <%= LegalDocument.privacy.current.version %>
   confirmation_sent_at: <%= Time.current %>

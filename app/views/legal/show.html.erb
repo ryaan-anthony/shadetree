@@ -14,9 +14,6 @@
   <% unless current %>
     <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="note">This version was replaced. <%= link_to "Read the current version", legal_document_path(@document.slug), class: "font-semibold underline" %>.</div>
   <% end %>
-  <% if @version.draft %>
-    <div class="mt-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900" role="note" id="draft-notice">This is a draft, published so you can see how we intend to work. It's being reviewed by a lawyer and may change before we take payments.</div>
-  <% end %>
   <article class="legal-text mt-8"><%= render template: @document.template(@version) %></article>
 
   <section class="mt-12 border-t border-gray-200 pt-6" aria-labelledby="history-h" id="change-history">

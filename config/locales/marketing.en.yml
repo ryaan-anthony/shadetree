@@ -82,7 +82,7 @@ en:
       nothing_deleted: "Nothing is deleted: anything above %{free}’s limits stays, but new work beyond them waits until there’s room, and a bigger team is brought within %{free}’s size (see “%{people_question}”)."
       any_time: "You can choose a plan any time, before or after the trial ends."
     cta_promises:
-      - "No contracts, cancel anytime"
+      - "No setup fees, cancel anytime"
       - "Export your data anytime"
     plans:
       # #615: plans meter clients served.
@@ -151,7 +151,7 @@ en:
         - "Clients get a confirmation and a reminder the day before"
         - "Technicians see only what they need. Prices stay private unless you choose otherwise"
       pricing_title: "Start free. Move up as you grow."
-      pricing_text: "Every plan has the whole workflow: requests, quotes, scheduling, invoices and payments. Plans differ by how many clients you serve each month and who’s on your team. No setup fees, no contracts."
+      pricing_text: "Every plan has the whole workflow: requests, quotes, scheduling, invoices and payments. Plans differ by how many clients you serve each month and who’s on your team. No setup fees, cancel anytime."
       per_month: "/month"
       compare_plans: "Compare plans"
       promises_title: "Built for small businesses, and fair to them."
@@ -264,7 +264,7 @@ en:
   pricing:
     index:
       title: "Pricing"
-      description: "Free to start, with the whole workflow. Paid plans by how many clients you serve each month. No contracts, no setup fees."
+      description: "Free to start, with the whole workflow. Paid plans by how many clients you serve each month. No setup fees, cancel anytime."
       monthly_status: "Showing monthly prices: %{plans}."
       monthly_status_plan: "%{plan} %{price} a month"
       yearly_status: "Showing yearly prices: %{plans}."
@@ -279,7 +279,7 @@ en:
       recommended: "Recommended"
       # #615: one plain payback line by the monthly/yearly switch, with no invented numbers.
       payback: "One extra job a month covers %{plan}."
-      forever: "forever"
+      forever: "no time limit"
       per_month: "/ month"
       no_card: "No card needed"
       billed_monthly: "billed monthly"
@@ -290,11 +290,16 @@ en:
       powered_by: "Shows “Powered by Shadetree” on client pages and emails"
       trial: "A new business starts with a %{days}-day %{plan} trial, no card needed, then moves to Free unless you choose a plan."
       starts_free: "Every account starts on Free."
-      choose_plan: "Owners choose a paid plan in Settings → Plan and pay by card; switch or cancel any time."
+      choose_plan: "Owners choose a paid plan in Settings → Plan and pay by card."
+      # Auto-renewal and refunds, shown before anyone buys (Terms §6).
+      renewal_html: "<strong>Paid plans renew automatically each month or year until you cancel in Settings → Plan.</strong> Cancel any time; your plan runs to the end of the period you’ve paid for. We don’t refund partial periods, including unused months of a yearly plan."
+      see_terms_html: "See our %{terms}."
+      terms: "Terms of Service"
+      terms_ending: "Terms §11"
       currency: "Prices in %{currencies}."
       currency_tax: "Prices in %{currencies}, plus sales tax where it applies."
       # #615 (storage) and #626 (inactive Free accounts).
-      small_print: "Quotes, invoices and receipts (PDFs) never count toward storage. A Free account with no activity for 6 months is closed after 30 days’ notice by email."
+      small_print_html: "Quotes, invoices and receipts (PDFs) never count toward storage. A Free account with no activity for 6 months is closed after 30 days’ notice by email (%{terms})."
       every_plan: "Included on every plan"
       free_included: "Free included."
       included:
@@ -317,7 +322,7 @@ en:
       people_answer: "No. Each plan includes a number of team members%{free_plan}. If you move to a plan with fewer, invitations not yet accepted are withdrawn first, then the people who joined most recently lose access (never the owner). Your plan page tells you who before you switch, so you can choose who stays by deactivating others first. Nothing they did is deleted."
       people_free_plan: " (%{team} on %{plan})"
       cancel_question: "Can I cancel any time?"
-      cancel_answer: "Yes. There’s no contract and no setup fee. Cancel in Settings → Plan: your plan runs to the end of what you’ve paid for, then you’re on Free, with nothing deleted."
+      cancel_answer: "Yes. There’s no setup fee, and paid plans renew automatically until you cancel. Cancel in Settings → Plan: your plan runs to the end of what you’ve paid for, then you’re on Free, with nothing deleted. We don’t refund partial periods, so if you cancel a yearly plan early you keep paid features until the year ends, but unused months aren’t refunded."
       storage_question: "How much room is there for photos and files?"
       # %{sizes}: "1 GB on Free, 50 GB on Pro and 150 GB on Business"
       storage_answer: "Photos and attachments have room on every plan: %{sizes}. Quotes, invoices and receipts (the PDFs Shadetree makes) never count, on any plan."

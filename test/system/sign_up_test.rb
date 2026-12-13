@@ -6,7 +6,7 @@ class SignUpTest < ApplicationSystemTestCase
   def fill_in_the_rest
     fill_in "First name", with: "Ana"
     fill_in "Password", with: "long enough phrase"
-    check "I agree to the terms and privacy policy"
+    check "I agree to the Terms of Service and Privacy Policy on behalf of my business."
   end
 
   test "a mistyped mail domain gets a suggestion that can be taken or turned down" do

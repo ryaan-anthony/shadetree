@@ -34,6 +34,14 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     assert_equal({ business_uid: @business.uid }, customer[:metadata])
     assert_equal [ @business.name, nil ], customer.values_at(:name, :email), "no personal details are sent"
     assert_equal customer[:id], @business.reload.stripe_customer_id
+    notice = session.dig(:custom_text, :submit, :message) # Terms §6, by the Subscribe button
+    assert_match "renews automatically every year", notice
+    assert_match "We don't refund partial periods, including unused months of a yearly plan.", notice
+    assert_equal({ terms_of_service: "required" }, session[:consent_collection], "agreement to the Terms is required and recorded by Stripe")
+    acceptance = session.dig(:custom_text, :terms_of_service_acceptance, :message)
+    assert_includes acceptance, "(#{request.base_url}/terms)", "the Terms of this app's own host, not production's"
+    assert_match "automatic renewal", acceptance
+    assert_equal LegalDocument.terms.current.version, session.dig(:metadata, :terms_version_in_force)
     yearly = stripe.prices.find { _1[:lookup_key] == "shadetree_pro_yearly" }
     assert_equal [ { price: yearly[:id], quantity: 1 } ], session[:line_items]
     assert_equal [ "subscription", customer[:id], @business.uid, { enabled: true } ], session.values_at(:mode, :customer, :client_reference_id, :automatic_tax)
