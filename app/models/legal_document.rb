@@ -57,11 +57,11 @@ class LegalDocument
     ]),
     new("subprocessors", "Sub-processors", "The companies that help us run Shadetree, and where.", [
       FIRST, GOOGLE_SIGN_IN.merge(summary: "Adds Google, for people who choose Sign in with Google."),
-      PAID_LAUNCH.merge(summary: "Names the companies we use (Amazon Web Services, Cloudflare, Google and Stripe) and what each does, and says our app, database and analytics run on our own servers; adds where each company processes data; clarifies that Stripe collects card details directly; gives 30 days' notice of new sub-processors.")
+      PAID_LAUNCH.merge(summary: "Names the companies we use (Amazon Web Services, Cloudflare, Google and Stripe) and what each does, and says our app and database run on our own servers; adds where each company processes data; clarifies that Stripe collects card details directly; gives 30 days' notice of new sub-processors.")
     ]),
     new("security", "Security & Trust", "How we protect your data.", [
       FIRST,
-      PAID_LAUNCH.merge(summary: "Adds how files and backups are encrypted, how we respond to incidents, and a safe harbor for security researchers; makes our descriptions of data separation, passwords, audit logs and client links more precise; points to the Privacy Policy for your rights.")
+      PAID_LAUNCH.merge(summary: "Adds how files are encrypted, how we respond to incidents, and a safe harbor for security researchers; makes our descriptions of data separation, passwords, audit logs and client links more precise; points to the Privacy Policy for your rights.")
     ])
   ].index_by(&:slug).freeze
 

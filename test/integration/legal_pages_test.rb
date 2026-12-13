@@ -75,6 +75,15 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "2026-12-13", "2026-12-13" ], [ user.reload.terms_version, user.privacy_version ]
   end
 
+  test "the pages claim nothing that isn't set up: no S3 or encrypted backups, no self-hosted analytics" do
+    LegalDocument::ALL.each_value do |document|
+      get legal_document_path(document.slug, "2026-12-13")
+      assert_no_match(/Amazon S3|\bS3\b|encrypted (database )?backups|backups are encrypted|off-site|self-hosted|anonymous ID|analytics/i, response.body, document.slug)
+    end
+    get legal_document_path("subprocessors")
+    assert_select "td", text: /Amazon SES: delivers the emails/
+  end
+
   test "the footer names Shadetree and links the legal hub; the pricing page discloses renewal and refunds" do
     get pricing_path
     assert_select "footer p", /© \d{4} Shadetree · Legal/

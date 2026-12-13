@@ -7,7 +7,6 @@
   <div><dt>Your business:</dt> <dd>what you enter (name, contact details, logo, settings) and what you create (clients, quotes, jobs, invoices, photos). We remove location data (EXIF/GPS) from photos when they're uploaded.</dd></div>
   <div><dt>Sign-in and security:</dt> <dd>the browsers you're signed in on, IP addresses and times, so you can see your sessions and we can stop abuse. When you accept our terms, we record which versions you accepted, and when.</dd></div>
   <div><dt>Billing:</dt> <dd>your plan, billing contact, billing address where needed for tax, and payment history. Card details are entered directly with our payment provider, Stripe, and handled under <%= link_to "Stripe's privacy policy", "https://stripe.com/privacy" %>. We never see or store full card numbers.</dd></div>
-  <div><dt>Visits to our website:</dt> <dd>counted by analytics we run on our own servers, without cookies. Your IP address and browser are used only to make an anonymous ID that changes every day, and aren't kept.</dd></div>
   <div><dt>Technical records:</dt> <dd>our servers log requests (IP address, page, time and browser) to keep Shadetree running and stop abuse, and browsers may report security errors to us.</dd></div>
   <div><dt>Messages:</dt> <dd>what you send us when you contact us.</dd></div>
 </dl>
@@ -26,14 +25,14 @@
 <p>We only use cookies that Shadetree needs to work: keeping you signed in, remembering this browser, and protecting forms. We don't use advertising or tracking cookies, so there's no cookie banner. When you pay by card, or choose Continue with Google, those pages are provided by Stripe or Google, which may set their own strictly necessary cookies for security and fraud prevention under their own policies.</p>
 
 <h2 id="who-else">Who else handles it</h2>
-<p>We run Shadetree's app and database on our own servers. A few companies help us with the rest: Amazon Web Services (encrypted database backups and sending email), Cloudflare (file storage, and forwarding email sent to our addresses), Google (Sign in with Google, and email inbox hosting for support and legal inquiries) and Stripe (billing and payments). They're listed on our <%= link_to "Sub-processors", legal_document_path("subprocessors") %> page and may only use the data to provide their service to us.</p>
+<p>We run Shadetree's app and database on our own servers. A few companies help us with the rest: Amazon Web Services (sending email), Cloudflare (file storage, and forwarding email sent to our addresses), Google (Sign in with Google, and email inbox hosting for support and legal inquiries) and Stripe (billing and payments). They're listed on our <%= link_to "Sub-processors", legal_document_path("subprocessors") %> page and may only use the data to provide their service to us.</p>
 
 <h2 id="retention">How long we keep it</h2>
 <ul>
-  <li>Account and business data: while your account is open. When you delete your account, your personal details are removed from our live systems immediately and purged from our encrypted backups within about a year, as those backups expire. Until then, backups are kept isolated, aren't used for anything else, and are only used to restore Shadetree after a failure. Records a business keeps (like invoices you created) stay with that business, without your name.</li>
+  <li>Account and business data: while your account is open. When you delete your account, your personal details are removed from our live systems immediately and purged from our backups within about a year, as those backups expire. Until then, backups are only used to restore Shadetree after a failure. Records a business keeps (like invoices you created) stay with that business, without your name.</li>
   <li>Sign-in records: until the session ends or expires. Records not used for 90 days are deleted the next time that person signs in.</li>
   <li>Server logs and abuse-prevention records: a short time, normally days. Our logs are capped by file size rather than a fixed number of days: once a log reaches its size limit, it rotates automatically and the oldest entries are deleted.</li>
-  <li>Backups: daily backups for 30 days, and one a month for about a year, kept encrypted and only used to restore Shadetree after a failure.</li>
+  <li>Backups: daily backups for 30 days, and one a month for about a year, only used to restore Shadetree after a failure.</li>
   <li>Messages you send us through the contact form: two years (ones that look like spam, 30 days). Each message (except ones that look like spam) is also emailed to our support inbox, which is hosted by Google; when you ask us to delete your messages, we delete those emails too.</li>
   <li>Billing records: as long as tax law requires.</li>
 </ul>

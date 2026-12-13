@@ -124,14 +124,16 @@ class Billing::Checkout
     remote && Billing::SubscriptionSync.refresh!(@business, remote.id)
   end
 
-  # Shown by Stripe Checkout's Subscribe button: auto-renewal, how to cancel and refunds (Terms §6).
-  def self.renewal_notice(interval, terms_url)
+  # Shown by Stripe Checkout above the Subscribe button: auto-renewal, how to cancel and refunds (Terms §6).
+  def self.renewal_notice(interval)
     period = interval.to_s == "yearly" ? "year" : "month"
     "Your plan renews automatically every #{period} at the price shown, plus any tax, until you cancel. " \
       "Cancel any time in Shadetree under Settings → Plan; your plan runs to the end of the period you've paid for. " \
-      "We don't refund partial periods, including unused months of a yearly plan. " \
-      "By subscribing, you agree to our Terms of Service: #{terms_url}"
+      "We don't refund partial periods, including unused months of a yearly plan."
   end
+
+  # Next to the checkbox Checkout requires (consent_collection): the Terms of this app's own host.
+  def self.terms_acceptance(terms_url) = "I agree to the [Terms of Service](#{terms_url}), including automatic renewal and no refunds of partial periods."
 
   attr_reader :plan_url
 
@@ -145,7 +147,11 @@ class Billing::Checkout
       subscription_data: { metadata: { business_uid: @business.uid }, trial_end: self.class.trial_kept_until(@business)&.to_i }.compact,
       metadata: { business_uid: @business.uid, terms_version_in_force: LegalDocument.terms.current.version },
       automatic_tax: { enabled: Billing.automatic_tax? }, customer_update: { address: "auto", name: "auto" },
-      custom_text: { submit: { message: self.class.renewal_notice(interval, URI.join(plan_url, "/terms").to_s) } }
+      # The checkbox records agreement to the Terms (session.consent.terms_of_service == "accepted").
+      # Stripe needs a Terms of Service URL under Settings → Public details in the dashboard for it.
+      consent_collection: { terms_of_service: "required" },
+      custom_text: { submit: { message: self.class.renewal_notice(interval) },
+                     terms_of_service_acceptance: { message: self.class.terms_acceptance(URI.join(plan_url, "/terms").to_s) } }
     )
     session.url
   end
