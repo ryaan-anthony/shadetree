@@ -11,6 +11,7 @@ def demo_user(email, first_name, last_name, password)
       user.password = password
       user.skip_confirmation!
     end
+    user.accept_legal_terms!(save: false) if user.terms_version.blank? || user.legal_documents_to_accept.any? # demo people have accepted the current Terms
     user.save!
   end
 end

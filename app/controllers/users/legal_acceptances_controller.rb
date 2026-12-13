@@ -18,7 +18,7 @@ class Users::LegalAcceptancesController < ApplicationController
       return render(:show, status: :unprocessable_content)
     end
 
-    current_user.accept_legal_terms!
+    current_user.accept_legal_terms!(context: LegalAcceptance.context(request, "reacceptance"))
     redirect_to url_from(session.delete(:after_legal_acceptance)) || admin_root_path, notice: "Thanks. You're all set."
   end
 end

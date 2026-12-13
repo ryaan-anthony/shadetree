@@ -21,6 +21,7 @@ class Users::GoogleSignUpsController < ApplicationController
     @user = User.new(params.require(:user).permit(:first_name, :last_name, :terms_of_service)
                            .merge(email: @google.email, confirmed_at: Time.current, google_uid: @google.uid, google_linked_at: Time.current))
     @user.new_record_from_sign_up = true
+    @user.legal_acceptance_context = LegalAcceptance.context(request, "google_signup")
     @user.assign_random_password
     @user.skip_confirmation_notification!
     return render(:new, status: :unprocessable_content) unless @user.save

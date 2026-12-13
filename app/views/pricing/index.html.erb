@@ -80,8 +80,9 @@
       <p class="text-sm2 text-subtle"><%= trial_cta_note %></p>
       <p class="text-sm2 text-subtle"><%= cta_promises.join(" · ") %></p>
     </div>
-    <p class="mt-6 text-center text-sm2 text-muted"><% if (trial = Billing.trial_plan) %><%= t(".trial", days: Billing.trial_days, plan: plan_name(trial)) %><% else %><%= t(".starts_free") %><% end %> <%= t(".choose_plan") %> <%= t(Billing.automatic_tax? ? ".currency_tax" : ".currency", currencies: @plans.map(&:currency).uniq.to_sentence) %>
-      <%= t(".small_print") %></p>
+    <p class="mt-6 text-center text-sm2 text-muted"><% if (trial = Billing.trial_plan) %><%= t(".trial", days: Billing.trial_days, plan: plan_name(trial)) %><% else %><%= t(".starts_free") %><% end %> <%= t(".choose_plan") %> <%= t(".renewal_html") %> <%= t(Billing.automatic_tax? ? ".currency_tax" : ".currency", currencies: @plans.map(&:currency).uniq.to_sentence) %>
+      <%= t(".see_terms_html", terms: link_to(t(".terms"), terms_path(anchor: "billing", lang: ("es" if I18n.locale == :es)), class: "underline")) %></p>
+    <p class="mt-2 text-center text-sm2 text-muted" id="pricing-small-print"><%= t(".small_print_html", terms: link_to(t(".terms_ending"), terms_path(anchor: "ending", lang: ("es" if I18n.locale == :es)), class: "underline")) %></p>
   </section>
 
   <section class="mx-auto max-w-6xl px-5 pt-14 sm:px-8" aria-labelledby="every-plan">

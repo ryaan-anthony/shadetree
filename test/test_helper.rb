@@ -12,6 +12,14 @@ require_relative "../config/environment"
 require "rails/test_help"
 Dir[File.expand_path("support/**/*.rb", __dir__)].each { |file| require file }
 
+# The Terms and Privacy Policy in force are material versions (LegalDocument::PAID_LAUNCH): people
+# a test makes have accepted them, unless the test says otherwise, so they aren't stopped at
+# "accept the new terms" (LegalPagesTest covers that).
+User.before_create do
+  self.terms_version ||= LegalDocument.terms.current.version
+  self.privacy_version ||= LegalDocument.privacy.current.version
+end
+
 # Rails 8 loads routes lazily; Devise builds its user mappings when routes load. Load them up
 # front so tests that sign users in before the first request don't fail intermittently.
 Rails.application.reload_routes_unless_loaded

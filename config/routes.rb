@@ -519,6 +519,12 @@ Rails.application.routes.draw do
   get "legal", to: "legal#index", as: :legal
   # QA #274: short links people type or guess.
   get "security", to: redirect("/legal/security")
+  # The legal pages are only in English: their Spanish addresses go to them, with a note that the
+  # English version is the one that applies (and so do sign-up's links on a Spanish page).
+  get "es/terms", to: "legal#spanish", defaults: { slug: "terms" }
+  get "es/privacy", to: "legal#spanish", defaults: { slug: "privacy" }
+  get "es/legal", to: "legal#spanish"
+  get "es/legal/:slug", to: "legal#spanish", constraints: { slug: /[a-z-]+/ }
   # OPS-06: the help centre, public (members are sent to the copy in the app)
   get "help", to: "help#index", as: :help
   get "help/:slug", to: "help#show", as: :help_article, constraints: { slug: /[a-z0-9-]+/ }

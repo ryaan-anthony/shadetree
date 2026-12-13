@@ -1,0 +1,14 @@
+<p>These companies help us run Shadetree. Each only receives the data it needs to provide its service to us, and is bound by a written contract to protect it and use it only for that service.</p>
+<p>We run Shadetree's app and live database on our own servers. Our website analytics are self-hosted too.</p>
+<div class="overflow-x-auto">
+  <table>
+    <thead><tr><th scope="col">Service</th><th scope="col">What it does</th><th scope="col">Data</th><th scope="col">Location</th></tr></thead>
+    <tbody>
+      <tr><td>Amazon Web Services, Inc.</td><td>Amazon S3: stores our off-site database backups, encrypted before they leave our server. Amazon SES: delivers the emails Shadetree sends</td><td>Backups: all Shadetree data (encrypted). Email: email addresses and message content</td><td>United States</td></tr>
+      <tr><td>Cloudflare, Inc.</td><td>Cloudflare R2: stores files (photos, attachments and invoice PDFs). Cloudflare Email Routing: forwards email sent to Shadetree addresses</td><td>Files you and your clients upload, and PDFs Shadetree creates; names, email addresses and content of emails sent to us</td><td>United States</td></tr>
+      <tr><td>Google LLC</td><td>“Continue with Google” sign-in, for people who choose it; email inbox hosting for support and legal inquiries</td><td>Name, email address and Google account ID of people who use Google sign-in; names, email addresses and content of messages sent to us</td><td>United States</td></tr>
+      <tr><td>Stripe, Inc.</td><td>Subscription billing and, if a business turns it on, online payments from its clients</td><td>Billing contacts, payment amounts and transaction details. Stripe collects card and bank details directly; Shadetree never sees or stores full card numbers.</td><td>United States</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>We'll update this page, and email account owners, at least 30 days before a new sub-processor starts handling customer data. You can object as described in our <%= link_to "Data Processing Summary", legal_document_path("data-processing", anchor: "subprocessors") %>.</p>

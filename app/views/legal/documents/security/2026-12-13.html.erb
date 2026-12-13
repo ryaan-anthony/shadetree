@@ -1,0 +1,32 @@
+<p>Your business and your clients trust us with their details. Here's how we look after them.</p>
+
+<h2 id="your-data">Your data</h2>
+<ul>
+  <li>Each business's data is logically separated, and access is checked on every request. These controls are designed and tested to stop one business from seeing another's data.</li>
+  <li>Data is encrypted in transit (HTTPS everywhere, with HSTS) and backed up daily. Files are encrypted at rest by our storage provider. Database backups are encrypted before they leave our server.</li>
+  <li>Passwords are stored as salted, one-way hashes, so we don't keep them in readable form. Accounts lock after repeated wrong passwords, and you can see and sign out every browser you're signed in on.</li>
+  <li>Photos you upload are processed to remove embedded location data (EXIF/GPS).</li>
+</ul>
+
+<h2 id="your-team">Your team</h2>
+<p>Each person sees and does only what their role allows, and you can remove someone's access at any time.</p>
+
+<h2 id="our-team">Our team</h2>
+<p>Only a small number of Shadetree staff can reach customer data, and only to support you or keep the service running. They're bound by confidentiality obligations. Our support tools need two-factor sign-in, and actions taken through them are recorded in an append-only audit log that support staff can't edit or delete.</p>
+
+<h2 id="application">The application</h2>
+<ul>
+  <li>A strict content security policy and other protections against common web attacks.</li>
+  <li>Limits on sign-in attempts and public forms, with spam checks that don't use tracking cookies or third-party trackers.</li>
+  <li>Links we send your clients are long and random, so they're hard to guess, and you can turn them off at any time.</li>
+</ul>
+
+<h2 id="incidents">If something goes wrong</h2>
+<p>We monitor for security problems and have a plan for responding to them. If we confirm a breach affecting your business's data, we'll tell you without undue delay, and no later than 72 hours after confirming it, as described in our <%= link_to "Data Processing Summary", legal_document_path("data-processing", anchor: "incidents") %>.</p>
+
+<h2 id="your-control">Your data, your control</h2>
+<p>You can download your data, erase a client's details and delete your account at any time. See our <%= link_to "Privacy Policy", privacy_path(anchor: "your-choices-and-rights") %> and <%= link_to "Data Processing Summary", legal_document_path("data-processing") %> for details.</p>
+
+<h2 id="reporting">Reporting a problem</h2>
+<p>If you find a security issue, please email <a href="mailto:security@getshadetree.com">security@getshadetree.com</a> (see our <%= link_to "security.txt", "/.well-known/security.txt" %>). We'll reply within three business days.</p>
+<p>If you research and report in good faith (you don't access, change or keep other people's data beyond what's needed to show the issue, don't disrupt the service or run automated scans against it, and give us reasonable time to fix the issue before telling anyone else), we won't pursue legal action against you or report you to law enforcement for that research.</p>

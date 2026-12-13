@@ -74,6 +74,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
   def build_resource(hash = {})
     super
     resource.new_record_from_sign_up = true if action_name == "create"
+    resource.legal_acceptance_context = LegalAcceptance.context(request, "signup_form") if action_name == "create"
     # PLT-24: signing up from /es saves Spanish as the person's language (and, through them, their
     # business's: Admin::BusinessesController#create). From English pages it stays unset, so the
     # person follows their business's language.

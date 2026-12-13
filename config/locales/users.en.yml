@@ -46,9 +46,9 @@ en:
         did_you_mean: "Did you mean %{email}?"
         use_suggestion: "Use %{email}"
         keep_typed: "Keep %{email}"
-        agree_html: "I agree to the %{terms} and %{privacy}"
-        terms: "terms"
-        privacy: "privacy policy"
+        agree_html: "I agree to the %{terms} and %{privacy} on behalf of my business."
+        terms: "Terms of Service"
+        privacy: "Privacy Policy"
         create_account: "Create account"
     shared:
       show_password: "Show password" # #647, on sign-in and reset

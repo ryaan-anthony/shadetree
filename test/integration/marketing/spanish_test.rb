@@ -44,9 +44,9 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     get "/es/pricing"
     assert_select "header a[href='/es/features']", text: "Funciones"
     assert_select "header a[href='/es/users/sign_up']", text: "Empieza gratis"
-    assert_select "footer a[href='/terms']", text: "Términos (en inglés)"
+    assert_select "footer a[href='/terms?lang=es']", text: "Términos (en inglés)"
     assert_select "footer a[href='/help']", text: "Ayuda (en inglés)"
-    assert_select "footer a[href='/privacy']", text: "Privacidad (en inglés)" # legal stays English (owner, 2026-12-12)
+    assert_select "footer a[href='/privacy?lang=es']", text: "Privacidad (en inglés)" # legal stays English (owner, 2026-12-12); the page says English controls
     assert_select "header a[href='/es/users/sign_in']", text: "Iniciar sesión", minimum: 1
     assert_select "footer a[href='/es/users/sign_in']", text: "Iniciar sesión"
     assert_select "a[href*='locale=']", false, "no ?locale= on links outside the Spanish site"
@@ -78,7 +78,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_select "#plan-pro li", "Todo lo del plan Gratis"
       assert_select "#plan-business a", "Prueba Pro gratis"
       assert_select "#main-cta a", "Prueba el plan Pro gratis por 14 días"
-      assert_select "#main-cta", /Sin tarjeta. Al terminar, sigue en el plan Gratis o elige un plan de pago.*Sin contratos, cancela cuando quieras · Exporta tus datos en cualquier momento/m
+      assert_select "#main-cta", /Sin tarjeta. Al terminar, sigue en el plan Gratis o elige un plan de pago.*Sin costos de activación, cancela cuando quieras · Exporta tus datos en cualquier momento/m
       assert_select "#payback", "Con un trabajo extra al mes, el plan Pro se paga solo."
       assert_select "#plan-free", /10 clientes al mes.*2 miembros del equipo.*1 GB para fotos y archivos adjuntos/m
       assert_select "#plan-pro", /Para equipos con mucho trabajo.*Clientes ilimitados.*5 miembros del equipo.*50 GB para fotos y archivos adjuntos.*Automatizaciones, hasta 10 activas/m
@@ -143,7 +143,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
         assert_select "main", /Sin tarjeta. Al terminar, sigue en el plan Gratis o elige un plan de pago./ unless path == "/es/about"
       end
       get "/es"
-      assert_select "main", /Sin contratos, cancela cuando quieras. Exporta tus datos en cualquier momento./
+      assert_select "main", /Sin costos de activación, cancela cuando quieras. Exporta tus datos en cualquier momento./
       assert_select "main", /Los planes cambian según cuántos clientes atiendes al mes/
       assert_select "main", /Con los clientes que ya atendiste sigues trabajando/
       get "/es/users/sign_up"
@@ -172,8 +172,8 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     assert_select "html[lang=en]"
     get "/pricing?locale=es"
     assert_select "html[lang=en]"
-    get "/es/legal"
-    assert_response :not_found
+    get "/es/legal" # the legal pages are English only: their Spanish addresses go to them
+    assert_redirected_to "/legal?lang=es"
   end
 
   test "pages only in English switch to the Spanish home page" do

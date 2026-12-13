@@ -124,6 +124,15 @@ class Billing::Checkout
     remote && Billing::SubscriptionSync.refresh!(@business, remote.id)
   end
 
+  # Shown by Stripe Checkout's Subscribe button: auto-renewal, how to cancel and refunds (Terms §6).
+  def self.renewal_notice(interval)
+    period = interval.to_s == "yearly" ? "year" : "month"
+    "Your plan renews automatically every #{period} at the price shown, plus any tax, until you cancel. " \
+      "Cancel any time in Shadetree under Settings → Plan; your plan runs to the end of the period you've paid for. " \
+      "We don't refund partial periods, including unused months of a yearly plan. " \
+      "By subscribing, you agree to our Terms of Service: https://getshadetree.com/terms"
+  end
+
   attr_reader :plan_url
 
   def price_id(plan, interval) = Billing.price_id(plan, interval) || raise(Unavailable, "no Stripe price for #{plan.lookup_key(interval)}")
@@ -134,8 +143,9 @@ class Billing::Checkout
       line_items: [ { price: price_id(plan, interval), quantity: 1 } ],
       success_url: "#{@return_url}?session_id={CHECKOUT_SESSION_ID}", cancel_url: plan_url,
       subscription_data: { metadata: { business_uid: @business.uid }, trial_end: self.class.trial_kept_until(@business)&.to_i }.compact,
-      metadata: { business_uid: @business.uid },
-      automatic_tax: { enabled: Billing.automatic_tax? }, customer_update: { address: "auto", name: "auto" }
+      metadata: { business_uid: @business.uid, terms_version: LegalDocument.terms.current.version },
+      automatic_tax: { enabled: Billing.automatic_tax? }, customer_update: { address: "auto", name: "auto" },
+      custom_text: { submit: { message: self.class.renewal_notice(interval) } }
     )
     session.url
   end
