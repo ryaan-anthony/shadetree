@@ -45,7 +45,7 @@ class LegalDocument
     ]),
     new("privacy", "Privacy Policy", "What we collect about you, why, and your choices, including US state privacy rights.", [
       FIRST, GOOGLE_SIGN_IN,
-      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree; adds where we process data, your US state privacy rights, children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos.")
+      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree, including error monitoring; adds where we process data, with website traffic passing through Cloudflare's network, your US state privacy rights, children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos.")
     ]),
     new("acceptable-use", "Acceptable Use Policy", "What Shadetree can't be used for.", [
       FIRST,
@@ -57,7 +57,7 @@ class LegalDocument
     ]),
     new("subprocessors", "Sub-processors", "The companies that help us run Shadetree, and where.", [
       FIRST, GOOGLE_SIGN_IN.merge(summary: "Adds Google, for people who choose Sign in with Google."),
-      PAID_LAUNCH.merge(summary: "Names the companies we use (Amazon Web Services, Cloudflare, Google and Stripe) and what each does, including Google Cloud Storage for database backups, and says our app and live database run on our own servers; adds where each company processes data; clarifies that Stripe collects card details directly; gives 30 days' notice of new sub-processors.")
+      PAID_LAUNCH.merge(summary: "Names the companies we use (Amazon Web Services, Cloudflare, Google, Sentry and Stripe) and what each does, including Cloudflare for delivering the website and Google Cloud Storage for database backups, and says our app and live database run on our own servers; adds where each company processes data; clarifies that Stripe collects card details directly; gives 30 days' notice of new sub-processors.")
     ]),
     new("security", "Security & Trust", "How we protect your data.", [
       FIRST,

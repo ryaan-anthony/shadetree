@@ -83,6 +83,11 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get legal_document_path("subprocessors")
     assert_select "td", text: /Amazon SES: delivers the emails/
     assert_select "td", text: /Google Cloud Storage: stores our database backups/ # backups are in a Google Cloud Storage bucket, not AWS
+    assert_select "td", text: /Cloudflare network and tunnel: delivers the Shadetree website/ # the tunnel carries all traffic (ADR 0023)
+    assert_select "td", text: /Functional Software, Inc. \(Sentry\)/ # error reports (ADR 0027), scrubbed
+    get privacy_path
+    assert_match "Sentry (error monitoring", response.body
+    assert_match "can pass through other countries", response.body
     get legal_document_path("data-processing")
     assert_match "database backups are stored with Google Cloud Storage", response.body
   end
