@@ -31,7 +31,7 @@
     <%= render "devise/shared/password_field", form: f %>
     <div class="field">
       <%= f.check :terms_of_service, required: true,
-                  label: t("devise.registrations.new.agree_html", terms: link_to(t("devise.registrations.new.terms"), terms_path(lang: ("es" if I18n.locale == :es)), class: "underline", target: "_blank"), privacy: link_to(t("devise.registrations.new.privacy"), privacy_path(lang: ("es" if I18n.locale == :es)), class: "underline", target: "_blank")) %>
+                  label: t("devise.registrations.new.agree_html", terms: link_to(t("devise.registrations.new.terms"), terms_path, class: "underline", target: "_blank"), privacy: link_to(t("devise.registrations.new.privacy"), privacy_path, class: "underline", target: "_blank")) %>
       <% if resource.errors[:terms_of_service].any? %>
         <p class="error-text"><%= icon "alert-circle" %><%= resource.errors.full_messages_for(:terms_of_service).to_sentence %></p>
       <% end %>

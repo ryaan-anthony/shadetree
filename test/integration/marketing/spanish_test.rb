@@ -44,9 +44,9 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     get "/es/pricing"
     assert_select "header a[href='/es/features']", text: "Funciones"
     assert_select "header a[href='/es/users/sign_up']", text: "Empieza gratis"
-    assert_select "footer a[href='/terms?lang=es']", text: "Términos (en inglés)"
+    assert_select "footer a[href='/terms']", text: "Términos (en inglés)"
     assert_select "footer a[href='/help']", text: "Ayuda (en inglés)"
-    assert_select "footer a[href='/privacy?lang=es']", text: "Privacidad (en inglés)" # legal stays English (owner, 2026-12-12); the page says English controls
+    assert_select "footer a[href='/privacy']", text: "Privacidad (en inglés)" # legal stays English (owner, 2026-12-12)
     assert_select "header a[href='/es/users/sign_in']", text: "Iniciar sesión", minimum: 1
     assert_select "footer a[href='/es/users/sign_in']", text: "Iniciar sesión"
     assert_select "a[href*='locale=']", false, "no ?locale= on links outside the Spanish site"
@@ -172,8 +172,8 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
     assert_select "html[lang=en]"
     get "/pricing?locale=es"
     assert_select "html[lang=en]"
-    get "/es/legal" # the legal pages are English only: their Spanish addresses go to them
-    assert_redirected_to "/legal?lang=es"
+    get "/es/legal"
+    assert_response :not_found
   end
 
   test "pages only in English switch to the Spanish home page" do

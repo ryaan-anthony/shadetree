@@ -22,7 +22,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get legal_path
     assert_select "#legal-documents li", LegalDocument::ALL.size
     LegalDocument::ALL.each_value do |document|
-      get document.short_path || legal_document_path(document.slug)
+      get legal_document_path(document.slug)
       assert_response :success, document.slug
       assert_select "h1", document.title
       assert_select "#effective-date", /Effective #{document.current.effective_on.to_fs(:long)}/
@@ -62,61 +62,17 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_equal LegalDocument.current_versions.values_at("terms", "privacy"), [ user.terms_version, user.privacy_version ]
     assert_equal "2026-12-13", user.privacy_version # ready for paid plans
     assert user.terms_accepted_at
-    acceptance = user.legal_acceptances.sole # launch spec 4.1: the evidence, append-only
-    assert_equal [ "signup_form", "2026-12-13", "2026-12-13", "127.0.0.1" ], [ acceptance.via, acceptance.terms_version, acceptance.privacy_version, acceptance.ip_address ]
-    assert_raises(ActiveRecord::ReadOnlyRecord) { acceptance.update!(via: "invite") }
   end
 
-  test "the launch versions of the Terms and Privacy Policy are material: earlier acceptances are asked again, and logged" do
+  test "the launch versions of the Terms and Privacy Policy are material: earlier acceptances are asked again" do
     user = users(:one)
     user.update_columns(terms_version: "2026-11-18", privacy_version: "2026-12-09")
     assert_equal %w[terms privacy], user.legal_documents_to_accept.map(&:slug)
     sign_in user
     get admin_clients_path
     assert_redirected_to legal_acceptance_path
-    post legal_acceptance_path, params: { accept: "1" }, headers: { "User-Agent" => "TestBrowser/1.0" }
+    post legal_acceptance_path, params: { accept: "1" }
     assert_equal [ "2026-12-13", "2026-12-13" ], [ user.reload.terms_version, user.privacy_version ]
-    assert_equal [ "reacceptance", "TestBrowser/1.0" ], [ user.legal_acceptances.sole.via, user.legal_acceptances.sole.user_agent ]
-  end
-
-  test "deleting an account keeps what was accepted, without the IP address or browser" do
-    user = users(:two)
-    user.accept_legal_terms!(context: { via: "reacceptance", ip_address: "203.0.113.9", user_agent: "X" })
-    user.send(:scrub_names_left_elsewhere)
-    assert_equal [ nil, nil, "2026-12-13" ], user.legal_acceptances.sole.then { [ _1.ip_address, _1.user_agent, _1.terms_version ] }
-  end
-
-  test "/legal/terms and /legal/privacy go to /terms and /privacy; earlier versions keep their addresses" do
-    get legal_document_path("terms")
-    assert_redirected_to "/terms"
-    assert_response :moved_permanently
-    get legal_document_path("privacy", lang: "es")
-    assert_redirected_to "/privacy?lang=es"
-    get legal_document_path("terms", "2026-11-18")
-    assert_response :success
-  end
-
-  test "Spanish legal addresses go to the English pages, which say the English version controls" do
-    { "/es/terms" => "/terms?lang=es", "/es/privacy" => "/privacy?lang=es", "/es/legal" => "/legal?lang=es",
-      "/es/legal/security" => "/legal/security?lang=es", "/es/legal/acceptable-use" => "/legal/acceptable-use?lang=es",
-      "/es/legal/data-processing" => "/legal/data-processing?lang=es", "/es/legal/subprocessors" => "/legal/subprocessors?lang=es",
-      "/es/legal/terms" => "/terms?lang=es", "/es/legal/privacy" => "/privacy?lang=es" }.each do |from, to|
-      get from
-      assert_response :moved_permanently, from
-      assert_redirected_to to
-      follow_redirect!
-      assert_response :success, to
-      assert_select "#english-controls", /La versión en inglés es la que rige/
-    end
-    get "/es/legal/nope"
-    assert_response :not_found
-    get terms_path
-    assert_select "#english-controls", false
-    get "/es/users/sign_up"
-    assert_select "label a[href=?]", "/terms?lang=es"
-    assert_select "label a[href=?]", "/privacy?lang=es"
-    get "/es"
-    assert_select "#legal-links a[href=?]", "/terms?lang=es"
   end
 
   test "the footer names Shadetree and links the legal hub; the pricing page discloses renewal and refunds" do

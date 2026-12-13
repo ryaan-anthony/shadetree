@@ -23,28 +23,12 @@ class User < ApplicationRecord
   attribute :terms_of_service, :boolean
   validates :terms_of_service, acceptance: { message: :accept_to_sign_up, allow_nil: false }, on: :create, if: :new_record_from_sign_up?
   before_create { accept_legal_terms!(save: false) if terms_of_service }
-  after_create { log_legal_acceptance! if terms_of_service && legal_acceptance_context }
-
-  # Launch spec 4.1: the request the acceptance came from ({ via:, ip_address:, user_agent: },
-  # LegalAcceptance.context), logged in legal_acceptances.
-  attr_accessor :legal_acceptance_context
-  has_many :legal_acceptances, dependent: :delete_all
 
   # Records acceptance of the Terms and Privacy versions in force now.
-  def accept_legal_terms!(save: true, context: nil)
+  def accept_legal_terms!(save: true)
     versions = LegalDocument.current_versions
     assign_attributes(terms_accepted_at: Time.current, terms_version: versions["terms"], privacy_version: versions["privacy"])
-    self.legal_acceptance_context = context if context
-    return unless save
-
-    transaction do
-      save!(validate: false)
-      log_legal_acceptance! if legal_acceptance_context
-    end
-  end
-
-  def log_legal_acceptance!
-    LegalAcceptance.create!(user_id: id, terms_version:, privacy_version:, accepted_at: terms_accepted_at, **legal_acceptance_context.slice(:via, :ip_address, :user_agent))
+    save!(validate: false) if save
   end
 
   # Documents with a material change since this person accepted (MKT-03).
@@ -300,7 +284,6 @@ class User < ApplicationRecord
         event.update_columns(data:)
       end
       Invitation.where(accepted_by_id: id).update_all(email: deleted_email)
-      LegalAcceptance.where(user_id: id).update_all(ip_address: nil, user_agent: nil) # the record of what was accepted stays
       EmailMessage.where(to: address).where(business_id: business_users.select(:business_id)).update_all(to: deleted_email)
       VisitAssignment.where(user_id: id, visit_id: Visit.open.select(:id)).delete_all
       business_users.active.includes(:business).each { RequestFollowUp.release!(self, _1.business, by: nil) } # CLI-07: back to New, in each history

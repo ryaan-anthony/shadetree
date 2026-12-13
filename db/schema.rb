@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1059,19 +1059,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_100000) do
     t.check_constraint "(series_id IS NULL) = (occurrence IS NULL)", name: "jobs_series_occurrence"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "jobs_discount_kind"
     t.check_constraint "status::text = ANY (ARRAY['unscheduled'::character varying::text, 'scheduled'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])", name: "jobs_status"
-  end
-
-  create_table "legal_acceptances", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.string "terms_version", null: false
-    t.string "privacy_version", null: false
-    t.datetime "accepted_at", null: false
-    t.string "ip_address"
-    t.string "user_agent", limit: 500
-    t.string "via", null: false
-    t.datetime "created_at", null: false
-    t.index ["user_id"], name: "index_legal_acceptances_on_user_id"
-    t.check_constraint "via::text = ANY (ARRAY['signup_form'::character varying, 'google_signup'::character varying, 'invite'::character varying, 'reacceptance'::character varying]::text[])", name: "legal_acceptances_via"
   end
 
   create_table "location_members", force: :cascade do |t|
@@ -2134,7 +2121,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_100000) do
   add_foreign_key "jobs", "users", column: "cancelled_by_id", on_delete: :nullify
   add_foreign_key "jobs", "users", column: "completed_by_id", on_delete: :nullify
   add_foreign_key "jobs", "users", column: "created_by_id", on_delete: :nullify
-  add_foreign_key "legal_acceptances", "users", on_delete: :cascade
   add_foreign_key "location_members", "businesses", on_delete: :cascade
   add_foreign_key "location_members", "locations", on_delete: :cascade
   add_foreign_key "location_members", "users"

@@ -14,12 +14,6 @@
   <% unless current %>
     <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="note">This version was replaced. <%= link_to "Read the current version", legal_document_path(@document.slug), class: "font-semibold underline" %>.</div>
   <% end %>
-  <% if spanish_reader? %>
-    <div class="mt-4 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900" role="note" id="english-controls" lang="es">
-      <p class="font-semibold">Este documento solo está disponible en inglés. La versión en inglés es la que rige.</p>
-      <p class="mt-1" lang="en">(This document is available in English only. The English version controls.)</p>
-    </div>
-  <% end %>
   <article class="legal-text mt-8"><%= render template: @document.template(@version) %></article>
 
   <section class="mt-12 border-t border-gray-200 pt-6" aria-labelledby="history-h" id="change-history">

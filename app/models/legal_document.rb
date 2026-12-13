@@ -65,10 +65,6 @@ class LegalDocument
     ])
   ].index_by(&:slug).freeze
 
-  # The short address of a document's current version: /terms and /privacy (what sign-up and
-  # Stripe link to) for those two, /legal/<slug> for the rest.
-  SHORT_PATHS = { "terms" => "/terms", "privacy" => "/privacy" }.freeze
-  def short_path = SHORT_PATHS[slug]
 
   def self.find(slug) = ALL.fetch(slug.to_s) { raise ActiveRecord::RecordNotFound, "No legal document #{slug}" }
   def self.terms = find("terms")

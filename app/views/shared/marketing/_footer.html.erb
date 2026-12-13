@@ -8,10 +8,9 @@
         <p class="mt-4 max-w-xs text-sm"><%= t(".tagline") %></p>
       </div>
       <% english = ->(key) { t(".english_only", label: t(".#{key}")) } %>
-      <% lang = ("es" if I18n.locale == :es) %><%# the legal pages then say the English version controls %>
       <% { t(".product") => [ [ t(".how_it_works"), root_path(anchor: "how-it-works") ], [ t(".features"), features_path ], [ t(".pricing"), pricing_path ], [ t(".sign_in"), new_user_session_path ] ],
            t(".company") => [ [ t(".about"), about_path ], [ english.(:help), help_path ], [ t(".contact"), contact_path ] ],
-           t(".legal") => [ [ english.(:terms), terms_path(lang:) ], [ english.(:privacy), privacy_path(lang:) ], [ english.(:security), legal_document_path("security", lang:) ], [ english.(:all_legal), legal_path(lang:) ] ] }.each_with_index do |(heading, items), index| %>
+           t(".legal") => [ [ english.(:terms), terms_path ], [ english.(:privacy), privacy_path ], [ english.(:security), legal_document_path("security") ], [ english.(:all_legal), legal_path ] ] }.each_with_index do |(heading, items), index| %>
         <div>
           <h2 class="text-sm font-semibold text-white"><%= heading %></h2>
           <ul class="mt-4 space-y-3 text-sm" <%= "id=legal-links" if index == 2 %>>
@@ -21,7 +20,7 @@
       <% end %>
     </div>
     <div class="mt-12 flex flex-col gap-2 border-t border-side-line pt-6 text-sm2 sm:flex-row sm:justify-between">
-      <p>© <%= Date.current.year %> Shadetree · <%= link_to t(".legal"), legal_path(lang:), class: "hover:text-white", id: "footer-legal" %></p>
+      <p>© <%= Date.current.year %> Shadetree · <%= link_to t(".legal"), legal_path, class: "hover:text-white", id: "footer-legal" %></p>
       <p><%= t(".made_for") %></p>
     </div>
   </div>

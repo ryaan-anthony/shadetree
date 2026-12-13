@@ -31,7 +31,6 @@ class InvitationsController < ApplicationController
 
     @user = User.new(sign_up_params.merge(email: @invitation.email, confirmed_at: Time.current))
     @user.new_record_from_sign_up = true
-    @user.legal_acceptance_context = LegalAcceptance.context(request, "invite")
     @user.skip_confirmation_notification!
     if @user.save
       sign_in(@user)
