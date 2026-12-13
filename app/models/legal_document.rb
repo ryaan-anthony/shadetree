@@ -45,7 +45,7 @@ class LegalDocument
     ]),
     new("privacy", "Privacy Policy", "What we collect about you, why, and your choices, including US state privacy rights.", [
       FIRST, GOOGLE_SIGN_IN,
-      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree; adds where we process data, your US state privacy rights (including Global Privacy Control), children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos.")
+      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree; adds where we process data, your US state privacy rights, children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos.")
     ]),
     new("acceptable-use", "Acceptable Use Policy", "What Shadetree can't be used for.", [
       FIRST,

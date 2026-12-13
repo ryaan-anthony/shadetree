@@ -12,10 +12,14 @@ require_relative "../config/environment"
 require "rails/test_help"
 Dir[File.expand_path("support/**/*.rb", __dir__)].each { |file| require file }
 
-# The Terms and Privacy Policy in force are material versions (LegalDocument::PAID_LAUNCH): people
-# a test makes have accepted them, unless the test says otherwise, so they aren't stopped at
-# "accept the new terms" (LegalPagesTest covers that).
+
+# The Terms and Privacy Policy in force are material (LegalDocument::PAID_LAUNCH), so a person a
+# test creates directly has accepted them, or the first page they open is "accept the new terms"
+# (the fixtures do the same). Sign-ups through a form or Google set terms_of_service and are left
+# alone, so the tests of what they record (LegalPagesTest, Users::GoogleSignInTest) see only the app.
 User.before_create do
+  next if terms_of_service
+
   self.terms_version ||= LegalDocument.terms.current.version
   self.privacy_version ||= LegalDocument.privacy.current.version
 end

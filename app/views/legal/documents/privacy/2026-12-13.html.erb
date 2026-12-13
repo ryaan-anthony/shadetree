@@ -30,10 +30,10 @@
 
 <h2 id="retention">How long we keep it</h2>
 <ul>
-  <li>Account and business data: while your account is open. When you delete your account, your personal details are removed from our live systems immediately and purged from our encrypted backups within 12 months, as those backups expire. Until then, backups are kept isolated, aren't used for anything else, and are only used to restore Shadetree after a failure. Records a business keeps (like invoices you created) stay with that business, without your name.</li>
-  <li>Sign-in records: until the session ends or expires, and no longer than 90 days after it was last used.</li>
+  <li>Account and business data: while your account is open. When you delete your account, your personal details are removed from our live systems immediately and purged from our encrypted backups within about a year, as those backups expire. Until then, backups are kept isolated, aren't used for anything else, and are only used to restore Shadetree after a failure. Records a business keeps (like invoices you created) stay with that business, without your name.</li>
+  <li>Sign-in records: until the session ends or expires. Records not used for 90 days are deleted the next time that person signs in.</li>
   <li>Server logs and abuse-prevention records: a short time, normally days. Our logs are capped by file size rather than a fixed number of days: once a log reaches its size limit, it rotates automatically and the oldest entries are deleted.</li>
-  <li>Backups: daily backups for 30 days, and one a month for 12 months, kept encrypted and only used to restore Shadetree after a failure.</li>
+  <li>Backups: daily backups for 30 days, and one a month for about a year, kept encrypted and only used to restore Shadetree after a failure.</li>
   <li>Messages you send us through the contact form: two years (ones that look like spam, 30 days). Each message (except ones that look like spam) is also emailed to our support inbox, which is hosted by Google; when you ask us to delete your messages, we delete those emails too.</li>
   <li>Billing records: as long as tax law requires.</li>
 </ul>
@@ -72,7 +72,7 @@
 </ul>
 <p>We won't discriminate against you for using these rights (for example, by charging a different price or giving a lower quality of service).</p>
 <p><strong>How to ask.</strong> Email <a href="mailto:privacy@getshadetree.com">privacy@getshadetree.com</a> with the subject “Privacy request”, or use the account page for the things you can do yourself. We'll verify your request by confirming it from the email address on your account, and may ask for more information if needed. You can use an authorized agent; we'll ask for your signed permission and may ask you to confirm your identity directly with us. We'll respond within 30 days, and in any case within the time the law requires (45 days, extendable once by 45 more days where allowed). If we deny your request, you can appeal by replying to our decision with the subject “Appeal”. We'll respond to appeals within the time your state requires, and if we deny an appeal, we'll tell you how to contact your state attorney general.</p>
-<p><strong>Global Privacy Control.</strong> We honor Global Privacy Control (GPC) browser signals as a request to opt out of sale and sharing for that browser and, if you're signed in, your account. (We don't sell or share, so nothing on Shadetree changes.)</p>
+<p><strong>Global Privacy Control.</strong> We don't sell or share personal information, so there's nothing to opt out of: a Global Privacy Control signal from your browser doesn't change anything on Shadetree.</p>
 
 <h2 id="clients">If you're a client of a business that uses Shadetree</h2>
 <p>If a business sent you a quote, invoice or visit link through Shadetree, that business decides what it keeps about you and is responsible for it; we store and process it on its behalf, as described in our <%= link_to "Data Processing Summary", legal_document_path("data-processing") %>. To see, correct or remove your details, ask the business. If you write to us, we'll pass your request to them.</p>

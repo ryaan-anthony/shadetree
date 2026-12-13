@@ -13,6 +13,8 @@ module OnlinePayments
   WALLETS = { "apple_pay" => "Apple Pay", "google_pay" => "Google Pay", "link" => "Link", "samsung_pay" => "Samsung Pay" }.freeze
 
   # The platform's cut on a payment, from the business's plan (0 unless one is ever set).
+  # Terms §7 tells businesses Shadetree adds no platform fee. Plan#platform_fee_bps is 0 until a fee
+  # is decided; before it is set above 0, change Terms §7 (a new LegalDocument version) first.
   def platform_fee_cents(business, amount_cents) = amount_cents * business.plan.platform_fee_bps.to_i / 10_000
 
   # What a Checkout Session for paying `amount_cents` of an invoice is made from. Card only
