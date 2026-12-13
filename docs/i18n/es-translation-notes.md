@@ -131,10 +131,8 @@ tradesperson check** are those words.
 | Showing monthly prices: … | Precios mensuales: … | Mostrando precios mensuales: … | Read by screen readers only. |
 | billed yearly | con pago anual | facturado anualmente, cobro anual | "Facturado" sounds like accounting. |
 | forever (under $0) | para siempre | sin límite de tiempo | Reads oddly next to a price. |
-| What we promise / Who builds it | Lo que prometemos / Quién lo hace | Nuestras promesas / Quién está detrás | Headings. |
+| What we promise | Lo que prometemos | Nuestras promesas | Heading. |
 | About (menu) | Nosotros | Quiénes somos, Acerca de | "Acerca de" is a literal translation. |
-| I'm handy and fix most things around the house myself | Me doy maña con las herramientas y casi todo en la casa lo arreglo yo mismo | Soy hábil con las manos… / Soy bueno para los arreglos | Ryan's own voice, more of a tradesperson's (review of 2026-12-12). |
-| Transparency is a first principle for me | La transparencia es un principio fundamental para mí | …es lo primero para mí | "First principle" is a concept, not a ranking. |
 | (en inglés) after Terms, Help | Términos (en inglés) | Términos (solo en inglés) | Label for pages not yet translated. |
 | Work email | Tu correo electrónico | Correo electrónico de tu negocio, Correo del trabajo | Many small trades use a personal Gmail (review of 2026-12-12). |
 | arrival windows / an arrival window | rangos de llegada / un rango de llegada | horarios, franjas, ventanas de llegada | "Horario" reads as opening hours (review of 2026-12-12). |

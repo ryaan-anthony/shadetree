@@ -342,12 +342,6 @@ es:
           text: "Preferimos que lo esencial funcione rápido y sin fallas antes que agregar pantallas que nadie pidió."
         - title: "Hecho para el celular"
           text: "Cada página está hecha para cargar rápido en un celular común, aunque la señal sea mala."
-      who_heading: "Quién lo hace"
-      founder:
-        - "Soy Ryan Tulino. De los 20 a los 30 años trabajé en servicios para el hogar: limpieza de alfombras, mudanzas, jardinería, mantenimiento de pasto, control de plagas, pintura y construcción. Después me cambié a la tecnología."
-        - "Me doy maña con las herramientas y casi todo en la casa lo arreglo yo mismo, y buena parte de mi familia tiene negocios de servicios para el hogar. Así que conozco el trabajo y a la gente que lo hace."
-        - "Creo que el trabajo de oficina debe adaptarse al trabajo de campo en lugar de estorbarlo, y que los clientes merecen la mejor experiencia posible. Para ellos debe ser fácil saber cuándo está agendado el trabajo, qué se va a hacer y cuánto va a costar."
-        - "La transparencia es un principio fundamental para mí, y para Shadetree."
       get_in_touch: "Escríbenos"
   contact:
     index:

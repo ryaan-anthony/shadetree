@@ -73,10 +73,8 @@ Part 2 (Features and About):
   sidebar cropped, client and technician screens at 390×844. Retake them the same way from
   staging before launch, keeping the file names.
 - About: why Shadetree exists and the six promises it keeps (from `docs/plans/00-vision.md`),
-  with no stock photos. "Who builds it" is the founder's story, in first person and drawn only
-  from what he provided (Ryan Tulino: his twenties in home services, then tech; family in the
-  trade; transparency as a first principle). It replaces the unconfirmed "small, independent
-  team" line.
+  with no stock photos. (A "Who builds it" founder's story was removed at the owner's request on
+  2026-12-12; the page names no team.)
 
 Part 3 (Pricing):
 - Every listed plan from `Plan.listed`, in order: price (monthly or yearly, script-free switch),
