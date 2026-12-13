@@ -329,7 +329,7 @@ en:
   about:
     index:
       title: "About"
-      description: "Why Shadetree exists, who builds it, and the promises it keeps to small service businesses."
+      description: "Why Shadetree exists and the promises it keeps to small service businesses."
       heading: "Software for the crews who keep neighborhoods running."
       story:
         - "Most small service businesses still quote by text message, paper or a word-processor template. Approvals get lost, the schedule lives on a whiteboard, and invoices go out late, often on a Sunday night."

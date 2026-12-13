@@ -35,7 +35,8 @@ class MarketingFeaturesAndAboutTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", /crews who keep neighborhoods running/
     assert_select "#promises-heading + dl dt", 6
-    assert_select "#founder-story", false, "no founder section (removed 2026-12-12)"
+    assert_no_match(/Who builds it|Ryan Tulino/, response.body, "no founder section (removed 2026-12-12)")
+    assert_select "section[aria-labelledby=promises-heading] a[href=?]", contact_path
     assert_select "a[href=?]", contact_path, text: "Get in touch"
     assert_select "img", false, "no stock photos of people who don't work here"
   end

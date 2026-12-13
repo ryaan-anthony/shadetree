@@ -322,7 +322,7 @@ es:
   about:
     index:
       title: "Nosotros"
-      description: "Por qué existe Shadetree, quién lo hace y las promesas que cumple a los pequeños negocios de servicios."
+      description: "Por qué existe Shadetree y las promesas que cumple a los pequeños negocios de servicios."
       heading: "Software para los equipos que hacen funcionar los vecindarios."
       story:
         - "La mayoría de los pequeños negocios de servicios todavía cotizan por mensaje de texto, en papel o con una plantilla de Word. Las aprobaciones se pierden, la agenda vive en un pizarrón y las facturas salen tarde, muchas veces un domingo en la noche."

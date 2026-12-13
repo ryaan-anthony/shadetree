@@ -30,7 +30,7 @@ product screenshots, and pricing that can never drift from what the app enforces
       and payments, with real screenshots from the product (not mockups).
 - [x] Pricing page renders plans, prices, limits and features from plan data (BIL-01) and
       includes an FAQ (limits, what happens at the limit, cancellation, data export).
-- [x] About page tells the real story of who builds Shadetree; contact page is kept (MKT-02).
+- [x] About page tells why Shadetree exists and what it promises (the founder's story was removed 2026-12-12); contact page is kept (MKT-02).
 - [x] Navigation and footer are consistent; footer links to legal pages (MKT-03).
 - [x] No fabricated metrics, logos or testimonials; placeholders are removed.
 - [x] All pages use the marketing layout (PLT-05) and work at 360 px.
