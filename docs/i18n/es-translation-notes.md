@@ -131,15 +131,12 @@ tradesperson check** are those words.
 | Showing monthly prices: … | Precios mensuales: … | Mostrando precios mensuales: … | Read by screen readers only. |
 | billed yearly | con pago anual | facturado anualmente, cobro anual | "Facturado" sounds like accounting. |
 | forever (under $0) | para siempre | sin límite de tiempo | Reads oddly next to a price. |
-| What we promise / Who builds it | Lo que prometemos / Quién lo hace | Nuestras promesas / Quién está detrás | Headings. |
+| What we promise | Lo que prometemos | Nuestras promesas | Heading. |
 | About (menu) | Nosotros | Quiénes somos, Acerca de | "Acerca de" is a literal translation. |
-| I'm handy and fix most things around the house myself | Me doy maña con las herramientas y casi todo en la casa lo arreglo yo mismo | Soy hábil con las manos… / Soy bueno para los arreglos | Ryan's own voice, more of a tradesperson's (review of 2026-12-12). |
-| Transparency is a first principle for me | La transparencia es un principio fundamental para mí | …es lo primero para mí | "First principle" is a concept, not a ranking. |
 | (en inglés) after Terms, Help | Términos (en inglés) | Términos (solo en inglés) | Label for pages not yet translated. |
 | Work email | Tu correo electrónico | Correo electrónico de tu negocio, Correo del trabajo | Many small trades use a personal Gmail (review of 2026-12-12). |
 | arrival windows / an arrival window | rangos de llegada / un rango de llegada | horarios, franjas, ventanas de llegada | "Horario" reads as opening hours (review of 2026-12-12). |
 | Built for small businesses, and fair to them. | Hecho para pequeños negocios, con un trato justo. | …con reglas justas / …y justo con ellos | The English plays on "fair"; "reglas justas" repeated (review of 2026-12-12). |
-| I spent my twenties in home services | De los 20 a los 30 años trabajé en servicios para el hogar | Entre mis 20 y mis 30 años / Pasé mis veintes | "Entre mis 20 y mis 30 años" could read as 20 to 30 years of work (review of 2026-12-12). |
 | No setup fees | Sin costos de activación | Sin cargos iniciales, Sin costo de alta | Review of #609. |
 | typed signature | firma escribiendo su nombre / firmando con su nombre escrito | firma escrita, firma digital | Review of #609; a little long. |
 | 1 more to go / 5 more to go (password) | Falta 1 carácter / Faltan 5 caracteres | Te falta 1 carácter | The browser's plural rules pick the form. |
@@ -173,8 +170,8 @@ asked for its suggestions to be applied, except translating the legal pages, whi
 | Home, step 2 (P0) | Pick from your services, adjust, send. | Elige de tus servicios, ajusta y envía. | Elige entre tus servicios, ajusta y envía. |
 | About, problem (P0) | take an afternoon to set up | toman una tarde en configurarse | configurarlas te lleva toda una tarde |
 | About, problem (P0) | and tries to do that part really well | y trata de hacer esa parte muy bien | y se dedica a hacer esa parte muy bien |
-| About, founder (P0) | I spent my twenties in home services | Entre mis 20 y mis 30 años trabajé… | De los 20 a los 30 años trabajé… |
-| About, founder (P0) | I'm handy and fix most things around the house myself | Soy hábil con las manos y arreglo casi todo en casa yo mismo | Me doy maña con las herramientas y casi todo en la casa lo arreglo yo mismo |
+| About, founder (P0, later removed) | I spent my twenties in home services | Entre mis 20 y mis 30 años trabajé… | De los 20 a los 30 años trabajé… |
+| About, founder (P0, later removed) | I'm handy and fix most things around the house myself | Soy hábil con las manos y arreglo casi todo en casa yo mismo | Me doy maña con las herramientas y casi todo en la casa lo arreglo yo mismo |
 | About, promises (P0) | Honest pricing | Precios honestos | Precios claros |
 | Sign-up, password help (P0) | A few unrelated words work well. | Unas cuantas palabras sin relación entre sí funcionan bien. | Unas cuantas palabras al azar funcionan bien. |
 | Sign-up, password strength (P0) | OK · Good · Strong | Aceptable · Buena · Segura | Aceptable · Buena · Muy buena |
