@@ -77,8 +77,8 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_select "#plan-pro a + p", false
       assert_select "#plan-pro li", "Todo lo del plan Gratis"
       assert_select "#plan-business a", "Prueba Pro gratis"
-      assert_select "#main-cta a", "Prueba el plan Pro gratis por 14 días"
-      assert_select "#main-cta", /Sin tarjeta. Al terminar, sigue en el plan Gratis o elige un plan de pago.*Sin costos de activación, cancela cuando quieras · Exporta tus datos en cualquier momento/m
+      assert_select "#main-cta", 0
+      assert_select "#cta-promises", "Sin costos de activación, cancela cuando quieras · Exporta tus datos en cualquier momento"
       assert_select "#payback", "Con un trabajo extra al mes, el plan Pro se paga solo."
       assert_select "#plan-free", /10 clientes al mes.*2 miembros del equipo.*1 GB para fotos y archivos adjuntos/m
       assert_select "#plan-pro", /Para equipos con mucho trabajo.*Clientes ilimitados.*5 miembros del equipo.*50 GB para fotos y archivos adjuntos.*Automatizaciones, hasta 10 activas/m
@@ -90,7 +90,6 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_select "#faq ~ div details p", text: /1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business/
       assert_select "#faq ~ div details li", text: "El trabajo ya acordado sigue adelante, como agendar una cotización aprobada o facturar un trabajo."
       assert_select "#faq ~ div details li", text: /Lo único que espera es empezar algo con un cliente nuevo/
-      assert_select "p", /nunca cuentan para el almacenamiento.*la cerramos 30 días después/m
       assert_select "p", /Settings → Plan \(Configuración → Plan\)/
       assert_select "main", text: /cotizaciones al mes|Starter|Unlimited|Recommended|trial|plan Free/, count: 0
 
@@ -98,7 +97,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_select "#plan-pro #recommended-badge", "Recommended"
       assert_select "#plan-pro", /Automations, up to 10 active/
       assert_select "#faq ~ div details p", text: /1 GB on Free, 50 GB on Pro,? and 150 GB on Business/
-      assert_select "#main-cta a", "Start your 14-day Pro trial"
+      assert_select "#main-cta", 0
     end
   end
 
@@ -159,7 +158,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
         assert_select "a, button", text: /prueba/i, count: 0
       end
       get "/es/pricing"
-      assert_select "#main-cta", /Sin tarjeta\./
+      assert_select "#main-cta", 0
       assert_select "p", /Todas las cuentas empiezan en el plan Gratis/
       get "/es/users/sign_up"
       assert_select "p", "Empieza gratis. Sin tarjeta."

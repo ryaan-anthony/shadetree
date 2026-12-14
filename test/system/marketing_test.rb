@@ -34,12 +34,13 @@ class MarketingTest < ApplicationSystemTestCase
     within("#plan-pro") { assert_text "$49"; assert_text "billed monthly" }
     find("label", text: /Yearly/).click
     within("#plan-pro") do
-      assert_text "$40.83"
-      assert_text "$490 billed yearly"
+      assert_text "$490"
+      assert_text "/ year"
+      assert_text "billed yearly, about $41 a month"
       assert_no_text "billed monthly"
     end
     # QA #274: screen readers are told what changed.
-    assert_selector "[role=status]", text: /Showing yearly prices: Pro \$40\.83 a month, \$490 billed yearly/, visible: :all
+    assert_selector "[role=status]", text: /Showing yearly prices: Pro \$490 billed yearly, about \$41 a month/, visible: :all
     find("label", text: /Monthly/).click
     assert_selector "[role=status]", text: /Showing monthly prices: Pro \$49 a month/, visible: :all
   end

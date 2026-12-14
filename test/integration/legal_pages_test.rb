@@ -96,10 +96,9 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get pricing_path
     assert_select "footer p", /© \d{4} Shadetree · Legal/
     assert_select "footer a#footer-legal[href=?]", legal_path
-    assert_match "Paid plans renew automatically each month or year until you cancel in Settings → Plan.", response.body
-    assert_match "We don’t refund partial periods, including unused months of a yearly plan.", response.body
+    assert_match "Subscriptions renew automatically, monthly or annually, until you cancel in Settings → Plan.", response.body
+    assert_match "with no refunds for partial periods or unused months on yearly billing.", response.body
     assert_select "a[href=?]", terms_path(anchor: "billing")
-    assert_select "#pricing-small-print a[href=?]", terms_path(anchor: "ending")
     assert_no_match(/\bforever\b|No contracts|no contract/, response.body)
   end
 

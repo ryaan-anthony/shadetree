@@ -112,7 +112,7 @@ tradesperson check** are those words.
 | Made for the people who keep neighborhoods running. | Hecho para la gente que hace funcionar los vecindarios. | …que mantiene en marcha los vecindarios / …que cuida las colonias | Review of 2026-12-12 ("mantiene en marcha" was stiff); "vecindario" is fine in US Spanish. |
 | Software for the crews who keep neighborhoods running. | Software para los equipos que hacen funcionar los vecindarios. | …que mantienen en marcha los vecindarios | As above. |
 | Quotes that look like you're the big company in town. | Cotizaciones que te hacen ver como una empresa grande. | …como la empresa más grande de la zona / …como la gran empresa del lugar | Idiom; no claim to be the biggest (review of 2026-12-12). |
-| Free until it's paying for itself. | Gratis hasta que se pague solo. | Gratis hasta que te deje ganancias / Gratis mientras empiezas | Idiom; the joke may not land. |
+| Free until it pays for itself. | Gratis hasta que se pague solo. | Gratis hasta que te deje ganancias / Gratis mientras empiezas | Idiom; the joke may not land. |
 | From "can you give me a price?" to paid, in one place. | Desde "¿cuánto me cobras?" hasta el pago, en un solo lugar. | "¿me pasas un precio?" / "¿cuánto sale?" | The customer's question is very regional. |
 | …invoices written up on Sunday night. | …facturas hechas el domingo en la noche. | …el domingo por la noche | "En la noche" is Latin American, "por la noche" more neutral. |
 | Run it all from your phone. | Todo desde tu celular. | Maneja todo desde tu celular / Todo desde tu teléfono | "Celular" vs "teléfono". |

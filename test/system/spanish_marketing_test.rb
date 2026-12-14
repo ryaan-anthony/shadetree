@@ -40,7 +40,7 @@ class SpanishMarketingTest < ApplicationSystemTestCase
       end
     end
     visit "/es/pricing"
-    assert_selector "#main-cta a", text: "Prueba el plan Pro gratis por 14 días"
+    assert_selector "#plan-pro a", text: "Prueba el plan Pro gratis por 14 días"
     assert_selector "#plan-free a", text: "Empieza gratis" # its trial note is under it (review of 2026-12-12)
     assert_selector "#plan-free a + p", text: "Incluye una prueba de 14 días del plan Pro."
   ensure
