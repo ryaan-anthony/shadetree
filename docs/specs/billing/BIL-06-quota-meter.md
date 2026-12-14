@@ -88,3 +88,8 @@ served (#615) of the limit and the reset date. The existing notices stay.
   send counts, in code too. The meter's label now says so: "Free quotes sent this month".
 - #615 (owner, 2026-12-09): the meter counts clients served instead ("Free clients served this
   month"): a client counts once when they get a quote, a visit or an invoice.
+- #701 (owner, 2026-12-14, `docs/mockups/app/sidebar-plan-card.html`), replacing "always shown",
+  "unlimited plans show the count" and who sees it: Owners and Admins only; on a limited plan the
+  meter with Upgrade (amber "N left" and what Pro changes, red with what waits); a trial shows its
+  days left and Keep, adding what Free allows in its last 3 days; an unlimited plan shows nothing
+  unless a payment failed or a cancellation ends within 7 days. Storage from 80% is unchanged.

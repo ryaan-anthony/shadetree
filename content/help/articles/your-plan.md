@@ -22,7 +22,8 @@ attachments, and which features you have. The plans are **Free**, **Pro** and **
 
 ## Check where you are
 
-The menu shows the clients you've served this period, like "6 of 10", and when the count resets.
+On Free, the foot of the menu shows the clients you've served this period, like "6 of 10", and
+when the count resets; during a trial it shows the days left. Owners and Admins see it.
 Open **Settings**, then **Plan and data**, **Plan** for the details. Its top shows what you've used
 of each limit and when the count resets; **Compare plans** below it lists what every plan
 includes.

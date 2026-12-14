@@ -81,7 +81,7 @@
     <% end %>
   </nav>
 
-  <% if current_business && !current_business.suspended? && (can?(:office) || can?(:business_settings)) %><%= render "layouts/app/quota_meter" %><% end %><%# BIL-06: not on a suspended business's refusal page %>
+  <% if current_business && !current_business.suspended? && can?(:business_settings) %><%= render "layouts/app/quota_meter" %><% end %><%# BIL-06: Owners and Admins (owner, 2026-12-14); not on a suspended business's refusal page %>
   <footer class="side-foot">
     <div class="flex items-center gap-2.5 px-1 text-sm2 text-body">
       <%= Current.membership ? member_avatar(Current.membership) : avatar(current_user.full_name.presence || current_user.email) %>

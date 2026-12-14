@@ -1,7 +1,9 @@
 require "test_helper"
 
-# BIL-06: the quota meter at the foot of the sidebar: clients served this usage period (#615) of the plan's
-# limit, the reset date, its states in words, who sees it, the Plan link, and one count per page.
+# BIL-06: the card at the foot of the sidebar (owner, 2026-12-14, docs/mockups/app/sidebar-plan-card.html):
+# on a plan with a client limit, clients served this usage period (#615), the reset date and its states
+# in words; a trial's days left; on a plan with no limit, nothing unless something needs doing. Owners
+# and Admins see it, the link is Upgrade or Keep for those who can buy, and it counts once per page.
 class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Time.utc(2026, 11, 23, 15)
@@ -28,82 +30,95 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
 
   def limits(clients) = @business.update!(plan_overrides: { "limits" => { "clients_served" => clients } })
 
-  test "always shown: the label, a bar, \"3 of 10\" and the reset date, read as text in a region" do
+  test "on Free: the plan, a bar, \"3 of 10\" and the reset date, read as text in a region, with Upgrade" do
     get admin_root_path
-    assert_select "#quota-meter .quota-label", "Free clients served this month"
+    assert_select "#quota-meter .quota-label", "Free plan"
     assert_select "#quota-count", "0 of 10"
     as_business(@business) { Quote.start(client: Client.create!(display_name: "Draft only", contact_methods_attributes: [ { kind: "phone", value: "5125550101" } ])) }
     get admin_root_path
     assert_select "#quota-count", "0 of 10", "a draft doesn't count (#590, R3-61)"
     sent(3)
     get admin_quotes_path
-    assert_select "section#quota-meter[aria-label='Client usage'] .quota-label:not([aria-hidden])", "Free clients served this month"
+    assert_select "section#quota-meter[aria-label='Client usage'] .quota-label:not([aria-hidden])", "Free plan"
     assert_select "#quota-count", "3 of 10"
-    assert_select "#quota-meter .quota-text", text: "3 of 10 used"
+    assert_select "#quota-meter .quota-text", text: "3 of 10 clients this month"
     assert_select "#quota-resets", "Resets Dec 1"
     assert_select "#quota-meter .quota-state", 0, "normal needs no word"
     assert_select "#quota-meter .quota-bar.quota-ok.quota-tone-neutral[aria-hidden=true]", 1, "the bar is decoration"
     assert_select "#quota-meter [role=meter]", 0
-    assert_select "#quota-plan-link[href=?]", admin_plan_path
+    assert_select "#quota-plan-link[href=?]", admin_plan_path(anchor: "choose-plan"), "Upgrade"
+    assert_select "#quota-meter", text: /no limit/, count: 0
   end
 
   test "approaching, then Limit reached at the limit (no grace send), and over it after a downgrade" do
     sent(8)
     get admin_root_path
     assert_select "#quota-meter .quota-bar.quota-approaching.quota-tone-warning"
-    assert_select "#quota-meter .quota-text", /8 of 10 used\s*·\s*Nearly used, 2 left/
+    assert_select "#quota-meter .quota-text", /8 of 10 clients this month\s*·\s*2 left/
+    assert_select "#quota-resets", "Pro has no client limit. Resets Dec 1."
     sent(2)
     get admin_root_path
     assert_select "#quota-meter .quota-bar.quota-blocked.quota-tone-danger"
-    assert_select "#quota-meter .quota-text", /10 of 10 used\s*·\s*Limit reached/
+    assert_select "#quota-meter .quota-text", /10 of 10 clients this month\s*·\s*Limit reached/
+    assert_select "#quota-resets", "New clients wait until Dec 1, or upgrade to keep going."
 
     sent(1) # sent on a bigger plan, then downgraded mid-period
     get admin_root_path
-    assert_select "#quota-meter .quota-text", /11 of 10 used\s*·\s*Limit reached/, "the real count"
+    assert_select "#quota-meter .quota-text", /11 of 10 clients this month\s*·\s*Limit reached/, "the real count"
     assert_match(/width: 100%/, css_select("style").map(&:text).join)
   end
 
-  test "unlimited plans show the count without a bar; a plan without sending says so" do
+  test "a plan with no limit shows no card while all is well; a plan without sending says so" do
     sent(42)
     limits(nil)
     get admin_root_path
-    assert_select "#quota-unlimited", "42 clients served this month · no limit"
-    assert_select "#quota-meter .quota-bar", 0
+    assert_select "#quota-meter", 0, "nothing to act on"
     limits(0)
     get admin_root_path
     assert_select "#quota-not-included", "Serving clients isn't included on Free."
-    assert_select "#quota-plan-link[href=?]", admin_plan_path
+    assert_select "#quota-plan-link[href=?]", admin_plan_path(anchor: "choose-plan")
   end
 
-  test "a trial shows the trial plan's limit, marked, and when the trial ends before the reset" do
-    @business.update!(plan: plans(:starter), billing_status: "trialing", trial_plan: plans(:starter), trial_ends_at: Time.utc(2026, 11, 28, 17))
+  test "a trial leads with its days left and Keep; its last 3 days add what Free allows" do
+    @business.update!(plan: plans(:pro), billing_status: "trialing", trial_plan: plans(:pro), trial_ends_at: Time.utc(2026, 12, 2, 15))
     get admin_root_path
-    assert_select "#quota-meter .quota-label", "Starter clients served this month (trial)"
-    assert_select "#quota-count", "0 of 30"
-    assert_select "#quota-resets", "Resets Dec 1 · Trial ends Nov 28"
-    @business.update!(trial_ends_at: Time.utc(2026, 12, 5))
+    assert_select "section#quota-meter[aria-label=Trial] .quota-label", "Pro trial"
+    assert_select "#quota-meter .quota-text", /9 days left\s*·\s*ends Dec 2/
+    assert_select "#quota-plan-link[href=?]", admin_plan_path(anchor: "choose-plan"), "Keep Pro"
+    assert_select "#quota-meter .quota-bar.quota-tone-success"
+    assert_select "#quota-count", 0, "no client count on a trial"
+    assert_select "#quota-trial-then", 0
+    @business.update!(trial_ends_at: Time.utc(2026, 11, 25, 17))
     get admin_root_path
-    assert_select "#quota-resets", "Resets Dec 1"
-    @business.update!(plan: plans(:pro), trial_plan: plans(:pro))
+    assert_select "#quota-meter .quota-bar.quota-tone-warning"
+    assert_select "#quota-trial-then", "Then Free: 10 clients a month, 2 people."
+  end
+
+  test "on a paid plan with no limit, a failed payment and a cancellation ending show; all else doesn't" do
+    @business.update!(plan: plans(:pro), billing_status: "active")
     get admin_root_path
-    assert_select "#quota-unlimited", "0 clients served this month (trial) · no limit", "an unlimited trial says so too"
+    assert_select "#quota-meter", 0
+    @business.update!(billing_status: "past_due")
+    get admin_root_path
+    assert_select "section#quota-meter[aria-label=Billing] #quota-billing", "Payment failed"
+    assert_select "#quota-plan-link[href=?]", admin_plan_path(anchor: "billing"), "Update card"
   end
 
   test "a limit of one: nearly used from the start, with one left; then reached" do
     limits(1)
     get admin_root_path
-    assert_select "#quota-meter .quota-text", /0 of 1 used\s*·\s*Nearly used, 1 left/
+    assert_select "#quota-meter .quota-text", /0 of 1 client this month\s*·\s*1 left/
     sent(1)
     get admin_root_path
-    assert_select "#quota-meter .quota-text", /1 of 1 used\s*·\s*Limit reached/
+    assert_select "#quota-meter .quota-text", /1 of 1 client this month\s*·\s*Limit reached/
   end
 
   test "past due shows the plan it's on now; a suspended business's refusal page has no meter" do
     sent(2)
     @business.update!(plan: plans(:starter), billing_status: "past_due", billing_cycle_anchor: Time.utc(2026, 10, 10, 15))
     get admin_root_path
-    assert_select "#quota-meter .quota-label", "Starter clients served this billing period"
-    assert_select "#quota-count", "2 of 30"
+    assert_select "#quota-billing", "Payment failed"
+    assert_select "#quota-meter .quota-text", "Update your card to keep Starter."
 
     @business.update!(suspended_at: Time.current)
     get admin_root_path
@@ -116,7 +131,8 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     sent(7)
     @business.update!(plan: plans(:starter), billing_status: "active", billing_cycle_anchor: Time.utc(2026, 10, 10, 15))
     get admin_plan_path
-    assert_select "#quota-meter .quota-label", "Starter clients served this billing period"
+    assert_select "#quota-meter .quota-label", "Starter plan"
+    assert_select "#quota-meter .quota-text", /7 of 30 clients this billing period/
     assert_select "#quota-resets", "Resets Dec 10"
     assert_select "#usage-resets", /Dec 10/
     as_business(@business) { assert_equal 7, UsagePeriod.for(@business).clients_served }
@@ -124,13 +140,13 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     assert_select "#limit-clients_served dd", "7 of 30"
   end
 
-  test "who sees it: office access or business settings; the Plan link only with business settings" do
+  test "who sees it: business settings (Owners, Admins), not office access alone; Upgrade only for buyers" do
     get admin_root_path
     assert_select "#quota-meter"
     admin = member_with_role(:admin)
     sign_in_as admin
     get admin_root_path
-    assert_select "#quota-plan-link"
+    assert_select "#quota-plan-link[href=?]", admin_plan_path, "Plan", "an Admin sees the plan but can't buy"
 
     tech = member_with_role(:technician)
     sign_in_as tech
@@ -147,8 +163,7 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     end
     sign_in_as office
     get admin_quotes_path
-    assert_select "#quota-meter"
-    assert_select "#quota-plan-link", 0, "plain text without business settings"
+    assert_select "#quota-meter", 0, "office access alone doesn't show it (owner, 2026-12-14)"
     sign_in_as settings
     get admin_catalog_items_path
     assert_select "#quota-plan-link[href=?]", admin_plan_path
