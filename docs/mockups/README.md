@@ -42,6 +42,7 @@ states in place of marketing illustrations.
 | Team & roles | `app/team.html` | ACC-03, ACC-04, ACC-07 |
 | Automations | `app/automations.html` | NTF-04 |
 | Plan & billing | `app/plan.html` | BIL-01, BIL-03, BIL-04, BIL-05 |
+| Plan & billing, redesign proposal (2026-12-14) | `app/plan-redesign.html` | BIL-01, BIL-03, BIL-04, BIL-05 |
 | Technician day + visit | `tech/my-day.html` | JOB-04 |
 | Client quote + approve | `client/quote.html` | PLT-12, QTE-03, QTE-05 |
 | Client invoice + pay | `client/invoice.html` | PAY-02, PAY-04 |
