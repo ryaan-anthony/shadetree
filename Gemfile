@@ -40,7 +40,7 @@ gem "bootsnap", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 # PDFs from the client-page HTML with headless Chrome (ADR 0010, QTE-02)
-gem "ferrum", "~> 0.20"
+gem "ferrum", "~> 1.0"
 gem "image_processing", "~> 2.2"
 gem "ruby-vips", "~> 2.2", require: false # image_processing 2 leaves the backend to the app; Active Storage loads vips when it makes a variant
 # Stored files on Cloudflare R2 in staging and production, through Active Storage's S3 service (ADR 0033)
