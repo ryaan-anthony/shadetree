@@ -106,7 +106,7 @@ class MarketingAccessibilityTest < ActionDispatch::IntegrationTest
     get pricing_path
     assert_select "a[href=?]", contact_path, text: "Contact us about choosing a plan"
     assert_select "a", text: "Ask us", count: 0
-    assert_select "[data-controller=billing-switch][data-billing-switch-yearly-value*='billed yearly']"
+    assert_select "[data-controller=billing-switch][data-billing-switch-yearly-value*='billed yearly, about']"
     assert_select "p.sr-only[role=status][data-billing-switch-target=status]"
     assert_select "input[name=billing][data-action='billing-switch#announce']", 2
     assert_select "details summary.group-open\\:text-canopy", minimum: 4

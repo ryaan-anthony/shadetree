@@ -80,9 +80,12 @@ Part 3 (Pricing):
 - Every listed plan from `Plan.listed`, in order: price (monthly or yearly, script-free switch),
   clients served a month, team members, storage, and the features it adds over the plan before;
   unbuilt ones say "Coming soon" (`MarketingHelper::COMING_SOON`). Pro is badged "Recommended"
-  (#615). Calls to action are trial-first ("Start your 14-day Pro trial"; "Start free" with no
-  trial), with the two promises, one payback line, and small print on PDFs and inactive Free
-  accounts (#626). A plan with no yearly price shows its monthly price either way.
+  (#615). Calls to action are trial-first, on each plan's own button ("Try Pro free for 14 days";
+  "Start free" with no trial), with the two promises and one payback line; there is no separate
+  button below the plans. The yearly view leads with the year's price ("$190 / year") and gives the
+  monthly figure rounded ("billed yearly, about $16 a month"). The billing fine print is one
+  paragraph: trial, upgrading, renewal and cancelling, currency and tax, and a link to the Terms.
+  A plan with no yearly price shows its monthly price either way.
 - FAQ: what counts as a client served, what happens at the limit (BIL-03's behavior: clients
   already served keep working; a new client's first quote, visit or invoice waits until the reset
   at the next period, the 1st on Free or the billing date on paid), storage, people per

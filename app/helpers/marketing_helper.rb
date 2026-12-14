@@ -143,8 +143,8 @@ module MarketingHelper
   # Whole dollars when there are no cents: "$49", "$0".
   def plan_price(money) = money.format.delete_suffix(".00")
 
-  # What a year costs per month, to the cent below: "$15.83".
-  def plan_annual_monthly(plan) = plan_price(Money.new(plan.annual_price_cents / 12, plan.currency))
+  # What a year costs per month, to the nearest whole unit, for "about $16 a month" ($190 a year is $15.83).
+  def plan_annual_monthly(plan) = plan_price(Money.new((plan.annual_price_cents / 12.0 / 100).round * 100, plan.currency))
 
   # How many months a year's price saves against paying monthly ("2 months free"), or nil.
   def plan_annual_saving(plan)

@@ -18,7 +18,8 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
         assert_select "li", text: plan_team(plan)
         unless plan.free?
           assert_select "span", text: plan_price(plan.monthly_price)
-          assert_select "span", text: "#{plan_price(plan.annual_price)} billed yearly"
+          assert_select "span", text: plan_price(plan.annual_price)
+          assert_select "span", text: "billed yearly, about #{plan_annual_monthly(plan)} a month"
         end
         assert_select "a[href=?]", new_user_registration_path, text: trial_cta(plan)
       end
@@ -35,8 +36,9 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     assert_select "#plan-free a", "Start free (includes a 14-day Pro trial)"
     assert_select "#plan-pro a", "Try Pro free for 14 days"
     assert_select "#plan-business a", "Start with a Pro trial"
-    assert_select "#main-cta a", "Start your 14-day Pro trial"
-    assert_select "#main-cta", /No card needed. Keep Free after, or pick a plan.*No setup fees, cancel anytime · Export your data anytime/m
+    assert_select "#main-cta", 0, "the plans' own buttons are the only calls to action here"
+    assert_no_match(/No card needed\. Keep Free after/, response.body)
+    assert_select "#cta-promises", "No setup fees, cancel anytime · Export your data anytime"
     assert_select "#payback", "One extra job a month covers Pro."
     assert_select "#plan-free", /10 clients a month.*2 team members.*1 GB of photos and attachments/m
     assert_select "#plan-pro", /Unlimited clients.*5 team members.*50 GB of photos and attachments/m
@@ -106,7 +108,8 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
   test "yearly prices and their saving come from the plan" do
     assert_equal "2 months free", plan_annual_saving(Plan.new(monthly_price_cents: 1_900, annual_price_cents: 19_000, currency: "USD"))
     assert_nil plan_annual_saving(Plan.new(monthly_price_cents: 1_900, annual_price_cents: 22_800, currency: "USD"))
-    assert_equal "$15.83", plan_annual_monthly(Plan.new(annual_price_cents: 19_000, currency: "USD"))
+    assert_equal "$16", plan_annual_monthly(Plan.new(annual_price_cents: 19_000, currency: "USD")), "$15.83 a month, rounded for \"about $16\""
+    assert_equal "$41", plan_annual_monthly(Plan.new(annual_price_cents: 49_000, currency: "USD"))
     assert_nil plan_annual_saving(Plan.new(monthly_price_cents: 1_900, annual_price_cents: 0, currency: "USD")), "no yearly price, no yearly option"
     assert_nil plan_annual_saving(Plan.new(monthly_price_cents: 1_900, annual_price_cents: 30_000, currency: "USD")), "dearer yearly saves nothing"
     assert_equal "€19", plan_price(Money.new(1_900, "EUR"))
@@ -120,7 +123,7 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     get pricing_path
     assert_select "#plan-pro span", text: "$49"
     assert_select "#plan-pro", text: /billed monthly/
-    assert_no_match(/\$0 billed yearly|12 months free/, response.body)
+    assert_no_match(/\$0 billed yearly|12 months free|\$0 \/ year/, response.body)
     Plan.find_by!(key: "pro").update!(annual_price_cents: 53_900) # one month free; Business saves two
     get pricing_path
     assert_includes css_select("fieldset label").map { _1.text.squish }, "Yearly"
@@ -142,7 +145,7 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     settings = Rails.configuration.x.billing
     settings.trial_days, settings.trial_plan = 14, "business"
     get pricing_path
-    assert_match "A new business starts with a 14-day Business trial, no card needed", response.body
+    assert_match "New businesses begin with a 14-day Business trial with no card needed", response.body
     settings.trial_days = 0
     get pricing_path
     assert_match "Every account starts on Free.", response.body
@@ -152,7 +155,7 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
 
   test "says where Owners choose a paid plan (BIL-04), and what cancelling means" do
     get pricing_path
-    assert_match "Owners choose a paid plan in Settings → Plan", response.body
+    assert_match "To upgrade, owners pick a plan and add a card under Settings → Plan", response.body
     assert_no_match(/coming soon; until then/, response.body)
     assert_select "#faq ~ div details p", text: /runs to the end of what you’ve paid for, then you’re on Free/
   end
