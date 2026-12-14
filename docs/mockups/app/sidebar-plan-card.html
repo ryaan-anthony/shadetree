@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sidebar plan card (proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Proposal (owner, 2026-12-14): the card at the foot of the sidebar (BIL-06, #625), by state.
+    Decisions from the owner:
+      - Paid plans with no client limit: no card unless something needs doing (a failed payment,
+        a cancellation ending, storage nearly full). "0 clients served this month · no limit" goes.
+      - A trial leads with the days left and a Keep Pro link to Settings → Plan.
+      - Free keeps the meter, with an Upgrade link; near and at the limit it says what Pro changes.
+      - Only Owners and Admins see it (Technicians can't act on it).
+    Each card links to Settings → Plan (#choose-plan for Upgrade and Keep, #billing for the card).
+    The card stays the kit's white quota card on the dark sidebar, with the state also in words.
+  -->
+  <style>
+    body { background: var(--bg); }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; padding: 24px; max-width: 1240px; margin: 0 auto; }
+    .intro { max-width: 1240px; margin: 0 auto; padding: 28px 24px 0; }
+    .intro h1 { font-size: 20px; }
+    .intro p { margin-top: 6px; color: var(--text-2); max-width: 75ch; }
+    figure { margin: 0; }
+    figcaption { margin-top: 8px; font-size: 13px; color: var(--text-2); }
+    figcaption strong { color: var(--ink); }
+    .rail { background: #0b1221; border-radius: 12px; padding: 16px 0 12px; min-height: 230px; display: flex; flex-direction: column; justify-content: flex-end; }
+    .rail .fake-nav { padding: 0 12px; margin-bottom: auto; display: grid; gap: 8px; }
+    .rail .fake-nav span { display: block; height: 10px; border-radius: 4px; background: #17233a; }
+    .rail .fake-nav span:nth-child(2) { width: 70%; } .rail .fake-nav span:nth-child(3) { width: 80%; }
+    .quota { margin: 12px 8px 12px 12px; padding: 10px 12px; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.25); font-size: 12px; color: #5e6d82; }
+    .quota .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .quota .label { font-weight: 600; color: #0f172a; }
+    .quota .link { font-weight: 600; color: #047857; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+    .quota .bar { margin-top: 8px; height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .quota .bar > span { display: block; height: 100%; border-radius: 999px; background: #5e6d82; }
+    .quota .bar.trial > span { background: #047857; }
+    .quota .bar.warn > span { background: #d97706; }
+    .quota .bar.danger > span { background: #dc2626; }
+    .quota .text { margin-top: 4px; }
+    .quota .used { font-weight: 600; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .quota .warn-word { color: #b45309; font-weight: 600; }
+    .quota .danger-word { color: #b91c1c; font-weight: 600; }
+    .quota.alert { box-shadow: inset 3px 0 0 #dc2626, 0 1px 2px rgba(15,23,42,.25); }
+    .me { display: flex; align-items: center; gap: 10px; padding: 6px 14px 0; color: #e2e8f0; font-size: 13px; }
+    .me .t-xs { color: #a3adbf; }
+    .none { margin: 12px; padding: 10px 12px; border: 1px dashed #334155; border-radius: 10px; color: #7d8aa1; font-size: 12px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="intro">
+    <h1>Sidebar plan card: proposal</h1>
+    <p>The card at the foot of the sidebar, in each state. Only Owners and Admins see it. On a paid plan it appears only when something needs doing; otherwise the sidebar ends with the account.</p>
+  </div>
+  <div class="gallery">
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <section class="quota" aria-label="Plan and usage">
+          <div class="top"><span class="label">Free plan</span><a class="link" href="plan-redesign.html#free">Upgrade</a></div>
+          <div class="bar" aria-hidden="true"><span style="width:30%"></span></div>
+          <p class="text"><span class="used">3 of 10</span> clients this month</p>
+          <p class="text">Resets Jan 1</p>
+        </section>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Free.</strong> The meter in words, the reset date, and Upgrade (to Settings → Plan's plans).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <section class="quota" aria-label="Plan and usage">
+          <div class="top"><span class="label">Free plan</span><a class="link" href="plan-redesign.html#free">Upgrade</a></div>
+          <div class="bar warn" aria-hidden="true"><span style="width:80%"></span></div>
+          <p class="text"><span class="used">8 of 10</span> clients · <span class="warn-word">2 left</span></p>
+          <p class="text">Pro has no client limit. Resets Jan 1.</p>
+        </section>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Free, nearly used (80%).</strong> Amber, how many are left, and what Pro changes.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <section class="quota" aria-label="Plan and usage">
+          <div class="top"><span class="label">Free plan</span><a class="link" href="plan-redesign.html#free">Upgrade</a></div>
+          <div class="bar danger" aria-hidden="true"><span style="width:100%"></span></div>
+          <p class="text"><span class="used">10 of 10</span> clients · <span class="danger-word">Limit reached</span></p>
+          <p class="text">New clients wait until Jan 1, or upgrade to keep going.</p>
+        </section>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Free, limit reached.</strong> What's held up and the two ways forward.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <section class="quota" aria-label="Trial">
+          <div class="top"><span class="label">Pro trial</span><a class="link" href="plan-redesign.html#trial">Keep Pro</a></div>
+          <div class="bar trial" aria-hidden="true"><span style="width:36%"></span></div>
+          <p class="text"><span class="used">9 days left</span> · ends Dec 23</p>
+        </section>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Pro trial.</strong> Days left (the bar is the trial's 14 days) and Keep Pro. No client count: Pro has no limit.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <section class="quota" aria-label="Trial">
+          <div class="top"><span class="label">Pro trial</span><a class="link" href="plan-redesign.html#trial">Keep Pro</a></div>
+          <div class="bar warn" aria-hidden="true"><span style="width:86%"></span></div>
+          <p class="text"><span class="used">2 days left</span> · ends Dec 23</p>
+          <p class="text">Then Free: 10 clients a month, 2 people.</p>
+        </section>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Trial's last 3 days.</strong> Amber, and what Free allows, from the plan's own limits.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <section class="quota alert" aria-label="Billing">
+          <div class="top"><span class="label">Payment failed</span><a class="link" href="plan-redesign.html#pastdue">Update card</a></div>
+          <p class="text">Update your card by Dec 21 to keep Pro.</p>
+        </section>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Paid, payment failed (BIL-05).</strong> Shows until the card is updated; after the grace period: "You're on Free until a payment goes through."</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <section class="quota" aria-label="Plan">
+          <div class="top"><span class="label">Pro until Jan 14</span><a class="link" href="plan-redesign.html#cancelled">Keep Pro</a></div>
+          <p class="text">You cancelled; then you're on Free. Nothing is deleted.</p>
+        </section>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Paid, cancelled.</strong> Suggested: from 7 days before the plan ends.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <section class="quota" aria-label="Storage">
+          <div class="top"><span class="label">Photos and attachments</span><a class="link" href="#">Storage</a></div>
+          <div class="bar warn" aria-hidden="true"><span style="width:88%"></span></div>
+          <p class="text"><span class="used">44 GB of 50 GB</span> · <span class="warn-word">Nearly full</span></p>
+        </section>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Any plan, storage from 80% (#625).</strong> Unchanged, except the Storage link sits at the top.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail"><div class="fake-nav"><span></span><span></span><span></span></div>
+        <div class="none">No card</div>
+        <div class="me"><span class="avatar av-4">DW</span><div><div>Dana Whitaker</div><div class="t-xs">Owner</div></div></div>
+      </div>
+      <figcaption><strong>Paid, all well (and every Technician).</strong> The sidebar ends with the account.</figcaption>
+    </figure>
+
+  </div>
+</body>
+</html>

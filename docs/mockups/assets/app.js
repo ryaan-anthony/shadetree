@@ -44,9 +44,9 @@
       <nav class="side-nav">${items}</nav>
       <div class="side-foot">
         <div class="plan-card">
-          <div class="row between"><span>Pro plan</span><a href="plan.html">Manage</a></div>
-          <div class="meter dark"><span style="width:27%"></span></div>
-          <span>41 of 150 quotes sent this month</span>
+          <div class="row between"><span>Free plan</span><a href="plan-redesign.html#free">Upgrade</a></div>
+          <div class="meter dark"><span style="width:30%"></span></div>
+          <span>3 of 10 clients this month · resets Jan 1</span>
         </div>
         <div class="me">
           <span class="avatar av-4">DW</span>
