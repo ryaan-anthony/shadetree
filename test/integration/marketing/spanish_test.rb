@@ -145,7 +145,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       get "/es"
       assert_select "main", /Sin costos de activación, cancela cuando quieras. Exporta tus datos en cualquier momento./
       assert_select "main", /Los planes cambian según cuántos clientes atiendes al mes/
-      assert_select "main", /Con los clientes que ya atendiste sigues trabajando/
+      assert_select "main", /Puedes seguir atendiendo a tus clientes actuales/
       get "/es/users/sign_up"
       assert_select "p", "Prueba el plan Pro gratis por 14 días. Sin tarjeta. Al terminar, sigue en el plan Gratis o elige un plan de pago."
       get "/users/sign_up"
