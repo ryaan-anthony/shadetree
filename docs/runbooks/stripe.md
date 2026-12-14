@@ -29,7 +29,7 @@ billing" says billing isn't available right now.
 
 Commands below run on the environment's VM, in its web container; Kamal names containers by
 commit, so find it first: `APP=$(docker ps --filter label=service=shadetree --filter label=role=web
---filter label=destination=<env> --format '{{.Names}}' | head -1)`.
+--filter label=destination=<env> --format '{{.Names}}' | head -1)` (again after reconnecting).
 
 1. In the Stripe dashboard: turn on Stripe Tax (BIL-04 uses automatic tax on subscriptions;
    prices are created tax-exclusive, so tax is added on top, as the pricing copy says); under

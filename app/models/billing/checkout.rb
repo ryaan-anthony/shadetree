@@ -148,7 +148,7 @@ class Billing::Checkout
       metadata: { business_uid: @business.uid, terms_version_in_force: LegalDocument.terms.current.version },
       automatic_tax: { enabled: Billing.automatic_tax? }, customer_update: { address: "auto", name: "auto" },
       # Shadetree is the seller, not Stripe: Managed Payments (Stripe as merchant of record) is on by
-      # default on newer accounts, can't always be turned off in the dashboard, and refuses
+      # default on newer accounts and refuses
       # custom_text and automatic_tax. So it's turned off for each session.
       managed_payments: { enabled: false },
       # The checkbox records agreement to the Terms (session.consent.terms_of_service == "accepted").

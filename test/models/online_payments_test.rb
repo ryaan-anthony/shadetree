@@ -19,6 +19,7 @@ class OnlinePaymentsTest < ActiveSupport::TestCase
   test "a session is a card payment on the invoice, with no platform fee unless the plan sets one" do
     params = as_business(@business) { OnlinePayments.checkout_session_params(@invoice, amount_cents: 12_345, success_url: "s", cancel_url: "c") }
     assert_equal [ "card" ], params[:payment_method_types]
+    assert_equal({ enabled: false }, params[:managed_payments], "the business is the seller, not Stripe")
     assert_equal [ 12_345, "usd" ], params[:line_items].first[:price_data].values_at(:unit_amount, :currency)
     assert_equal @invoice.uid, params[:metadata][:shadetree_invoice]
     assert_nil params[:payment_intent_data][:application_fee_amount]

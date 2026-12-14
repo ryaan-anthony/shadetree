@@ -23,7 +23,9 @@ module OnlinePayments
     fee = platform_fee_cents(invoice.business, amount_cents)
     metadata = { shadetree_invoice: invoice.uid, shadetree_business: invoice.business.uid, shadetree_fee_cents: fee.to_s }
     name = "Invoice #{invoice.number}"
-    { mode: "payment", payment_method_types: [ "card" ], client_reference_id: invoice.uid, metadata:,
+    # The business is the seller: Stripe's Managed Payments (merchant of record), on by default on
+    # newer accounts, can't be used with Connect, so it's off for each session.
+    { mode: "payment", payment_method_types: [ "card" ], client_reference_id: invoice.uid, metadata:, managed_payments: { enabled: false },
       line_items: [ { quantity: 1, price_data: { currency: invoice.currency.downcase, unit_amount: amount_cents, product_data: { name: } } } ],
       payment_intent_data: { description: "#{name} (#{invoice.business.name})", metadata:, application_fee_amount: (fee if fee.positive?) }.compact,
       success_url:, cancel_url:, expires_at: CHECKOUT_LIFETIME.from_now.to_i }
