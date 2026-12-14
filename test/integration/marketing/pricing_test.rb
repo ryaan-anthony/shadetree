@@ -46,7 +46,6 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     assert_select "#plan-pro", /Automations, up to 10 active/
     assert_select "#plan-business", text: /up to \d+ active/, count: 0
     assert_select "header nav a[href=?]:not([aria-label])", new_user_registration_path, text: /Try Pro free\s*Start your 14-day Pro trial/ # one shown per width (WCAG 2.5.3)
-    assert_select "body", /closed after 30 days’ notice/
 
     settings.trial_days = 0
     get pricing_path

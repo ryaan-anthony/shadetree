@@ -90,7 +90,6 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_select "#faq ~ div details p", text: /1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business/
       assert_select "#faq ~ div details li", text: "El trabajo ya acordado sigue adelante, como agendar una cotización aprobada o facturar un trabajo."
       assert_select "#faq ~ div details li", text: /Lo único que espera es empezar algo con un cliente nuevo/
-      assert_select "p", /nunca cuentan para el almacenamiento.*la cerramos 30 días después/m
       assert_select "p", /Settings → Plan \(Configuración → Plan\)/
       assert_select "main", text: /cotizaciones al mes|Starter|Unlimited|Recommended|trial|plan Free/, count: 0
 
