@@ -64,15 +64,15 @@
     <% added = previous ? Plan::FEATURES.keys.select { option.features[_1] && !previous.features[_1] } : [] %>
     <% card_id = choosing ? "choose-#{option.key}" : "plan-#{option.key}" %>
     <%= tag.div id: card_id,
-                class: [ "flex flex-col rounded-card border bg-surface p-5",
-                         option == pick ? "border-canopy ring-1 ring-canopy max-lg:order-first" : "border-line",
+                class: [ "card flex flex-col p-5",
+                         ("border-canopy ring-1 ring-canopy max-lg:order-first" if option == pick),
                          ("bg-wash" if option == plan && option != pick),
-                         ("ring-2 ring-inset ring-canopy" if params[:keep] == option.key) ].compact.join(" ") do %>
+                         ("ring-2 ring-offset-2 ring-canopy" if params[:keep] == option.key) ].compact.join(" ") do %><%# #617: the plan a "Keep Pro" email link asked for stands out %>
       <div class="flex min-h-6 items-center justify-between gap-2">
         <h3 class="card-title"><%= option.name %></h3>
         <% if trialing && option == @business.trial_plan %><%= badge "Your trial", tone: :success, dot: false %>
         <% elsif option == plan %><%= badge "Your plan", tone: :success, dot: false %>
-        <% elsif live && @subscription.scheduled_plan == option %><%= badge "From #{local_date(@subscription.scheduled_change_at)}", tone: :info, dot: false %>
+        <% elsif live && @subscription.scheduled_plan == option && @subscription.scheduled_change_at %><%= badge safe_join([ "From ", local_date(@subscription.scheduled_change_at) ]), tone: :info, dot: false %>
         <% elsif plan.free? && option.key == Plan::RECOMMENDED %><%= badge "Recommended", tone: :success, dot: false %>
         <% end %>
       </div>
@@ -85,6 +85,8 @@
           <span class="text-sm2 text-muted group-has-[#interval-yearly:checked]/interval:hidden">/ month</span>
           <span class="hidden figure text-ink group-has-[#interval-yearly:checked]/interval:inline"><%= plan_price(option.annual_price) %></span>
           <span class="hidden text-sm2 text-muted group-has-[#interval-yearly:checked]/interval:inline">/ year</span>
+        <% elsif option.monthly_price_cents.zero? %><%# sold yearly only %>
+          <span class="figure text-ink"><%= plan_price(option.annual_price) %></span><span class="text-sm2 text-muted">/ year</span>
         <% else %>
           <span class="figure text-ink"><%= plan_price(option.monthly_price) %></span><span class="text-sm2 text-muted">/ month</span>
         <% end %>
@@ -95,7 +97,7 @@
           <span class="group-has-[#interval-yearly:checked]/interval:hidden">Billed monthly</span>
           <span class="hidden group-has-[#interval-yearly:checked]/interval:inline">Billed yearly, about <%= plan_annual_monthly(option) %> a month</span>
         <% elsif plan_yearly?(option) %>Billed monthly, or <%= plan_price(option.annual_price) %> a year
-        <% else %>Billed monthly<% end %>
+        <% else %>Billed <%= option.monthly_price_cents.zero? ? "yearly" : "monthly" %><% end %>
       </p>
       <% if choosing %>
         <div class="mt-4">

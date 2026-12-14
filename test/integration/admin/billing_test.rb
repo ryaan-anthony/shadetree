@@ -333,11 +333,14 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
     @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: 3.days.from_now)
     Billing::PlanResolver.apply!(@business)
     get admin_plan_path(keep: "pro", interval: "yearly")
-    assert_select "#choose-pro.ring-canopy"
+    assert_select "#choose-pro.ring-offset-2.ring-canopy"
     assert_select "#choose-free.ring-canopy", 0
     assert_select "#interval-yearly[checked]"
+    assert_select "#keep-trial-plan-yearly", "Keep Pro for $490 a year"
     get admin_plan_path(keep: "pro", interval: "monthly")
     assert_select "#interval-yearly[checked]", 0
+    get admin_plan_path
+    assert_select "#choose-pro.ring-offset-2", 0, "only a Keep link from an email adds the extra ring"
   end
 
   test "a failing renewal shows a banner on every page for Owners, with a way to update the card" do

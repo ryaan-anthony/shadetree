@@ -22,8 +22,13 @@
     <% end %>
     <% if choosing && !trial.free? && trial.offers?("monthly") %>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <%# Follows the Monthly / Yearly switch under it, as the plans' own buttons do. %>
         <%= button_to "Keep #{trial.name} for #{plan_price(trial.monthly_price)} a month", admin_billing_checkout_path, params: { plan: trial.key, interval: "monthly" },
-                      form: { data: { turbo: false } }, class: button_classes(:primary, :lg), id: "keep-trial-plan" %>
+                      form: { data: { turbo: false } }, form_class: "button_to #{"group-has-[#interval-yearly:checked]/interval:hidden" if plan_yearly?(trial)}", class: button_classes(:primary, :lg), id: "keep-trial-plan" %>
+        <% if plan_yearly?(trial) %>
+          <%= button_to "Keep #{trial.name} for #{plan_price(trial.annual_price)} a year", admin_billing_checkout_path, params: { plan: trial.key, interval: "yearly" },
+                        form: { data: { turbo: false } }, form_class: "button_to hidden group-has-[#interval-yearly:checked]/interval:block", class: button_classes(:primary, :lg), id: "keep-trial-plan-yearly" %>
+        <% end %>
         <a href="#choose-plan" class="text-sm2 text-action">Or pay yearly, or choose another plan</a>
       </div>
     <% end %>
@@ -69,7 +74,11 @@
   <% if choosing && business.plan.free? && !subscription&.live? && %w[trialing comped].exclude?(business.billing_status) && recommended&.offers?("monthly") %>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <%= button_to "Upgrade to #{recommended.name} for #{plan_price(recommended.monthly_price)} a month", admin_billing_checkout_path, params: { plan: recommended.key, interval: "monthly" },
-                    form: { data: { turbo: false } }, class: button_classes(:primary, :lg), id: "upgrade-recommended" %>
+                    form: { data: { turbo: false } }, form_class: "button_to #{"group-has-[#interval-yearly:checked]/interval:hidden" if plan_yearly?(recommended)}", class: button_classes(:primary, :lg), id: "upgrade-recommended" %>
+      <% if plan_yearly?(recommended) %>
+        <%= button_to "Upgrade to #{recommended.name} for #{plan_price(recommended.annual_price)} a year", admin_billing_checkout_path, params: { plan: recommended.key, interval: "yearly" },
+                      form: { data: { turbo: false } }, form_class: "button_to hidden group-has-[#interval-yearly:checked]/interval:block", class: button_classes(:primary, :lg), id: "upgrade-recommended-yearly" %>
+      <% end %>
       <a href="#choose-plan" class="text-sm2 text-action">Compare plans</a>
     </div>
   <% end %>

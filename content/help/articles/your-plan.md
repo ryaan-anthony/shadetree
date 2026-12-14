@@ -74,8 +74,8 @@ aren't charged. Nothing is deleted:
   as a Technician.
 - Your team is brought within Free's size (see below).
 
-You then get an email saying what changed. To keep Pro, choose **Keep Pro** under **Compare
-plans** before the trial ends; you can also choose a plan any time after.
+You then get an email saying what changed. To keep Pro, choose **Keep Pro** at the top of **Plan**,
+or on Pro's card under **Plans**, before the trial ends; you can also choose a plan any time after.
 
 ### Need more time?
 
