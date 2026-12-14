@@ -19,9 +19,9 @@
             subscription.live? && subscription.cancel_at_period_end && subscription.current_period_end &&
             subscription.current_period_end <= 7.days.from_now %>
 <% storage = entitlements.storage_state %>
-<% meter = !trial && limit&.positive? %>
+<% meter = !trial && limit&.positive? %><%# also under an unpaid renewal's alert, once it's on Free %>
 <% if trial || past_due || ending || meter || (limit && limit.zero?) || storage != :ok %>
-<section class="quota" id="quota-meter" aria-label="<%= trial ? "Trial" : past_due ? "Billing" : meter ? "Client usage" : "Plan" %>"><%# a region, so screen reader users can jump to it %>
+<section class="quota" id="quota-meter" aria-label="<%= trial ? "Trial" : past_due ? "Billing" : meter ? "Client usage" : ending || (limit && limit.zero?) ? "Plan" : "Storage" %>"><%# a region, so screen reader users can jump to it %>
   <% if past_due %>
     <% lapsed = plan.default %>
     <div class="flex items-start justify-between gap-2">
@@ -29,7 +29,8 @@
       <% if buyer %><%= link_to "Update card", admin_plan_path(anchor: "billing"), class: "quota-link", id: "quota-plan-link" %><% end %>
     </div>
     <p class="quota-text"><%= lapsed ? "You're on #{plan.name} until a payment goes through." : "Update your card to keep #{plan.name}." %></p>
-  <% elsif trial %>
+  <% end %>
+  <% if trial %>
     <% trial_plan = business.trial_plan || plan %>
     <% days = [ ((business.trial_ends_at - Time.current) / 1.day).ceil, 0 ].max %>
     <% length = [ Billing.trial_days + (business.trial_extended_at ? Billing::TrialExtension::DAYS : 0), days, 1 ].max %>
@@ -38,7 +39,7 @@
       <p class="quota-label"><%= trial_plan.name %> trial</p>
       <%= link_to(buyer ? "Keep #{trial_plan.name}" : "Plan", admin_plan_path(anchor: buyer ? "choose-plan" : nil), class: "quota-link", id: "quota-plan-link") %>
     </div>
-    <div class="quota-bar quota-trial quota-tone-<%= last_days ? "warning" : "success" %>" aria-hidden="true">
+    <div class="quota-bar quota-tone-<%= last_days ? "warning" : "success" %>" aria-hidden="true">
       <span class="<%= inline_style("width: #{(length - days) * 100 / length}%") %>"></span>
     </div>
     <p class="quota-text"><span class="quota-count" id="quota-trial-days"><%= pluralize(days, "day") %> left</span> · ends <%= l(business.trial_ends_at.in_time_zone(business.time_zone).to_date, format: "%b %-d") %></p>
@@ -57,11 +58,11 @@
       <p class="quota-text" id="quota-not-included">Serving clients isn't included on <%= plan.name %>.</p>
       <%= link_to (buyer ? "Upgrade" : "Plan"), admin_plan_path(anchor: buyer ? "choose-plan" : nil), class: "quota-link", id: "quota-plan-link" %>
     </div>
-  <% elsif meter %>
+  <% elsif meter && (!past_due || plan.default) %>
     <% state = entitlements.client_serving %>
-    <div class="flex items-start justify-between gap-2">
+    <div class="flex items-start justify-between gap-2 <%= "mt-3" if past_due %>">
       <p class="quota-label"><%= plan.name %> plan</p>
-      <%= link_to (buyer && plan.free? ? "Upgrade" : "Plan"), admin_plan_path(anchor: buyer && plan.free? ? "choose-plan" : nil), class: "quota-link", id: "quota-plan-link" %>
+      <% unless past_due %><%= link_to (buyer && plan.free? ? "Upgrade" : "Plan"), admin_plan_path(anchor: buyer && plan.free? ? "choose-plan" : nil), class: "quota-link", id: "quota-plan-link" %><% end %>
     </div>
     <div class="quota-bar quota-<%= state %> quota-tone-<%= status_tone(:quota, state) %>" aria-hidden="true"><%# PLT-17: its fill from the map %>
       <span class="<%= inline_style("width: #{[ used * 100 / limit, 100 ].min}%") %>"></span>
@@ -73,7 +74,8 @@
     <% resets = l(period.resets_on, format: "%b %-d") %>
     <%# On Free, near or at the limit: the recommended plan, when it has no client limit. %>
     <% unlimited = (recommended = Plan.listed.find_by(key: Plan::RECOMMENDED)) && recommended.limits["clients_served"].nil? ? recommended : nil if plan.free? && state != :ok %>
-    <p class="quota-text" id="quota-resets"><% if state == :blocked %>New clients wait until <%= resets %><%= unlimited ? ", or upgrade to keep going" : "" %>.<% elsif state == :approaching && unlimited %><%= unlimited.name %> has no client limit. Resets <%= resets %>.<% else %>Resets <%= resets %><% end %></p>
+    <% upgrade = unlimited && buyer ? ", or upgrade to keep going" : "" %>
+    <p class="quota-text" id="quota-resets"><% if state == :blocked %>New clients wait until <%= resets %><%= upgrade %>.<% elsif state == :approaching && unlimited %><%= unlimited.name %> has no client limit. Resets <%= resets %>.<% else %>Resets <%= resets %><% end %></p>
   <% end %>
   <%# #625: photos and attachments, only from 80% of the plan's space. %>
   <% if storage != :ok %>

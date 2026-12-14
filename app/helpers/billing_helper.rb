@@ -141,12 +141,6 @@ module BillingHelper
     "#{text}#{trial}"
   end
 
-  # BIL-06: what the sidebar's meter counts: "Free clients served this month", "Pro clients served
-  # this billing period (trial)". A client counts once they get a quote, a visit or an invoice.
-  def client_allowance_label(entitlements)
-    plan = entitlements.plan
-    "#{plan.free? ? "Free" : plan.name} clients served #{client_allowance_period(entitlements)}#{client_allowance_trial(entitlements)}"
-  end
 
   def client_allowance_period(entitlements) = entitlements.period.billing_cycle? ? "this billing period" : "this month"
   def client_allowance_trial(entitlements) = (" (trial)" if entitlements.business.billing_status == "trialing")

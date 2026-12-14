@@ -23,7 +23,8 @@ attachments, and which features you have. The plans are **Free**, **Pro** and **
 ## Check where you are
 
 On Free, the foot of the menu shows the clients you've served this period, like "6 of 10", and
-when the count resets; during a trial it shows the days left. Owners and Admins see it.
+when the count resets; during a trial it shows the days left. On a paid plan it appears only when
+something needs doing: a failed payment, or a cancellation ending within a week. Owners and Admins see it.
 Open **Settings**, then **Plan and data**, **Plan** for the details. Its top shows what you've used
 of each limit and when the count resets; **Compare plans** below it lists what every plan
 includes.

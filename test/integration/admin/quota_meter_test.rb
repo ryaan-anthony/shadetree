@@ -102,6 +102,41 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     get admin_root_path
     assert_select "section#quota-meter[aria-label=Billing] #quota-billing", "Payment failed"
     assert_select "#quota-plan-link[href=?]", admin_plan_path(anchor: "billing"), "Update card"
+    assert_select "#quota-count", 0
+
+    # After the grace period the business is on Free: the alert, with Free's meter under it.
+    sent(3)
+    @business.update!(plan: plans(:free))
+    get admin_root_path
+    assert_select "#quota-billing", "Renewal not paid"
+    assert_select "#quota-meter .quota-text", "You're on Free until a payment goes through."
+    assert_select "#quota-count", "3 of 10"
+    assert_select "#quota-plan-link", 1, "one link: Update card"
+
+    # A cancellation shows from 7 days before the plan ends, with Keep.
+    @business.update!(plan: plans(:pro), billing_status: "active")
+    as_business(@business) do
+      Subscription.create!(stripe_subscription_id: "sub_#{SecureRandom.hex(4)}", plan: plans(:pro), interval: "monthly",
+                           status: "active", cancel_at_period_end: true, current_period_end: 10.days.from_now)
+    end
+    get admin_root_path
+    assert_select "#quota-meter", 0, "ten days out, nothing yet"
+    as_business(@business) { Subscription.last.update!(current_period_end: 5.days.from_now) }
+    get admin_root_path
+    assert_select "section#quota-meter[aria-label=Plan] #quota-ending", "Pro until Nov 28"
+    assert_select "#quota-plan-link[href=?]", admin_plan_path(anchor: "billing"), "Keep Pro"
+    assert_select "#quota-meter .quota-text", "You cancelled; then you're on Free. Nothing is deleted."
+  end
+
+  test "an Admin sees a trial's days and Plan, not Keep, and no upgrade wording at the limit" do
+    sign_in_as member_with_role(:admin)
+    @business.update!(plan: plans(:pro), billing_status: "trialing", trial_plan: plans(:pro), trial_ends_at: Time.utc(2026, 12, 2, 15))
+    get admin_root_path
+    assert_select "#quota-plan-link[href=?]", admin_plan_path, "Plan"
+    @business.update!(plan: plans(:free), billing_status: "active", trial_ends_at: nil)
+    sent(10)
+    get admin_root_path
+    assert_select "#quota-resets", "New clients wait until Dec 1."
   end
 
   test "a limit of one: nearly used from the start, with one left; then reached" do
