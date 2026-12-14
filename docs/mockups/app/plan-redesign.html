@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan &amp; billing (redesign proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Proposal (2026-12-14): Settings → Plan, reorganized so choosing a plan is the obvious next step.
+    Specs: BIL-01, BIL-03, BIL-04, BIL-05; #616 (trial), #617 (extension), #622 (downgrade summary),
+    #579 / #625 (downgrade warnings). Nothing the page says today is dropped; it moves:
+      1. One status card at the top, by state, with one primary action (Keep Pro, Upgrade, Update card).
+      2. "What changes on Free" becomes a short list with this business's numbers, not a paragraph.
+      3. Usage is a compact strip; "what counts" sits behind a disclosure.
+      4. Plans are cards with the price, one button and what each adds; the full table is collapsed.
+      5. Downgrade warnings move onto the plan they're about, as one line (the summary page has the rest).
+      6. The renewal and refund terms stay next to the buttons, in two short lines.
+    States drawn: trial, on Free, paying, payment failed (grace period), unpaid after the grace period,
+    cancelled, downgrade scheduled (#622), comped, and a member who isn't the Owner.
+    Not drawn, same layout with this copy: support viewing as a member (OPS-03) shows the member
+    state with "Billing is hidden while support views the account."; a suspended business (OPS-04)
+    shows only Manage billing; a trial already extended swaps the link for "You added 7 days to this
+    trial on Dec 9."; a paid plan billed outside Stripe says "This plan isn't billed through Shadetree."
+    The location note shows only when the plan lacks locations and the business has one (#513).
+    The state switcher at the top is for the mockup only.
+  -->
+  <style>
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); }
+    [data-only] { display: none !important; }
+    body[data-state="trial"] [data-only~="trial"], body[data-state="free"] [data-only~="free"], body[data-state="pro"] [data-only~="pro"],
+    body[data-state="pastdue"] [data-only~="pastdue"], body[data-state="unpaid"] [data-only~="unpaid"], body[data-state="cancelled"] [data-only~="cancelled"],
+    body[data-state="scheduled"] [data-only~="scheduled"], body[data-state="comped"] [data-only~="comped"], body[data-state="member"] [data-only~="member"] { display: block !important; }
+    /* Inline and flex parts keep their own layout when shown. */
+    body[data-state="trial"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="trial"], body[data-state="free"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="free"],
+    body[data-state="pro"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="pro"], body[data-state="pastdue"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="pastdue"],
+    body[data-state="unpaid"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="unpaid"], body[data-state="cancelled"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="cancelled"],
+    body[data-state="scheduled"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="scheduled"], body[data-state="comped"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="comped"],
+    body[data-state="member"] :is(.btn, .badge, .banner, .note, .actions)[data-only~="member"] { display: flex !important; }
+    body :is(.btn, .badge)[data-only] { display: none; }
+    body[data-state="trial"] :is(.btn, .badge)[data-only~="trial"], body[data-state="free"] :is(.btn, .badge)[data-only~="free"], body[data-state="pro"] :is(.btn, .badge)[data-only~="pro"],
+    body[data-state="pastdue"] :is(.btn, .badge)[data-only~="pastdue"], body[data-state="unpaid"] :is(.btn, .badge)[data-only~="unpaid"], body[data-state="cancelled"] :is(.btn, .badge)[data-only~="cancelled"],
+    body[data-state="scheduled"] :is(.btn, .badge)[data-only~="scheduled"], body[data-state="comped"] :is(.btn, .badge)[data-only~="comped"], body[data-state="member"] :is(.btn, .badge)[data-only~="member"] { display: inline-flex !important; }
+
+    .status { padding: 22px 22px 18px; }
+    .status h2 { font-size: 20px; font-weight: 750; letter-spacing: -0.01em; color: var(--ink); }
+    .status .lede { margin-top: 6px; color: var(--text-2); max-width: 60ch; }
+    .status .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
+    .trial-meter { margin-top: 14px; max-width: 360px; }
+    .losses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; margin-top: 16px; padding: 14px 16px; border-radius: var(--r); background: var(--amber-50); border: 1px solid var(--amber-100); }
+    .losses .h { grid-column: 1 / -1; font-size: 13px; font-weight: 650; color: var(--ink); }
+    .losses li { display: flex; gap: 8px; font-size: 13px; color: var(--text-2); list-style: none; }
+    .losses li .i { color: var(--amber); flex: none; margin-top: 2px; }
+    .losses ul { display: contents; }
+
+    .usage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+    .usage > div { padding: 14px 18px; min-width: 0; }
+    .usage > div + div { border-left: 1px solid var(--line); }
+    .usage .n { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .usage .meter { margin-top: 8px; }
+    .usage-foot { display: flex; justify-content: space-between; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--line); background: var(--slate-50); border-radius: 0 0 var(--r-lg) var(--r-lg); font-size: 12.5px; color: var(--muted); }
+    details.counts summary { cursor: pointer; color: var(--canopy); font-weight: 600; list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+    details.counts[open] summary .i { transform: rotate(180deg); }
+    details.counts summary::-webkit-details-marker { display: none; }
+    details.counts p { margin-top: 6px; max-width: 70ch; }
+
+    .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .plan { position: relative; display: flex; flex-direction: column; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); }
+    .plan.is-pick { border-color: var(--canopy); box-shadow: 0 0 0 1px var(--canopy), var(--sh-2); }
+    .plan.is-current { background: var(--slate-50); }
+    .plan .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+    .plan .name { font-size: 15px; font-weight: 700; color: var(--ink); margin: 0; }
+    .plan .desc { margin-top: 4px; font-size: 13px; color: var(--muted); min-height: 36px; }
+    .plan .price { margin-top: 12px; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); line-height: 1; }
+    .plan .price small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+    .plan .per { margin-top: 6px; font-size: 12.5px; color: var(--muted); min-height: 18px; }
+    .plan .cta { margin-top: 16px; }
+    .plan .cta .t-xs { display: block; margin-top: 6px; text-align: center; }
+    .plan .keys { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); display: grid; gap: 6px; }
+    .plan .keys strong { color: var(--ink); font-weight: 650; }
+    .plan .adds { margin-top: 14px; font-size: 13px; color: var(--text-2); }
+    .plan .adds .h { font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+    .plan .adds ul, .losses ul { margin: 0; padding: 0; }
+    .plan .adds li { display: flex; gap: 8px; padding: 2px 0; list-style: none; }
+    .plan .adds li .i { color: var(--canopy); flex: none; margin-top: 2px; }
+    .plan .note { margin-top: auto; padding-top: 14px; font-size: 12.5px; color: var(--amber); display: flex; gap: 6px; }
+    .yearly-only { display: none; }
+    body.yearly .yearly-only { display: inline; }
+    body.yearly .monthly-only { display: none; }
+    body.yearly .btn.yearly-only { display: flex; }
+
+    details.compare { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); }
+    details.compare > summary { cursor: pointer; padding: 14px 18px; font-weight: 600; color: var(--ink); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.compare > summary::-webkit-details-marker { display: none; }
+    details.compare[open] > summary { border-bottom: 1px solid var(--line); }
+    details.compare[open] .chev { transform: rotate(180deg); }
+    .compare table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .compare th, .compare td { padding: 10px 18px; border-bottom: 1px solid var(--line-2); text-align: left; }
+    .compare thead th { color: var(--ink); font-weight: 650; }
+    .compare tbody th { font-weight: 500; color: var(--text-2); }
+    .compare td .i { color: var(--canopy); }
+    .compare td .no { color: var(--faint); }
+    .compare caption { text-align: left; }
+
+    body[data-state="member"] #interval-seg { display: none; }
+    .fine { font-size: 12.5px; color: var(--muted); max-width: 90ch; }
+    .fine strong { color: var(--text-2); font-weight: 600; }
+
+    @media (max-width: 1000px) { .usage { grid-template-columns: repeat(2, minmax(0, 1fr)); } .usage > div:nth-child(3) { border-left: 0; } .usage > div:nth-child(n+3) { border-top: 1px solid var(--line); } }
+    @media (max-width: 860px) { .plans { grid-template-columns: 1fr; } .plan .desc { min-height: 0; } .plan.is-pick { order: -1; } }
+    @media (max-width: 640px) { .losses { grid-template-columns: 1fr; } .usage > div { padding: 12px 14px; } .compare th, .compare td { padding: 8px 10px; } }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="settings" data-crumbs="Settings:settings.html|Plan &amp; billing" data-state="trial">
+<main class="content">
+  <div class="page-head"><div><h1>Settings</h1></div></div>
+  <div class="settings">
+    <nav class="settings-nav" data-settings-nav="plan" aria-label="Settings"></nav>
+    <div class="stack">
+
+      <div class="mock-states" role="group" aria-label="Mockup state">
+        <span>Mockup state:</span>
+        <div class="seg" id="state-seg" style="flex-wrap:wrap">
+          <button type="button" class="is-active" aria-pressed="true" data-state-to="trial">In a Pro trial</button>
+          <button type="button" aria-pressed="false" data-state-to="free">On Free</button>
+          <button type="button" aria-pressed="false" data-state-to="pro">Paying for Pro</button>
+          <button type="button" aria-pressed="false" data-state-to="pastdue">Payment failed</button>
+          <button type="button" aria-pressed="false" data-state-to="unpaid">Unpaid, on Free</button>
+          <button type="button" aria-pressed="false" data-state-to="cancelled">Cancelled</button>
+          <button type="button" aria-pressed="false" data-state-to="scheduled">Moving to Pro</button>
+          <button type="button" aria-pressed="false" data-state-to="comped">Comped</button>
+          <button type="button" aria-pressed="false" data-state-to="member">Not the Owner</button>
+        </div>
+      </div>
+
+      <!-- BIL-05: the one thing to do, above everything else. -->
+      <div class="banner banner-danger" data-only="pastdue" role="alert"><i data-i="alert"></i><div class="grow"><strong>Your last payment didn't go through.</strong> Stripe will try again. Update your card by Dec 21 to keep Pro.</div></div>
+      <div class="banner banner-danger" data-only="unpaid" role="alert"><i data-i="alert"></i><div class="grow"><strong>Your renewal wasn't paid, so you're on Free for now.</strong> Update your card and Pro comes back as soon as a payment goes through.</div></div>
+
+      <section class="panel" aria-labelledby="status-title">
+        <!-- Trial (#616, #617) -->
+        <div class="status" data-only="trial">
+          <span class="badge b-green plain">Pro trial</span>
+          <h2 id="status-title" style="margin-top:10px">9 days left on your Pro trial</h2>
+          <p class="lede">Keep everything you're using now for $49 a month. If you do nothing, you move to Free on Dec 23 by itself: no card needed, nothing to pay, nothing deleted. You can choose a plan any time, before or after.</p>
+          <div class="trial-meter"><div class="meter" role="img" aria-label="Day 5 of 14"><span style="width:36%"></span></div><div class="t-xs t-muted mt-4">Day 5 of 14 · ends Wednesday, Dec 23</div></div>
+          <div class="losses">
+            <div class="h">What changes on Free on Dec 23, if you don't choose a plan:</div>
+            <ul>
+              <li><i data-i="alert"></i><span>10 clients a month. You've served 14 this month; new clients would wait until Jan 1.</span></li>
+              <li><i data-i="alert"></i><span>2 team members. You have 4, so Sam Ortiz and Lee Park, the most recently joined, would be deactivated. Deactivate others on the Team page first to choose.</span></li>
+              <li><i data-i="alert"></i><span>1 GB for photos and attachments. You use 3.2 GB; nothing is deleted, but new uploads wait.</span></li>
+              <li><i data-i="alert"></i><span>Your 3 automations, editable message templates and custom roles turn off, and "Powered by Shadetree" comes back.</span></li>
+            </ul>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary btn-lg" data-toast="Opening secure checkout…"><span class="monthly-only">Keep Pro for $49 a month</span><span class="yearly-only">Keep Pro for $490 a year</span></button>
+            <span class="t-sm t-muted">You stay on Pro, and your first payment is on Dec 23, when the trial would have ended.</span>
+          </div>
+          <p class="t-sm mt-8"><strong>Need more time?</strong> You can add 7 days to your trial, once. <a href="#" data-toast="Trial extended to Dec 30">Add 7 days</a></p>
+        </div>
+
+        <!-- Free -->
+        <div class="status" data-only="free">
+          <span class="badge plain">Free plan</span>
+          <h2 style="margin-top:10px">You've served 8 of your 10 clients this month</h2>
+          <p class="lede">Pro removes the limit, adds automations and takes "Powered by Shadetree" off your client pages and emails. Your count resets on Jan 1.</p>
+          <div class="actions">
+            <button class="btn btn-primary btn-lg" data-toast="Opening secure checkout…"><span class="monthly-only">Upgrade to Pro for $49 a month</span><span class="yearly-only">Upgrade to Pro for $490 a year</span></button>
+            <a href="#plans" class="t-sm">Compare plans</a>
+          </div>
+        </div>
+
+        <!-- Unpaid after the grace period (BIL-05) -->
+        <div class="status" data-only="unpaid">
+          <span class="badge plain">Free plan, for now</span>
+          <h2 style="margin-top:10px">Update your card to get Pro back</h2>
+          <p class="lede">Nothing was deleted. As soon as a payment goes through, you're back on Pro.</p>
+          <div class="actions">
+            <button class="btn btn-primary btn-lg" data-toast="Opening secure billing portal…">Update payment method</button>
+            <button class="btn btn-secondary" data-toast="Opening secure billing portal…"><i data-i="external"></i>Manage billing</button>
+          </div>
+        </div>
+
+        <!-- Paying, payment failed -->
+        <div class="status" data-only="pro pastdue">
+          <span class="badge b-green plain">Pro plan</span>
+          <h2 style="margin-top:10px">You're on Pro</h2>
+          <p class="lede" data-only="pro">$49 a month, billed monthly. Renews on Jan 14.</p>
+          <p class="lede" data-only="pastdue">$49 a month, billed monthly. Your card was declined on Dec 14.</p>
+          <div class="actions">
+            <button class="btn btn-primary" data-only="pastdue" data-toast="Opening secure billing portal…">Update payment method</button>
+            <button class="btn btn-secondary" data-toast="Opening secure billing portal…"><i data-i="external"></i>Manage billing</button>
+            <span class="t-sm t-muted">Update your card, download invoices, switch plan or cancel, on Stripe's secure page.</span>
+          </div>
+        </div>
+
+        <!-- Cancelled at period end -->
+        <div class="status" data-only="cancelled">
+          <span class="badge b-amber plain">Cancelled</span>
+          <h2 style="margin-top:10px">Pro until Jan 14, then Free</h2>
+          <p class="lede">You cancelled, so your plan runs to the end of what you've paid for, then you're on Free. Nothing is deleted.</p>
+          <div class="actions">
+            <button class="btn btn-primary" data-toast="Opening secure billing portal…">Keep Pro</button>
+            <button class="btn btn-secondary" data-toast="Opening secure billing portal…"><i data-i="external"></i>Manage billing</button>
+          </div>
+        </div>
+
+        <!-- Downgrade scheduled (#622) -->
+        <div class="status" data-only="scheduled">
+          <span class="badge b-blue plain">Business plan</span>
+          <h2 style="margin-top:10px">Moving to Pro on Jan 14</h2>
+          <p class="lede">$99 a month until then, and everything keeps working. On Jan 14, Pro's limits apply: 5 team members, 50 GB.</p>
+          <div class="actions">
+            <a class="btn btn-secondary" href="#">Change who stays</a>
+            <button class="btn btn-ghost" data-toast="The move to Pro is cancelled">Keep Business</button>
+            <button class="btn btn-secondary" data-toast="Opening secure billing portal…"><i data-i="external"></i>Manage billing</button>
+          </div>
+        </div>
+
+        <!-- Comped -->
+        <div class="status" data-only="comped">
+          <span class="badge b-green plain">Pro plan</span>
+          <h2 style="margin-top:10px">Shadetree has given you Pro until Mar 1</h2>
+          <p class="lede">There's nothing to pay until then. To keep Pro after Mar 1, choose it below any time.</p>
+        </div>
+
+        <!-- Not the Owner (or support viewing: "Billing is hidden while support views the account.") -->
+        <div class="status" data-only="member">
+          <span class="badge b-green plain">Pro plan</span>
+          <h2 style="margin-top:10px">You're on Pro</h2>
+          <p class="lede">Only Dana can change the plan or billing.</p>
+        </div>
+
+        <!-- Usage: one strip, numbers first; the rules sit behind "What counts?" (BIL-03, #495). -->
+        <h3 class="sr-only">What you've used</h3>
+        <div class="usage">
+          <div><div class="t-sm t-strong">Clients served</div>
+            <div class="n" data-only="trial pro pastdue cancelled comped member scheduled">14 this month · no limit</div><div class="n" data-only="free unpaid">8 of 10 this month</div>
+            <div class="meter warn" data-only="free unpaid"><span style="width:80%"></span></div><div class="meter" data-only="trial pro pastdue cancelled comped member scheduled"><span style="width:100%;opacity:.25"></span></div></div>
+          <div><div class="t-sm t-strong">Team members</div>
+            <div class="n" data-only="trial pro pastdue cancelled comped member">4 of 5</div><div class="n" data-only="scheduled">4 · no limit</div><div class="n" data-only="free unpaid">2 of 2</div>
+            <div class="meter" data-only="trial pro pastdue cancelled comped member"><span style="width:80%"></span></div><div class="meter" data-only="scheduled"><span style="width:100%;opacity:.25"></span></div><div class="meter warn" data-only="free unpaid"><span style="width:100%"></span></div></div>
+          <div><div class="t-sm t-strong">Active automations</div>
+            <div class="n" data-only="trial pro pastdue cancelled comped member">3 of 10</div><div class="n" data-only="scheduled">3 · no limit</div><div class="n" data-only="free unpaid">Not on Free</div>
+            <div class="meter" data-only="trial pro pastdue cancelled comped member"><span style="width:30%"></span></div><div class="meter" data-only="scheduled"><span style="width:100%;opacity:.25"></span></div><div class="meter" data-only="free unpaid"></div></div>
+          <div><div class="t-sm t-strong">Photos and attachments</div>
+            <div class="n" data-only="trial pro pastdue cancelled comped member">3.2 GB of 50 GB</div><div class="n" data-only="scheduled">3.2 GB of 150 GB</div><div class="n" data-only="free unpaid">0.6 GB of 1 GB</div>
+            <div class="meter" data-only="trial pro pastdue cancelled comped member"><span style="width:7%"></span></div><div class="meter" data-only="scheduled"><span style="width:3%"></span></div><div class="meter" data-only="free unpaid"><span style="width:60%"></span></div></div>
+        </div>
+        <div class="usage-foot">
+          <details class="counts"><summary>What counts? <i data-i="chevron-down" class="i-sm"></i></summary>
+            <p>A client counts once a month when they get a quote, a visit or an invoice, however many they get. Requests, and payments on invoices you've already sent, never count. Team members include you and pending invitations. Quotes, invoices and receipts (PDFs) never count toward storage. <a href="#">See Storage</a></p>
+          </details>
+          <span data-only="trial free unpaid">Your count resets on Jan 1</span><span data-only="pro pastdue cancelled comped member scheduled">Your count resets on Jan 14</span>
+        </div>
+      </section>
+
+      <div class="row between" id="plans" style="margin-top:8px">
+        <h2 class="section-title" style="margin:0">Plans</h2>
+        <div class="seg" id="interval-seg" role="radiogroup" aria-label="Pay">
+          <button type="button" role="radio" aria-checked="true" class="is-active" data-interval="monthly">Monthly</button>
+          <button type="button" role="radio" aria-checked="false" data-interval="yearly">Yearly <span class="t-green" style="margin-left:4px">2 months free</span></button>
+        </div>
+      </div>
+
+      <div class="plans">
+        <!-- Free -->
+        <div class="plan " data-plan="free">
+          <div class="top"><h3 class="name">Free</h3><span class="badge plain" data-only="free unpaid">Your plan</span></div>
+          <div class="desc">Everything you need to quote, schedule and get paid.</div>
+          <div class="price">$0</div>
+          <div class="per">No card, no time limit</div>
+          <div class="cta">
+            <div data-only="trial"><div class="t-sm t-muted" style="text-align:center;padding:9px 0">Where you'll be after the trial</div></div>
+            <div data-only="cancelled"><div class="t-sm t-muted" style="text-align:center;padding:9px 0">Where you'll be from Jan 14</div></div>
+            <div data-only="free unpaid"><button class="btn btn-secondary btn-block" disabled>Your plan</button></div>
+            <div data-only="pro pastdue scheduled"><a class="btn btn-ghost btn-block" href="#" data-toast="Opening the summary of what changes…">Switch to Free</a></div>
+          </div>
+          <div class="keys">
+            <div><strong>10</strong> clients a month</div>
+            <div><strong>2</strong> team members</div>
+            <div><strong>1 GB</strong> photos and attachments</div>
+          </div>
+          <div class="adds"><div class="h">Includes</div><ul><li><i data-i="check"></i>Quotes, scheduling, invoices and online payments</li><li><i data-i="check"></i>Client request form</li></ul></div>
+          <!-- #579 / #625: the downgrade warning sits on the plan it's about; #622's summary has the rest. -->
+          <div class="note" data-only="pro pastdue scheduled cancelled"><i data-i="alert"></i><span>Free includes 2 team members; you have 4, so the 2 most recently joined would be deactivated. You use 3.2 GB of its 1 GB: nothing is deleted, but new uploads wait.</span></div>
+        </div>
+
+        <!-- Pro -->
+        <div class="plan is-pick" data-plan="pro">
+          <div class="top"><h3 class="name">Pro</h3>
+            <span class="badge b-green plain" data-only="trial">Your trial</span>
+            <span class="badge b-green plain" data-only="free unpaid">Recommended</span>
+            <span class="badge b-green plain" data-only="pro pastdue cancelled comped member">Your plan</span>
+            <span class="badge b-blue plain" data-only="scheduled">From Jan 14</span></div>
+          <div class="desc">For a busy crew serving clients every week.</div>
+          <div class="price"><span class="monthly-only">$49<small> / month</small></span><span class="yearly-only">$490<small> / year</small></span></div>
+          <div class="per"><span class="monthly-only">Billed monthly</span><span class="yearly-only">Billed yearly, about $41 a month</span></div>
+          <div class="cta">
+            <div data-only="trial"><button class="btn btn-primary btn-block" data-toast="Opening secure checkout…">Keep Pro</button></div>
+            <div data-only="free unpaid comped"><button class="btn btn-primary btn-block" data-only="free unpaid" data-toast="Opening secure checkout…">Upgrade to Pro</button><button class="btn btn-primary btn-block" data-only="comped" data-toast="Opening secure checkout…">Keep Pro after Mar 1</button></div>
+            <div data-only="pro pastdue cancelled"><button class="btn btn-secondary btn-block monthly-only" disabled>Your plan</button><button class="btn btn-secondary btn-block yearly-only" data-toast="Opening Stripe to confirm…">Switch to yearly</button></div>
+            <div data-only="scheduled"><div class="t-sm t-muted" style="text-align:center;padding:9px 0">You move here on Jan 14</div></div>
+          </div>
+          <div class="keys">
+            <div><strong>Unlimited</strong> clients</div>
+            <div><strong>5</strong> team members</div>
+            <div><strong>50 GB</strong> photos and attachments</div>
+          </div>
+          <div class="adds"><div class="h">Everything in Free, plus</div><ul><li><i data-i="check"></i>Automations, up to 10 active</li><li><i data-i="check"></i>Editable message templates</li><li><i data-i="check"></i>Custom roles</li><li><i data-i="check"></i>No "Powered by Shadetree"</li></ul></div>
+        </div>
+
+        <!-- Business -->
+        <div class="plan" data-plan="business">
+          <div class="top"><h3 class="name">Business</h3><span class="badge b-green plain" data-only="scheduled">Your plan</span></div>
+          <div class="desc">Unlimited people and locations.</div>
+          <div class="price"><span class="monthly-only">$99<small> / month</small></span><span class="yearly-only">$990<small> / year</small></span></div>
+          <div class="per"><span class="monthly-only">Billed monthly</span><span class="yearly-only">Billed yearly, about $83 a month</span></div>
+          <div class="cta">
+            <div data-only="trial free unpaid comped"><button class="btn btn-secondary btn-block" data-toast="Opening secure checkout…">Choose Business</button></div>
+            <div data-only="pro pastdue cancelled"><button class="btn btn-secondary btn-block" data-toast="Opening Stripe to confirm…">Switch to Business</button><span class="t-xs t-muted">Starts straight away; the rest of this month is prorated</span></div>
+            <div data-only="scheduled"><button class="btn btn-secondary btn-block" disabled>Your plan until Jan 14</button></div>
+          </div>
+          <div class="keys">
+            <div><strong>Unlimited</strong> clients</div>
+            <div><strong>Unlimited</strong> team members</div>
+            <div><strong>150 GB</strong> photos and attachments</div>
+          </div>
+          <div class="adds"><div class="h">Everything in Pro, plus</div><ul><li><i data-i="check"></i>Unlimited locations</li><li><i data-i="check"></i>Unlimited automations</li><li><i data-i="check"></i>Priority support</li></ul></div>
+        </div>
+      </div>
+
+      <!-- Renewal, cancelling and refunds stay next to the buttons that buy (Terms §6). The tax clause
+           shows only when automatic tax is on (Billing.automatic_tax?). -->
+      <div class="fine" data-only="trial free pro pastdue unpaid cancelled scheduled comped">
+        <p><strong>Paid plans renew automatically every month or year, at the price shown plus sales tax where it applies, until you cancel.</strong> Cancel any time on this page; your plan runs to the end of the period you've paid for, then you're on Free. We don't refund partial periods, including unused months of a yearly plan. By choosing a plan, you agree to our <a href="#">Terms of Service</a>.</p>
+        <p class="mt-4">You pay on Stripe's secure page; Shadetree never sees your card. Upgrades start straight away and are prorated; a move to a cheaper plan or billing period starts at your next renewal.</p>
+      </div>
+
+      <!-- #513: only when the plan lacks locations and the business has one. -->
+      <p class="t-xs t-muted" data-only="trial free pro pastdue unpaid cancelled comped member"><i data-i="map-pin" class="i-sm"></i> More than one location isn't included: a second base with its own address, hours, team and prices. <a href="#">Learn more</a></p>
+
+      <!-- The full table, for people who want every row (BIL-01). -->
+      <details class="compare">
+        <summary>Compare every limit and feature <i data-i="chevron-down" class="chev"></i></summary>
+        <div class="table-wrap" style="overflow-x:auto">
+          <table>
+            <caption class="sr-only">Limits and features of each plan</caption>
+            <thead><tr><th scope="col"><span class="sr-only">What's included</span></th><th scope="col">Free</th><th scope="col">Pro</th><th scope="col">Business</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Clients served a month</th><td>10</td><td>Unlimited</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Team members</th><td>2</td><td>5</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Active automations</th><td>None</td><td>10</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Photos and attachments</th><td>1 GB</td><td>50 GB</td><td>150 GB</td></tr>
+              <tr><th scope="row">Quotes, invoices and receipts (PDFs)</th><td>No limit</td><td>No limit</td><td>No limit</td></tr>
+              <tr><th scope="row">No "Powered by Shadetree" on client pages and emails</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td></tr>
+              <tr><th scope="row">Editable message templates</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td></tr>
+              <tr><th scope="row">Automations</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td></tr>
+              <tr><th scope="row">Custom roles</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td></tr>
+              <tr><th scope="row">Unlimited locations</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td></tr>
+              <tr><th scope="row">Text messages</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td></tr>
+              <tr><th scope="row">Priority support</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><span class="no" aria-hidden="true">—</span><span class="sr-only">Not included</span></td><td><i data-i="check"></i><span class="sr-only">Included</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </div>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup only: switch between the page's states, and monthly or yearly prices.
+  const STATES = ["trial", "free", "pro", "pastdue", "unpaid", "cancelled", "scheduled", "comped", "member"];
+  document.getElementById("state-seg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-state-to]"); if (!b) return;
+    document.body.dataset.state = b.dataset.stateTo;
+    document.querySelectorAll("#state-seg button").forEach((x) => { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b); });
+  });
+  document.getElementById("interval-seg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-interval]"); if (!b) return;
+    document.body.classList.toggle("yearly", b.dataset.interval === "yearly");
+    document.querySelectorAll("#interval-seg button").forEach((x) => { x.classList.toggle("is-active", x === b); x.setAttribute("aria-checked", x === b); });
+  });
+  const hash = location.hash.slice(1);
+  if (STATES.includes(hash)) document.querySelector(`[data-state-to="${hash}"]`).click();
+</script>
+</body>
+</html>
