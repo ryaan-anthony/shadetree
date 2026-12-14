@@ -27,13 +27,19 @@ billing" says billing isn't available right now.
 
 ### Setting up an environment (test and live mode alike)
 
+Commands below run on the environment's VM, in its web container; Kamal names containers by
+commit, so find it first: `APP=$(docker ps --filter label=service=shadetree --filter label=role=web
+--filter label=destination=<env> --format '{{.Names}}' | head -1)` (again after reconnecting).
+
 1. In the Stripe dashboard: turn on Stripe Tax (BIL-04 uses automatic tax on subscriptions;
    prices are created tax-exclusive, so tax is added on top, as the pricing copy says); under
    Billing → Revenue recovery set retries and "if all retries fail" to **cancel the
    subscription**, with the retry window at least as long as `BILLING_GRACE_DAYS` (so a
    payment can still succeed during the grace period); and under Checkout settings turn on **limit customers to one subscription**,
-   so two checkouts can't both start one.
-2. Deploy, then on the VM run `docker exec shadetree-<env> bin/rails stripe:sync_plans`. It
+   so two checkouts can't both start one. Shadetree is the seller: Checkout sessions turn off
+   Stripe's Managed Payments (merchant of record), which newer accounts have on by default; if
+   Settings → Managed Payments offers to turn auto-enablement off, it can be, but nothing depends on it.
+2. Deploy, then on the VM run `docker exec $APP bin/rails stripe:sync_plans`. It
    makes a product per paid plan, monthly and yearly prices with lookup keys
    `shadetree_<plan>_monthly` and `shadetree_<plan>_yearly`, and the customer portal's
    settings. Run it again after changing a plan's price, name or listing. The app finds prices
@@ -45,7 +51,7 @@ billing" says billing isn't available right now.
 
 ### Changing a price
 
-Edit the plan (operator console), then run `docker exec shadetree-<env> bin/rails
+Edit the plan (operator console), then run `docker exec $APP bin/rails
 stripe:sync_plans` on the VM. Stripe prices can't be edited, so a new price takes over the
 lookup key and the old one is archived; existing subscribers keep the old price until they
 change plan (move them in the dashboard if needed).
@@ -134,7 +140,7 @@ a business when `STRIPE_CONNECT_CLIENT_ID` isn't set skips the disconnect.
    (`Account.create(type: "standard")`) are disconnected with OAuth deauthorize; if Stripe
    refuses that for them, disconnecting fails with Stripe's message and nothing changes in the
    app: remove the account from the platform in the Stripe dashboard instead, then mark it
-   disconnected (`docker exec shadetree-<env> bin/rails runner` with
+   disconnected (`docker exec $APP bin/rails runner` with
    `PaymentAccount#update!(disconnected_at:, disconnected_reason: "owner")`), and report it so
    the code can follow.
 4. Locally: `stripe listen --forward-connect-to localhost:3000/webhooks/stripe/connect` prints a
@@ -145,7 +151,7 @@ a business when `STRIPE_CONNECT_CLIENT_ID` isn't set skips the disconnect.
 - Events are kept 90 days in `connect_events` (type, account, status, attempts, the fields the
   app uses; no personal details). A failed event is retried by its job, then every 10 minutes by
   `RetryConnectEventsJob`, up to 8 tries; after that it's reported once and left `failed`.
-  To look: `docker exec shadetree-<env> bin/rails runner 'pp ConnectEvent.where(status: "failed").pluck(:event_id, :event_type, :attempts, :error)'`.
+  To look: `docker exec $APP bin/rails runner 'pp ConnectEvent.where(status: "failed").pluck(:event_id, :event_type, :attempts, :error)'`.
   To try one again after fixing the cause, set its `attempts` to 0; the sweeper picks it up.
 - A business's account status is refreshed by `account.updated` (older events are skipped) and
   whenever the owner comes back from Stripe's onboarding.
