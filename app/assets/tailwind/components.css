@@ -576,6 +576,8 @@
   /* PLT-17: the fill is the colour map's tone for the state: neutral, warning when nearly used, danger at the limit. */
   .quota-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--color-muted); }
   .quota-tone-warning > span { background: var(--color-shadetree-yellow); }
+  .quota-tone-success > span { background: var(--color-canopy); } /* a trial's days */
+  .quota-alert { color: var(--color-danger); font-weight: 600; } /* a failed payment */
   .quota-tone-danger > span { background: var(--color-shadetree-red); }
   .quota-tone-warning ~ .quota-text .quota-state { color: var(--color-warning); font-weight: 600; }
   .quota-tone-danger ~ .quota-text .quota-state { color: var(--color-danger); font-weight: 600; }
