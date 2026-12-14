@@ -21,8 +21,13 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     get admin_plan_path
     assert_select "#choose-pro form[action='#{admin_billing_checkout_path}'][data-turbo=false]", 2
     assert_select "#choose-free", /Your plan/
-    assert_select "#compare-plans thead #choose-plan #choose-pro form", 2, "the buttons head each plan's column, above the rows of features (owner, 2026-12-01)"
+    assert_select "#choose-plan #choose-pro form", 2, "each plan's card has its buttons, one per interval (owner, 2026-12-14)"
     assert_select "#compare-plans tfoot", 0
+    # Owner, 2026-12-14: on Free the recommended plan is the status card's one button; the full
+    # comparison is collapsed, and a link to it opens it (open-on-hash).
+    assert_select "#current-plan form[action='#{admin_billing_checkout_path}'] #upgrade-recommended.btn-primary", "Upgrade to Pro for $49 a month"
+    assert_select "#current-plan form input[name=plan][value=pro]"
+    assert_select "details#compare-details[data-controller=open-on-hash]:not([open]) #compare-plans"
     assert_match "form-action 'self' https://checkout.stripe.com https://billing.stripe.com", response.headers["Content-Security-Policy"]
 
     post admin_billing_checkout_path, params: { plan: "pro", interval: "yearly" }
@@ -284,6 +289,8 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
       assert_select "#choose-free form", 0, "Free starts by itself; there's no way to leave the trial early (owner, 2026-12-01)"
       assert_select "#choose-business form button", { text: "Keep Business", count: 2 }, "the trial's plan can be kept (#616)"
       assert_select "#choose-plan button.btn-primary", { count: 2 }, "only Keep is primary, once per interval"
+      assert_select "#current-plan #keep-trial-plan.btn-primary", "Keep Business for $99 a month"
+      assert_select "#upgrade-recommended", 0
 
       as_business(@business) { 2.times { |i| Invitation.create!(email: "crew#{i}@example.com", role: "technician", invited_by: users(:one)) } }
       as_business(@business) { UsageEvent.insert_all(Array.new(10) { |i| { business_id: @business.id, kind: "quote_sent", subject_type: "Quote", subject_id: i + 1, client_id: i + 1, occurred_at: Time.current, created_at: Time.current, updated_at: Time.current } }) }
@@ -326,11 +333,14 @@ class Admin::BillingLifecycleTest < ActionDispatch::IntegrationTest
     @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: 3.days.from_now)
     Billing::PlanResolver.apply!(@business)
     get admin_plan_path(keep: "pro", interval: "yearly")
-    assert_select "#choose-pro.ring-canopy"
+    assert_select "#choose-pro.ring-offset-2.ring-canopy"
     assert_select "#choose-free.ring-canopy", 0
     assert_select "#interval-yearly[checked]"
+    assert_select "#keep-trial-plan-yearly", "Keep Pro for $490 a year"
     get admin_plan_path(keep: "pro", interval: "monthly")
     assert_select "#interval-yearly[checked]", 0
+    get admin_plan_path
+    assert_select "#choose-pro.ring-offset-2", 0, "only a Keep link from an email adds the extra ring"
   end
 
   test "a failing renewal shows a banner on every page for Owners, with a way to update the card" do

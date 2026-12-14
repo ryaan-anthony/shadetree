@@ -1,38 +1,52 @@
-<%# BIL-04: how the plan is paid for, and the Owner's way into Stripe's customer portal. %>
-<div class="border-t border-line px-4.5 py-4 text-sm [&:not(:has(*))]:hidden" id="billing"><%# hidden when there is nothing to say %>
-  <% grace_ends = subscription&.past_due? && subscription.past_due_since && subscription.past_due_since + Billing.grace_period %>
+<%# locals: (subscription:, business:, extension_offer: false, choosing: false, grace_ends: nil) %>
+<%# BIL-04: how the plan is paid for, with the next step as the one primary button (a trial's
+    Keep, Free's Upgrade, a failed payment's Update), and the Owner's way into Stripe's portal. %>
+<% owner = can?(:billing) && !impersonation %>
+<div class="mt-4 space-y-3 text-sm [&:not(:has(*))]:hidden" id="billing"><%# hidden when there is nothing to say %>
   <% if business.billing_status == "trialing" %>
+    <% trial = business.trial_plan %>
     <% days = ((business.trial_ends_at - Time.current) / 1.day).ceil %>
-    <p class="text-ink" id="trial-status"><strong class="font-semibold"><%= business.trial_plan.name %> trial: <%= pluralize(days, "day") %> left.</strong>
-      It ends on <%= local_date(business.trial_ends_at) %>; choose a plan to keep <%= business.trial_plan.name %>. If you do nothing, you move to <%= free_plan.name %> that day by itself: no card needed, nothing to pay.
+    <p class="max-w-prose text-ink" id="trial-status"><strong class="font-semibold"><%= trial.name %> trial: <%= pluralize(days, "day") %> left.</strong>
+      It ends on <%= local_date(business.trial_ends_at) %>; choose a plan to keep <%= trial.name %>. If you do nothing, you move to <%= free_plan.name %> that day by itself: no card needed, nothing to pay.
       <% if (kept = Billing::Checkout.trial_kept_until(business)) %>If you subscribe now, you're on the plan you choose straight away and your first payment is on <%= local_date(kept) %>, when the trial would have ended.<% else %>If you subscribe now, the trial ends and billing starts straight away.<% end %></p>
-    <%# #617: the one self-serve extension, once the business has served a client. %>
-    <% if local_assigns[:extension_offer] %>
-      <p class="mt-3 text-ink" id="trial-extension-offer"><strong class="font-semibold">Need more time?</strong> You can add <%= Billing::TrialExtension::DAYS %> days to your trial, once.
-        <%= link_to "Add #{Billing::TrialExtension::DAYS} days", admin_trial_extension_path, class: "text-action" %></p>
-    <% elsif business.trial_extended_at %>
-      <p class="mt-3 text-subtle" id="trial-extended">You added <%= Billing::TrialExtension::DAYS %> days to this trial on <%= local_date(business.trial_extended_at) %>.</p>
-    <% end %>
     <%# #616 (from #484): what changes on Free, from the plans' own limits and features, with this business's numbers. %>
     <% changes = trial_changes(business) %>
     <% if changes.any? %>
-      <div class="mt-3" id="trial-on-free">
+      <div class="rounded-card border border-warning-100 bg-warning-50 px-4 py-3" id="trial-on-free">
         <p class="font-semibold text-ink">What changes on <%= free_plan.name %> on <%= local_date(business.trial_ends_at) %>, if you don't choose a plan:</p>
-        <ul class="mt-1 list-disc space-y-1 pl-5 text-subtle">
-          <% plan_change_lines(changes).each do |line| %><li><%= line %></li><% end %>
+        <ul class="mt-2 space-y-1.5 text-subtle">
+          <% plan_change_lines(changes).each do |line| %><li class="flex gap-2"><%= icon "alert-triangle", class: "mt-0.5 size-4 flex-none text-warning" %><span><%= line %></span></li><% end %>
         </ul>
         <p class="mt-2 text-subtle">You can choose a plan any time, before or after.</p>
       </div>
+    <% end %>
+    <% if choosing && !trial.free? && trial.offers?("monthly") %>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <%# Follows the Monthly / Yearly switch under it, as the plans' own buttons do. %>
+        <%= button_to "Keep #{trial.name} for #{plan_price(trial.monthly_price)} a month", admin_billing_checkout_path, params: { plan: trial.key, interval: "monthly" },
+                      form: { data: { turbo: false } }, form_class: "button_to #{"group-has-[#interval-yearly:checked]/interval:hidden" if plan_yearly?(trial)}", class: button_classes(:primary, :lg), id: "keep-trial-plan" %>
+        <% if plan_yearly?(trial) %>
+          <%= button_to "Keep #{trial.name} for #{plan_price(trial.annual_price)} a year", admin_billing_checkout_path, params: { plan: trial.key, interval: "yearly" },
+                        form: { data: { turbo: false } }, form_class: "button_to hidden group-has-[#interval-yearly:checked]/interval:block", class: button_classes(:primary, :lg), id: "keep-trial-plan-yearly" %>
+        <% end %>
+        <a href="#choose-plan" class="text-sm2 text-action">Or pay yearly, or choose another plan</a>
+      </div>
+    <% end %>
+    <%# #617: the one self-serve extension, once the business has served a client. %>
+    <% if extension_offer %>
+      <p class="text-ink" id="trial-extension-offer"><strong class="font-semibold">Need more time?</strong> You can add <%= Billing::TrialExtension::DAYS %> days to your trial, once.
+        <%= link_to "Add #{Billing::TrialExtension::DAYS} days", admin_trial_extension_path, class: "text-action" %></p>
+    <% elsif business.trial_extended_at %>
+      <p class="text-subtle" id="trial-extended">You added <%= Billing::TrialExtension::DAYS %> days to this trial on <%= local_date(business.trial_extended_at) %>.</p>
     <% end %>
   <% elsif business.billing_status == "comped" %>
     <p class="text-ink" id="comp-status">Shadetree has given you <%= business.comp_plan.name %><% if business.comp_ends_at %> until <%= local_date(business.comp_ends_at) %><% end %>.</p>
   <% end %>
   <% if grace_ends %>
-    <div class="banner banner-danger mb-3" id="past-due">
+    <div class="banner banner-danger" id="past-due">
       <%= icon "alert-triangle" %>
       <p><% if grace_ends > Time.current %>Your last payment failed. Stripe will try again; update your card by <%= local_date(grace_ends) %> to keep <%= subscription.plan&.name %>.<% else %>Your renewal wasn't paid, so you're on Free for now. Update your card and your plan comes back as soon as a payment goes through.<% end %></p>
     </div>
-    <% if can?(:billing) && !impersonation %><%= button_to "Update payment method", admin_billing_portal_path, params: { flow: "payment" }, class: button_classes(:primary, :sm), form: { data: { turbo: false }, class: "mb-3" } %><% end %>
   <% end %>
   <% if subscription&.live? && !(grace_ends && grace_ends <= Time.current) %>
     <p class="text-ink">
@@ -45,8 +59,8 @@
         Renews on <%= local_date(subscription.current_period_end) %>.
       <% end %>
     </p>
-    <% if subscription.scheduled_plan && can?(:billing) && !impersonation %>
-      <div class="mt-3 flex flex-wrap items-center gap-2" id="scheduled-change-actions">
+    <% if subscription.scheduled_plan && owner %>
+      <div class="flex flex-wrap items-center gap-2" id="scheduled-change-actions">
         <%= link_to "Change who stays", new_admin_plan_change_path(plan: subscription.scheduled_plan.key, interval: subscription.scheduled_interval || "monthly"), class: button_classes(:secondary, :sm) %>
         <%= button_to "Keep #{subscription.plan&.name}", admin_plan_change_path, method: :delete, class: button_classes(:tertiary, :sm),
                       form: { data: { turbo_confirm: "Stay on #{subscription.plan&.name}? The move to #{subscription.scheduled_plan.name} is cancelled.", turbo_confirm_button: "Stay" } } %>
@@ -55,14 +69,32 @@
   <% elsif !business.plan.free? && !%w[trialing comped].include?(business.billing_status) %>
     <p class="text-subtle">This plan isn't billed through Shadetree.</p>
   <% end %>
+  <%# Free, with nothing else going on: the recommended plan is the next step. %>
+  <% recommended = Plan.listed.find_by(key: Plan::RECOMMENDED) %>
+  <% if choosing && business.plan.free? && !subscription&.live? && %w[trialing comped].exclude?(business.billing_status) && recommended&.offers?("monthly") %>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <%= button_to "Upgrade to #{recommended.name} for #{plan_price(recommended.monthly_price)} a month", admin_billing_checkout_path, params: { plan: recommended.key, interval: "monthly" },
+                    form: { data: { turbo: false } }, form_class: "button_to #{"group-has-[#interval-yearly:checked]/interval:hidden" if plan_yearly?(recommended)}", class: button_classes(:primary, :lg), id: "upgrade-recommended" %>
+      <% if plan_yearly?(recommended) %>
+        <%= button_to "Upgrade to #{recommended.name} for #{plan_price(recommended.annual_price)} a year", admin_billing_checkout_path, params: { plan: recommended.key, interval: "yearly" },
+                      form: { data: { turbo: false } }, form_class: "button_to hidden group-has-[#interval-yearly:checked]/interval:block", class: button_classes(:primary, :lg), id: "upgrade-recommended-yearly" %>
+      <% end %>
+      <a href="#choose-plan" class="text-sm2 text-action">Compare plans</a>
+    </div>
+  <% end %>
   <% if impersonation %>
-    <p class="mt-2 text-sm2 text-muted">Billing is hidden while support views the account.</p>
+    <p class="text-sm2 text-muted">Billing is hidden while support views the account.</p>
   <% elsif can?(:billing) %>
-    <% if business.stripe_customer_id %>
-      <%= button_to "Manage billing", admin_billing_portal_path, class: "#{button_classes(:secondary, :sm)} mt-3", form: { data: { turbo: false } } %>
-      <p class="mt-2 text-sm2 text-muted">Update your card, download invoices, switch plan or cancel, on Stripe's secure page.</p>
+    <% if grace_ends || business.stripe_customer_id %>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <% if grace_ends %><%= button_to "Update payment method", admin_billing_portal_path, params: { flow: "payment" }, class: button_classes(:primary), form: { data: { turbo: false } } %><% end %>
+        <% if business.stripe_customer_id %>
+          <%= button_to admin_billing_portal_path, class: button_classes(:secondary, :sm), form: { data: { turbo: false } } do %><%= icon "external-link", class: "size-4" %> Manage billing<% end %>
+          <span class="text-sm2 text-muted">Update your card, download invoices, switch plan or cancel, on Stripe's secure page.</span>
+        <% end %>
+      </div>
     <% end %>
   <% else %>
-    <p class="mt-2 text-sm2 text-muted">Only <%= business.owner.first_name.presence || "the owner" %> can change the plan or billing.</p>
+    <p class="text-sm2 text-muted">Only <%= business.owner.first_name.presence || "the owner" %> can change the plan or billing.</p>
   <% end %>
 </div>
