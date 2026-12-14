@@ -38,6 +38,7 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     assert_match "renews automatically every year", notice
     assert_match "We don't refund partial periods, including unused months of a yearly plan.", notice
     assert_equal({ terms_of_service: "required" }, session[:consent_collection], "agreement to the Terms is required and recorded by Stripe")
+    assert_equal({ enabled: false }, session[:managed_payments], "Shadetree is the seller, so Stripe's merchant of record is off for the session")
     acceptance = session.dig(:custom_text, :terms_of_service_acceptance, :message)
     assert_includes acceptance, "(#{request.base_url}/terms)", "the Terms of this app's own host, not production's"
     assert_match "automatic renewal", acceptance
