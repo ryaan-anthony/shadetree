@@ -144,7 +144,11 @@ module MarketingHelper
   def plan_price(money) = money.format.delete_suffix(".00")
 
   # What a year costs per month, to the nearest whole unit, for "about $16 a month" ($190 a year is $15.83).
-  def plan_annual_monthly(plan) = plan_price(Money.new((plan.annual_price_cents / 12.0 / 100).round * 100, plan.currency))
+  # Integer maths in the currency's own subunits (ADR 0013: no Float for money).
+  def plan_annual_monthly(plan)
+    unit = Money::Currency.new(plan.currency).subunit_to_unit
+    plan_price(Money.new(((plan.annual_price_cents + (6 * unit)) / (12 * unit)) * unit, plan.currency))
+  end
 
   # How many months a year's price saves against paying monthly ("2 months free"), or nil.
   def plan_annual_saving(plan)
