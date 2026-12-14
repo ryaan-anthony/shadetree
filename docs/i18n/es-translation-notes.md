@@ -208,3 +208,18 @@ Not changed: the home pricing teaser's "10 miembros del equipo" was staging's da
 predated #615's 5; staging now re-applies the seed on every deploy); "cotización", "factura", "facturación", "celular", "vecindario", "Apellido
 (opcional)" and "mensaje de texto" were checked and kept.
 
+
+## Owner edits (2026-12-14)
+
+The owner replaced these home-page strings directly; they're final unless the owner says otherwise.
+
+| Where | Before | Now |
+|---|---|---|
+| Home, how it works intro | Se acabaron las cotizaciones perdidas entre mensajes, las aprobaciones olvidadas en el buzón de voz y las facturas hechas el domingo en la noche. | Olvídate de las cotizaciones por mensaje, las aprobaciones perdidas en el buzón de voz y las facturas de domingo por la noche. |
+| Home hero | Shadetree ayuda a los pequeños negocios de servicios a enviar cotizaciones profesionales, recibir la aprobación en línea, agendar el trabajo y cobrar. | Shadetree ayuda a los negocios de servicios a mandar cotizaciones profesionales, recibir aprobaciones en línea, agendar trabajos y cobrar. |
+| Step 1 | Llega una solicitud / Comparte tu página de solicitudes. Los clientes nuevos eligen servicios, describen el trabajo y agregan fotos. | Recibe solicitudes al instante / Comparte tu enlace de solicitudes. Los clientes eligen lo que necesitan, describen el trabajo y suben fotos. |
+| Step 2 | Envía una cotización en minutos / Elige entre tus servicios, ajusta y envía. Tu cliente la aprueba desde su celular y firma escribiendo su nombre. | Cotiza en minutos / Selecciona tus servicios, ajusta los detalles y envía. Tu cliente aprueba y firma desde su celular, sin complicaciones. |
+| Step 3 | Agenda a tu equipo / Pon el trabajo en el calendario. Tu equipo ve su día en el celular y los clientes reciben una confirmación. | Agenda a tu equipo / Asigna el trabajo en el calendario. Tu equipo ve su agenda del día en el celular y el cliente recibe su confirmación. |
+| Step 4 | Cobra / Factura con un toque cuando terminas el trabajo y registra los pagos en efectivo, cheque o transferencia a medida que llegan. | Cobra sin fricción / Genera la factura con un toque al terminar y registra pagos en efectivo, cheque o transferencia al instante. |
+| Home promises heading | Hecho para pequeños negocios, con un trato justo. | Hecho para negocios de servicios, con reglas claras. |
+| Home promise | Sin bloqueos inesperados / Si llegas a un límite, te avisamos. Con los clientes que ya atendiste sigues trabajando, y las solicitudes nuevas y los pagos siempre entran. | Sin bloqueos sorpresa / Si alcanzas el límite de tu plan, te avisamos. Puedes seguir atendiendo a tus clientes actuales, y no pierdes solicitudes nuevas ni pagos. |
