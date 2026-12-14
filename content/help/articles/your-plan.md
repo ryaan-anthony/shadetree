@@ -3,7 +3,7 @@ title: Your plan and its limits
 summary: What your plan includes, how many clients you've served this period, what happens at the limit, and how to change plans.
 category: plan-billing
 topics: []
-reviewed: 2026-12-10
+reviewed: 2026-12-14
 screenshots:
   - name: plan-page
     path: /admin/plan
