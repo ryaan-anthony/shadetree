@@ -5,7 +5,7 @@ gem "rails"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # PostgreSQL is the database for Active Record and the Solid gems (docs/adr/0002-postgresql.md)
-gem "pg", "~> 1.6"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
@@ -41,7 +41,7 @@ gem "bootsnap", require: false
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 # PDFs from the client-page HTML with headless Chrome (ADR 0010, QTE-02)
 gem "ferrum", "~> 0.20"
-gem "image_processing", "~> 2.2"
+gem "image_processing", "~> 2.3"
 gem "ruby-vips", "~> 2.2", require: false # image_processing 2 leaves the backend to the app; Active Storage loads vips when it makes a variant
 # Stored files on Cloudflare R2 in staging and production, through Active Storage's S3 service (ADR 0033)
 gem "aws-sdk-s3", "~> 1.0", require: false
