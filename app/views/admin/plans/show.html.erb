@@ -1,134 +1,210 @@
-<%# BIL-01: the business's plan, its limits and features with what's used, and the other plans. %>
+<%# BIL-01: the business's plan, what's used, and the other plans. Laid out as in
+    docs/mockups/app/plan-redesign.html (owner, 2026-12-14): one status card with the next step,
+    the plans as cards with one button each, and the full comparison collapsed below. %>
 <% content_for :title, "Plan" %>
 <%= render "admin/businesses/settings_header", current: "plan" %>
 <% plan = @entitlements.plan %>
+<%# Owners choose here; not while support views as them (OPS-03) or while suspended (OPS-04). %>
+<% choosing = can?(:billing) && !impersonation && !@business.suspended? %>
+<% yearly = @plans.any? { plan_yearly?(_1) } %>
+<% live = @subscription&.live? %>
+<% trialing = !live && @business.billing_status == "trialing" %>
+<% grace_ends = @subscription&.past_due? && @subscription.past_due_since && @subscription.past_due_since + Billing.grace_period %>
 
-<%# The summary: the plan, what's used of each limit, and how it's paid for. Each feature is in
-    Compare plans below, beside the other plans (owner, 2026-12-01). %>
-<%= card title: "You're on #{plan.name}", subtitle: plan.description, id: "current-plan", flush: true do %>
-  <%# PLT-23's figure strip: what's used of each limit. %>
-  <dl class="figures" aria-label="What you've used" id="plan-usage">
+<div class="group/interval">
+<%= tag.section class: "card", id: "current-plan", "aria-labelledby": "current-plan-title" do %>
+  <div class="px-4.5 pb-4 pt-5" id="plan-status">
+    <% status_badge = if trialing then badge("#{@business.trial_plan.name} trial", tone: :success, dot: false)
+                      elsif grace_ends then badge("Payment failed", tone: :danger, dot: false)
+                      elsif live && @subscription.cancel_at_period_end then badge("Cancelled", tone: :warning, dot: false)
+                      elsif live && @subscription.scheduled_plan then badge("Moving to #{@subscription.scheduled_plan.name}", tone: :info, dot: false)
+                      else badge("#{plan.name} plan", tone: plan.free? ? :neutral : :success, dot: false)
+                      end %>
+    <%= status_badge %>
+    <h2 class="card-title mt-2" id="current-plan-title">You're on <%= plan.name %></h2>
+    <p class="mt-1 text-sm2 text-muted"><%= plan.description %></p>
+    <%= render "billing", subscription: @subscription, business: @business, extension_offer: @extension_offer, choosing:, grace_ends: %>
+  </div>
+
+  <%# PLT-23's figure strip: what's used of each limit. The rules for what counts sit below it. %>
+  <h3 class="sr-only">What you've used</h3>
+  <dl class="figures border-t border-line" aria-label="What you've used" id="plan-usage">
     <% Plan::LIMITS.each do |key, label| %>
       <div id="limit-<%= key %>"><dt><%= label %></dt>
         <dd class="figure"><%= plan_limit_usage(@entitlements.limit(key), @entitlements.used(key), plan, key:) %></dd>
         <% if key == "storage_bytes" %><dd class="figure-note"><%= link_to "See Storage", admin_storage_path, class: "text-action" %></dd><% end %>
         <% if key == "team_members" %><dd class="figure-note">Counting you and pending invitations</dd><% end %>
-        <%# #495: what counts, so archiving one to "get it back" isn't tried. %>
-        <% if key == "clients_served" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.
-          A client counts once when they get a quote, a visit or an invoice, however many they get. Requests, and payments on invoices you've already sent, never count.</dd><% end %></div>
+        <% if key == "clients_served" %><dd class="figure-note" id="usage-resets">Your count resets on <%= local_date(@entitlements.period.resets_on) %>.</dd><% end %></div>
     <% end %>
   </dl>
-  <%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>
-  <% if !@entitlements.feature?("locations") && !current_business.multiple_locations? %>
-    <p class="border-t border-line px-4.5 py-3 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle">More than one location isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
-  <% end %>
-  <%= render "billing", subscription: @subscription, business: @business, extension_offer: @extension_offer %>
+  <%# #495: what counts, so archiving one to "get it back" isn't tried. %>
+  <details class="figures-foot" id="what-counts">
+    <summary class="inline-flex cursor-pointer items-center gap-1 font-medium text-canopy [&::-webkit-details-marker]:hidden">What counts? <%= icon "chevron-down", class: "size-4" %></summary>
+    <p class="mt-2 max-w-prose text-subtle">A client counts once when they get a quote, a visit or an invoice, however many they get. Requests, and payments on invoices you've already sent, never count. Quotes, invoices and receipts (PDFs) never count toward photos and attachments.</p>
+  </details>
 <% end %>
 
-<%# Owners choose here; not while support views as them (OPS-03) or while suspended (OPS-04). %>
-<% choosing = can?(:billing) && !impersonation && !@business.suspended? %>
-<% yearly = @plans.any? { plan_yearly?(_1) } %>
-<% if choosing && (downgrades = team_downgrades(@business, @plans)).any? %>
-  <%# #579: before a smaller plan, who it would deactivate (no grace period: it applies the day the plan changes). %>
-  <div class="banner banner-warning mt-6" id="team-downgrade-warning">
-    <%= icon "alert-triangle" %>
-    <div class="min-w-0 flex-1">
-      <p class="font-semibold text-ink">Your team is bigger than some plans include.</p>
-      <ul class="mt-1 list-disc space-y-1 pl-5">
-        <% downgrades.each do |option, outcome| %>
-          <li id="team-downgrade-<%= option.key %>"><%= option.name %> includes <%= pluralize(outcome.limit, "person") %>, <%= pluralize(@entitlements.used(:team_members) - outcome.limit, "person") %> fewer than you have now. <%= team_reduction_sentence(outcome, choose: :summary).sub("On that day", "If you move to it,") %></li>
-        <% end %>
-      </ul>
-    </div>
-  </div>
-<% end %>
-<% if choosing && (smaller = storage_downgrades(@business, @plans)).any? %>
-  <%# #625: a smaller plan's space: nothing is deleted, new uploads wait (also for #622's summary). %>
-  <div class="banner banner-warning mt-6" id="storage-downgrade-warning">
-    <%= icon "alert-triangle" %>
-    <div class="min-w-0 flex-1">
-      <p class="font-semibold text-ink">Your photos and attachments take more space than some plans include.</p>
-      <ul class="mt-1 list-disc space-y-1 pl-5">
-        <% smaller.each do |option, limit| %>
-          <li id="storage-downgrade-<%= option.key %>"><%= option.name %> includes <%= plan_limit_label(:storage_bytes, limit) %>; you use <%= StorageUsage.size(@entitlements.used(:storage_bytes)) %>. If you move to it, nothing is deleted, but new photos and attachments can't be added until you're under it.</li>
-        <% end %>
-      </ul>
-    </div>
-  </div>
-<% end %>
-<div class="group/interval">
 <div class="mb-3 mt-8 flex flex-wrap items-center justify-between gap-3">
-  <h2 class="section-title">Compare plans</h2>
+  <h2 class="section-title" id="plans">Plans</h2>
   <% if choosing && yearly %>
     <% savings = @plans.filter_map { plan_annual_saving(_1) }.uniq %>
-    <% yearly_now = @subscription&.live? ? @subscription.yearly? : params[:interval] == "yearly" %><%# #617: "Keep Pro" in an email picks the cycle %>
+    <% yearly_now = live ? @subscription.yearly? : params[:interval] == "yearly" %><%# #617: "Keep Pro" in an email picks the cycle %>
     <%= segmented_control({ "monthly" => "Monthly", "yearly" => [ "Yearly#{", #{savings.first}" if savings.one?}", { id: "interval-yearly" } ] },
                           selected: yearly_now ? "yearly" : "monthly", label: "Pay", radio: { name: "interval" }, id: "interval-choice") %>
   <% end %>
 </div>
-<%# Each plan's column starts with its name, price and button, so the buttons come before the rows
-    of limits and features, on phones too (owner, 2026-12-01). %>
-<%# On phones the row labels are a narrow column that stays on the left while the plans scroll. %>
-<% row_head = "max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:w-24 max-sm:bg-surface max-sm:shadow-[1px_0_0_var(--color-line)] max-sm:break-words" %>
-<div class="card overflow-x-auto" tabindex="0" role="region" aria-label="Compare plans">
-  <table class="w-full min-w-[30rem] text-sm sm:min-w-[40rem]" id="compare-plans">
-    <caption class="sr-only">Limits and features of each plan</caption>
-    <thead class="border-b border-line">
-      <tr class="text-left align-top">
-        <th scope="col" class="<%= row_head %> p-3 font-medium text-muted"><span class="sr-only">What's included</span></th>
-        <% @plans.each do |option| %>
-          <th scope="col" class="p-3 <%= "pb-2" if choosing %> <%= "bg-sunken" if option == plan %>">
-            <span class="block font-semibold text-ink"><%= option.name %><%= " (yours)" if option == plan %></span>
-            <span class="block text-sm2 font-normal text-muted"><%= option.free? ? "No charge" : "#{money(option.monthly_price)}/month" %></span>
-            <% unless option.free? || option.annual_price_cents.zero? %><span class="block text-sm2 font-normal text-muted">or <%= money(option.annual_price) %>/year</span><% end %>
-          </th>
+
+<%# Each plan is a card: price, its button, the limits, and what it adds over the plan before.
+    The business's own plan shows its limits with any override Shadetree gave it. On phones the
+    plan to choose next (yours in a trial, else Recommended) comes first. %>
+<% pick = trialing ? @business.trial_plan : (plan.free? ? @plans.find { _1.key == Plan::RECOMMENDED } : plan) %>
+<%= tag.div class: "grid gap-4 #{@plans.size == 2 ? "lg:grid-cols-2" : "lg:grid-cols-3"}", id: choosing ? "choose-plan" : "plans-list" do %>
+  <% @plans.each_with_index do |option, index| %>
+    <% previous = index.positive? ? @plans[index - 1] : nil %>
+    <% added = previous ? Plan::FEATURES.keys.select { option.features[_1] && !previous.features[_1] } : [] %>
+    <% card_id = choosing ? "choose-#{option.key}" : "plan-#{option.key}" %>
+    <%= tag.div id: card_id,
+                class: [ "card flex flex-col p-5",
+                         ("border-canopy ring-1 ring-canopy max-lg:order-first" if option == pick),
+                         ("bg-wash" if option == plan && option != pick),
+                         ("ring-2 ring-offset-2 ring-canopy" if params[:keep] == option.key) ].compact.join(" ") do %><%# #617: the plan a "Keep Pro" email link asked for stands out %>
+      <div class="flex min-h-6 items-center justify-between gap-2">
+        <h3 class="card-title"><%= option.name %></h3>
+        <% if trialing && option == @business.trial_plan %><%= badge "Your trial", tone: :success, dot: false %>
+        <% elsif option == plan %><%= badge "Your plan", tone: :success, dot: false %>
+        <% elsif live && @subscription.scheduled_plan == option && @subscription.scheduled_change_at %><%= badge safe_join([ "From ", local_date(@subscription.scheduled_change_at) ]), tone: :info, dot: false %>
+        <% elsif plan.free? && option.key == Plan::RECOMMENDED %><%= badge "Recommended", tone: :success, dot: false %>
         <% end %>
-      </tr>
+      </div>
+      <p class="mt-1 text-sm2 text-muted lg:min-h-10"><%= option.description %></p>
+      <p class="mt-3 flex items-baseline gap-1.5">
+        <% if option.free? %>
+          <span class="figure text-ink"><%= plan_price(option.monthly_price) %></span>
+        <% elsif plan_yearly?(option) %>
+          <span class="figure text-ink group-has-[#interval-yearly:checked]/interval:hidden"><%= plan_price(option.monthly_price) %></span>
+          <span class="text-sm2 text-muted group-has-[#interval-yearly:checked]/interval:hidden">/ month</span>
+          <span class="hidden figure text-ink group-has-[#interval-yearly:checked]/interval:inline"><%= plan_price(option.annual_price) %></span>
+          <span class="hidden text-sm2 text-muted group-has-[#interval-yearly:checked]/interval:inline">/ year</span>
+        <% elsif option.monthly_price_cents.zero? %><%# sold yearly only %>
+          <span class="figure text-ink"><%= plan_price(option.annual_price) %></span><span class="text-sm2 text-muted">/ year</span>
+        <% else %>
+          <span class="figure text-ink"><%= plan_price(option.monthly_price) %></span><span class="text-sm2 text-muted">/ month</span>
+        <% end %>
+      </p>
+      <p class="mt-1 min-h-5 text-sm2 text-muted">
+        <% if option.free? %>No card, no time limit
+        <% elsif plan_yearly?(option) && choosing %>
+          <span class="group-has-[#interval-yearly:checked]/interval:hidden">Billed monthly</span>
+          <span class="hidden group-has-[#interval-yearly:checked]/interval:inline">Billed yearly, about <%= plan_annual_monthly(option) %> a month</span>
+        <% elsif plan_yearly?(option) %>Billed monthly, or <%= plan_price(option.annual_price) %> a year
+        <% else %>Billed <%= option.monthly_price_cents.zero? ? "yearly" : "monthly" %><% end %>
+      </p>
       <% if choosing %>
-        <tr id="choose-plan">
-          <th scope="row" class="<%= row_head %> px-3 pb-3 text-left font-normal"><span class="sr-only">Choose a plan</span></th>
-          <% @plans.each do |option| %>
-            <%# #617: the plan a "Keep Pro" link from an email asked for stands out. %>
-            <td class="px-3 pb-3 align-top <%= "bg-sunken" if option == plan %> <%= "ring-2 ring-inset ring-canopy" if params[:keep] == option.key %>" id="choose-<%= option.key %>">
-              <%= render "choose", option:, plan:, subscription: @subscription, interval: "monthly", yearly: %>
-              <% if yearly %><%= render "choose", option:, plan:, subscription: @subscription, interval: "yearly", yearly: %><% end %>
-            </td>
+        <div class="mt-4">
+          <% if trialing && option.free? %>
+            <p class="py-2 text-center text-sm2 text-muted">Where you'll be after the trial</p>
+          <% else %>
+            <%= render "choose", option:, plan:, subscription: @subscription, interval: "monthly", yearly: %>
+            <% if yearly %><%= render "choose", option:, plan:, subscription: @subscription, interval: "yearly", yearly: %><% end %>
           <% end %>
-        </tr>
+        </div>
       <% end %>
-    </thead>
-    <tbody>
-      <% Plan::LIMITS.each do |key, label| %>
-        <tr class="border-b border-line">
-          <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= label %></th>
-          <% @plans.each do |option| %>
-            <% limit = option == plan ? @entitlements.limit(key) : option.limits[key] %><%# yours with any override Shadetree gave you %>
-            <td class="p-3 text-ink <%= "bg-sunken" if option == plan %>"><%= plan_limit_label(key, limit) %></td>
-          <% end %>
-        </tr>
-        <% if key == "storage_bytes" %><%# #615: generated PDFs never count, on any plan (#625) %>
-          <tr class="border-b border-line" id="limit-documents">
-            <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= BillingHelper::PLAN_DOCUMENTS_LABEL %></th>
-            <% @plans.each do |option| %><td class="p-3 text-ink <%= "bg-sunken" if option == plan %>">No limit</td><% end %>
-          </tr>
+      <ul class="mt-4 space-y-1.5 border-t border-line pt-4 text-sm text-subtle">
+        <% Plan::LIMITS.each do |key, label| %>
+          <% next if key == "active_automations" %>
+          <% limit = option == plan ? @entitlements.limit(key) : option.limits[key] %>
+          <li><strong class="font-semibold text-ink"><%= plan_limit_label(key, limit) %></strong> <%= label.downcase %></li>
+        <% end %>
+      </ul>
+      <%# What this plan adds over the one before it; automations name their limit. %>
+      <% lines = added.map { |key| key == "automations" && option.limits["active_automations"] ? "Automations, up to #{option.limits["active_automations"]} active" : Plan::FEATURES[key] } %>
+      <% lines << "Unlimited automations" if previous && option.features["automations"] && previous.features["automations"] && option.limits["active_automations"].nil? && previous.limits["active_automations"] %>
+      <% if lines.any? %>
+        <div class="mt-4 text-sm text-subtle">
+          <p class="font-semibold text-ink">Everything in <%= previous.name %>, plus</p>
+          <ul class="mt-1.5 space-y-1">
+            <% lines.each do |line| %><li class="flex gap-2"><%= icon "check", class: "mt-0.5 size-4 flex-none text-success" %><span><%= line %></span></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+      <% if choosing %>
+        <%# #579 / #625: before a smaller plan, who it would deactivate and what waits, on that plan's card
+            (no grace period: it applies the day the plan changes). #622's summary has the rest. %>
+        <% team = team_downgrades(@business, [ option ]).first %>
+        <% space = storage_downgrades(@business, [ option ]).first %>
+        <% if team || space %>
+          <div class="mt-auto pt-4 text-sm2 text-warning-ink" id="downgrade-<%= option.key %>">
+            <% if team %><% _, outcome = team %>
+              <p class="flex gap-1.5" id="team-downgrade-<%= option.key %>"><%= icon "alert-triangle", class: "mt-0.5 size-4 flex-none" %><span><%= option.name %> includes <%= pluralize(outcome.limit, "person") %>, <%= pluralize(@entitlements.used(:team_members) - outcome.limit, "person") %> fewer than you have now. <%= team_reduction_sentence(outcome, choose: :summary).sub("On that day", "If you move to it,") %></span></p>
+            <% end %>
+            <% if space %><% _, limit = space %>
+              <p class="mt-2 flex gap-1.5" id="storage-downgrade-<%= option.key %>"><%= icon "alert-triangle", class: "mt-0.5 size-4 flex-none" %><span><%= option.name %> includes <%= plan_limit_label(:storage_bytes, limit) %>; you use <%= StorageUsage.size(@entitlements.used(:storage_bytes)) %>. If you move to it, nothing is deleted, but new photos and attachments can't be added until you're under it.</span></p>
+            <% end %>
+          </div>
         <% end %>
       <% end %>
-      <% Plan::FEATURES.each do |key, label| %>
-        <tr class="border-b border-line last:border-b-0" id="feature-<%= key %>">
-          <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= label %></th>
-          <% @plans.each do |option| %>
-            <% included = option == plan ? @entitlements.feature?(key) : option.features[key] %>
-            <%# relative: keeps the visually hidden text inside the scrolling table, so it can't widen the page. %>
-            <td class="relative p-3 <%= "bg-sunken" if option == plan %>"><%= included ? icon("check", class: "size-4 text-success") : icon("minus", class: "size-4 text-faint") %><span class="sr-only"><%= included ? "Included" : "Not included" %></span></td>
-          <% end %>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
-</div>
+    <% end %>
+  <% end %>
+<% end %>
+
 <% if choosing %>
   <%# Auto-renewal, how to cancel and refunds, next to the buttons that buy (Terms §6). %>
-  <p class="mt-3 text-sm2 text-ink" id="renewal-terms"><strong>Paid plans renew automatically every month or year, at the price shown<%= " plus sales tax where it applies" if Billing.automatic_tax? %>, until you cancel.</strong> Cancel any time on this page; your plan runs to the end of the period you've paid for, then you're on Free. We don't refund partial periods, including unused months of a yearly plan. By choosing a plan, you agree to our <%= link_to "Terms of Service", terms_path(anchor: "billing"), class: "font-medium text-canopy hover:underline", target: "_blank" %>.</p>
+  <p class="mt-4 text-sm2 text-ink" id="renewal-terms"><strong>Paid plans renew automatically every month or year, at the price shown<%= " plus sales tax where it applies" if Billing.automatic_tax? %>, until you cancel.</strong> Cancel any time on this page; your plan runs to the end of the period you've paid for, then you're on Free. We don't refund partial periods, including unused months of a yearly plan. By choosing a plan, you agree to our <%= link_to "Terms of Service", terms_path(anchor: "billing"), class: "font-medium text-canopy hover:underline", target: "_blank" %>.</p>
   <p class="mt-2 text-sm2 text-muted">You pay on Stripe's secure page; Shadetree never sees your card. Upgrades start straight away and are prorated; a move to a cheaper plan or billing period starts at your next renewal.</p>
 <% end %>
 </div>
+
+<%# #513: location screens stay hidden from a single-location business (CAT-07), so this is where it's explained. %>
+<% if !@entitlements.feature?("locations") && !current_business.multiple_locations? %>
+  <p class="mt-4 text-sm2 text-muted" id="locations-explained"><%= icon "map-pin", class: "mr-1 inline size-4 align-[-0.15em]" %><span class="text-subtle">More than one location isn't included.</span> A second base with its own address, hours, team and prices. <%= learn_more(:locations, class: "text-action") %></p>
+<% end %>
+
+<%# The full comparison, collapsed; a link to #compare-plans (the trial banner, emails) opens it. %>
+<% row_head = "max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:w-24 max-sm:bg-surface max-sm:shadow-[1px_0_0_var(--color-line)] max-sm:break-words" %>
+<details class="card mt-6" id="compare-details" data-controller="open-on-hash">
+  <summary class="flex cursor-pointer items-center justify-between gap-3 px-4.5 py-3.5 font-semibold text-ink [&::-webkit-details-marker]:hidden">Compare every limit and feature <%= icon "chevron-down", class: "size-4 text-muted" %></summary>
+  <div class="overflow-x-auto border-t border-line" tabindex="0" role="region" aria-label="Compare plans">
+    <table class="w-full min-w-[30rem] text-sm sm:min-w-[40rem]" id="compare-plans">
+      <caption class="sr-only">Limits and features of each plan</caption>
+      <thead class="border-b border-line">
+        <tr class="text-left align-top">
+          <th scope="col" class="<%= row_head %> p-3 font-medium text-muted"><span class="sr-only">What's included</span></th>
+          <% @plans.each do |option| %>
+            <th scope="col" class="p-3 <%= "bg-sunken" if option == plan %>">
+              <span class="block font-semibold text-ink"><%= option.name %><%= " (yours)" if option == plan %></span>
+              <span class="block text-sm2 font-normal text-muted"><%= option.free? ? "No charge" : "#{money(option.monthly_price)}/month" %></span>
+              <% unless option.free? || option.annual_price_cents.zero? %><span class="block text-sm2 font-normal text-muted">or <%= money(option.annual_price) %>/year</span><% end %>
+            </th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% Plan::LIMITS.each do |key, label| %>
+          <tr class="border-b border-line">
+            <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= label %></th>
+            <% @plans.each do |option| %>
+              <% limit = option == plan ? @entitlements.limit(key) : option.limits[key] %><%# yours with any override Shadetree gave you %>
+              <td class="p-3 text-ink <%= "bg-sunken" if option == plan %>"><%= plan_limit_label(key, limit) %></td>
+            <% end %>
+          </tr>
+          <% if key == "storage_bytes" %><%# #615: generated PDFs never count, on any plan (#625) %>
+            <tr class="border-b border-line" id="limit-documents">
+              <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= BillingHelper::PLAN_DOCUMENTS_LABEL %></th>
+              <% @plans.each do |option| %><td class="p-3 text-ink <%= "bg-sunken" if option == plan %>">No limit</td><% end %>
+            </tr>
+          <% end %>
+        <% end %>
+        <% Plan::FEATURES.each do |key, label| %>
+          <tr class="border-b border-line last:border-b-0" id="feature-<%= key %>">
+            <th scope="row" class="<%= row_head %> p-3 text-left font-normal text-subtle"><%= label %></th>
+            <% @plans.each do |option| %>
+              <% included = option == plan ? @entitlements.feature?(key) : option.features[key] %>
+              <%# relative: keeps the visually hidden text inside the scrolling table, so it can't widen the page. %>
+              <td class="relative p-3 <%= "bg-sunken" if option == plan %>"><%= included ? icon("check", class: "size-4 text-success") : icon("minus", class: "size-4 text-faint") %><span class="sr-only"><%= included ? "Included" : "Not included" %></span></td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</details>

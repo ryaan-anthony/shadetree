@@ -3,7 +3,7 @@ title: Your plan and its limits
 summary: What your plan includes, how many clients you've served this period, what happens at the limit, and how to change plans.
 category: plan-billing
 topics: []
-reviewed: 2026-12-10
+reviewed: 2026-12-14
 screenshots:
   - name: plan-page
     path: /admin/plan
@@ -23,9 +23,10 @@ attachments, and which features you have. The plans are **Free**, **Pro** and **
 ## Check where you are
 
 The menu shows the clients you've served this period, like "6 of 10", and when the count resets.
-Open **Settings**, then **Plan and data**, **Plan** for the details. Its top shows what you've used
-of each limit and when the count resets; **Compare plans** below it lists what every plan
-includes.
+Open **Settings**, then **Plan and data**, **Plan** for the details. Its top shows your plan, the
+next step (keeping your trial's plan, upgrading, or updating your card), what you've used of each
+limit and when the count resets; **What counts?** under it explains the count. **Plans** below
+shows each plan as a card, and **Compare every limit and feature** opens the full table.
 
 A client counts once in a period when they get a quote, a visit booked or an invoice from you,
 however many they get. Drafts, requests, and payments on invoices you've already sent never count
@@ -73,8 +74,8 @@ aren't charged. Nothing is deleted:
   as a Technician.
 - Your team is brought within Free's size (see below).
 
-You then get an email saying what changed. To keep Pro, choose **Keep Pro** under **Compare
-plans** before the trial ends; you can also choose a plan any time after.
+You then get an email saying what changed. To keep Pro, choose **Keep Pro** at the top of **Plan**,
+or on Pro's card under **Plans**, before the trial ends; you can also choose a plan any time after.
 
 ### Need more time?
 
@@ -97,9 +98,10 @@ trial ends still come, because they're about your account.
 
 ## Change your plan
 
-On **Plan**, under **Compare plans**, each plan's button is at the top of its column, under its
-name and price: **Choose** and its name, or **Switch to** and its name once you're paying for a
-plan. **Monthly** and **Yearly** beside the heading show the price and button for each. When you're paying,
+On **Plan**, under **Plans**, each plan's card has its price and button: **Choose** and its name,
+or **Switch to** and its name once you're paying for a plan. **Monthly** and **Yearly** beside the
+heading show the price and button for each. A smaller plan's card says first what moving to it
+would change. When you're paying,
 **Manage billing** changes your card or cancels. Only the business owner can change the
 plan and its billing. Moving to a smaller plan deletes nothing (see below). If your photos and
 attachments take more space than it includes, **Plan** says so first: new ones can't be added
