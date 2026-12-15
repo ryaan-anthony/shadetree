@@ -41,6 +41,27 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
     assert_select "#export-log li", /Payments.*#{@owner.full_name}/m
   end
 
+  test "a table with no rows yet says so instead of offering an empty file, in one query for all of them" do
+    fresh = Business.create!(owner: @owner, name: "Fresh Start", industry: "landscaping", timezone: "America/New_York")
+    post switch_admin_business_path, params: { business: fresh.uid }
+    checks = []
+    counter = ->(*, payload) { checks << payload[:sql] if payload[:sql].include?("EXISTS(") }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get admin_data_exports_path }
+    assert_response :success
+    assert_equal 1, checks.size, "every table checked in one query"
+    assert_select "#export-tables li", DataExport.tables.size, "every table stays listed"
+    assert_select "#export-clients button[disabled][aria-label='Nothing yet: Clients']", "Nothing yet"
+    assert_select "#export-clients a", 0
+    assert_select "#export-locations a[aria-label='Download CSV: Locations']", "Download CSV", "the main location is a row"
+
+    as_business(fresh) { Client.create!(display_name: "First client", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ]) }
+    get admin_data_exports_path
+    assert_select "#export-clients a[aria-label='Download CSV: Clients']", "Download CSV"
+    assert_select "#export-clients button[disabled]", 0
+    assert_equal Set[ "clients", "locations" ], as_business(fresh) { DataExport.tables_with_rows } & Set[ "clients", "locations", "quotes" ],
+                 "another business's quotes never count"
+  end
+
   test "money, dates, times, lists and formulas are spreadsheet-friendly; only this business's data" do
     as_business(@business) do
       client = Client.create!(display_name: "=Maria Lopez", tags: %w[weekly vip], contact_methods_attributes: [ { kind: "email", value: "maria@example.com" }, { kind: "phone", value: "5550100100" } ])
