@@ -339,10 +339,10 @@ class DataExport < ApplicationRecord
   # an empty file. Uses each table's own scope, so it's this business's rows only.
   def self.tables_with_rows
     checks = tables.map do |table|
-      sql = table.records.unscope(:includes, :order, :select).select("1").limit(1).to_sql
-      "EXISTS(#{sql}) AS #{connection.quote_column_name(table.key)}"
+      first_row = table.records.unscope(:includes, :order, :select).select(Arel.sql("1")).limit(1).arel
+      Arel::Nodes::As.new(Arel::Nodes::Exists.new(first_row), Arel::Nodes::SqlLiteral.new(connection.quote_column_name(table.key)))
     end
-    row = connection.select_one("SELECT #{checks.join(", ")}")
+    row = connection.select_one(Arel::SelectManager.new.project(*checks))
     row.filter_map { |key, value| key if ActiveModel::Type::Boolean.new.cast(value) }.to_set
   end
 

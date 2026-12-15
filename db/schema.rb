@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -960,6 +960,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
     t.bigint "extra_hours_for_id"
     t.string "over_estimate"
     t.bigint "added_on_site_by_id"
+    t.index ["business_id"], name: "index_job_line_items_on_business_id"
     t.index ["catalog_item_id"], name: "index_job_line_items_on_catalog_item_id"
     t.index ["extra_hours_for_id"], name: "index_job_line_items_on_extra_hours_for_id"
     t.index ["job_id", "position"], name: "index_job_line_items_on_job_id_and_position"
@@ -1626,6 +1627,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
     t.text "body", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_service_request_notes_on_business_id"
     t.index ["service_request_id"], name: "index_service_request_notes_on_service_request_id"
     t.index ["user_id"], name: "index_service_request_notes_on_user_id"
   end
@@ -1950,6 +1952,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_470000) do
     t.text "body", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_visit_notes_on_business_id"
     t.index ["visit_id"], name: "index_visit_notes_on_visit_id"
   end
 

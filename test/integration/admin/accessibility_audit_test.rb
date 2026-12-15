@@ -67,7 +67,7 @@ class Admin::AccessibilityAuditTest < ActionDispatch::IntegrationTest
 
   test "repeated links say what they're for" do
     get admin_data_exports_path
-    assert_select "a[aria-label='Download CSV: Clients']", "Download CSV"
+    assert_select "a[aria-label='Download CSV: Locations']", "Download CSV" # the main location; an empty table says Nothing yet
     assert_select "summary[aria-label='Columns: Clients']", "Columns"
     assert_no_match(/\([A-Z]{2,4}-\d+\)/, response.body.gsub(/<!--.*?-->/m, ""), "no spec codes in the copy")
 

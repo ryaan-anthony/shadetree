@@ -54,12 +54,15 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
     assert_select "#export-clients a", 0
     assert_select "#export-locations a[aria-label='Download CSV: Locations']", "Download CSV", "the main location is a row"
 
+    as_business(@business) { Client.create!(display_name: "Someone else's", contact_methods_attributes: [ { kind: "phone", value: "5550100101" } ]) }
+    get admin_data_exports_path
+    assert_select "#export-clients button[disabled]", 1, "another business's clients never count"
+
     as_business(fresh) { Client.create!(display_name: "First client", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ]) }
     get admin_data_exports_path
     assert_select "#export-clients a[aria-label='Download CSV: Clients']", "Download CSV"
     assert_select "#export-clients button[disabled]", 0
-    assert_equal Set[ "clients", "locations" ], as_business(fresh) { DataExport.tables_with_rows } & Set[ "clients", "locations", "quotes" ],
-                 "another business's quotes never count"
+    assert_equal Set["clients", "locations"], as_business(fresh) { DataExport.tables_with_rows } & Set["clients", "locations", "quotes"]
   end
 
   test "money, dates, times, lists and formulas are spreadsheet-friendly; only this business's data" do
