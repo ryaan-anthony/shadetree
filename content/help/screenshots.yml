@@ -12,8 +12,8 @@ assign-follow-up:
   digest: dff48bc84b31162aeb577c789eedcd9ecb7d400288150e7eae8129c3a93637fc
   captured_on: '2026-12-02'
 automations:
-  digest: 9c77c028a3bd6342c35319b4ec66885d39dcc3b9a35d43d0a3ed5ca65327618d
-  captured_on: '2026-12-09'
+  digest: 89c6763294203705fbd5b6280718292e7d647236efc89b05b4915cd7251a52fb
+  captured_on: '2026-12-15'
 branding:
   digest: 4c84512952ed23d19ea58b38ca4f9189c644c4581f0b015f0cd4f72078439f80
   captured_on: '2026-12-09'
@@ -120,8 +120,8 @@ plan-change-summary:
   digest: cf63382572116d37856e6dd98de8a66c259bd44ba1e0a2cd899ca405116cb767
   captured_on: '2026-12-10'
 plan-page:
-  digest: e6426f08194ee6aaf37581c3e3b5d3ed3e4771010585e4622b4da1d483d5dc1a
-  captured_on: '2026-12-14'
+  digest: dd49ac0a237fd09c0d511e1bd643b98eee6c4fbc37f71e6118ede36a26c1ab1e
+  captured_on: '2026-12-15'
 progress-client-summary:
   digest: 6d55c5acc6a73de852e4eb0671fe71ba88e18cc3b1fdf3198859ce5c205d3fc6
   captured_on: '2026-12-02'
@@ -186,8 +186,8 @@ set-your-prices:
   digest: 8fa09b5762900e6892f1dc1762d22059f9d6de52d0e9b8f67209ce2c5c2cd7f9
   captured_on: '2026-12-02'
 storage-page:
-  digest: fb0c1e37a8f0a209fb79aec3149868db27bac615182793591e13f0fed5493d41
-  captured_on: '2026-12-10'
+  digest: 932c0f64de0c5c67730c755ecc0c542dffa552a185edb8e2c94991d9d9e99170
+  captured_on: '2026-12-15'
 support-access:
   digest: 0c2d42f92d77840af596cc4de2abe652ad65aa4559a15509aa67171ecbdf574c
   captured_on: '2026-12-02'
@@ -204,8 +204,8 @@ track-time-visit:
   digest: f1a9635971a75d10cc8071372f7cb9a06d4de3f3b23ab54be288963b7516a714
   captured_on: '2026-12-03'
 your-data:
-  digest: 212ca2669cc60eb1b5a98e2984cc7c9fea7fc04c85a2f22caed12b615c900383
-  captured_on: '2026-12-12'
+  digest: 3e4faf3486d167fac8237d3893c01f322e33eb0cb95773b78c698f51cbb31831
+  captured_on: '2026-12-15'
 your-profile:
   digest: a053626b6af15e4ae0f203ff54f7e6d073cea137408511710320390b686971d8
   captured_on: '2026-12-02'
