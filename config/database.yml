@@ -7,7 +7,7 @@
 # reached on its Docker network: four databases owned by one role, the app's primary database plus
 # one each for Solid Cache, Solid Queue and Solid Cable. The deploy sets PGHOST, DATABASE_NAME
 # (shadetree_staging or shadetree_production), DATABASE_USER and DATABASE_PASSWORD. DATABASE_URL,
-# when set, replaces the primary only (the restore drill points it at a scratch database).
+# when set, replaces the primary only.
 default: &default
   adapter: postgresql
   encoding: unicode

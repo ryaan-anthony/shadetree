@@ -38,3 +38,9 @@ it with fleet-cmdb's pattern, which stops the container and starts the new one.
   the VM (runbook, personal-data inventory). Port 80 now answers, with a redirect only.
 - The first Kamal deploy of each environment stops the old container and sets it aside, so it has a short outage, once; if that deploy fails the workflow starts the old container again.
 - Not tried on a real VM when written: Deploy CI is the test, and may need iteration.
+
+## Note (2026-12-15)
+
+The nightly backups this record keeps from 0023, and the backup lock the deploy held, were
+removed: op-works backs up the databases (owner, #628). The deploy now only checks the VM first
+(`ops/deploy/preflight.sh`); no pre-deploy backup, since migrations change the schema only.

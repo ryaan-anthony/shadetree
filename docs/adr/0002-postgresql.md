@@ -41,3 +41,8 @@ replaces the SQLite configuration with a clean PostgreSQL baseline instead of mi
   extra service.
 - **Cost:** about $15/month for production; staging can share the instance's plan tier or use
   the provider's smallest plan, about $7–15/month. Free-tier businesses add rows, not servers.
+
+## Note (2026-12-15)
+
+Database backups are op-works' job (hostilecity/op-works: pgBackRest, off-site copies,
+alerting, a restore check), not a provider's snapshots or Shadetree's own tooling (owner, #628).

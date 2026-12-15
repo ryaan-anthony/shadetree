@@ -70,6 +70,7 @@ other.
 ### Operations
 - **R17** Two environments: staging (auto-deploy from `main`) and production (manual promote).
 - **R18** Automated, tested backups with documented restore; restore drill before launch.
+  (Met by op-works since 2026-12-15: pgBackRest, off-site copies, alerting, restore check; #628.)
 - **R19** Error tracking, structured logs, uptime monitoring, and a health endpoint.
 - **R20** Secrets are managed outside the repo and rotated on a documented process.
 

@@ -82,3 +82,9 @@ Follow **fleet-cmdb's pattern**, with two GitHub environments and one VM each:
   runner and shipping it with `docker save | ssh … docker load` is the later option if builds
   become a problem; it moves the build cache to the runner.
 - **Cost:** $0 hosting (the owner's homelab); third parties as in the runbook.
+
+## Note (2026-12-15)
+
+Shadetree's own backups described above (`ops/backup/`, the systemd timer, the restore drill,
+`/up/backup`) were removed: op-works backs up the databases (pgBackRest, off-site copies,
+alerting, a restore check; owner, #628). The rest of this record stands.

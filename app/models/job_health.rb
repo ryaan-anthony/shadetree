@@ -6,7 +6,7 @@
 # The check can't run when the workers are down: in production it checks in with Sentry Cron
 # (the "job-health" monitor, ADR 0027) every run, so Sentry flags the missed check-in; /up/jobs
 # (HealthController) answers 503 too, for a later uptime check. The check-in is error while the
-# queue is backlogged or backups are stale (failed jobs already arrive as their own errors).
+# queue is backlogged (failed jobs already arrive as their own errors).
 #
 # Thresholds (config/initializers/observability.rb): JOB_BACKLOG_THRESHOLD (jobs waiting,
 # default 100), JOB_WAIT_THRESHOLD (seconds the oldest due job has waited, default 600),
@@ -14,9 +14,8 @@
 # (default 60): each kind of alert is sent at most that often while it lasts, to stay within
 # Sentry's quota; a failure alert then counts every failure since the last one.
 #
-# Backups too (owner, 2026-11-22): where they're expected (BACKUP_ALERTS, on in staging and
-# production), BackupStatus's rule for /up/backup (no backup within BACKUP_MAX_AGE_HOURS, or no
-# passing restore drill since) raises an alert, repeated like the backlog, and fails the check-in.
+# Database backups are op-works' job, with its own alerts (owner, 2026-12-15, #628): nothing here
+# looks at them.
 class JobHealth
   # The newest failure already alerted on. If the cache loses it, failures from the last hour count
   # (so, with JOB_FAILED_THRESHOLD above 1, older ones below the threshold are never alerted on).
@@ -26,8 +25,7 @@ class JobHealth
   EVERY_MINUTES = 10 # config/recurring.yml
   FAILED = "Background jobs failed"
   BACKLOG = "Job queue backlog over threshold"
-  BACKUPS = "Backups stale or untested"
-  CHECK_IN_ERRORS = [ BACKLOG, BACKUPS ].freeze
+  CHECK_IN_ERRORS = [ BACKLOG ].freeze
 
   attr_reader :failed, :new_failures, :new_failed_classes, :backlog, :oldest_wait, :newest_failure_id
 
@@ -43,7 +41,7 @@ class JobHealth
   # Failures alert once, however late or often the check runs.
   def self.check!(now: Time.current)
     health = current(now:, since_id: Rails.cache.read(WATERMARK_KEY)) or return
-    alerts = health.alerts + backup_alerts(now)
+    alerts = health.alerts
     check_in(alerts.any? { |message, _| CHECK_IN_ERRORS.include?(message) } ? :error : :ok)
     alerts.select! { |message, _| repeat_due?(message, now) }
     alerts.each { |message, details| Observability.alert(message, **details) }
@@ -60,14 +58,6 @@ class JobHealth
     return unless tracker.respond_to?(:check_in) && Observability.environment == "production"
 
     tracker.check_in(MONITOR, status, every_minutes: EVERY_MINUTES)
-  end
-
-  # The same rule as /up/backup, where nightly backups run.
-  def self.backup_alerts(now)
-    return [] unless Observability.config.backup_alerts
-
-    state = BackupStatus.state(now:)
-    state == "ok" ? [] : [ [ BACKUPS, { state: } ] ]
   end
 
   def self.repeat_due?(message, now)

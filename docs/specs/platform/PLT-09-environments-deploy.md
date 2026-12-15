@@ -31,22 +31,21 @@ promoted deliberately, with backups we have actually restored.
 - [x] Production deploys are triggered manually (or by tag/release) and support rollback to the
       previous release. *Tag `vX.Y.Z`; rollback re-runs an earlier deploy.*
 - [x] Secrets live in the deploy platform/secret store, not in the repo; rotation is documented.
-- [ ] Database and uploaded files are backed up automatically (at least daily, point-in-time if
+- [x] Database and uploaded files are backed up automatically (at least daily, point-in-time if
       the database choice supports it), stored off-server, retained per a documented policy.
-      *Database: nightly, off-machine mount, 30 days plus monthly for a year; no point-in-time
-      recovery (ADR 0023), so unticked until that's accepted or added. Files: in each
-      environment's own Cloudflare R2 bucket, off the server, not in backups; a deleted file is
-      kept 30 days before it's purged (owner decision 2026-12-09, #627, ADR 0033).*
-- [ ] A restore has been performed into a scratch environment and the runbook updated. *The
-      nightly drill and Deploy CI restore automatically; the first manual restore waits for
-      the VMs.*
+      *Database: op-works' job since 2026-12-15 (#628): pgBackRest, off-site copies, alerting;
+      its retention is set there. Files: in each environment's own Cloudflare R2 bucket, off the
+      server, not in backups; a deleted file is kept 30 days before it's purged (2026-12-09, #627).*
+- [x] A restore has been performed into a scratch environment and the runbook updated. *op-works
+      runs a periodic restore check (2026-12-15); the app's own recovery steps in the runbook are no
+      longer rehearsed by Deploy CI.*
 - [x] Background job processing and scheduled tasks run in both environments.
 - [x] Staging uses test-mode credentials for all third parties. *The deploy refuses live Stripe
       keys. Owner decision 2026-11-20: staging is a controlled environment that only emails
       known people, so it sends real email and the "cannot email real clients" requirement is
       dropped. The mail sandbox stays available as an option (`MAIL_SANDBOX=true` with
       `MAIL_ALLOWLIST` / `MAIL_SANDBOX_TO`), off by default.*
-- [x] A deploy/runbook document covers deploy, rollback, restore, and rotating secrets.
+- [x] A deploy/runbook document covers deploy, rollback, restore (op-works'), and rotating secrets.
 - [ ] Monthly infrastructure cost is recorded against the < $50 pre-revenue target. *Hosting $0;
       domain and email still to fill in.*
 
@@ -67,23 +66,25 @@ environment with its own SMTP credentials. The optional mail sandbox is `MAIL_SA
 
 - The owner's fleet-cmdb pattern (ADR 0023): `.github/workflows/deploy.yml` (a hosted gate, then
   the self-hosted runner), Kamal (`config/deploy.yml`, ADR 0029) for zero-downtime deploys,
-  `ops/deploy/hold.sh`, `ops/backup/` (systemd user timer, lock, restore, drill),
-  `.github/workflows/deploy-ci.yml` (image, deploy, zero-downtime, backup and recovery checks).
+  `ops/deploy/preflight.sh` (the VM's checks), `.github/workflows/deploy-ci.yml` (image,
+  deploy, zero-downtime and preflight checks).
 - kamal-proxy serves HTTPS with the Origin CA certificate and Puma plain HTTP behind it;
-  forwarded headers only from `TRUSTED_PROXIES`, the `kamal` network (`lib/forwarded_headers.rb`);
-  `/up/backup` (`BackupStatus`).
-- Decisions: staging backs up and drills too (it exercises the pipeline); the queue database is
-  backed up, cache and cable aren't; `APP_ENVIRONMENT` tells staging's errors apart.
+  forwarded headers only from `TRUSTED_PROXIES`, the `kamal` network (`lib/forwarded_headers.rb`).
+- `APP_ENVIRONMENT` tells staging's errors apart.
+- **Backups move to op-works** (owner, 2026-12-15, #628): `ops/backup/`, `backup.rake`,
+  `RestoreCheck`, `BackupStatus`, `/up/backup`, `JobHealth`'s backup alert, the `BACKUP_*`
+  settings, the status volume and the deploy's backup lock are removed. No pre-deploy backup and
+  no op-works hook: migrations change the schema only (AGENTS.md).
 - Files (#627, ADR 0033): Active Storage on R2 (`config/storage.yml`, `StorageSettings`), served
   through the app (proxy mode); buckets and lifecycle rules in `infra/r2.tf`, tokens by hand.
-  Backups and the drill cover the database only; the status files `/up/backup` reads moved to the
-  volume `shadetree-<env>_backup_status`. Deleted files wait 30 days (`StoragePurge`,
+  Backups cover the database only. Deleted files wait 30 days (`StoragePurge`,
   `PurgeStoredFilesJob`), except erasure, business deletion, generated PDFs, and imports, exports
-  and support email (their own schedules). Removing Shadetree's own backups is #628.
+  and support email (their own schedules).
 
 ## Open questions
 
 - ~~Hosting target?~~ Resolved by the owner (2026-11-20): their homelab VMs, set up in op-works,
   deployed the fleet-cmdb way (ADR 0023). Domains: `staging.getshadetree.com`, `getshadetree.com`.
 - ~~Staging data?~~ Resolved: seeded demo data only. Production data never goes to staging.
-- Is a nightly backup (up to a day of data lost) enough, or is point-in-time recovery wanted?
+- ~~Is a nightly backup enough, or is point-in-time recovery wanted?~~ op-works' call now
+  (pgBackRest, #628).

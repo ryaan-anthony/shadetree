@@ -25,4 +25,9 @@ class JobHealthEndpointTest < ActionDispatch::IntegrationTest
       assert_equal "stalled", response.body
     end
   end
+
+  test "there is no /up/backup: backups are op-works' job (#628)" do
+    get "/up/backup"
+    assert_response :not_found
+  end
 end
