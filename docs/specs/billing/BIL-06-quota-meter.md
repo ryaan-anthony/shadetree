@@ -64,7 +64,7 @@ Rebuilt by #701 (owner, 2026-12-14; `docs/mockups/app/sidebar-plan-card.html`).
 
 ## Out of scope
 
-- Team size in the meter; it stays on Settings → Plan. Storage joins the meter from 80% (BIL-07).
+- Team size in the meter; it's on Team. Storage joins the meter from 80% (BIL-07).
 - Usage history charts (operators have history, BIL-02).
 - Live updates without a page load.
 

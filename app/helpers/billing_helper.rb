@@ -109,7 +109,7 @@ module BillingHelper
 
   def plan_changes_that_affect(changes)
     limits = changes.limits.select { _1.key == "clients_served" ? _1.at_or_over? : _1.over? }
-    features = changes.features.select { _1.used.to_i.positive? }
+    features = changes.features.select { _1.used.to_i.positive? || (_1.key == "locations" && changes.business&.multiple_locations?) }
     AffectingChanges.new(changes:, limits:, features:)
   end
 

@@ -7,7 +7,7 @@ reviewed: 2026-12-15
 screenshots:
   - name: plan-page
     path: /admin/plan
-    region: "#plan-usage"
+    region: "#choose-plan"
   - name: plan-change-summary
     path: /admin/plan/change/new?plan=free&interval=monthly
     region: "#plan-change"
@@ -18,7 +18,7 @@ Your plan sets how many clients you can serve a month (on a paid plan, each mont
 your billing date), how many people can be on your team, how much room there is for photos and
 attachments, and which features you have. The plans are **Free**, **Pro** and **Business**.
 
-![Your plan's limits, with how much of each you've used: check here before you reach a limit](plan-page)
+![The plans as cards, each with its price, button, limits and what it adds](plan-page)
 
 ## Check where you are
 

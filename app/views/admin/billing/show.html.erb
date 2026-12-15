@@ -6,6 +6,7 @@
 <% business, subscription = @business, @subscription %>
 <% live = subscription&.live? %>
 <% grace_ends = subscription&.past_due? && subscription.past_due_since && subscription.past_due_since + Billing.grace_period %>
+<% lapsed = grace_ends && grace_ends <= Time.current %><%# BIL-05: on Free until a payment goes through %>
 
 <% if grace_ends %>
   <div class="banner banner-danger mb-4" id="past-due" role="alert"><%= icon "alert-triangle" %>
@@ -17,7 +18,7 @@
   <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4.5 py-4">
     <div class="min-w-0">
       <p class="text-sm2 text-muted">Plan</p>
-      <% if live && (price = subscription.price) %>
+      <% if live && !lapsed && (price = subscription.price) %>
         <h2 class="card-title mt-0.5" id="billing-plan"><%= subscription.plan&.name %> · <%= money(price) %> <%= subscription.yearly? ? "a year" : "a month" %>, billed <%= subscription.yearly? ? "yearly" : "monthly" %></h2>
       <% else %>
         <h2 class="card-title mt-0.5" id="billing-plan"><%= business.plan.name %><%= " · nothing to pay" if business.plan.free? %></h2>
@@ -27,7 +28,9 @@
           <strong class="font-semibold">Cancelled:</strong> your plan runs until <%= local_date(subscription.current_period_end) %>, then you're on Free. Nothing is deleted.
         <% elsif live && subscription.scheduled_plan && subscription.scheduled_change_at %><%# #622 %>
           <strong class="font-semibold" id="scheduled-change">Moving to <%= subscription.scheduled_plan.name %> on <%= local_date(subscription.scheduled_change_at) %>.</strong> Until then everything keeps working.
-        <% elsif grace_ends && grace_ends > Time.current %>
+        <% elsif lapsed %>
+          Your <%= subscription.plan&.name %> renewal wasn't paid. It comes back as soon as a payment goes through.
+        <% elsif grace_ends %>
           Your card was declined.
         <% elsif live && subscription.current_period_end %>
           Renews on <%= local_date(subscription.current_period_end) %>.

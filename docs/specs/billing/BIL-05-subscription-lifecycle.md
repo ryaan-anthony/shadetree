@@ -87,8 +87,8 @@ nobody loses data because a card expired.
 - A move to Free is in the billing history with its reason and emailed to each Owner
   (`BillingMailer#moved_to_free`); BIL-03's rules apply and nothing is deleted (a Free business unused for 6 months from its move to Free is closed after 30 days' notice, BIL-08, #626). Paying again
   (Stripe's retry, or a new Checkout) restores the plan as soon as the event or return arrives.
-- Owners see the trial's days left and a failing renewal on Settings → Plan ("Update payment
-  method") and a banner on every page while past due and in a trial's last three days.
+- Owners see the trial's days left on Settings → Plan and a failing renewal on Settings → Billing
+  ("Update payment method", round 2, 2026-12-14) and a banner on every page while past due and in a trial's last three days.
 - Operators (OPS-04): comp a plan with an optional end date (refused with a live subscription,
   which always decides the plan), set a trial's end, apply a Stripe coupon; each needs a reason and
   a recent code, is audited and in the billing history. The directory filters Trial and Past due.

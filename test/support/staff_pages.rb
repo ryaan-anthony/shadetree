@@ -74,7 +74,8 @@ module StaffPages
     def pages
       # Plan features, so their pages show rather than send you to Plan.
       business.update!(plan_overrides: { "features" => %w[automations message_templates locations custom_roles].index_with(true) },
-                       client_visit_emails: { "on_my_way" => "1" }) # JOB-12: the button and its sheet on My day
+                       client_visit_emails: { "on_my_way" => "1" }, # JOB-12: the button and its sheet on My day
+                       stripe_customer_id: "cus_staff_pages") # round 2: a billing history, so Settings → Billing shows
       # ACC-09: a profile photo, so the photo (not only initials) is checked on Team, My day and the menu.
       face = Rails.root.join("test/fixtures/files/face.jpg")
       business.business_users.find_by!(user:).update!(photo: { io: face.open, filename: "face.jpg" }, title: "Owner")
@@ -207,6 +208,7 @@ module StaffPages
       page :notification_settings, "Notification settings", settings_admin_notifications_path, :settings
       page :payments, "Payments: connected", admin_payment_account_path, :settings
       page :plan, "Plan", admin_plan_path, :settings
+      page :billing, "Billing", admin_billing_path, :settings
       page :data, "Your data", admin_data_exports_path, :settings
       page :starter_services, "Starter services", admin_catalog_presets_path, :settings
     end
