@@ -15,7 +15,7 @@
         <% if office %>
           <% members = current_business.business_users.active.includes(:user).map(&:user).sort_by(&:full_name) %>
           <%= f.field :user_id, as: :select, label: "Who", choices: options_for_select(members.map { [ _1.full_name, _1.id ] }, entry.user_id || entry.visit&.assignees&.first&.id) %>
-          <%= f.field :visit, as: :select, label: "Visit", choices: options_for_select(job.visits.order(:scheduled_on, :id).map { [ "#{local_date(_1.scheduled_on)} (#{_1.status_label.downcase})", _1.uid ] }, entry.visit&.uid) %>
+          <%= f.field :visit, as: :select, label: "Visit", choices: options_for_select(job.visits.order(:scheduled_on, :id).map { [ "#{l(_1.scheduled_on.to_date)} (#{_1.status_label.downcase})", _1.uid ] }, entry.visit&.uid) %>
         <% else %>
           <%= hidden_field_tag "time_entry[visit]", entry.visit.uid, id: nil %>
         <% end %>

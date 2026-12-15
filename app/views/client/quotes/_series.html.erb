@@ -13,7 +13,7 @@
   </div>
   <p class="mt-1 text-sm text-subtle"><%= series.summary(quote.totals.total) %></p>
   <% if series.stopped? %>
-    <p class="mt-3 text-sm text-ink" id="series-stopped">These visits have stopped<%= " after #{local_date(series.stopped_after)}" if series.stopped_after && series.stop_reason.nil? %>.</p>
+    <p class="mt-3 text-sm text-ink" id="series-stopped">These visits have stopped<% if series.stopped_after && series.stop_reason.nil? %> after <%= local_date(series.stopped_after) %><% end %>.</p>
   <% elsif next_date %>
     <p class="mt-3 text-sm text-ink" id="series-next">Next visit <span class="font-semibold"><%= day.(next_date) %></span></p>
   <% end %>

@@ -13,6 +13,17 @@ class Users::GoogleAccountSettingsTest < ActionDispatch::IntegrationTest
     user
   end
 
+  test "a linked account shows when it was linked, as a date, not as markup" do
+    @user.update_columns(google_uid: "g-linked", google_linked_at: Time.utc(2026, 12, 9, 15))
+    sign_in @user
+    with_google_sign_in do
+      get edit_user_registration_path
+      assert_select "#google p", text: /You can sign in with Google \(linked Dec 9, 2026\)\./
+      assert_select "#google time[datetime='2026-12-09']"
+      assert_no_match "&lt;time", response.body
+    end
+  end
+
   test "the account page offers Connect Google only with the settings" do
     sign_in @user
     get edit_user_registration_path
