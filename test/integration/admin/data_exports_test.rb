@@ -45,7 +45,7 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
     fresh = Business.create!(owner: @owner, name: "Fresh Start", industry: "landscaping", timezone: "America/New_York")
     post switch_admin_business_path, params: { business: fresh.uid }
     checks = []
-    counter = ->(*, payload) { checks << payload[:sql] if payload[:sql].include?("EXISTS(") }
+    counter = ->(*, payload) { checks << payload[:sql] if payload[:sql].match?(/EXISTS\s*\(/) }
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get admin_data_exports_path }
     assert_response :success
     assert_equal 1, checks.size, "every table checked in one query"
