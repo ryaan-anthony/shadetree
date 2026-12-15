@@ -1,7 +1,8 @@
 # Operations runbook
 
-How Shadetree runs in staging and production: set up, deploy, roll back, back up, restore, and
-rotate secrets. It follows the owner's homelab deployment ([ADR 0023](../adr/0023-homelab-vms-and-cloudflare-tunnel.md)),
+How Shadetree runs in staging and production: set up, deploy, roll back and rotate secrets.
+Database backups, their alerts and restores are op-works' job (see "Backups and restores").
+It follows the owner's homelab deployment ([ADR 0023](../adr/0023-homelab-vms-and-cloudflare-tunnel.md)),
 deployed with Kamal for zero downtime ([ADR 0029](../adr/0029-zero-downtime-deploys-with-kamal.md));
 spec [PLT-09](../specs/platform/PLT-09-environments-deploy.md).
 
@@ -24,8 +25,8 @@ the PostgreSQL container also lives), and **kamal-proxy**, which serves the Orig
 for the tunnel, switches to it once `/up` answers and drains the old one: no request is dropped.
 Background jobs and recurring tasks run inside Puma (Solid Queue). Stored files (photos,
 attachments, PDFs, logos, exports) are in the environment's own Cloudflare R2 bucket, served through
-the app ([ADR 0033](../adr/0033-file-storage-on-r2.md), "File storage" below). Every night a systemd
-timer of the deploy user backs up the databases, then restore-drills that backup.
+the app ([ADR 0033](../adr/0033-file-storage-on-r2.md), "File storage" below). op-works backs up the
+databases ("Backups and restores" below).
 
 ## Environments
 
@@ -39,7 +40,7 @@ timer of the deploy user backs up the databases, then restore-drills that backup
 | Email | Real delivery, with its own SMTP credentials; staging only emails known people. Optional sandbox: `MAIL_SANDBOX=true` | Real delivery |
 | Third parties | Test mode only: the deploy refuses live Stripe keys | Live keys |
 | Data | Reference data the app seeds itself, plus accounts you sign up; never production data | Real |
-| Backups | Same as production (the mount may be local: `BACKUP_ALLOW_LOCAL=true`) | Nightly, off-machine, database only |
+| Backups | op-works (hostilecity/op-works) | op-works (hostilecity/op-works) |
 
 ## One-time setup
 
@@ -49,10 +50,9 @@ timer of the deploy user backs up the databases, then restore-drills that backup
 | --- | --- |
 | Linux with Docker; ports 80 and 443 free (kamal-proxy takes them) | `docker version`; `ss -ltn 'sport = :443 or sport = :80'` prints only the header |
 | The deploy user `engineer` in the `docker` group (equivalent to root on the VM), with the runner's SSH key | from the runner: `ssh engineer@<vm> docker ps` |
-| Lingering for the deploy user, so its backup timer runs without a login: `loginctl enable-linger engineer` | `loginctl show-user engineer -p Linger` prints `Linger=yes` |
 | The Docker network `kamal`, created with a subnet of its own (a /24, which is `TRUSTED_PROXIES`), and the PostgreSQL container (17) joined to it, reachable there as `postgres` (or `DB_HOST`) | `docker network inspect kamal -f '{{(index .IPAM.Config 0).Subnet}}'`; `docker run --rm --network kamal postgres:17 pg_isready -h postgres` |
-| The role `shadetree`, `LOGIN CREATEDB` (the restore drill creates scratch databases), owning `shadetree_<env>`, `shadetree_<env>_cache`, `_queue` and `_cable` | `psql -U postgres -Atc "SELECT rolcreatedb FROM pg_roles WHERE rolname = 'shadetree'"` prints `t` |
-| An off-machine backup location mounted at `/var/backups/shadetree-<env>` (or `BACKUP_DIR`), owned by uid 1000, mode 0700 (uid 1000 is the app's user in its containers) | `mountpoint /var/backups/shadetree-production` |
+| The role `shadetree` (`LOGIN`), owning `shadetree_<env>`, `shadetree_<env>_cache`, `_queue` and `_cable` | `psql -U postgres -Atc "SELECT datname FROM pg_database WHERE datdba = 'shadetree'::regrole"` lists the four |
+| Database backups, with alerts and a restore check (op-works, hostilecity/op-works) | op-works' own monitoring |
 | The network's access control (OPNsense): ports 80 and 443 reachable from the tunnel connector, 22 from the runner (below) | from a LAN host that shouldn't reach it, `curl -k https://<vm>/up` times out |
 | Swap, on a small VM (below) | `swapon --show` |
 
@@ -68,15 +68,12 @@ postgres_app_password: "{{ lookup('env', 'SHADETREE_PRODUCTION_DB_PASSWORD') }}"
 postgres_app_databases: [shadetree_production, shadetree_production_cache, shadetree_production_queue, shadetree_production_cable]
 ```
 
-and the same for staging with `shadetree_staging…` and its own password. The playbook's
-`createuser` doesn't grant `CREATEDB`; run once per VM:
-`docker exec postgres psql -U postgres -c 'ALTER ROLE shadetree CREATEDB;'`. Then, as root:
-`loginctl enable-linger engineer` and `install -d -m 0700 -o 1000 -g 1000 /var/backups/shadetree-<env>`
-(before mounting the backup location there).
+and the same for staging with `shadetree_staging…` and its own password. The role needs no
+`CREATEDB` and the deploy user no lingering: both were for Shadetree's own backups and restore
+drills, removed in #628.
 
 **The `kamal` network (op-works).** Kamal runs the app on a Docker network called `kamal`, so the
-PostgreSQL container has to be on it too (the app reaches it as `postgres`, and the backups run
-their `postgres` client there). Create it yourself, with a subnet, before the first deploy, and join
+PostgreSQL container has to be on it too (the app reaches it as `postgres`). Create it yourself, with a subnet, before the first deploy, and join
 the container:
 
 ```sh
@@ -88,9 +85,7 @@ Set the environment's `TRUSTED_PROXIES` to that subnet: the app's only peer is k
 network, which passes on the tunnel connector's `X-Forwarded-For`. Any host that can reach port 443
 on the VM can send one too, so keep access to the VM's 80/443 to the tunnel connector (OPNsense).
 
-The database needs no published port: the app and the backups reach it on the `kamal` network. If
-the deploy user joined `docker` after lingering started its systemd instance, restart it once:
-`systemctl restart user@$(id -u engineer).service`.
+The database needs no published port for the app: it reaches it on the `kamal` network.
 
 **Firewall.** Which hosts may reach the VM's ports 80 and 443 (the tunnel connector) and 22 (the
 runner) is decided on the network, in OPNsense ([ADR 0029](../adr/0029-zero-downtime-deploys-with-kamal.md)
@@ -115,8 +110,8 @@ fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
 
-The deploy and the backup check free disk first (`MIN_FREE_MB`, 3 GB; `BACKUP_MIN_FREE_MB`,
-1 GB) and stop with a message rather than fill it. Kamal keeps the last five containers and their
+The deploy checks free disk first (`MIN_FREE_MB`, 3 GB, `ops/deploy/preflight.sh`) and stops with
+a message rather than fill it. Kamal keeps the last five containers and their
 images and prunes the rest; `docker system df` shows what's used.
 
 ### Cloudflare
@@ -222,7 +217,7 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `STRUCTURED_LOGS` | var, optional | `true` (default) | `true` | JSON log lines (PLT-10) |
 | `SLOW_REQUEST_MS`, `SLOW_QUERY_MS` | vars, optional | `1000`, `250` | same | PLT-10 thresholds |
 | `JOB_BACKLOG_THRESHOLD`, `JOB_WAIT_THRESHOLD` | vars, optional | `100`, `600` | same | PLT-10 job alerts and `/up/jobs` |
-| `JOB_FAILED_THRESHOLD`, `JOB_ALERT_REPEAT_MINUTES` | vars, optional | `1`, `60` | same | New failed jobs that raise an alert; how often each kind of job or backup alert may repeat |
+| `JOB_FAILED_THRESHOLD`, `JOB_ALERT_REPEAT_MINUTES` | vars, optional | `1`, `60` | same | New failed jobs that raise an alert; how often each kind of job alert may repeat |
 | `SENTRY_DSN` | secret, optional | the Sentry project's DSN | same DSN | Error tracking (PLT-10, ADR 0027). Unset: errors and alerts reach the log only |
 | `SENTRY_ENVIRONMENT` | var, optional | (`staging`) | (`production`) | Overrides the environment name Sentry shows; default the deploy's environment |
 | `JOB_CONCURRENCY` | var, optional | `1` | `1` | Solid Queue worker processes |
@@ -232,14 +227,6 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `R2_ACCOUNT_ID` | var, **required** | the Cloudflare account ID | the same | Where the bucket is: the app uses `https://<id>.r2.cloudflarestorage.com` (ADR 0033, "File storage") |
 | `R2_BUCKET` | var, **required** | `shadetree-staging-files` | `shadetree-production-files` | The environment's own bucket; the deploy refuses a name without the environment's in it |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secrets, **required** | staging's R2 token | production's R2 token | An R2 API token with Object Read & Write on that bucket only ("File storage") |
-| `BACKUP_DIR` | var, optional | `/var/backups/shadetree-staging` | `/var/backups/shadetree-production` | The backup mount |
-| `BACKUP_ALLOW_LOCAL` | var, optional | `true` if not mounted | `false` | Accept sets on the VM's own disk |
-| `BACKUP_RETENTION_DAYS` | var, optional | `7` | `30` | Daily sets kept |
-| `BACKUP_KEEP_MONTHLY` | var, optional | `false` | `true` | Also keep the oldest set of each month for a year |
-| `BACKUP_DRILL_HOST` | var, optional | | | Another PostgreSQL on `DB_NETWORK` for the drill's scratch databases, once the database outgrows the VM's disk |
-| `BACKUP_MIN_FREE_MB` | var, optional | `1024` | `1024` | Free disk a backup or drill needs |
-| `BACKUP_PG_IMAGE` | var, optional | `postgres:17` | `postgres:17` | Must be the server's major version or newer; may be pinned by digest |
-| `BACKUP_MAX_AGE_HOURS` | var, optional | `26` | `26` | When `/up/backup` turns 503 |
 | `SSH_LOG_LEVEL` | var, optional | `fatal` | `fatal` | `debug` while chasing an SSH or host key error in a deploy (the SSH library's log appears in Kamal's output); delete it afterwards |
 | `EXTRA_SETTINGS` | var, optional | | | Any other non-secret setting, `NAME=value` per line (e.g. `FORMS_LOCKDOWN=true`). It can't set anything above, nor `STRIPE_*`, `PG*`, `DATABASE_*`, `TLS_*`, `SMTP_*`, `MAIL_*`, `SENTRY_*`, `INBOUND_EMAIL_*`, `R2_*` or `SECRET_KEY_BASE*` |
 
@@ -267,9 +254,10 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   staging never deployed successfully is refused, so merge, let staging deploy, check it, then tag.
 - What the workflow does, in order: a hosted job builds the image and pushes it to
   `ghcr.io/ryaan-anthony/shadetree:<sha>` (or finds it there already, as in a rollback); the
-  runner checks the settings and the certificate, ships `ops/` to the VM, installs the backup, and
-  holds the **backup lock** on the VM (`ops/deploy/hold.sh`: waits for a running backup, checks free
-  disk and the `kamal` network) while it runs `kamal deploy --skip-push`. Kamal pulls the image,
+  runner checks the settings and the certificate, ships `ops/` to the VM, checks the VM
+  (`ops/deploy/preflight.sh`: free disk and the `kamal` network), then runs `kamal deploy
+  --skip-push`. No backup is taken first: migrations change the schema only (AGENTS.md), and
+  op-works backs up the database (#628). Kamal pulls the image,
   starts the new container (its entrypoint runs `db:prepare`, so the **migrations** run there, with
   the old release still serving), waits for `/up`, points kamal-proxy at it, drains the old one for
   30 seconds and stops it. A release that doesn't boot, migrate or answer within five minutes never
@@ -304,7 +292,6 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
   join PostgreSQL to it (above), and set `TRUSTED_PROXIES` to its subnet.
 - A Kamal lock on the VM (`kamal lock release -d <env>`) left by a run that was killed makes the
   next deploy say so.
-- A deploy waits up to 20 minutes for a running backup or drill, and refuses during a restore.
 - The container runs as uid 1000 with a read-only file system, no capabilities, `APP_MEMORY`
   of memory and a capped log (10 MB × 5), as `servers.web.options` in `config/deploy.yml` says.
 - kamal-proxy answers `404` to any host but `APP_HOST`, redirects port 80 to HTTPS, and refuses
@@ -346,17 +333,14 @@ its tag.
 the old disk volume, so their pages would show broken images. List them, then forget them. Only
 blobs stored on the old disk service (`local`) are forgotten (their rows go; nothing in R2 is
 touched); it refuses outside staging, and refuses outright if any file stored since the move is
-missing from the bucket (a wrong `R2_BUCKET`). The nightly drill only checks files stored on R2,
-so it passes either way:
+missing from the bucket (a wrong `R2_BUCKET`):
 
 ```sh
 kamal app exec -d staging --reuse "bin/rails storage:forget_missing_files"          # how many
 kamal app exec -d staging --reuse "bin/rails storage:forget_missing_files APPLY=1"  # forget them
 ```
 
-The old volume `shadetree-<env>_storage` is no longer mounted. Its status files were copied to
-`shadetree-<env>_backup_status` by the first deploy (`docker.sh status-volume`); once staging runs
-on R2 and the task above has run, remove it on the VM: `docker volume rm shadetree-staging_storage`
+The old volume `shadetree-<env>_storage` is no longer mounted; once staging runs on R2 and the task above has run, remove it on the VM: `docker volume rm shadetree-staging_storage`
 (production never had files: remove it there after its first deploy). **In op-works**, remove any
 backup of the `shadetree-<env>_storage` volume at the same time (#627): nothing writes to it any more.
 
@@ -366,7 +350,7 @@ A file someone deletes (a photo, an attachment, a replaced logo or team photo, a
 files) disappears from the app at once, but its stored copy stays in the bucket for 30 days, listed
 in `stored_file_purges`, before the daily `PurgeStoredFilesJob` (05:55) purges it. Meanwhile it
 isn't served, even to someone holding an old link to it (`StoragePurge.withheld?`). R2 keeps no old
-versions and backups hold the database only, so this is what makes a mistaken deletion or a bad
+versions and the database backups (op-works') hold the database only, so this is what makes a mistaken deletion or a bad
 release recoverable. Purged at once instead: a client's erasure (with their records' files deleted
 in the past 30 days), a business's deletion (with all its files waiting here), generated PDFs (made
 again when needed), and files with their own schedule: client import files 7 days after the import,
@@ -439,7 +423,8 @@ the dashboard. Do it at once if a token leaks; it can read and change every file
   a success it is removed.
 - The Origin CA key sits on the VM in `~/.kamal/proxy/apps-config/shadetree-<env>/tls/web/key.pem`,
   uploaded by Kamal world-readable inside `~/.kamal`, which the deploy closes to other users (0700).
-- A rollback doesn't undo migrations: restore (below) or write a follow-up migration.
+- A rollback doesn't undo migrations: write a follow-up migration (or, as a last resort, have
+  op-works restore the database: "Backups and restores").
 - **Rolling back past #509 (usual invoice terms):** older releases only know the listed terms and
   fail on an invoice saved as `net_14` and the like. First, on the current release, run
   `kamal app exec -d production --reuse "bin/rails invoices:usual_terms_to_custom"`: those
@@ -451,89 +436,29 @@ the dashboard. Do it at once if a token leaks; it can read and change every file
   finds clients saved in the newer form (accent-blind search: before it, "Núñez" wasn't found by
   "núñez" until this is run).
 
-## Backups
+## Backups and restores
 
-Every night (07:30 UTC, caught up after a missed run) the timer `shadetree-backup@<env>.timer`
-runs `docker.sh <env> nightly`:
+**Database backups, their alerts and restores are op-works' job** (hostilecity/op-works:
+pgBackRest, with copies off-site, an alert when a backup is late or fails, and a periodic restore
+check; owner, 2026-12-15, #628). Shadetree has no backup tooling, timer, lock or `/up/backup` of
+its own any more; see op-works' runbook for taking, checking and restoring a backup. Stored files
+are in R2 and aren't in the database backups (ADR 0033; deleted files are kept 30 days instead,
+"File storage"). The cache and cable databases are short-lived data; the app recreates their tables.
 
-1. **Backup:** one set `shadetree-<env>-<UTC time>/` in `BACKUP_DIR`: `primary.dump` and
-   `queue.dump` (`pg_dump`, in a throwaway `postgres` container on the database network),
-   `counts` and `SHA256SUMS`. The database only: stored files are in R2, which the backups don't
-   copy (ADR 0033; deleted files are kept 30 days instead, "File storage"). Sets from before that
-   also hold `storage.tar`; a restore ignores it. The cache and cable
-   databases are short-lived data; the app recreates their tables. A database with no business
-   where the newest set had some (a rebuilt server's empty database) is refused, so it can't
-   become the newest set and push the good ones out.
-2. **Restore drill:** the new set is restored into scratch databases, and the app's own image
-   checks it (`bin/rails backup:verify_restore`: schema, at least the counted users, businesses,
-   clients and stored-file records, and that R2 has the newest 20 files the restored database
-   names). Nothing live is touched; the scratch databases are dropped.
-3. `/up/backup` answers `ok`, `stale` (no backup in 26 hours) or `untested` (no passing drill
-   since). It reads the status files the backup writes to the volume `shadetree-<env>_backup_status`,
-   which the app mounts read-only at `/rails/storage/backup`. The job health check applies the same rule every 10 minutes and alerts through Sentry
-   (PLT-10, owner 2026-11-22; "Alerts" under Monitoring).
-
-Retention: sets older than `BACKUP_RETENTION_DAYS` (production 30, staging 7) are pruned, except,
-with `BACKUP_KEEP_MONTHLY` (production's default), the oldest set of each month, kept for a year;
-the newest three always stay. The drill prints the scratch databases' size first; it needs that
-much free space on the PostgreSQL server (`BACKUP_DRILL_HOST` moves it to another one). No secret is stored for backups: the
-database settings are read from the app container when the backup runs. The sets hold every
-business's data: restrict the backup location to uid 1000 and encrypt it at rest. Keep the
-environments' secrets (above) in a password manager, never with the sets.
-
-On the VM, as the deploy user (`B=~/.local/share/shadetree-production/backup/docker.sh`):
-
-```sh
-systemctl --user list-timers 'shadetree-backup@*'          # the next run
-journalctl --user -u shadetree-backup@production -n 50      # the last runs (or as root: _SYSTEMD_USER_UNIT=…)
-$B production backup                                        # a backup now
-$B production restore-drill                                 # drill the newest set (or name one)
-$B production list                                          # sets, sizes, counts
-$B production delete shadetree-production-20261120T073112Z  # one set by hand (never the newest)
-```
-
-Backup, drill, restore and deploy share one lock; Deploy CI exercises all of them on every PR
-that changes the app.
-
-## Restore
-
-To recover a lost server or database (production shown; staging is the same with its names):
+To bring Shadetree back on a new VM or a restored database (production shown; staging is the same
+with its names):
 
 1. **Pause deploys:** Actions → Deploy → Disable workflow.
-2. In op-works, bring back the VM, PostgreSQL (role and four empty databases) and the backup
-   mount. Then enable the workflow and re-run the last production deploy: the app comes up empty.
-   Its nightly backup refuses the empty database, so the good sets stay newest.
-3. On the VM: stop the app (`kamal app stop -d production`, from a checkout with the settings
-   exported, or `docker stop` the running `shadetree-web-production-…` container), then drop the two databases the restore
-   fills: `docker exec postgres dropdb -U postgres shadetree_production` and
-   `docker exec postgres dropdb -U postgres shadetree_production_queue`.
-4. `$B production list`, then `$B production restore shadetree-production-<time>`. It refuses a
-   running app, databases that hold data and a damaged set, before changing
-   anything. A restore that fails part-way leaves a marker that makes backups and deploys refuse;
-   its text says what to drop before trying again.
-   Stored files are in R2, not on the lost server, so they need no restoring. A set older than 30
-   days can name files purged since (deleted, then purged 30 days later): their pages show a
-   missing image.
-5. Start the app again (`kamal app start -d production`, or `docker start` the container), check sign-in, a client link and a photo, and
-   `$B production restore-drill` (or wait for the night): `/up/backup` is `untested` until then.
-6. Record it below.
-
-### Restore log
-
-| Date | Environment | Set | Result | Notes |
-| --- | --- | --- | --- | --- |
-| *(pending)* | staging, then production | first nightly set | | First manual restore once the VMs exist (PLT-09 acceptance) |
-
-## Decisions for the owner
-
-Not built; each is your call:
-
-- **Point-in-time recovery.** Backups are nightly, so up to a day of data can be lost. WAL
-  archiving (for example with pgBackRest or WAL-G) would bring that to minutes, at the cost of
-  more storage and another moving part.
-- **Encrypting off-machine backups.** Sets are written in the clear to the backup mount. Piping
-  each file through [age](https://age-encryption.org) to a public key (the private key kept
-  offline) would protect them if the backup location leaks; restores then need the key.
+2. In op-works, bring back the VM, the `kamal` network and PostgreSQL (role and four databases),
+   and restore `shadetree_production` and `shadetree_production_queue` from op-works' backup, with
+   the app stopped (`kamal app stop -d production`, or `docker stop` the running
+   `shadetree-web-production-…` container) if it is running.
+3. Enable the workflow and re-run the last production deploy (or start the app again with
+   `kamal app start -d production`). Its migrations bring an older backup up to the release's
+   schema.
+4. Check sign-in, a client link and a photo. Stored files are in R2, not on the lost server, so they
+   need no restoring. A backup older than 30 days can name files purged since (deleted, then purged
+   30 days later): their pages show a missing image.
 
 ## Rotate a secret
 
@@ -583,7 +508,7 @@ like `{"time":…,"level":…,"tags":[…],"message":…}`; ours add an `event`:
 Find things: `docker logs <container> 2>&1 | grep '"event":"alert"'`, or grep for a
 request id (the `X-Request-Id` response header) to get a request's line and its error. Add
 `--since 1h` to narrow it. Abuse lines (`[abuse] …`: rate limits, bot checks) carry the IP
-address on purpose. The health checks (`/up`, `/up/jobs`, `/up/backup`) are not logged.
+address on purpose. The health checks (`/up`, `/up/jobs`) are not logged.
 
 **Where logs are kept.** Each container keeps Docker's `json-file` log, capped at 10 MB × 5 files
 (`logging` in `config/deploy.yml`), so roughly the last 50 MB. A deploy stops the old container
@@ -600,8 +525,7 @@ done
 Tuning (environment variables in the GitHub environment, all optional): `SLOW_REQUEST_MS` (1000),
 `SLOW_QUERY_MS` (250), `JOB_BACKLOG_THRESHOLD` (100 jobs waiting), `JOB_WAIT_THRESHOLD` (600
 seconds the oldest has waited), `JOB_FAILED_THRESHOLD` (1 new failed job), `JOB_ALERT_REPEAT_MINUTES`
-(60: a backlog or backup problem that lasts is alerted again at most this often), `BACKUP_ALERTS`
-(on in staging and production; set it in `EXTRA_SETTINGS`). Change one and re-run the last deploy.
+(60: a backlog that lasts is alerted again at most this often). Change one and re-run the last deploy.
 
 `JOB_CONCURRENCY` is the number of Solid Queue worker processes (default 1, three threads each).
 Each extra process is another copy of the app in memory, about 150–250 MB, inside the
@@ -615,9 +539,8 @@ PDF (100–200 MB). On the 2 GB VMs keep it at 1; raise `APP_MEMORY` with it.
 | `error` (unhandled) | A request or job failed | A bug, or a dependency down | Find the request or job id in the logs; fix, or retry the job |
 | `Background jobs failed` | `JobHealthCheckJob`, every 10 minutes, at most every `JOB_ALERT_REPEAT_MINUTES` | At least `JOB_FAILED_THRESHOLD` jobs failed for good since the last alert (counted and their classes listed; each failure also arrived as its own `error`) | See "Failed jobs" below |
 | `Job queue backlog over threshold` | Same, at most every `JOB_ALERT_REPEAT_MINUTES` | Too many jobs waiting, or the oldest due job has waited too long | Check Solid Queue's supervisor in the logs, then load: raise `JOB_CONCURRENCY` |
-| `job-health` monitor failed or missed | Sentry Cron (production's check checks in every run; staging doesn't) | Failed: a backlog or a backup problem (failed jobs don't fail it). Missed: the check didn't run, so workers or dispatcher are down | As above; for a missed one, `docker restart` the app container (`docker ps --filter label=destination=production`) |
+| `job-health` monitor failed or missed | Sentry Cron (production's check checks in every run; staging doesn't) | Failed: a backlog (failed jobs don't fail it; database backups are op-works' and alert there, #628). Missed: the check didn't run, so workers or dispatcher are down | As above; for a missed one, `docker restart` the app container (`docker ps --filter label=destination=production`) |
 | Jobs stalled | The missed `job-health` check-in above (`/up/jobs` answers 503 too; not polled yet) | The oldest due job has waited over `JOB_WAIT_THRESHOLD`: workers or dispatcher down | `docker restart` the app container; if it persists, re-run the last deploy |
-| `Backups stale or untested` | `JobHealthCheckJob`, at most every `JOB_ALERT_REPEAT_MINUTES`; fails the `job-health` check-in (owner, 2026-11-22) | `/up/backup`'s rule: no backup in `BACKUP_MAX_AGE_HOURS`, or its nightly restore drill failed (`state` says which) | `journalctl --user -u shadetree-backup@production` on the VM ("Backups" above) |
 | Site down | Sentry uptime monitor on production `/up` | Three checks in a row failed (no answer, or not 2xx) | Check the VM, the container (`docker ps`) and the tunnel; roll back the last deploy if it's the cause |
 
 **Where they go:** the log, the "Background jobs" card on the operator console's home, and,
@@ -663,9 +586,9 @@ Alerts: the default "new issue" email rule; add a rule for the
 the Cron monitor (`job-health`) and the uptime monitor (production `/up`); spans (5M), replays and
 logs stay unused. Past the error quota Sentry drops events until the month resets (spike
 protection is on by default), so keep noisy errors fixed or ignored; the log still has every
-one. The app caps each error class and place at 10 events an hour per process, and each job or
-backup alert at one per `JOB_ALERT_REPEAT_MINUTES`: at most 24 a day per kind of alert, 72 for
-all three. If the plan allows it, also set a project rate limit (Project settings → Client keys
+one. The app caps each error class and place at 10 events an hour per process, and each job
+alert at one per `JOB_ALERT_REPEAT_MINUTES`: at most 24 a day per kind of alert, 48 for
+both. If the plan allows it, also set a project rate limit (Project settings → Client keys
 → the key → Rate limiting), for example 500 an hour.
 
 **Uptime check** (owner, 2026-11-22): Sentry's one included uptime monitor, on production `/up`.
@@ -682,13 +605,15 @@ Set it up once production answers:
 4. If Cloudflare challenges the checks (Bot Fight Mode, a WAF rule), add a skip rule for path
    `/up` only.
 
+Database backups have no uptime target here: op-works monitors them (#628); point any check that
+was on `/up/backup` at op-works instead.
+
 Later, with more monitors (Better Stack free: 10 at 3 minutes; UptimeRobot free: 50 at 5
 minutes), these are ready and tested (`test/integration/uptime_check_targets_test.rb`):
 
 | URL | Healthy | Unhealthy |
 | --- | --- | --- |
 | `https://<APP_HOST>/up/jobs` | 200 `ok` | 503 `stalled` |
-| `https://<APP_HOST>/up/backup` | 200 `ok` | 503 `stale` or `untested` |
 | `https://<APP_HOST>/c/11111111111111111111111111111111` | **404** containing "We couldn't find that page" | anything else |
 | staging's `/up` | 200 | anything else |
 
@@ -773,7 +698,7 @@ changes.
 
 | Item | Monthly |
 | --- | --- |
-| Hosting: the owner's homelab VMs, PostgreSQL, backup storage, runner | $0 (owner's hardware and power) |
+| Hosting: the owner's homelab VMs, PostgreSQL, runner (database backups: op-works) | $0 (owner's hardware and power) |
 | Cloudflare: DNS, tunnel, Origin CA certificates (free plan) | $0 |
 | Cloudflare R2: stored files, both environments (ADR 0033; the first 10 GB-month, 1M writes and 10M reads free, then $0.015/GB-month; no egress fees) | $0 at launch |
 | Domain `getshadetree.com` (annual ÷ 12) | *tbd* (about $1) |

@@ -49,10 +49,10 @@ Rails.application.configure do
   # Change to "debug" to log everything (including potentially personally-identifiable information!)
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
 
-  # Prevent health checks from clogging up the logs: /up here, and the uptime check's /up/jobs and
-  # /up/backup (PLT-09, PLT-10) the same way.
+  # Prevent health checks from clogging up the logs: /up here, and the uptime check's /up/jobs
+  # (PLT-10) the same way.
   config.silence_healthcheck_path = "/up"
-  %w[/up/jobs /up/backup].each { config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest, path: _1 }
+  config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest, path: "/up/jobs"
 
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
@@ -100,8 +100,8 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Only answer for our own domain (DNS rebinding protection). The health checks (/up, /up/jobs,
-  # /up/backup) answer on any host: the deploy checks them on localhost inside the container.
+  # Only answer for our own domain (DNS rebinding protection). The health checks (/up, /up/jobs)
+  # answer on any host: the deploy checks them on localhost inside the container.
   if ENV["APP_HOST"].present?
     config.hosts << ENV["APP_HOST"]
     config.host_authorization = { exclude: ->(request) { request.path == "/up" || request.path.start_with?("/up/") } }

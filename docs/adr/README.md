@@ -45,11 +45,11 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0020](0020-in-app-support-tickets.md) | Support tickets built into the app | Accepted |
 | [0021](0021-inbound-support-email.md) | Inbound support email through Cloudflare Email Routing and a signed Worker post | Accepted |
 | [0022](0022-subscription-billing-with-stripe.md) | Subscription billing with Stripe's hosted pages, mirrored from its events | Accepted |
-| [0023](0023-homelab-vms-and-cloudflare-tunnel.md) | Staging and production on the owner's homelab VMs, deployed by GitHub Actions, behind a Cloudflare tunnel | Accepted; files on disk superseded by 0033 |
+| [0023](0023-homelab-vms-and-cloudflare-tunnel.md) | Staging and production on the owner's homelab VMs, deployed by GitHub Actions, behind a Cloudflare tunnel | Accepted; files on disk superseded by 0033; own backups removed (#628, 2026-12-15) |
 | [0024](0024-stripe-connect-standard-direct-charges.md) | Client payments through Stripe Connect Standard, with direct charges on Checkout | Accepted |
 | [0025](0025-staging-sends-real-email.md) | Staging sends real email; the mail sandbox is optional | Accepted |
 | [0026](0026-cloud-config-in-this-repository.md) | Shadetree's own cloud config (SES, Email Routing, the support Worker) lives in `infra/`, run by hand | Accepted |
-| [0027](0027-sentry-error-tracking.md) | Errors and job alerts go to Sentry's free plan, scrubbed in the app | Accepted |
+| [0027](0027-sentry-error-tracking.md) | Errors and job alerts go to Sentry's free plan, scrubbed in the app | Accepted; backup alert removed (#628, 2026-12-15) |
 | [0028](0028-generic-bounce-event-endpoint.md) | Late bounces arrive at one generic, signed bounce-event endpoint | Accepted |
 | [0029](0029-zero-downtime-deploys-with-kamal.md) | Deploys use Kamal and kamal-proxy for zero downtime, images from the GitHub Container Registry | Accepted |
 | [0030](0030-admin-restyle-scoped-to-the-staff-app.md) | Scope the admin restyle to the staff app | Accepted |

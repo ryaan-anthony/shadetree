@@ -23,8 +23,8 @@ Decisions and their reasons are recorded as [architecture decision records](docs
 | UI | Partials and helpers; Stimulus and Turbo for behavior ([0005](docs/adr/0005-ui-partials-and-stimulus.md)) |
 | Tests | Minitest, fixtures, Capybara ([0006](docs/adr/0006-minitest.md)) |
 | Background work | Solid Queue, no Redis ([0007](docs/adr/0007-solid-queue-jobs.md)) |
-| Files | Active Storage in a Docker volume on the VM, in the backups ([0008](docs/adr/0008-active-storage-object-storage.md), [0023](docs/adr/0023-homelab-vms-and-cloudflare-tunnel.md)) |
-| Hosting | One homelab VM per environment, PostgreSQL in a container, a Cloudflare tunnel in front ([0023](docs/adr/0023-homelab-vms-and-cloudflare-tunnel.md)); deploy, rollback, backups and restore in the [operations runbook](docs/runbooks/operations.md) |
+| Files | Active Storage on Cloudflare R2, served through the app ([0033](docs/adr/0033-file-storage-on-r2.md)) |
+| Hosting | One homelab VM per environment, PostgreSQL in a container, a Cloudflare tunnel in front ([0023](docs/adr/0023-homelab-vms-and-cloudflare-tunnel.md)); deploy and rollback in the [operations runbook](docs/runbooks/operations.md); database backups are op-works' (hostilecity/op-works) |
 | PDFs | Same HTML as the web page, rendered by headless Chrome ([0010](docs/adr/0010-pdf-headless-chrome.md)) |
 | Email | Postmark via Action Mailer ([0011](docs/adr/0011-transactional-email-postmark.md)) |
 | Authentication | Devise, upgraded to 5.x in PLT-04 ([0012](docs/adr/0012-keep-devise.md)) |

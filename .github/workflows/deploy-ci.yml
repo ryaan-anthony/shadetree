@@ -2,16 +2,14 @@
 # it, on a GitHub-hosted runner (never the self-hosted one). Builds the image and has Kamal start it
 # through SSH on this runner, standing in for a VM: kamal-proxy with a throwaway certificate authority
 # standing in for Cloudflare's Origin CA, beside a throwaway PostgreSQL 17 set up as on the VMs (the
-# role shadetree, with CREATEDB, owning four databases, on the kamal Docker network). Checks HTTPS,
+# role shadetree owning four databases, on the kamal Docker network). Checks HTTPS,
 # the host rules, the visitor's address through the proxy, security headers, the container's
 # hardening (read-only, memory and log caps), PDFs, the body limit, quiet health checks, jobs and the
 # mail sandbox; that a release that doesn't boot never receives traffic and the old one keeps
 # serving; that stored files go to R2 and a release without its R2 settings doesn't start (with
 # made-up settings: nothing here reaches R2, ADR 0033); and that a deploy over a running release
-# drops no request. Then sets up the database backups as the
-# deploy does (the runner user stands in for the deploy user), takes the first backup through the
-# systemd user unit, runs the restore drill, checks the backup lock, and recovers a lost server in
-# the runbook's order. Also lints the workflows (actionlint) and the ops scripts (shellcheck), fails
+# drops no request; and the deploy's VM checks (ops/deploy/preflight.sh). Database backups are
+# op-works' job (PLT-09, #628), so nothing here backs up or restores. Also lints the workflows (actionlint) and the ops scripts (shellcheck), fails
 # if a workflow a pull request triggers uses a self-hosted runner, and checks ops/deploy/check.sh's
 # refusals.
 #
@@ -64,7 +62,7 @@ jobs:
       - name: Lint the workflows and ops scripts
         if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
-          shellcheck -x ops/deploy/*.sh ops/backup/*.sh # -x: docker.sh sources lock.sh
+          shellcheck -x ops/deploy/*.sh
           curl -sSfL --retry 5 --retry-all-errors --retry-delay 5 -o "$RUNNER_TEMP/actionlint.tar.gz" \
             https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
           echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
@@ -106,7 +104,7 @@ jobs:
           # then stops, so a socket check could pass just before the restart ("No such file").
           for _ in $(seq 1 60); do docker exec postgres pg_isready -q -h 127.0.0.1 -U postgres && break; sleep 1; done
           docker exec -i postgres psql -q -v ON_ERROR_STOP=1 -U postgres <<SQL
-          CREATE ROLE shadetree LOGIN CREATEDB PASSWORD '$password';
+          CREATE ROLE shadetree LOGIN PASSWORD '$password';
           CREATE DATABASE shadetree_staging OWNER shadetree;
           CREATE DATABASE shadetree_staging_cache OWNER shadetree;
           CREATE DATABASE shadetree_staging_queue OWNER shadetree;
@@ -194,7 +192,7 @@ jobs:
           expect "another host is refused by kamal-proxy, which routes APP_HOST only" 404 "$(code -H "Host: other.example" "$url/")"
           in_app() { docker exec "$APP_C" curl -s -o /dev/null -w '%{http_code}' -H "Host: other.example" "http://localhost:3000$1"; }
           expect "the app's health checks answer on any host" "200 200" "$(in_app /up) $(in_app /up/jobs)"
-          expect "/up/backup is 503 until a backup exists" 503 "$(code -H "Host: $APP_HOST" "$url/up/backup")"
+          expect "there is no /up/backup: backups are op-works' job (#628)" 404 "$(in_app /up/backup)"
           headers="$(get -D - -o /dev/null -H "Host: $APP_HOST" "$url/" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
           expect "a Content-Security-Policy (PLT-13)" 1 "$(grep -c '^content-security-policy: ' <<< "$headers")"
           expect "Strict-Transport-Security" 1 "$(grep -c '^strict-transport-security: ' <<< "$headers")"
@@ -215,8 +213,8 @@ jobs:
           writable() { docker exec "$APP_C" sh -c 'if touch "$1/.probe" 2> /dev/null; then rm -f "$1/.probe"; echo yes; else echo no; fi' sh "$1"; }
           for dir in /rails/app /rails/config /rails/db /usr/local/bundle; do expect "the app cannot write $dir" no "$(writable "$dir")"; done
           for dir in /rails/tmp /rails/log; do expect "the app can write $dir" yes "$(writable "$dir")"; done
-          # ADR 0033: no file the app stores is on the container's disk, and the backup status files are only read.
-          for dir in /rails/storage /rails/storage/backup; do expect "the app cannot write $dir" no "$(writable "$dir")"; done
+          # ADR 0033: no file the app stores is on the container's disk.
+          expect "the app cannot write /rails/storage" no "$(writable /rails/storage)"
           queue() { docker exec postgres psql -U postgres -d shadetree_staging_queue -Atc "$1"; }
           for _ in $(seq 1 30); do [ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker'")" -gt 0 ] && break; sleep 2; done
           expect "Solid Queue's workers run in the app (SOLID_QUEUE_IN_PUMA)" yes "$([ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker'")" -gt 0 ] && echo yes || echo no)"
@@ -251,7 +249,7 @@ jobs:
           head -c $((1024 * 1024)) /dev/zero > "$RUNNER_TEMP/1m"
           expect "a 1 MiB body is not" no "$([ "$(code -X POST -H "Host: $APP_HOST" --data-binary @"$RUNNER_TEMP/1m" "$url/up")" = 413 ] && echo yes || echo no)"
           rm -f "$RUNNER_TEMP/27m" "$RUNNER_TEMP/1m"
-          code -H "Host: $APP_HOST" "$url/up/jobs" > /dev/null && code -H "Host: $APP_HOST" "$url/up/backup" > /dev/null && sleep 1
+          code -H "Host: $APP_HOST" "$url/up/jobs" > /dev/null && sleep 1
           expect "the health checks stay out of the log" 0 "$(docker logs "$APP_C" 2>&1 | grep -c -e '"method":"GET","path":"/up' || true)" # the POSTs above are not health checks
           if [ "$failed" -ne 0 ]; then docker logs --tail 100 "$APP_C"; exit 1; fi
 
@@ -295,135 +293,15 @@ jobs:
           rm -f "$RUNNER_TEMP/polled" "$RUNNER_TEMP/stop-polling"
           [ "$failed" -eq 0 ] || { docker logs --tail 100 "$(container)"; exit 1; }
 
-      - name: Back up, drill, and recover a lost server, as deployed and as the runbook says
+      - name: The deploy's VM checks (preflight.sh)
         if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }
           contains() { if [[ "$3" == *"$2"* ]]; then echo "ok   $1"; else echo "FAIL $1: '$2' not in: $3"; failed=1; fi; }
-          unit=shadetree-backup@staging.service
-          journal() { sudo journalctl --no-pager -n "${1:-40}" _SYSTEMD_USER_UNIT="$unit" || true; }
-          container() { docker ps -a --filter label=service=shadetree --filter label=destination=staging --filter label=role=web --format '{{.Names}}' | head -n 1; }
-          stop() { echo "FAIL $1"; journal 60; docker logs --tail 60 "$(container)" || true; exit 1; }
-          health() { docker exec "$(container)" curl -s -w ' %{http_code}' http://localhost:3000/up/backup; }
-          wait_unit() {
-            for _ in $(seq 1 120); do
-              [ -n "$(systemctl --user list-jobs --no-legend "$unit")" ] && { sleep 2; continue; }
-              case "$(systemctl --user is-active "$unit")" in active | activating) sleep 2 ;; *) break ;; esac
-            done
-            systemctl --user show -p Result --value "$unit"
-          }
-          wait_up() { for _ in $(seq 1 60); do docker exec "$(container)" curl -fsS -o /dev/null http://localhost:3000/up 2> /dev/null && return 0; sleep 3; done; return 1; }
-          sets() { sudo find "$backups" -maxdepth 1 -name "$APP-*" -printf '%f\n' | sort; }
-          dbs() { docker exec postgres psql -U postgres -Atc "$1"; }
-          # The last line: boot warnings (no SMTP here) go to the same output.
-          rails() { docker exec "$(container)" bin/rails runner "$1" | tail -n 1; }
-          backups=/var/backups/shadetree-staging
-          tool="$HOME/.local/share/$APP/backup/docker.sh"
-          lock="$HOME/.local/state/$APP/backup.lock"
-          XDG_RUNTIME_DIR="/run/user/$(id -u)" && export XDG_RUNTIME_DIR
-
-          echo "== data for the drill: an owner and a business (stored files are in R2, not in backups: ADR 0033)"
-          rails '
-            u = User.new(email: "owner@deploy-ci.example.com", first_name: "Deploy", last_name: "CI", password: SecureRandom.hex(16))
-            u.skip_confirmation!
-            u.save!
-            Business.create!(name: "Deploy CI", owner: u)'
-
-          echo "== a VM from before ADR 0033: the status files in the old storage volume"
-          docker volume create "${APP}_storage" > /dev/null
-          docker run --rm --network none -v "${APP}_storage:/s" --entrypoint sh postgres:17 -c \
-            'mkdir -p /s/backup && touch -d "2026-01-02 03:04:05" /s/backup/last_success /s/backup/last_drill && chown -R 1000:1000 /s'
-
-          echo "== set up as deploy.yml does: the backup env file (no secret), then install.sh"
-          (umask 077 && mkdir -p "$HOME/.config/$APP" && printf '%s\n' DB_NETWORK=kamal "BACKUP_DIR=$backups" BACKUP_PG_IMAGE=postgres:17 > "$HOME/.config/$APP/backup.env")
-          sudo loginctl enable-linger "$USER" # the owner's one-time step on the VM
-          bash ops/backup/install.sh staging
-          expect "the timer is enabled" enabled "$(systemctl --user is-enabled shadetree-backup@staging.timer)"
-          expect "the backup env file holds no password" 0 "$(grep -c -e PASSWORD -e "$DB_PASSWORD" "$HOME/.config/$APP/backup.env" || true)"
-          expect "the status files are carried over to their own volume, with their times" "2026-01-02 03:04:05 2026-01-02 03:04:05" \
-            "$(docker run --rm --network none -v "${APP}_backup_status:/n:ro" --entrypoint sh postgres:17 -c 'for f in last_success last_drill; do stat -c %y "/n/$f" | cut -c1-19; done' | xargs)"
-          expect "/up/backup reads them: that backup is old" "stale 503" "$(health)"
-
-          echo "== the backup location is checked on the VM"
-          contains "a missing location is refused" "does not exist" "$("$tool" staging backup 2>&1 || true)"
-          sudo install -d -m 0700 -o 1000 -g 1000 "$backups"
-          contains "a location that is not a mount point is refused" "not a mount point" "$("$tool" staging backup 2>&1 || true)"
-          sudo mount -t tmpfs -o size=512m,mode=0700,uid=1000,gid=1000 tmpfs "$backups" # stands in for the off-machine mount
-          contains "a location with too little free space is refused" "MB free on $backups" "$("$tool" staging backup 2>&1 || true)"
-          echo BACKUP_MIN_FREE_MB=256 >> "$HOME/.config/$APP/backup.env" # the 512 MB stand-in holds this test's sets
-
-          echo "== the deploy's first backup, through the systemd unit in the background: a backup, then the drill"
-          contains "the first backup starts" "first backup started" "$("$tool" staging first-backup 2>&1)"
-          expect "and succeeds" success "$(wait_unit)"
-          journal 30
-          contains "the unit drilled the new set" "Restore drill passed." "$(journal 40)"
-          good="$(sets)"
-          expect "one backup set" 1 "$(grep -c . <<< "$good")"
-          expect "it holds both dumps, the counts and checksums: the database only" "SHA256SUMS counts primary.dump queue.dump" "$(sudo ls "$backups/$good" | xargs)"
-          expect "the counts include the business" businesses=1 "$(sudo grep '^businesses=' "$backups/$good/counts")"
-          expect "/up/backup is ok" "ok 200" "$(health)"
-          expect "the database password is not in the backup's log" 0 "$(sudo journalctl --no-pager _SYSTEMD_USER_UNIT="$unit" | grep -cF "$DB_PASSWORD" || true)"
-          contains "a later deploy takes no first backup" "already holds sets" "$("$tool" staging first-backup 2>&1)"
-
-          echo "== the restore drill"
-          out="$("$tool" staging restore-drill 2>&1)" && rc=0 || rc=$?
-          echo "$out"
-          expect "the restore drill passes" 0 "$rc"
-          contains "and asks storage for the newest stored files (none here)" "ok   files: 0 of the newest 0 stored files" "$out"
-          expect "no scratch database is left" 0 "$(dbs "SELECT count(*) FROM pg_database WHERE datname LIKE 'shadetree_restore_drill%'")"
-
-          echo "== a deploy takes the lock when nothing else holds it (hold.sh)"
-          contains "hold.sh says locked, then releases when its input closes" locked \
-            "$( (sleep 2) | timeout 60 bash ops/deploy/hold.sh staging "$GITHUB_SHA" kamal 2>&1 || true)"
-          echo "== one lock: a restore holds it against backups, drills and deploys"
-          # shellcheck disable=SC2016 # expanded by sh
-          flock "$lock" sh -c 'echo "restore of a set (Deploy CI)" > "$1"; sleep 30' sh "$lock" & holder=$!
-          sleep 2
-          contains "a backup refuses during a restore" "busy with restore" "$("$tool" staging backup 2>&1 || true)"
-          contains "so does the drill" "busy with restore" "$("$tool" staging restore-drill 2>&1 || true)"
-          contains "and a deploy, before it touches the app (hold.sh)" "a restore is in progress" \
-            "$(bash ops/deploy/hold.sh staging "$GITHUB_SHA" kamal 2>&1 || true)"
-          contains "and install.sh" "a restore is in progress" "$(bash ops/backup/install.sh staging 2>&1 || true)"
-          expect "the app is still running" true "$(docker inspect -f '{{.State.Running}}' "$(container)")"
-          wait "$holder" || true
-
-          echo "== recover a lost server, in the runbook's order"
-          echo "-- 1. the VM and PostgreSQL come back: the four databases, empty"
-          kamal app stop -d staging
-          kamal app remove -d staging
-          docker volume rm "${APP}_backup_status" "${APP}_storage" > /dev/null
-          for db in shadetree_staging shadetree_staging_cache shadetree_staging_queue shadetree_staging_cable; do
-            dbs "DROP DATABASE $db WITH (FORCE)" > /dev/null
-            dbs "CREATE DATABASE $db OWNER shadetree" > /dev/null
-          done
-          echo "-- 2. a deploy brings the app up, empty"
-          # Removing the app removed its image too; a real deploy pulls it from the registry again, here it
-          # is rebuilt (from Docker's layer cache) under the same name.
-          docker build -q --label service=shadetree -t "127.0.0.1:5000/ryaan-anthony/shadetree:$GITHUB_SHA" . > /dev/null
-          docker push -q "127.0.0.1:5000/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
-          kamal deploy -d staging --skip-push --version "$GITHUB_SHA"
-          expect "the new app is empty" 0 "$(rails 'print Business.count')"
-          echo "-- 3. the nightly backup refuses the empty database, so the good set stays the newest"
-          systemctl --user start "$unit" && rc=0 || rc=1
-          expect "the timer's backup fails" 1 "$rc"
-          contains "because the database holds no business" "refused: the database holds no business" "$(journal 10)"
-          expect "no set was written" "$good" "$(sets)"
-          echo "-- 4. stop the app, drop the app's two restored databases, restore the good set, start the app"
-          contains "the restore refuses while the app runs" "stop it first" "$("$tool" staging restore "$good" 2>&1 || true)"
-          kamal app stop -d staging
-          contains "and into migrated databases" "holds data" "$("$tool" staging restore "$good" 2>&1 || true)"
-          expect "a restore that refused leaves no marker" no "$([ -e "$HOME/.local/state/$APP/restore-incomplete" ] && echo yes || echo no)"
-          dbs "DROP DATABASE shadetree_staging WITH (FORCE)" > /dev/null
-          dbs "DROP DATABASE shadetree_staging_queue WITH (FORCE)" > /dev/null
-          out="$("$tool" staging restore "$good" 2>&1)" || { echo "$out"; stop "docker.sh restore failed"; }
-          echo "$out"
-          kamal app start -d staging
-          wait_up || stop "the restored app did not start"
-          expect "the restored app has the business" 1 "$(rails 'print Business.where(name: "Deploy CI").count')"
-          expect "the restore's own backup is the newest set" 2 "$(sets | grep -c .)"
-          expect "/up/backup waits for a drill of the restored state" "untested 503" "$(health)"
-          "$tool" staging restore-drill | tail -n 1
-          expect "/up/backup is ok after it" "ok 200" "$(health)"
-          contains "the newest set cannot be deleted" "is the newest set" "$("$tool" staging delete "$(sets | tail -n 1)" 2>&1 || true)"
-          if [ "$failed" -ne 0 ]; then docker logs --tail 100 "$(container)"; exit 1; fi
+          rc() { "$@" > /dev/null 2>&1 && echo 0 || echo 1; }
+          expect "the VM is ready on the kamal network" ready "$(bash ops/deploy/preflight.sh staging kamal 2> /dev/null | tail -n 1)"
+          contains "a missing database network is refused" "does not exist" "$(bash ops/deploy/preflight.sh staging no-such-network 2>&1 || true)"
+          contains "too little free disk is refused" "MB free on" "$(MIN_FREE_MB=999999999 bash ops/deploy/preflight.sh staging kamal 2>&1 || true)"
+          expect "an unknown environment is refused" 1 "$(rc bash ops/deploy/preflight.sh review kamal)"
+          [ "$failed" -eq 0 ]

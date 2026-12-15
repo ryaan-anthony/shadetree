@@ -73,8 +73,8 @@ and trust pages a small SaaS needs, wire acceptance into sign-up, and make updat
 - Requests go to mailboxes (the contact form, MKT-02, reaches the support inbox too):
   privacy@getshadetree.com, legal@getshadetree.com and security@getshadetree.com must exist
   before launch.
-- Retention as written assumes PLT-09's backups: daily for 30 days, monthly for 12 months. Its
-  file backup must also stop keeping deleted files beyond that (open question below).
+- Retention as written assumed PLT-09's own backups (daily for 30 days, monthly for 12 months).
+  Database backups are op-works' since 2026-12-15 (#628); the legal text follows in #629.
 - Promises are limited to what's built: no analytics until MKT-04; staff access is logged and
   needs two-factor through the support tools (OPS-01); a sole owner closes a business by
   contacting us.
@@ -84,9 +84,8 @@ and trust pages a small SaaS needs, wire acceptance into sign-up, and make updat
 
 ## Open questions
 
-- PLT-09 (#134) syncs files to the backup bucket without `--delete`, so deleted photos and
-  attachments would stay forever, against the 12-month promise. Add `--delete` with a
-  12-month noncurrent-version expiry on the bucket, or change the text?
+- ~~PLT-09 (#134) syncs files to the backup bucket without `--delete`.~~ Settled: files are in R2
+  and in no backup (ADR 0033), and database backups are op-works' (#628).
 - The sub-processor list must name the email provider, which the codebase doesn't. Allow the
   name on this page, or render the list from configuration?
 

@@ -85,3 +85,8 @@ asks R2 whether the newest 20 files the restored database names are there.
 - Removing Shadetree's own backups once op-works backs up the databases is #628.
 - **Cost:** R2's free tier covers 10 GB-month, 1M writes and 10M reads a month, then about
   $0.015/GB-month with no egress fees: $0 at launch, about $1.50 a month per 100 GB stored.
+
+## Note (2026-12-15)
+
+The database backups are op-works' since #628 (owner): the nightly backup, drill, status volume
+and `/up/backup` named above are removed. Files are still in no backup.

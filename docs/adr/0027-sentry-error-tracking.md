@@ -61,3 +61,9 @@ Job health uses the one Cron monitor, in production only: `JobHealthCheckJob` ch
   other targets (`/up/jobs`, `/up/backup`, a client-link page, staging) wait for more monitors.
 - **Cost:** $0 on the Developer plan at launch scale; the Team plan ($26/month) if the quota or a
   second user is needed.
+
+## Note (2026-12-15)
+
+The backup alert described above (`Backups stale or untested`, `/up/backup`'s rule) was removed
+with Shadetree's own backups (owner, #628): op-works alerts on its backups. The `job-health`
+check-in is `error` only while the queue is backlogged; `/up/backup` is gone.

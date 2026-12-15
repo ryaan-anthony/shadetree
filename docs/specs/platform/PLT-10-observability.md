@@ -44,7 +44,7 @@ it, without leaking client personal data into third-party tools.
 ## Out of scope
 
 - Product analytics (MKT-04, OPS backlog). Public status page.
-- Later (free plan has one uptime monitor): polling `/up/jobs`, `/up/backup`, the client-link
+- Later (free plan has one uptime monitor): polling `/up/jobs`, the client-link
   page (`/c/` + 32 × `1`, a safe 404) and staging. Free options then: Better Stack (10 monitors,
   3-minute checks), UptimeRobot (50, 5-minute; free-plan commercial use disputed).
 
@@ -57,8 +57,8 @@ it, without leaking client personal data into third-party tools.
   breadcrumbs and SQL scrubbed; the business by id only; the DSN only from the environment, and
   the tracker off without it; tracing off to stay in the free tier.
 - **Uptime** (owner, 2026-11-22): Sentry's one included uptime monitor, on production `/up`.
-- **Backups alert too** (owner, 2026-11-22): stale or untested backups, by `/up/backup`'s rule,
-  raise a Sentry message (same repeat throttle) and fail the `job-health` check-in.
+- ~~Backups alert too~~ (2026-11-22). Superseded (owner, 2026-12-15, #628): backups are op-works',
+  which alerts on them; the `job-health` check-in fails only on a backlog.
 - **Sub-processor** (owner, 2026-11-22): connect now; add Sentry to the sub-processors page when
   the legal drafts are finalised (#274).
 
@@ -88,11 +88,11 @@ it, without leaking client personal data into third-party tools.
 - **Tracker:** Sentry, fed only through the hook (its own request, job and error-reporter
   capture off), with a `before_send` scrubber as a second layer; tested through Sentry's test
   transport. `SENTRY_DSN` (secret) and `SENTRY_ENVIRONMENT` (var) go through the deploy's env file.
-- **Job alerts:** `JOB_FAILED_THRESHOLD` (1) new failures; each kind of alert (failures, backlog,
-  backups via `BACKUP_ALERTS`) repeats at most every `JOB_ALERT_REPEAT_MINUTES` (60), failures
-  counted since the last one. Production checks in as `job-health` (error on backlog or backups;
+- **Job alerts:** `JOB_FAILED_THRESHOLD` (1) new failures; each kind of alert (failures, backlog)
+  repeats at most every `JOB_ALERT_REPEAT_MINUTES` (60), failures
+  counted since the last one. Production checks in as `job-health` (error on a backlog;
   a stopped check shows as missed). Errors are capped at 10 an hour per class and place.
-- **Uptime targets:** `/up` now; `/up/jobs`, `/up/backup` and `/c/` + 32 × `1` (never issued:
+- **Uptime targets:** `/up` now; `/up/jobs` and `/c/` + 32 × `1` (never issued:
   a 404 through the client-page stack, recording no view) are tested for later. Runbook: Monitoring.
 
 ## Open questions

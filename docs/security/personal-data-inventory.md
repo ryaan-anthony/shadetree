@@ -59,9 +59,11 @@ blanked in logs.
   backtrace, which can include database row details or an address; only operators reach it, and
   retrying or discarding the job removes it.
 - **Cache and cable databases:** no personal data is written deliberately; rebuildable.
-- **Backups (PLT-09, ADR 0023, ADR 0033):** nightly `pg_dump` of the primary and queue databases on an
-  off-machine mount: 30 daily sets, one a month for a year. Files are not in backups. An erased
-  client stays in older sets until they age out; a restore must re-run erasures done since the dump.
+- **Backups (PLT-09, ADR 0033; op-works since 2026-12-15, #628):** the database backups are
+  op-works' (hostilecity/op-works: pgBackRest, with copies off-site), not Shadetree's own; their
+  schedule and retention are set there. They still hold every table above, so the data exists in
+  backups until they age out. Files are not in backups. An erased client stays in older backups
+  until they age out; a restore must re-run erasures done since the backup was taken.
 - **Email:** outgoing email (quotes, invoices, visit notices, receipts) contains client names,
   addresses and document content and passes through the email provider (ADR 0017), named on
   the sub-processors page.
