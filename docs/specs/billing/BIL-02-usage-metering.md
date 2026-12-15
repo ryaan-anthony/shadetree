@@ -65,7 +65,7 @@ the number they're charged on.
   `history` (as many periods back as asked; events are never deleted).
 - `Entitlements#used(:clients_served)` counts the current period, so changing plan mid-period
   keeps the usage and applies the new limit.
-- Shown on Settings → Plan (with the reset date), beside Send in the quote builder and on the
+- Shown on Settings → Plan on Free (with the reset date; round 2, 2026-12-14), beside Send in the quote builder and on the
   send page for a quote's first send (not a revision's), and in the dashboard's summary ("3 of
   10", labelled month or billing period); only when the plan has a limit.
 - Speed: the send path doesn't change (the usage event was already one insert in `mark_sent!`,

@@ -53,8 +53,8 @@ attachments are kept. Settings → Storage shows where they stand and frees spac
 - [x] Every deletion is logged ("Deleted 214 files older than 1 year, 2.3 GB"), shown on the
       Storage page and the operator's business page. Deleted files follow ADR 0033 (stored copy
       purged 30 days later).
-- [x] From 80% the sidebar meter (BIL-06) shows storage; Settings → Plan shows use, and warns
-      before a smaller plan that new uploads would stop (nothing is deleted, BIL-03, #622).
+- [x] From 80% the sidebar meter (BIL-06) shows storage; Storage shows use, and Settings → Plan
+      warns on a smaller plan's card that new uploads would stop (nothing is deleted, BIL-03, #622).
 - [x] Operators see each business's use in the directory (sortable) and its page, and support
       files' total with how long they're kept (30 days to 3 years, 1 year by default); a daily
       run deletes older ones and logs every run in the audit log.

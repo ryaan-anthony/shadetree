@@ -26,7 +26,7 @@
     <% lapsed = plan.default %>
     <div class="flex items-start justify-between gap-2">
       <p class="quota-label quota-alert" id="quota-billing"><%= lapsed ? "Renewal not paid" : "Payment failed" %></p>
-      <% if buyer %><%= link_to "Update card", admin_plan_path(anchor: "billing"), class: "quota-link", id: "quota-plan-link" %><% end %>
+      <% if buyer %><%= link_to "Update card", admin_billing_path, class: "quota-link", id: "quota-plan-link" %><% end %>
     </div>
     <p class="quota-text"><%= lapsed ? "You're on #{plan.name} until a payment goes through." : "Update your card to keep #{plan.name}." %></p>
   <% end %>
@@ -50,7 +50,7 @@
   <% elsif ending %>
     <div class="flex items-start justify-between gap-2">
       <p class="quota-label" id="quota-ending"><%= plan.name %> until <%= l(subscription.current_period_end.in_time_zone(business.time_zone).to_date, format: "%b %-d") %></p>
-      <% if buyer %><%= link_to "Keep #{plan.name}", admin_plan_path(anchor: "billing"), class: "quota-link", id: "quota-plan-link" %><% end %>
+      <% if buyer %><%= link_to "Keep #{plan.name}", admin_billing_path, class: "quota-link", id: "quota-plan-link" %><% end %>
     </div>
     <p class="quota-text">You cancelled; then you're on <%= free_plan.name %>. Nothing is deleted.</p>
   <% elsif limit && limit.zero? %>

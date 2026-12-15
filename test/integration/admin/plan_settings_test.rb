@@ -10,50 +10,40 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
   end
 
-  test "the plan page shows the plan, what's used and included, and the other plans; only for settings people" do
+  test "the plan page shows the plan in one line, then the plans as cards; only for settings people" do
     get admin_plan_path
     assert_response :success
     assert_select "#current-plan", /You're on Free/
-    assert_select "#limit-team_members", /1 of 2/
-    assert_select "#limit-clients_served", /0 of 10/
-    assert_select "#current-plan #limit-storage_bytes", /0 Bytes of 1 GB/ # #625: metered
-    assert_select "#compare-plans th", /Pro.*\$49\.00\/month/m
-    assert_select "#compare-plans th", { text: /Starter/, count: 0 }, "retired (#615)"
-    assert_select "#compare-plans tr", /Photos and attachments\s*1 GB\s*50 GB\s*150 GB/
-    assert_select "#compare-plans tr#limit-documents", /Quotes, invoices and receipts \(PDFs\)\s*No limit\s*No limit\s*No limit/
-    assert_select "#compare-plans th", /Free \(yours\)/
-    assert_select "#compare-plans td", /Unlimited/
-    assert_select "#current-plan [id^=feature-], #current-plan #plan-features", 0, "the features are in Compare plans, not repeated in the summary"
-    assert_select "#current-plan #limit-clients_served #usage-resets", /resets on/
-    assert_select "#compare-plans #feature-locations th", "Unlimited locations"
+    assert_select "#plan-status #client-usage", "0 of 10 clients this month"
+    assert_select "#choose-pro", /\$49\s*\/ month/
+    assert_select "#choose-pro li", /Unlimited\s+clients served a month/
+    assert_select "#choose-pro", /Everything in Free, plus/
+    assert_select "#choose-plan > div", 3, "Free, Pro and Business"
+    assert_select "#choose-plan", { text: /Starter/, count: 0 }, "retired (#615)"
+    assert_select "#choose-free .badge", "Your plan"
+    assert_select "#choose-pro .badge", "Recommended"
+    # Round 2 (owner, 2026-12-14): usage lives on its own screens; no strip, no table here.
+    assert_select "#plan-usage, #limit-team_members, #limit-storage_bytes, table", 0
 
     @business.update!(plan: plans(:starter))
     get admin_plan_path
-    assert_select "#compare-plans th", /Starter \(yours\)/, "a hidden plan the business is on still shows"
+    assert_select "#choose-starter .badge", "Your plan", "a hidden plan the business is on still shows"
     sign_out :user
     assert_permission_matrix(owner: true, admin: true, technician: false) { get admin_plan_path }
   end
 
-  test "your own column shows what Shadetree gave you on top of the plan; the other plans show their own" do
+  test "your own plan's card shows what Shadetree gave you on top of the plan; the other plans show their own" do
     @business.update!(plan_overrides: { "features" => { "locations" => true }, "limits" => { "team_members" => 7 } })
     get admin_plan_path
-    free = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Free (yours)") }
-    pro = css_select("#compare-plans thead th[scope=col]").map(&:text).index { _1.include?("Pro") }
-    cells = ->(row) { css_select("#compare-plans tr#{row} > *").map { _1.text.squish } }
-    assert_equal "Included", cells.call("#feature-locations")[free], "the override shows in Free's own column"
-    assert_equal "Not included", cells.call("#feature-locations")[pro]
-    team_row = css_select("#compare-plans tbody tr").find { _1.at("th").text == "Team members" }
-    assert_equal "7", team_row.css("> *")[free].text.squish
-    assert_equal "5", team_row.css("> *")[pro].text.squish
-    assert_select "#current-plan .figures #limit-team_members dd.figure", "1 of 7"
-    assert_select "#current-plan .figures #limit-clients_served dd.figure-note#usage-resets", /resets on/
+    assert_select "#choose-free li", /\A7\s+team members\z/
+    assert_select "#choose-pro li", /\A5\s+team members\z/
   end
 
   test "a comp's end date is shown as a date, not as markup" do
     @business.update_columns(comp_plan_id: plans(:starter).id, comp_ends_at: 30.days.from_now)
     Billing::PlanResolver.apply!(@business)
     get admin_plan_path
-    assert_select "#comp-status", /Shadetree has given you Starter until/
+    assert_select "#comp-status", /Given by Shadetree until .* · nothing to pay until then/
     assert_select "#comp-status time[datetime]", 1
     assert_no_match "&lt;time", response.body
   end
@@ -83,7 +73,7 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
     assert_select "#team-places", "3 of 3 people on your plan (2 invited, not yet joined)."
     assert_select "#team-places-left", 0
     assert_select "#team-limit", /includes 3 people, counting you and pending invitations\. Revoking an invitation that hasn't been accepted frees a place\./
-    assert_select "a#team-limit-plans[href='#{admin_plan_path(anchor: "compare-plans")}']", "See bigger plans"
+    assert_select "a#team-limit-plans[href='#{admin_plan_path(anchor: "choose-plan")}']", "See bigger plans"
 
     sign_out :user
     admin = member_with_role(:admin)
@@ -111,7 +101,7 @@ class Admin::PlanSettingsTest < ActionDispatch::IntegrationTest
   test "usage shows on the plan page with the reset date, by the send action, and on the dashboard" do
     travel_to Time.utc(2026, 11, 18, 15) do
       get admin_plan_path
-      assert_select "#usage-resets", /resets on Dec 1, 2026/
+      assert_select "#plan-status", /0 of 10 clients this month · resets Dec 1/
       quote = as_business(@business) do
         client = Client.create!(display_name: "Maria", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ])
         Quote.start(client:).tap { _1.sync_line_items([ { "key" => "a", "name" => "Work", "quantity" => "1", "unit_price" => "100" } ]) && _1.save! }

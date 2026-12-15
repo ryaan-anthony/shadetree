@@ -68,10 +68,11 @@ change without a deploy, and give the whole app one way to ask "can this busines
   sentence with a link to its help article, and opening the Locations address says the plan
   doesn't include it instead of a silent redirect. A business on a plan with it, or with a
   second location already, sees no change (#513).
-- (owner, 2026-12-14, replacing 2026-12-01's) Plan page as `docs/mockups/app/plan-redesign.html`:
-  a status card (plan, one primary next step, billing, usage), the plans as cards (price,
-  button, limits, what each adds, any downgrade warning), the renewal terms, and the full
-  comparison collapsed below, opened by a link to it.
+- (owner, 2026-12-14, round 2, replacing the first round) Plan page as `docs/mockups/app/plan-v2.html`:
+  one status line, then the plans as cards on the first screen (monthly first), a smaller plan's
+  card saying only what would change for this business, one line of terms; no usage strip (Team,
+  Automations and Storage show theirs; Free's client count is in the status line) and no table.
+  Billing is its own tab for any business with a billing history.
 
 ## Implementation notes
 

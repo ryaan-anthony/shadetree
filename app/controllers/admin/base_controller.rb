@@ -52,7 +52,7 @@ class Admin::BaseController < ApplicationController
 
   # A suspended business's members see who to contact, and can still switch to another business.
   # Its Owners can still see the plan and open Stripe's portal, so they can cancel (BIL-04).
-  OPEN_WHILE_SUSPENDED_FOR_BILLING = [ %w[admin/plans show], %w[admin/billing portal] ].freeze
+  OPEN_WHILE_SUSPENDED_FOR_BILLING = [ %w[admin/plans show], %w[admin/billing show], %w[admin/billing portal] ].freeze
 
   def refuse_suspended_business
     return unless current_business&.suspended?

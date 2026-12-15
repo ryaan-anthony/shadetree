@@ -98,6 +98,21 @@ module BillingHelper
                      "Nothing is deleted: your clients, quotes, jobs, invoices, photos and attachments all stay.")
   end
 
+  # Round 2 (owner, 2026-12-14): only the changes that touch this business: a limit it's at (clients)
+  # or over (the rest), and a feature it uses (automations it has on). Features it doesn't use and
+  # limits it's under aren't listed; with none, nothing is said.
+  AffectingChanges = Data.define(:changes, :limits, :features) do
+    def method_missing(name, ...) = changes.respond_to?(name) ? changes.public_send(name, ...) : super
+    def respond_to_missing?(name, include_private = false) = changes.respond_to?(name, include_private) || super
+    def any? = limits.any? || features.any?
+  end
+
+  def plan_changes_that_affect(changes)
+    limits = changes.limits.select { _1.key == "clients_served" ? _1.at_or_over? : _1.over? }
+    features = changes.features.select { _1.used.to_i.positive? || (_1.key == "locations" && changes.business&.multiple_locations?) }
+    AffectingChanges.new(changes:, limits:, features:)
+  end
+
   # #616: the same changes in one sentence, for the banner in a trial's last days:
   # "On Free: 10 clients a month, 2 people and 1 GB of photos and attachments. Automations, … turn
   # off, and “Powered by Shadetree” returns."

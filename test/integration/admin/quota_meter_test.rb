@@ -101,7 +101,7 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     @business.update!(billing_status: "past_due")
     get admin_root_path
     assert_select "section#quota-meter[aria-label=Billing] #quota-billing", "Payment failed"
-    assert_select "#quota-plan-link[href=?]", admin_plan_path(anchor: "billing"), "Update card"
+    assert_select "#quota-plan-link[href=?]", admin_billing_path, "Update card"
     assert_select "#quota-count", 0
 
     # After the grace period the business is on Free: the alert, with Free's meter under it.
@@ -124,7 +124,7 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     as_business(@business) { Subscription.last.update!(current_period_end: 5.days.from_now) }
     get admin_root_path
     assert_select "section#quota-meter[aria-label=Plan] #quota-ending", "Pro until Nov 28"
-    assert_select "#quota-plan-link[href=?]", admin_plan_path(anchor: "billing"), "Keep Pro"
+    assert_select "#quota-plan-link[href=?]", admin_billing_path, "Keep Pro"
     assert_select "#quota-meter .quota-text", "You cancelled; then you're on Free. Nothing is deleted."
   end
 
@@ -169,10 +169,9 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     assert_select "#quota-meter .quota-label", "Starter plan"
     assert_select "#quota-meter .quota-text", /7 of 30 clients this billing period/
     assert_select "#quota-resets", "Resets Dec 10"
-    assert_select "#usage-resets", /Dec 10/
+    assert_select "#plan-status", /7 of 30 clients this billing period · resets Dec 10/
     as_business(@business) { assert_equal 7, UsagePeriod.for(@business).clients_served }
     assert_select "#quota-count", "7 of 30"
-    assert_select "#limit-clients_served dd", "7 of 30"
   end
 
   test "who sees it: business settings (Owners, Admins), not office access alone; Upgrade only for buyers" do

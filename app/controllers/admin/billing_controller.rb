@@ -7,12 +7,27 @@ class Admin::BillingController < Admin::BaseController
   impersonation :blocked
   requires_permission :billing
 
+  # PLT-13: Billing's forms post here and are redirected to Stripe's portal.
+  content_security_policy do |policy|
+    policy.form_action :self, "https://checkout.stripe.com", "https://billing.stripe.com"
+  end
+
   CONFIRMING = "Your payment is being confirmed. Your plan will update in a minute or two."
 
   rescue_from(Billing::Checkout::NotOffered) { redirect_to admin_plan_path, alert: "That plan isn't available." }
   rescue_from Stripe::StripeError, StripeGateway::NotConfigured, Billing::Checkout::Unavailable do |error|
     Rails.error.report(error, handled: true, context: { business_id: current_business.id })
     redirect_to admin_plan_path, alert: "Billing isn't available right now. Please try again in a few minutes, or contact us."
+  end
+
+  # GET: Settings → Billing (owner, 2026-12-14): the plan as billed, what needs doing (a failed
+  # payment, a cancellation, a scheduled move), and Stripe's portal for the card, invoices and
+  # cancelling. Only for a business with a billing history; others go to Plan.
+  def show
+    @business = current_business
+    return redirect_to(admin_plan_path) if @business.stripe_customer_id.blank?
+
+    @subscription = Tenancy.with_business(@business) { @business.subscription }
   end
 
   # POST: plan and interval chosen on Settings → Plan. A lower plan goes through its summary first

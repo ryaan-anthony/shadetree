@@ -39,8 +39,7 @@ class Admin::LocationsTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_admin_business_path
     assert_equal "More than one location isn't included in your plan.", flash[:alert]
     get admin_plan_path
-    assert_select "#locations-explained", /A second base with its own address, hours, team and prices/
-    assert_select "#locations-explained a[href='#{admin_help_article_path("locations-and-prices")}']", /Learn more/
+    assert_select "#choose-business li", /Unlimited locations/, "the plan that has them says so (round 2: no separate note)"
   end
 
   test "adding a location with its team shows the Locations tab" do

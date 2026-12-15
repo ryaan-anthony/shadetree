@@ -186,7 +186,7 @@ class Admin::ClientLimitsTest < ActionDispatch::IntegrationTest
     as_business(@business) { Invitation.create!(email: "new@example.com", role: "technician", invited_by: @owner) }
     get admin_team_path
     assert_select "#team-limit", /Free plan includes 2 people, counting you and pending invitations\..*Revoking an invitation that hasn't been accepted frees a place/m
-    assert_select "a#team-limit-plans[href=?]", admin_plan_path(anchor: "compare-plans"), "See bigger plans"
+    assert_select "a#team-limit-plans[href=?]", admin_plan_path(anchor: "choose-plan"), "See bigger plans"
     assert_select "form[action=?]", admin_invitations_path, 0
   end
 
