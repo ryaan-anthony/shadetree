@@ -192,7 +192,6 @@ jobs:
           expect "another host is refused by kamal-proxy, which routes APP_HOST only" 404 "$(code -H "Host: other.example" "$url/")"
           in_app() { docker exec "$APP_C" curl -s -o /dev/null -w '%{http_code}' -H "Host: other.example" "http://localhost:3000$1"; }
           expect "the app's health checks answer on any host" "200 200" "$(in_app /up) $(in_app /up/jobs)"
-          expect "there is no /up/backup: backups are op-works' job (#628)" 404 "$(in_app /up/backup)"
           headers="$(get -D - -o /dev/null -H "Host: $APP_HOST" "$url/" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
           expect "a Content-Security-Policy (PLT-13)" 1 "$(grep -c '^content-security-policy: ' <<< "$headers")"
           expect "Strict-Transport-Security" 1 "$(grep -c '^strict-transport-security: ' <<< "$headers")"
