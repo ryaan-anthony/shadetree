@@ -39,18 +39,27 @@ module ControlsHelper
   # and buttons it opens. menu_controller.js handles the arrow keys, Home/End, Escape and Tab.
   #   <%= menu label: "More actions for #{item.name}", size: :sm do %> <%= link_to …, class: "menu-item" %> <% end %>
   # text: a labelled button ("Actions ▾", Secondary) instead of the icon-only Tertiary one.
-  # align: :right (the default; opens leftwards from the button's right edge) or :left.
+  # align: :right (the default; opens leftwards from the button's right edge), :left or :full.
   # button: more attributes for the button (an id, data-tour, data-modal-target).
-  def menu(label:, text: nil, icon_name: "more-horizontal", icon_class: "size-4", size: nil, align: :right, button: {}, **attributes, &items)
+  # trigger: the button's own content in place of a kit button (the sidebar's account menu: the
+  # person's avatar, name and email); its look then comes from button: { class: }.
+  # opens: :down (the default) or :up, for a menu at the foot of the screen.
+  def menu(label:, text: nil, icon_name: "more-horizontal", icon_class: "size-4", size: nil, align: :right, button: {}, trigger: nil, opens: :down, **attributes, &items)
     # Random, so a menu re-rendered by a Turbo Stream never shares an id with one already on the page.
     id = "menu-#{SecureRandom.hex(6)}"
     button = button.dup
     button_data = { menu_target: "button", action: "menu#toggle" }.merge(button.delete(:data).to_h)
-    trigger = tag.button(type: "button", class: [ text ? button_classes(:secondary, *size) : button_classes(:tertiary, *size, :icon), button.delete(:class) ].compact.join(" "),
-                         "aria-expanded": "false", "aria-controls": id, "aria-label": (label unless text), data: button_data, **button) do
-      text ? safe_join([ text, icon("chevron-down") ], " ") : icon(icon_name, class: icon_class)
+    kit = trigger ? nil : (text ? button_classes(:secondary, *size) : button_classes(:tertiary, *size, :icon))
+    content = trigger
+    trigger = tag.button(type: "button", class: [ kit, button.delete(:class) ].compact.join(" "),
+                         "aria-expanded": "false", "aria-controls": id, "aria-label": (label unless text || content), data: button_data, **button) do
+      # With trigger:, the visible content is the name (WCAG 2.5.3), and label: follows it, hidden.
+      content ? safe_join([ content, tag.span(", #{label}", class: "sr-only") ]) : (text ? safe_join([ text, icon("chevron-down") ], " ") : icon(icon_name, class: icon_class))
     end
-    panel = tag.div(capture(&items), id:, class: "menu #{align == :left ? "left-0" : "right-0"} top-full mt-1", data: { menu_target: "menu" }, hidden: true)
+    place = opens == :up ? "bottom-full mb-1" : "top-full mt-1"
+    # align: :full spans the button's width (a menu inside a narrow, scrolling sidebar).
+    side = { left: "left-0", right: "right-0", full: "left-0 right-0 w-auto" }.fetch(align)
+    panel = tag.div(capture(&items), id:, class: "menu #{side} #{place}", data: { menu_target: "menu" }, hidden: true)
     data = { controller: "menu", action: "keydown->menu#keydown focusout->menu#focusout" }.merge(attributes.delete(:data).to_h)
     tag.div(trigger + panel, class: [ "relative", attributes.delete(:class) ].compact.join(" "), data:, **attributes)
   end

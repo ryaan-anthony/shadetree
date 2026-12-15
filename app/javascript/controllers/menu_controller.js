@@ -70,7 +70,8 @@ export default class extends Controller {
 
   keydown(event) {
     if (this.menuTarget.hidden) {
-      if (event.key === "ArrowDown" && event.target === this.buttonTarget) { event.preventDefault(); this.open() }
+      // ArrowDown opens it; so does ArrowUp, which a menu that opens upwards (the account menu) invites.
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && event.target === this.buttonTarget) { event.preventDefault(); this.open() }
       return
     }
     // A search box in the menu (Help, OPS-06) keeps Home and End for its own text.
