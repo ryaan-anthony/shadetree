@@ -15,7 +15,7 @@
   <% end %>
 
   <%= card title: "Your automations",
-           subtitle: "Each one waits for something to happen, checks it still makes sense, then does its steps. #{"Your plan includes #{pluralize(limit, "active automation")}." if limit&.positive?}",
+           subtitle: "Each one waits for something to happen, checks it still makes sense, then does its steps. #{"#{@entitlements.used(:active_automations)} of #{limit} active on #{current_business.plan.name}." if limit&.positive?}",
            flush: true,
            actions: (link_to(new_admin_automation_path, class: button_classes(:secondary, :sm)) { icon("plus") + " New automation" } if @editable && @rules.any?) do %>
     <%# PLT-21: one way to add one at a time: the empty state's button, then the header's (as on Taxes). %>

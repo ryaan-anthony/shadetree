@@ -1,0 +1,65 @@
+<%# Settings → Billing (owner, 2026-12-14; docs/mockups/app/plan-v2.html): how the plan is paid for and
+    what needs doing, with Stripe's portal for the card, invoices and cancelling (BIL-04, BIL-05,
+    #622). Choosing a plan stays on Plan. %>
+<% content_for :title, "Billing" %>
+<%= render "admin/businesses/settings_header", current: "billing" %>
+<% business, subscription = @business, @subscription %>
+<% live = subscription&.live? %>
+<% grace_ends = subscription&.past_due? && subscription.past_due_since && subscription.past_due_since + Billing.grace_period %>
+
+<% if grace_ends %>
+  <div class="banner banner-danger mb-4" id="past-due" role="alert"><%= icon "alert-triangle" %>
+    <p><% if grace_ends > Time.current %><strong class="font-semibold">Your last payment didn't go through.</strong> Stripe will try again. Update your card by <%= local_date(grace_ends) %> to keep <%= subscription.plan&.name %>; after that you move to Free until a payment goes through.<% else %><strong class="font-semibold">Your renewal wasn't paid,</strong> so you're on Free for now. Update your card and your plan comes back as soon as a payment goes through.<% end %></p>
+  </div>
+<% end %>
+
+<section class="card" id="billing" aria-labelledby="billing-plan">
+  <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4.5 py-4">
+    <div class="min-w-0">
+      <p class="text-sm2 text-muted">Plan</p>
+      <% if live && (price = subscription.price) %>
+        <h2 class="card-title mt-0.5" id="billing-plan"><%= subscription.plan&.name %> · <%= money(price) %> <%= subscription.yearly? ? "a year" : "a month" %>, billed <%= subscription.yearly? ? "yearly" : "monthly" %></h2>
+      <% else %>
+        <h2 class="card-title mt-0.5" id="billing-plan"><%= business.plan.name %><%= " · nothing to pay" if business.plan.free? %></h2>
+      <% end %>
+      <p class="mt-0.5 text-sm text-subtle">
+        <% if live && subscription.cancel_at_period_end %>
+          <strong class="font-semibold">Cancelled:</strong> your plan runs until <%= local_date(subscription.current_period_end) %>, then you're on Free. Nothing is deleted.
+        <% elsif live && subscription.scheduled_plan && subscription.scheduled_change_at %><%# #622 %>
+          <strong class="font-semibold" id="scheduled-change">Moving to <%= subscription.scheduled_plan.name %> on <%= local_date(subscription.scheduled_change_at) %>.</strong> Until then everything keeps working.
+        <% elsif grace_ends && grace_ends > Time.current %>
+          Your card was declined.
+        <% elsif live && subscription.current_period_end %>
+          Renews on <%= local_date(subscription.current_period_end) %>.
+        <% elsif subscription&.ended_at %>
+          Your <%= subscription.plan&.name %> subscription ended on <%= local_date(subscription.ended_at) %>. Your past invoices are still in Stripe.
+        <% elsif !live %>
+          Your past invoices are in Stripe.
+        <% end %>
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2" id="billing-actions">
+      <% if grace_ends %>
+        <%= button_to "Update payment method", admin_billing_portal_path, params: { flow: "payment" }, class: button_classes(:primary), form: { data: { turbo: false } } %>
+      <% elsif live && subscription.cancel_at_period_end %>
+        <%= button_to "Keep #{subscription.plan&.name}", admin_billing_portal_path, class: button_classes(:primary), form: { data: { turbo: false } } %>
+      <% end %>
+      <% if live && subscription.scheduled_plan %>
+        <span class="contents" id="scheduled-change-actions">
+          <%= link_to "Change who stays", new_admin_plan_change_path(plan: subscription.scheduled_plan.key, interval: subscription.scheduled_interval || "monthly"), class: button_classes(:secondary) %>
+          <%= button_to "Keep #{subscription.plan&.name}", admin_plan_change_path, method: :delete, class: button_classes(:tertiary),
+                        form: { data: { turbo_confirm: "Stay on #{subscription.plan&.name}? The move to #{subscription.scheduled_plan.name} is cancelled.", turbo_confirm_button: "Stay" } } %>
+        </span>
+      <% end %>
+      <%= link_to (live ? "Change plan" : "Choose a plan"), admin_plan_path, class: button_classes(live ? :tertiary : :primary) %>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-line px-4.5 py-4">
+    <div>
+      <p class="text-sm2 text-muted"><%= live ? "Card, invoices and cancelling" : "Past invoices and receipts" %></p>
+      <p class="mt-0.5 text-sm text-subtle">On Stripe's secure page. Shadetree never sees your card.</p>
+    </div>
+    <%= button_to admin_billing_portal_path, class: button_classes(:secondary), form: { data: { turbo: false } } do %><%= icon "external-link", class: "size-4" %> <%= live ? "Manage billing" : "View invoices" %><% end %>
+  </div>
+</section>
+<p class="mt-3 text-sm2 text-muted">Receipts are emailed to you after each payment.<% if live %> Paid plans renew until you cancel; no refunds for partial periods.<% end %> <%= link_to "Terms of Service", terms_path(anchor: "billing"), class: "text-action", target: "_blank" %></p>

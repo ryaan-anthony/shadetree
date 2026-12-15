@@ -74,6 +74,8 @@ class Admin::PlanChangesTest < ActionDispatch::IntegrationTest
     assert_equal plans(:business), @business.plan, "nothing changes until the period ends"
 
     get admin_plan_path
+    assert_select "#scheduled-change", /Business until .*, then Pro/
+    get admin_billing_path
     assert_select "#scheduled-change", /Moving to Pro on/
     assert_select "#scheduled-change-actions a[href=?]", new_admin_plan_change_path(plan: "pro", interval: "monthly"), "Change who stays"
     travel 20.minutes

@@ -52,7 +52,7 @@ class Admin::TrialExtensionTest < ActionDispatch::IntegrationTest
     assert_equal Time.utc(2026, 11, 20, 20), @business.reload.trial_ends_at
 
     follow_redirect!
-    assert_select "#trial-extended", /You added 7 days to this trial/
+    assert_select "#trial-extended", /You added 7 days on/
     assert_select "#trial-extension-offer", 0
 
     events = tracked { post admin_trial_extension_path, params: { business: @business.uid } }

@@ -3,7 +3,7 @@ title: Your plan and its limits
 summary: What your plan includes, how many clients you've served this period, what happens at the limit, and how to change plans.
 category: plan-billing
 topics: []
-reviewed: 2026-12-14
+reviewed: 2026-12-15
 screenshots:
   - name: plan-page
     path: /admin/plan
@@ -25,10 +25,10 @@ attachments, and which features you have. The plans are **Free**, **Pro** and **
 On Free, the foot of the menu shows the clients you've served this period, like "6 of 10", and
 when the count resets; during a trial it shows the days left. On a paid plan it appears only when
 something needs doing: a failed payment, or a cancellation ending within a week. Owners and Admins see it.
-Open **Settings**, then **Plan and data**, **Plan** for the details. Its top shows your plan, the
-next step (keeping your trial's plan, upgrading, or updating your card), what you've used of each
-limit and when the count resets; **What counts?** under it explains the count. **Plans** below
-shows each plan as a card, and **Compare every limit and feature** opens the full table.
+Open **Settings**, then **Plan and data**, **Plan**. One line at the top says where you stand (a
+trial's days left, or on Free the clients you've served and when the count resets), and the plans
+follow as cards with their buttons. **Team** shows your team's size against the plan,
+**Automations** how many are on, and **Storage** the space you use.
 
 A client counts once in a period when they get a quote, a visit booked or an invoice from you,
 however many they get. Drafts, requests, and payments on invoices you've already sent never count
@@ -54,11 +54,11 @@ From 80% of your clients, Shadetree warns you. When you reach the limit:
 
 ## When your trial ends
 
-Every new business starts with a free trial of Pro. **Plan** shows how many days are left
-and what changes on Free, with your own numbers next to what Free allows: clients you've served
-this month, people on your team, the space your photos and attachments use, and how many
-automations you have on. It also lists what turns off: editable message templates, automations
-and custom roles, and "Powered by Shadetree" coming back on your client pages and emails.
+Every new business starts with a free trial of Pro. **Plan** shows how many days are left, and
+Free's card says what you'd lose there, from your own numbers: clients over Free's monthly limit,
+people over its team size, files over its space, and automations you have on. If nothing would
+change for you, it says nothing. Moving to Free also turns off editable message templates and
+custom roles, and brings back "Powered by Shadetree" on your client pages and emails.
 
 Three days and one day before the end, the owner gets an email with the same list. In the last
 three days, people who manage billing see a note at the top of every page saying when the trial
@@ -76,8 +76,8 @@ aren't charged. Nothing is deleted:
   as a Technician.
 - Your team is brought within Free's size (see below).
 
-You then get an email saying what changed. To keep Pro, choose **Keep Pro** at the top of **Plan**,
-or on Pro's card under **Plans**, before the trial ends; you can also choose a plan any time after.
+You then get an email saying what changed. To keep Pro, choose **Keep Pro** on Pro's card on
+**Plan** before the trial ends; you can also choose a plan any time after.
 
 ### Need more time?
 
@@ -85,7 +85,7 @@ Once you've served your first client (sent a quote, booked a visit or sent an in
 add 7 days to your trial, once. It's free and needs no card.
 
 1. Open **Settings**, then **Plan and data**, **Plan**. The three-day email has the same link.
-2. Under the trial's days left, choose **Add 7 days**.
+2. Next to the trial's days left, choose **Add 7 days**.
 3. Check the new end date, then choose **Add 7 days** again.
 
 The reminders before the trial ends come again before the new date.
@@ -100,12 +100,12 @@ trial ends still come, because they're about your account.
 
 ## Change your plan
 
-On **Plan**, under **Plans**, each plan's card has its price and button: **Choose** and its name,
-or **Switch to** and its name once you're paying for a plan. **Monthly** and **Yearly** beside the
-heading show the price and button for each. A smaller plan's card says first what moving to it
-would change. When you're paying,
-**Manage billing** changes your card or cancels. Only the business owner can change the
-plan and its billing. Moving to a smaller plan deletes nothing (see below). If your photos and
+On **Plan**, each plan's card has its price and button: **Choose** and its name, or **Switch to**
+and its name once you're paying for a plan. **Monthly** and **Yearly** at the top switch the
+prices and buttons. A smaller plan's card says what moving to it would change for you. Once
+you've paid, **Billing** (next to **Plan**) shows how you're billed, and **Manage billing** there
+changes your card, shows your invoices or cancels; it stays after a return to Free, for old
+invoices. Only the business owner can change the plan and its billing. Moving to a smaller plan deletes nothing (see below). If your photos and
 attachments take more space than it includes, **Plan** says so first: new ones can't be added
 until you're under it.
 
@@ -118,8 +118,8 @@ choices, before anything changes.
 
 1. On **Plan**, press **Switch to** and the smaller plan's name.
 2. Read the page. It says when the change happens: at the end of the period you've paid for.
-   Until then everything keeps working. **Plan** then says "Moving to" the plan and the date, with
-   **Change who stays** and a button to keep the plan you're on.
+   Until then everything keeps working. **Billing** then says "Moving to" the plan and the date,
+   with **Change who stays** and a button to keep the plan you're on.
 3. Under **People**, if your team is bigger than the plan, tick who stays. Owners always stay.
    If you don't choose, the people who joined most recently go first.
 4. Under **Locations**, if you have more than one and the plan includes one, choose the one that

@@ -169,10 +169,9 @@ class Admin::QuotaMeterTest < ActionDispatch::IntegrationTest
     assert_select "#quota-meter .quota-label", "Starter plan"
     assert_select "#quota-meter .quota-text", /7 of 30 clients this billing period/
     assert_select "#quota-resets", "Resets Dec 10"
-    assert_select "#usage-resets", /Dec 10/
+    assert_select "#plan-status", /7 of 30 clients this billing period · resets Dec 10/
     as_business(@business) { assert_equal 7, UsagePeriod.for(@business).clients_served }
     assert_select "#quota-count", "7 of 30"
-    assert_select "#limit-clients_served dd", "7 of 30"
   end
 
   test "who sees it: business settings (Owners, Admins), not office access alone; Upgrade only for buyers" do

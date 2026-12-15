@@ -136,7 +136,7 @@
       <p class="text-sm text-subtle" id="team-limit"><%= entitlements.team_limit_message.delete_suffix(" See Settings → Plan.").delete_suffix(" Revoke an invitation to make room, or see Settings → Plan.") %>
         <%= "Revoking an invitation that hasn't been accepted frees a place." if pending %>
         <% unless current_membership.can?(:billing) %>Ask <%= current_business.owner.first_name.presence || "the owner" %> about a bigger plan.<% end %></p>
-      <% if current_membership.can?(:billing) %><%= link_to "See bigger plans", admin_plan_path(anchor: "compare-plans"), class: "#{button_classes(:primary)} mt-4 w-full", id: "team-limit-plans" %><% end %>
+      <% if current_membership.can?(:billing) %><%= link_to "See bigger plans", admin_plan_path(anchor: "choose-plan"), class: "#{button_classes(:primary)} mt-4 w-full", id: "team-limit-plans" %><% end %>
     <% end %>
   <% end %>
 </div>

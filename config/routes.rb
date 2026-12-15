@@ -415,6 +415,7 @@ Rails.application.routes.draw do
     # BIL-04: Stripe Checkout and the customer portal (Owners)
     # #622: the summary before choosing a lower plan, then on to Stripe.
     resource :plan_change, only: %i[new create destroy], path: "plan/change", controller: "plan_changes"
+    get "plan/billing", to: "billing#show", as: :billing # round 2: Settings → Billing (owner, 2026-12-14)
     scope "plan/billing", controller: "billing", as: :billing do
       post "checkout", action: :checkout, as: :checkout
       post "portal", action: :portal, as: :portal

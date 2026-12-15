@@ -29,10 +29,19 @@ module SettingsHelper
 
   # The controllers behind those pages (and their forms), for the sidebar's Settings highlight.
   SETTINGS_CONTROLLERS = %w[businesses hours locations closures tax_rates message_templates custom_message_templates
-                            automations workflows payment_accounts plans storage data_exports].freeze
+                            automations workflows payment_accounts plans billing storage data_exports].freeze
   def settings_page? = controller_name.in?(SETTINGS_CONTROLLERS) && !(controller_name == "businesses" && action_name.in?(%w[new create]))
 
   def settings_groups(current = nil) = SettingsHelper.groups_for(current_business, current_membership, self, current:)
+
+  # Round 2 (owner, 2026-12-14): Settings → Billing, for Owners of a business with a billing history
+  # (a Stripe customer), back on Free too, so old invoices stay a click away. Not while support
+  # views as a member (the billing pages refuse it).
+  def billing_tab?(business = current_business) = SettingsHelper.billing_tab?(business, current_membership, self)
+
+  def self.billing_tab?(business, membership, view)
+    membership&.can?(:billing) && business.stripe_customer_id.present? && !(view.respond_to?(:impersonation) && view.impersonation)
+  end
 
   # current: the page being shown, so Locations is listed while adding the first extra one.
   def self.groups_for(business, membership, routes, current: nil)
@@ -60,6 +69,7 @@ module SettingsHelper
       ] if settings) ],
       [ "Plan and data", [
         (SettingsPage.new("plan", "Plan", routes.admin_plan_path) if settings),
+        (SettingsPage.new("billing", "Billing", routes.admin_billing_path) if SettingsHelper.billing_tab?(business, membership, routes)),
         (SettingsPage.new("storage", "Storage", routes.admin_storage_path) if settings), # #625
         (SettingsPage.new("data", "Your data", routes.admin_data_exports_path) if can.(:export_data))
       ] ]

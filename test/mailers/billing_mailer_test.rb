@@ -88,9 +88,9 @@ class BillingMailerTest < ActionMailer::TestCase
     mail = BillingMailer.with(business: @business, user: users(:one), from_plan: "Pro", from_plan_key: "pro", reason: "unpaid").moved_to_free
     text = mail.text_part.body.to_s
     assert_match "Update your card and your plan comes back as soon as a payment goes through.", text
-    assert_match(/Update payment: \S+#billing/, text)
+    assert_match(%r{Update payment: \S+/admin/plan/billing\b}, text)
     assert_no_match(/nothing to pay|Choose a plan/, text)
-    assert_match "#billing\" style=\"color:#047857;font-weight:600;\">Update payment</a>", mail.html_part.body.to_s
+    assert_match "/admin/plan/billing\" style=\"color:#047857;font-weight:600;\">Update payment</a>", mail.html_part.body.to_s
   end
 
   test "a moved-to-Free email queued before #616 still says it generally" do
@@ -114,7 +114,7 @@ class BillingMailerTest < ActionMailer::TestCase
     text = BillingMailer.with(business: @business, user: users(:one), days_left: 3).trial_ending.text_part.body.to_s
     assert_no_match "Need more time?", text # no client served yet
     assert_match "/admin/plan?business=#{@business.uid}&interval=monthly&keep=pro#choose-plan", text
-    assert_match "See plans: http://example.com/admin/plan?business=#{@business.uid}#compare-plans", text
+    assert_match "See plans: http://example.com/admin/plan?business=#{@business.uid}#choose-plan", text
 
     serve_a_client
     mail = BillingMailer.with(business: @business, user: users(:one), days_left: 3).trial_ending

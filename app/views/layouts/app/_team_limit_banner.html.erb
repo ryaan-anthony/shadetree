@@ -10,7 +10,7 @@
       Visits already booked, reminders, invoices and payments keep working.</p>
     <div class="flex shrink-0 flex-wrap gap-2">
       <% if can?(:manage_team) %><%= link_to "Open Team", admin_team_path, class: button_classes(:secondary, :sm) %><% end %>
-      <% if can?(:billing) %><%= link_to "See plans", admin_plan_path(anchor: "compare-plans"), class: button_classes(:secondary, :sm) %><% end %>
+      <% if can?(:billing) %><%= link_to "See plans", admin_plan_path(anchor: "choose-plan"), class: button_classes(:secondary, :sm) %><% end %>
     </div>
   </div>
 <% end %>

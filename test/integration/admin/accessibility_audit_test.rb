@@ -102,15 +102,11 @@ class Admin::AccessibilityAuditTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label='Requests by status'] a[aria-current=page]", 1
   end
 
-  test "the plan page keeps each feature with whether it's included, and says what a zero limit means" do
-    @business.update!(plan_overrides: { "limits" => { "active_automations" => 0 } }) # as Free is in production
+  test "the plan cards list what each plan adds, with decorative icons and the plan names as headings" do
     get admin_plan_path
-    assert_select "#compare-plans #feature-custom_roles th[scope=row]", "Custom roles"
-    assert_select "#compare-plans #feature-custom_roles td .sr-only", "Not included"
-    assert_select "#compare-plans tbody svg[aria-hidden=true]", Plan::FEATURES.size * css_select("#compare-plans thead th[scope=col]").size.pred
-    assert_select "#limit-active_automations dd", "Not included on Free"
-    assert_select "#compare-plans svg[role=img]", 0, "table icons are decoration; the cell's text says it"
-    assert_select "#compare-plans td .sr-only", /Included|Not included/
+    assert_select "#choose-pro h3", "Pro"
+    assert_select "#choose-pro li svg[aria-hidden=true]", minimum: 1
+    assert_select "#choose-plan svg[role=img]", 0, "icons are decoration; the text says it"
     assert_no_match(/coming soon/i, response.body)
   end
 

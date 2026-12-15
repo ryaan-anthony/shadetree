@@ -164,7 +164,6 @@ class Admin::StorageTest < ActionDispatch::IntegrationTest
     @business.update!(plan: plans(:pro), plan_overrides: {})
     Business.where(id: @business.id).update_all(storage_bytes_used: 2.gigabytes)
     get admin_plan_path
-    assert_select "#limit-storage_bytes", /2 GB of 50 GB/
     assert_select "#choose-free #downgrade-free #storage-downgrade-free", /Free includes 1 GB; you use 2 GB\. If you move to it, nothing is deleted/
   end
 end
