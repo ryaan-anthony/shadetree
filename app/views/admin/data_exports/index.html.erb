@@ -13,7 +13,11 @@
               <p class="mt-1"><%= table.columns.map(&:header).join(", ") %></p>
             </details>
           </div>
-          <%= link_to "Download CSV", download_admin_data_exports_path(table.key), class: button_classes(:secondary, :sm), data: { turbo: false }, "aria-label": "Download CSV: #{table.label}" %>
+          <% if @with_rows.include?(table.key) %>
+            <%= link_to "Download CSV", download_admin_data_exports_path(table.key), class: button_classes(:secondary, :sm), data: { turbo: false }, "aria-label": "Download CSV: #{table.label}" %>
+          <% else %><%# owner, 2026-12-14: an empty table isn't offered as a file; it stays listed %>
+            <button type="button" class="<%= button_classes(:secondary, :sm) %>" disabled aria-label="<%= "Nothing yet: #{table.label}" %>">Nothing yet</button>
+          <% end %>
         </li>
       <% end %>
     </ul>

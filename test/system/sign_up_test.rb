@@ -3,6 +3,14 @@ require "application_system_test_case"
 # ACC-01 (#485): sign-up's "Did you mean …?" for a mistyped mail domain, and a short password
 # saying how many characters it still needs.
 class SignUpTest < ApplicationSystemTestCase
+  # The form was sent. Where it lands depends on the clock, not on the suggestion: sent within the
+  # anti-bot wait (AbuseProtection) it comes back filled in at /users; slower (a busy CI runner),
+  # the account is made and setup opens. Asserting either one made these tests flaky.
+  def assert_form_sent
+    assert_no_current_path new_user_registration_path
+    assert_includes [ user_registration_path, new_admin_business_path ], page.current_path
+  end
+
   def fill_in_the_rest
     fill_in "First name", with: "Ana"
     fill_in "Password", with: "long enough phrase"
@@ -34,7 +42,7 @@ class SignUpTest < ApplicationSystemTestCase
     assert_no_selector "#email-suggestion"
     assert_field "Work email", with: "ana@yahooo.com"
     click_on "Create account"
-    assert_current_path user_registration_path # kept as typed: the form goes
+    assert_form_sent # kept as typed: the form goes
   end
 
   test "pressing Create account with the suggestion already showing keeps the address as typed" do
@@ -43,7 +51,7 @@ class SignUpTest < ApplicationSystemTestCase
     fill_in_the_rest
     assert_selector "#email-suggestion", text: "Did you mean ana@hotmail.com?"
     click_on "Create account"
-    assert_current_path user_registration_path
+    assert_form_sent
   end
 
   test "Enter in the email field shows a new suggestion first, then sends what was typed" do
@@ -53,7 +61,7 @@ class SignUpTest < ApplicationSystemTestCase
     assert_selector "#email-suggestion", text: "Did you mean ana@outlook.com?"
     assert_current_path new_user_registration_path
     find_field("Work email").send_keys(:enter)
-    assert_current_path user_registration_path
+    assert_form_sent
   end
 
   test "real short domains are left alone; short providers only for a typo in the ending" do

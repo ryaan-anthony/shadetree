@@ -334,6 +334,18 @@ class DataExport < ApplicationRecord
 
   def self.tables = TABLES.values
 
+  # The keys of the tables this business has any rows in, in one query of EXISTS checks (one per
+  # table, each stopping at its first row), so Your data can say "Nothing yet" instead of offering
+  # an empty file. Uses each table's own scope, so it's this business's rows only.
+  def self.tables_with_rows
+    checks = tables.map do |table|
+      first_row = table.records.unscope(:includes, :order, :select).select(Arel.sql("1")).limit(1).arel
+      Arel::Nodes::As.new(Arel::Nodes::Exists.new(first_row), Arel::Nodes::SqlLiteral.new(connection.quote_column_name(table.key)))
+    end
+    row = connection.select_one(Arel::SelectManager.new.project(*checks))
+    row.filter_map { |key, value| key if ActiveModel::Type::Boolean.new.cast(value) }.to_set
+  end
+
   # Logs a CSV download; returns [csv, filename].
   def self.download!(key, by:)
     csv, count = table(key).generate

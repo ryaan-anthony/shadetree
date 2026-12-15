@@ -8,6 +8,7 @@ class Admin::DataExportsController < Admin::BaseController
 
   def index
     @exports = DataExport.newest_first.includes(:requested_by).limit(20)
+    @with_rows = DataExport.tables_with_rows # "Nothing yet" for an empty table
     @full = DataExport.where(kind: "full").newest_first.first
     @full&.give_up_if_stale! unless impersonation # OPS-03: support looking writes nothing
   end
