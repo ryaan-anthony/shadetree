@@ -3,7 +3,7 @@ title: Repeat work on a schedule
 summary: Make a quote or a job repeat, like weekly mowing or monthly pest control, so each visit becomes its own job and invoice.
 category: quotes
 topics: [repeat_work]
-reviewed: 2026-12-12
+reviewed: 2026-12-15
 screenshots:
   - name: quote-repeat-card
     path: /admin/quotes/:quote/edit

@@ -36,6 +36,13 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     html.at_css(".page-head") ? [] : [ "no page header (.page-head); opt it out in StaffPages if that's intended" ]
   end
 
+  # A date tag (local_date) put inside a string is escaped and shows as "<time datetime=…>" in the
+  # page, a confirmation or a menu option: use l(date) in strings, local_date only in markup.
+  check :no_escaped_markup do |_page, html|
+    texts = html.xpath("//body//text()[not(ancestor::script or ancestor::template or ancestor::textarea or ancestor::style)]").map(&:text) + html.css("[data-turbo-confirm]").map { _1["data-turbo-confirm"] }
+    texts.grep(/<time\b/).map { "escaped markup shows as text: #{_1.squish.truncate(80)}" }
+  end
+
   check :one_primary_in_the_header do |_page, html|
     primaries = outside_dialogs(html.css(".page-head .btn-primary"))
     primaries.size > 1 ? [ "#{primaries.size} Primary buttons in the header: #{primaries.map { label(_1) }.join(", ")}" ] : []

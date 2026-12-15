@@ -4,7 +4,7 @@
   <% back = edit_user_registration_path(anchor: "google") %>
   <%= card title: "Google sign-in", class: "mt-4", id: "google" do %>
     <% if current_user.google_linked? %>
-      <p class="text-sm text-subtle"><span class="badge badge-success mr-1">On</span> You can sign in with Google<%= " (linked #{local_date(current_user.google_linked_at)})" if current_user.google_linked_at %>.</p>
+      <p class="text-sm text-subtle"><span class="badge badge-success mr-1">On</span> You can sign in with Google<% if current_user.google_linked_at %> (linked <%= local_date(current_user.google_linked_at) %>)<% end %>.</p>
       <% if current_user.password_set? %>
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p class="text-sm text-subtle">Remove it to sign in only with your email and password.</p>

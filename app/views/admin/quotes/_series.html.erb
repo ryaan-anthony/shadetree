@@ -8,7 +8,7 @@
 <% client = series.client %>
 <% ended = quote ? quote.closed? : series.ended? %>
 <% subtitle = if ended then "Ended"
-   elsif series.stopped? then series.stop_reason == "client_erased" ? "Stopped: the client's details were erased" : "Stopped after #{local_date(series.stopped_after)}"
+   elsif series.stopped? then series.stop_reason == "client_erased" ? "Stopped: the client's details were erased" : "Stopped after #{l(series.stopped_after.to_date)}"
    else series.summary(quote ? quote.totals.total : series.each_total)
    end %>
 <%= card title: "Visits", subtitle:, id: "series", flush: true do %>
@@ -38,7 +38,7 @@
         <%= status_badge(:occurrence, occurrence.state) %>
         <% if occurrence.state.in?(%i[upcoming planned]) && !series.stopped? && occurrence.on >= today %>
           <%= button_to (quote ? skip_admin_quote_series_path(quote) : skip_admin_job_series_path(job)), params: { occurrence: occurrence.number }, class: button_classes(:tertiary, :sm),
-                        form: { class: "contents", data: { turbo_confirm: occurrence.job ? "Skip the visit on #{local_date(occurrence.on)}? #{occurrence.job.number} is cancelled, and #{client.display_name} is told as usual." : "Skip the visit on #{local_date(occurrence.on)}? It won't be booked.", turbo_confirm_button: "Skip visit" } },
+                        form: { class: "contents", data: { turbo_confirm: occurrence.job ? "Skip the visit on #{l(occurrence.on.to_date)}? #{occurrence.job.number} is cancelled, and #{client.display_name} is told as usual." : "Skip the visit on #{l(occurrence.on.to_date)}? It won't be booked.", turbo_confirm_button: "Skip visit" } },
                         "aria-label": "Skip visit #{occurrence.number}" do %>Skip<% end %>
         <% end %>
       </li>
