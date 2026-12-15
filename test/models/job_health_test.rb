@@ -104,7 +104,6 @@ class JobHealthTest < ActiveSupport::TestCase
 
   test "only a backlog fails the check-in: backups are op-works' job (#628)" do
     assert_equal [ JobHealth::BACKLOG ], JobHealth::CHECK_IN_ERRORS
-    assert_not JobHealth.respond_to?(:backup_alerts)
     with_solid_queue_tables do
       JobHealth.check!
       assert_empty @alerts

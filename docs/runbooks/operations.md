@@ -25,8 +25,8 @@ the PostgreSQL container also lives), and **kamal-proxy**, which serves the Orig
 for the tunnel, switches to it once `/up` answers and drains the old one: no request is dropped.
 Background jobs and recurring tasks run inside Puma (Solid Queue). Stored files (photos,
 attachments, PDFs, logos, exports) are in the environment's own Cloudflare R2 bucket, served through
-the app ([ADR 0033](../adr/0033-file-storage-on-r2.md), "File storage" below). op-works backs up the
-databases ("Backups and restores" below).
+the app ([ADR 0033](../adr/0033-file-storage-on-r2.md), "File storage" below). op-works backs up
+production's databases ("Backups and restores" below); staging's data isn't kept.
 
 ## Environments
 
@@ -40,7 +40,7 @@ databases ("Backups and restores" below).
 | Email | Real delivery, with its own SMTP credentials; staging only emails known people. Optional sandbox: `MAIL_SANDBOX=true` | Real delivery |
 | Third parties | Test mode only: the deploy refuses live Stripe keys | Live keys |
 | Data | Reference data the app seeds itself, plus accounts you sign up; never production data | Real |
-| Backups | op-works (hostilecity/op-works) | op-works (hostilecity/op-works) |
+| Backups | None: staging's data isn't kept (2026-12-12) | op-works (hostilecity/op-works, its ADR 0018) |
 
 ## One-time setup
 
@@ -441,7 +441,9 @@ the dashboard. Do it at once if a token leaks; it can read and change every file
 **Database backups, their alerts and restores are op-works' job** (hostilecity/op-works:
 pgBackRest, with copies off-site, an alert when a backup is late or fails, and a periodic restore
 check; owner, 2026-12-15, #628). Shadetree has no backup tooling, timer, lock or `/up/backup` of
-its own any more; see op-works' runbook for taking, checking and restoring a backup. Stored files
+its own any more. op-works' [ADR 0018](https://github.com/hostilecity/op-works/blob/main/docs/decisions/0018-database-backups.md)
+says how its backups work, and its restore run (`ansible/restore.yml`, from the console) restores
+one database into a new database beside the original, never over it. Stored files
 are in R2 and aren't in the database backups (ADR 0033; deleted files are kept 30 days instead,
 "File storage"). The cache and cable databases are short-lived data; the app recreates their tables.
 
@@ -450,8 +452,9 @@ with its names):
 
 1. **Pause deploys:** Actions → Deploy → Disable workflow.
 2. In op-works, bring back the VM, the `kamal` network and PostgreSQL (role and four databases),
-   and restore `shadetree_production` and `shadetree_production_queue` from op-works' backup, with
-   the app stopped (`kamal app stop -d production`, or `docker stop` the running
+   and restore `shadetree_production` and `shadetree_production_queue` with op-works' restore run.
+   It restores into new databases beside the originals: rename them into place (or point
+   `DATABASE_URL` at them) with the app stopped (`kamal app stop -d production`, or `docker stop` the running
    `shadetree-web-production-…` container) if it is running.
 3. Enable the workflow and re-run the last production deploy (or start the app again with
    `kamal app start -d production`). Its migrations bring an older backup up to the release's

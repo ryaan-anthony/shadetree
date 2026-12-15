@@ -37,7 +37,8 @@ promoted deliberately, with backups we have actually restored.
       its retention is set there. Files: in each environment's own Cloudflare R2 bucket, off the
       server, not in backups; a deleted file is kept 30 days before it's purged (2026-12-09, #627).*
 - [x] A restore has been performed into a scratch environment and the runbook updated. *op-works
-      runs a periodic restore check; the runbook points there and keeps the app's own steps.*
+      runs a periodic restore check (2026-12-15); the app's own recovery steps in the runbook are no
+      longer rehearsed by Deploy CI.*
 - [x] Background job processing and scheduled tasks run in both environments.
 - [x] Staging uses test-mode credentials for all third parties. *The deploy refuses live Stripe
       keys. Owner decision 2026-11-20: staging is a controlled environment that only emails
