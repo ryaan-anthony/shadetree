@@ -28,7 +28,7 @@ class Admin::StorageController < Admin::BaseController
     notice = case FileRetention.change!(business, days, by: current_user)
     when :now then "Photos and attachments are now kept for #{FileRetention.label(days)}."
     when :waiting
-      "From #{helpers.local_date(business.reload.file_retention_next_at)}, photos and attachments older than #{FileRetention.label(days)} will be deleted. Owners have been emailed."
+      "From #{l(business.reload.file_retention_next_at.to_date)}, photos and attachments older than #{FileRetention.label(days)} will be deleted. Owners have been emailed."
     else "Nothing changed."
     end
     redirect_to admin_storage_path, notice:

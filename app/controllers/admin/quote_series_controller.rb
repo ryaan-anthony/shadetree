@@ -17,7 +17,7 @@ class Admin::QuoteSeriesController < Admin::BaseController
 
   def stop
     @series.stop!(after: params[:after], by: current_user)
-    redirect_to back_to_series, notice: "Visits stopped. None are booked after #{helpers.local_date(@series.stopped_after)}."
+    redirect_to back_to_series, notice: "Visits stopped. None are booked after #{l(@series.stopped_after.to_date)}."
   rescue JobSeries::Refused, Job::NotOpen => error
     redirect_to back_to_series, alert: error.message
   end

@@ -94,7 +94,7 @@ class Admin::JobRepeatTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_job_path(job, anchor: "series")
     assert_equal "Visit 2 skipped.", flash[:notice]
     post stop_admin_job_series_path(job), params: { after: "2027-01-21" }
-    assert_match "Visits stopped.", flash[:notice]
+    assert_match(/\AVisits stopped\. None are booked after [A-Z][a-z]{2} \d{1,2}, \d{4}\.\z/, flash[:notice], "a date, not <time> markup (#706)")
     assert_equal %w[scheduled cancelled scheduled cancelled], as_business(@business) { job.anchored_series.jobs.map(&:status) }
   end
 

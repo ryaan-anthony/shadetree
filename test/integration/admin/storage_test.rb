@@ -59,6 +59,7 @@ class Admin::StorageTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to admin_storage_path
     assert_match "older than 6 months will be deleted. Owners have been emailed.", flash[:notice]
+    assert_no_match(/<time/, flash[:notice], "a date, not markup (#706)")
     assert_equal [ 1095, 180 ], @business.reload.then { [ _1.file_retention_days, _1.file_retention_next_days ] }
     assert ActiveStorage::Attachment.exists?(record_type: "Quote"), "nothing deleted yet"
 
