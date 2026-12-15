@@ -179,7 +179,7 @@
                   <li class="flex gap-1.5" id="team-downgrade-<%= option.key %>"><%= icon "alert-triangle", class: "mt-0.5 size-4 flex-none text-warning" %><span><%= option.name %> includes <%= pluralize(outcome.limit, "person") %>, <%= pluralize(@entitlements.used(:team_members) - outcome.limit, "person") %> fewer than you have now. <%= team_reduction_sentence(outcome, choose: :summary).sub("On that day", "If you move to it,") %></span></li>
                 <% end %>
                 <% if automations.positive? %>
-                  <li class="flex gap-1.5" id="automations-downgrade-<%= option.key %>"><%= icon "alert-triangle", class: "mt-0.5 size-4 flex-none text-warning" %><span>Your <%= pluralize(automations, "automation") %> turn off.</span></li>
+                  <li class="flex gap-1.5" id="automations-downgrade-<%= option.key %>"><%= icon "alert-triangle", class: "mt-0.5 size-4 flex-none text-warning" %><span><%= automations == 1 ? "Your automation turns off." : "Your #{automations} automations turn off." %></span></li>
                 <% end %>
                 <% if space %><% _, limit = space %>
                   <li class="flex gap-1.5" id="storage-downgrade-<%= option.key %>"><%= icon "alert-triangle", class: "mt-0.5 size-4 flex-none text-warning" %><span><%= option.name %> includes <%= plan_limit_label(:storage_bytes, limit) %>; you use <%= StorageUsage.size(@entitlements.used(:storage_bytes)) %>. If you move to it, nothing is deleted, but new photos and attachments can't be added until you're under it.</span></li>
