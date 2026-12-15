@@ -26,6 +26,17 @@ class Admin::AccessibilityAuditTest < ActionDispatch::IntegrationTest
     assert_select "#app-sidebar > footer.side-foot p.truncate", text: @owner.email, count: 0
   end
 
+  test "the person's name opens a menu: Your account, the profile in this business, Sign out (owner, 2026-12-14)" do
+    get admin_root_path
+    assert_select "#app-sidebar footer.side-foot #account-menu-button[aria-expanded=false][aria-controls]", text: /#{Regexp.escape(@owner.email)}/
+    assert_select "#account-menu .menu.bottom-full[hidden]" do
+      assert_select "a.menu-item[href=?]", edit_user_registration_path, text: "Your account"
+      assert_select "a.menu-item[href=?]", edit_admin_profile_path, text: /Your profile in/
+      assert_select "form[action=?] button.menu-item", destroy_user_session_path, text: "Sign out"
+    end
+    assert_select "#app-sidebar footer.side-foot > a, #app-sidebar footer.side-foot > form", 0, "nothing loose in the foot but the legal links"
+  end
+
   test "Documents settings: each field has its own label and id" do
     get edit_admin_business_path(tab: "documents")
     { "business_quote_number_prefix" => "Quote number prefix", "business_invoice_number_prefix" => "Invoice number prefix",

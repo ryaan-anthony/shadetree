@@ -83,20 +83,28 @@
 
   <% if current_business && !current_business.suspended? && can?(:business_settings) %><%= render "layouts/app/quota_meter" %><% end %><%# BIL-06: Owners and Admins (owner, 2026-12-14); not on a suspended business's refusal page %>
   <footer class="side-foot">
-    <div class="flex items-center gap-2.5 px-1 text-sm2 text-body">
+    <%# Owner, 2026-12-14: the account page, the profile in this business and Sign out sit in a
+        menu opened from the person's name (the profile is also on Team, for those who can open it). %>
+    <% person = capture do %>
       <%= Current.membership ? member_avatar(Current.membership) : avatar(current_user.full_name.presence || current_user.email) %>
-      <%= link_to edit_user_registration_path, class: "min-w-0 flex-1 rounded-md hover:text-ink", title: "Your account" do %>
-        <p class="truncate font-medium"><%= current_user.full_name.presence || current_user.email %></p>
-        <p class="wrap-anywhere text-sm2 text-muted"><%= current_user.email %></p><%# N2-29: a long email wraps, not cut off %>
-      <% end %>
-    </div>
-    <% if Current.membership %><%# ACC-09 %>
-      <%= link_to edit_admin_profile_path, class: "mt-1 flex items-center gap-1.5 rounded-md px-1 py-1 text-sm2 text-muted hover:text-ink" do %><%= icon "user", class: "size-3.5" %> Your profile in <%= current_business.name %><% end %>
+      <span class="min-w-0 flex-1 text-left">
+        <span class="block truncate font-medium"><%= current_user.full_name.presence || current_user.email %></span>
+        <span class="block wrap-anywhere text-sm2 text-muted"><%= current_user.email %></span><%# N2-29: a long email wraps, not cut off %>
+      </span>
+      <%= icon "chevron-up", class: "size-4 flex-none text-muted" %>
     <% end %>
-    <%# SH-051: a word, not only an icon, so it's easy to find on a phone %>
-    <%= button_to destroy_user_session_path, method: :delete, class: "mt-1 flex items-center gap-1.5 rounded-md px-1 py-1 text-sm2 text-muted hover:text-ink",
-                  form: { data: { turbo: false, controller: "forget-tour", action: "submit->forget-tour#clear" } } do %>
-      <%= icon "log-out", class: "size-3.5" %> Sign out
+    <%= menu label: "Your account", trigger: person, opens: :up, align: :left, class: "w-full", id: "account-menu",
+             button: { class: "flex w-full items-center gap-2.5 rounded-md px-1 py-1 text-sm2 text-body hover:bg-sunken hover:text-ink", id: "account-menu-button" } do %>
+      <%= link_to edit_user_registration_path, class: "menu-item" do %><%= icon "settings" %> Your account<% end %>
+      <% if Current.membership %><%# ACC-09 %>
+        <%= link_to edit_admin_profile_path, class: "menu-item" do %><%= icon "user" %> Your profile in <%= current_business.name %><% end %>
+      <% end %>
+      <div class="menu-sep" role="separator"></div>
+      <%# SH-051: a word, not only an icon, so it's easy to find on a phone %>
+      <%= button_to destroy_user_session_path, method: :delete, class: "menu-item",
+                    form: { data: { turbo: false, controller: "forget-tour", action: "submit->forget-tour#clear" } } do %>
+        <%= icon "log-out" %> Sign out
+      <% end %>
     <% end %>
     <p class="mt-2 px-1 text-sm2 text-muted"><%= link_to "Terms", terms_path, class: "hover:text-ink" %> · <%= link_to "Privacy", privacy_path, class: "hover:text-ink" %> · <%= link_to "Legal", legal_path, class: "hover:text-ink" %></p>
   </footer>
