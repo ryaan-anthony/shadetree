@@ -86,15 +86,15 @@
     <%# Owner, 2026-12-14: the account page, the profile in this business and Sign out sit in a
         menu opened from the person's name (the profile is also on Team, for those who can open it). %>
     <% person = capture do %>
-      <%= Current.membership ? member_avatar(Current.membership) : avatar(current_user.full_name.presence || current_user.email) %>
+      <span aria-hidden="true" class="contents"><%= Current.membership ? member_avatar(Current.membership) : avatar(current_user.full_name.presence || current_user.email) %></span>
       <span class="min-w-0 flex-1 text-left">
         <span class="block truncate font-medium"><%= current_user.full_name.presence || current_user.email %></span>
         <span class="block wrap-anywhere text-sm2 text-muted"><%= current_user.email %></span><%# N2-29: a long email wraps, not cut off %>
       </span>
       <%= icon "chevron-up", class: "size-4 flex-none text-muted" %>
     <% end %>
-    <%= menu label: "Your account", trigger: person, opens: :up, align: :left, class: "w-full", id: "account-menu",
-             button: { class: "flex w-full items-center gap-2.5 rounded-md px-1 py-1 text-sm2 text-body hover:bg-sunken hover:text-ink", id: "account-menu-button" } do %>
+    <%= menu label: "account menu", trigger: person, opens: :up, align: :full, class: "w-full", id: "account-menu",
+             button: { class: "flex w-full items-center gap-2.5 rounded-md px-1 py-1 text-sm2 text-body hover:bg-hover-tint hover:text-ink aria-expanded:bg-hover-tint", id: "account-menu-button" } do %>
       <%= link_to edit_user_registration_path, class: "menu-item" do %><%= icon "settings" %> Your account<% end %>
       <% if Current.membership %><%# ACC-09 %>
         <%= link_to edit_admin_profile_path, class: "menu-item" do %><%= icon "user" %> Your profile in <%= current_business.name %><% end %>

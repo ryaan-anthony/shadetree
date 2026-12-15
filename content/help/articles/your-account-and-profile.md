@@ -3,7 +3,7 @@ title: Your account, sign-in and profile
 summary: Sign up and confirm your email, sign in and reset your password, change your name, email or password, sign out other browsers, and set the profile clients may see.
 category: settings-team
 topics: []
-reviewed: 2026-12-12
+reviewed: 2026-12-14
 screenshots:
   - name: your-profile
     path: /admin/profile/edit
@@ -44,8 +44,8 @@ one.
 
 ## Change your name, email or password
 
-1. In the menu, press your name (at the bottom on a computer, or in the menu on a phone). This
-   opens **Your account**.
+1. In the menu, press your name (at the bottom on a computer, or in the menu on a phone), then
+   **Your account**.
 2. Change your first or last name, your email, or type a **New password** and
    **Confirm new password**. Changing your email sends a confirmation link to the new address.
 3. Type your current password (it's needed to save any change here) and press **Save changes**.
@@ -58,7 +58,7 @@ that too.
 
 ## Your profile in a business
 
-1. In the menu, press **Your profile in** and the business's name.
+1. In the menu, press your name, then **Your profile in** and the business's name.
 2. Add a **Photo**: a clear photo of your face helps clients know who's at the door.
 3. Add your **Title**, like "Lead technician", a **Short bio**, and a work phone if you have one.
 4. Press **Save profile**.

@@ -28,7 +28,8 @@ class Admin::AccessibilityAuditTest < ActionDispatch::IntegrationTest
 
   test "the person's name opens a menu: Your account, the profile in this business, Sign out (owner, 2026-12-14)" do
     get admin_root_path
-    assert_select "#app-sidebar footer.side-foot #account-menu-button[aria-expanded=false][aria-controls]", text: /#{Regexp.escape(@owner.email)}/
+    assert_select "#app-sidebar footer.side-foot #account-menu-button[aria-expanded=false][aria-controls]:not([aria-label])", text: /#{Regexp.escape(@owner.email)}, account menu/
+    assert_select "#account-menu .menu.left-0.right-0", 1, "as wide as the button: it can't run past the narrow sidebar"
     assert_select "#account-menu .menu.bottom-full[hidden]" do
       assert_select "a.menu-item[href=?]", edit_user_registration_path, text: "Your account"
       assert_select "a.menu-item[href=?]", edit_admin_profile_path, text: /Your profile in/
