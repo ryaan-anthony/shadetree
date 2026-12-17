@@ -97,6 +97,20 @@ class SecurityHeadersTest < ActionDispatch::IntegrationTest
     assert_not_equal first, nonce
   end
 
+  test "a page that sends forms to Stripe loads in full, so its own form-action applies" do
+    form_action_check = -> { css_select("meta[name='csp-form-action-check'][data-turbo-track='reload']").first["content"] }
+    sign_in users(:one)
+    post switch_admin_business_path, params: { business: businesses(:one).uid }
+    get admin_root_path
+    dashboard = form_action_check.call
+    get admin_schedule_path
+    assert_equal dashboard, form_action_check.call, "pages with the same list don't reload"
+    get admin_plan_path
+    assert_response :success
+    assert_match "https://checkout.stripe.com", csp[/form-action ([^;]+)/, 1]
+    assert_not_equal dashboard, form_action_check.call, "or Turbo keeps the dashboard's policy and Keep Pro is blocked"
+  end
+
   test "no view or script uses what the policy blocks, and every inline_style is emitted" do
     views = Dir[Rails.root.join("app/views/**/*.erb")].reject { _1.match?(%r{_mailer/|/mailer|layouts/pdf}) }
     views.each do |path|
