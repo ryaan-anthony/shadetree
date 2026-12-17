@@ -97,6 +97,17 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     assert_equal ends.to_i, stripe.checkout_sessions.values.last[:subscription_data][:trial_end], "Keep Pro again keeps the same trial"
   end
 
+  test "a higher plan chosen in the trial and cancelled before paying goes back to the trial's plan at once (owner, 2026-12-16)" do
+    @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: 9.days.from_now, billing_status: "trialing")
+    id = stripe.add_subscription(customer: with_stripe_customer(@business), plan: plans(:business), status: "trialing")
+    Billing::SubscriptionSync.refresh!(@business, id)
+    assert_equal plans(:business), @business.reload.plan
+
+    stripe.subscriptions[id][:cancel_at_period_end] = true
+    Billing::SubscriptionSync.refresh!(@business, id)
+    assert_equal [ plans(:pro), "trialing" ], @business.reload.values_at(:plan, :billing_status)
+  end
+
   test "a trial subscription cancelled for an operator's deletion, or after the business's own trial, runs to Stripe's end" do
     customer = with_stripe_customer(@business)
     @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: 9.days.from_now, billing_status: "trialing")
