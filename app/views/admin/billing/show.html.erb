@@ -7,6 +7,7 @@
 <% live = subscription&.live? %>
 <% grace_ends = subscription&.past_due? && subscription.past_due_since && subscription.past_due_since + Billing.grace_period %>
 <% lapsed = grace_ends && grace_ends <= Time.current %><%# BIL-05: on Free until a payment goes through %>
+<% trialing = !live && business.billing_status == "trialing" && business.trial_ends_at %><%# back on the trial after cancelling before paying (2026-12-16) %>
 
 <% if grace_ends %>
   <div class="banner banner-danger mb-4" id="past-due" role="alert"><%= icon "alert-triangle" %>
@@ -21,7 +22,7 @@
       <% if live && !lapsed && (price = subscription.price) %>
         <h2 class="card-title mt-0.5" id="billing-plan"><%= subscription.plan&.name %> · <%= money(price) %> <%= subscription.yearly? ? "a year" : "a month" %>, billed <%= subscription.yearly? ? "yearly" : "monthly" %></h2>
       <% else %>
-        <h2 class="card-title mt-0.5" id="billing-plan"><%= business.plan.name %><%= " · nothing to pay" if business.plan.free? %></h2>
+        <h2 class="card-title mt-0.5" id="billing-plan"><%= business.plan.name %><%= " trial" if trialing %><%= " · nothing to pay" if business.plan.free? %></h2>
       <% end %>
       <p class="mt-0.5 text-sm text-subtle">
         <% if live && subscription.cancel_at_period_end %>
@@ -34,6 +35,8 @@
           Your card was declined.
         <% elsif live && subscription.current_period_end %>
           Renews on <%= local_date(subscription.current_period_end) %>.
+        <% elsif trialing %>
+          <span id="billing-trial">Your trial runs until <%= local_date(business.trial_ends_at) %>. Nothing to pay until you choose a plan.</span>
         <% elsif subscription&.ended_at %>
           Your <%= subscription.plan&.name %> subscription ended on <%= local_date(subscription.ended_at) %>. Your past invoices are still in Stripe.
         <% elsif !live %>

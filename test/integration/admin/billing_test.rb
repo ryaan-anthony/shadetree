@@ -72,6 +72,58 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     assert_nil stripe.checkout_sessions.values.last[:subscription_data][:trial_end]
   end
 
+  test "cancelling before the trial's first payment cancels the payment, not the trial (owner, 2026-12-16)" do
+    ends = 9.days.from_now.change(usec: 0)
+    @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: ends, billing_status: "trialing")
+    customer = with_stripe_customer(@business)
+    id = stripe.add_subscription(customer:, plan: plans(:pro), status: "trialing", trial_end: ends.to_i)
+    Billing::SubscriptionSync.refresh!(@business, id)
+    assert_equal "active", @business.reload.billing_status
+
+    stripe.subscriptions[id][:cancel_at_period_end] = true # the portal's cancel
+    Billing::SubscriptionSync.refresh!(@business, id)
+    assert_equal "canceled", stripe.subscriptions[id][:status], "ended now: nothing was paid"
+    assert_equal [ plans(:pro), "trialing", ends ], @business.reload.values_at(:plan, :billing_status, :trial_ends_at)
+
+    get admin_plan_path
+    assert_select "#trial-status", /9 days left/
+    assert_select "#choose-pro form[action='#{admin_billing_checkout_path}'] button.btn-primary", "Keep Pro"
+    assert_select "#quota-meter #quota-trial-days", "9 days left"
+    get admin_billing_path
+    assert_select "#billing-plan", "Pro trial"
+    assert_select "#billing-trial", /runs until/
+
+    post admin_billing_checkout_path, params: { plan: "pro", interval: "monthly" }
+    assert_equal ends.to_i, stripe.checkout_sessions.values.last[:subscription_data][:trial_end], "Keep Pro again keeps the same trial"
+  end
+
+  test "a higher plan chosen in the trial and cancelled before paying goes back to the trial's plan at once (owner, 2026-12-16)" do
+    @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: 9.days.from_now, billing_status: "trialing")
+    id = stripe.add_subscription(customer: with_stripe_customer(@business), plan: plans(:business), status: "trialing")
+    Billing::SubscriptionSync.refresh!(@business, id)
+    assert_equal plans(:business), @business.reload.plan
+
+    stripe.subscriptions[id][:cancel_at_period_end] = true
+    Billing::SubscriptionSync.refresh!(@business, id)
+    assert_equal [ plans(:pro), "trialing" ], @business.reload.values_at(:plan, :billing_status)
+  end
+
+  test "a trial subscription cancelled for an operator's deletion, or after the business's own trial, runs to Stripe's end" do
+    customer = with_stripe_customer(@business)
+    @business.update_columns(trial_plan_id: plans(:pro).id, trial_ends_at: 9.days.from_now, billing_status: "trialing")
+    marked = stripe.add_subscription(customer:, plan: plans(:pro), status: "trialing", cancel_at_period_end: true, metadata: { Billing::DELETION_MARK => "1" })
+    Billing::SubscriptionSync.refresh!(@business, marked)
+    assert_equal "trialing", stripe.subscriptions[marked][:status], "the deletion can still be undone"
+
+    stripe.subscriptions[marked][:status] = "canceled"
+    Billing::SubscriptionSync.refresh!(@business, marked)
+    @business.update_columns(trial_ends_at: 1.hour.ago)
+    over = stripe.add_subscription(customer:, plan: plans(:pro), status: "trialing", cancel_at_period_end: true)
+    Billing::SubscriptionSync.refresh!(@business, over)
+    assert_equal "trialing", stripe.subscriptions[over][:status], "no trial to go back to"
+    assert_equal "Pro", @business.reload.plan.name
+  end
+
   test "back from Checkout, the new plan is active at once" do
     post admin_billing_checkout_path, params: { plan: "pro", interval: "monthly" }
     session = stripe.checkout_sessions.values.sole
@@ -152,6 +204,8 @@ class Admin::BillingTest < ActionDispatch::IntegrationTest
     Billing::SubscriptionSync.refresh!(@business, id)
     get admin_plan_path
     assert_select "#plan-status", /Pro until .*, then Free/
+    # Keeping it is offered on Plan too (owner, 2026-12-16), on the plan's card, as on Billing.
+    assert_select "#choose-pro form[action='#{admin_billing_portal_path}'] button.btn-primary#keep-pro-monthly", "Keep Pro"
     get admin_billing_path
     assert_select "#billing", /Cancelled: your plan runs until .*then you're on Free/
     assert_select "#billing-actions form[action='#{admin_billing_portal_path}'] button.btn-primary", "Keep Pro"

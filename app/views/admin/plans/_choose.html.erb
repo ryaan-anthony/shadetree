@@ -10,7 +10,10 @@
 <% lower = !current && !keeping && PlanDowngrade.lower?(current_business, from: plan, to: option) %>
 <% shown = interval == "monthly" ? (yearly ? "group-has-[#interval-yearly:checked]/interval:hidden" : "") : "hidden group-has-[#interval-yearly:checked]/interval:block" %>
 <div class="<%= shown %>">
-  <% if current %>
+  <% if current && live && subscription.cancel_at_period_end %>
+    <%# Cancelled but still paid for: keeping it is the main thing to offer (owner, 2026-12-16), as on Billing. Stripe's portal undoes the cancellation. %>
+    <%= button_to "Keep #{option.name}", admin_billing_portal_path, form: { data: { turbo: false } }, class: "#{button_classes(:primary)} w-full", id: "keep-#{option.key}-#{interval}" %>
+  <% elsif current %>
     <span class="block py-2 text-center text-sm2 font-medium text-muted">Your plan</span>
   <% elsif option.free? %>
     <% if live && !subscription.cancel_at_period_end %>

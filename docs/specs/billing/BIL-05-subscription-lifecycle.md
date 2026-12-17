@@ -92,7 +92,7 @@ nobody loses data because a card expired.
 - Operators (OPS-04): comp a plan with an optional end date (refused with a live subscription,
   which always decides the plan), set a trial's end, apply a Stripe coupon; each needs a reason and
   a recent code, is audited and in the billing history. The directory filters Trial and Past due.
-- Subscribing during a trial with 48 hours or more left keeps billing until the trial's end.
+- Subscribing during a trial with 48 hours or more left keeps billing until the trial's end; cancelling before that first payment ends it at once and the trial carries on, and a cancelled paid plan offers Keep on its Plan card (owner, 2026-12-16).
   Reminders go out from 9 am business time; grace starts at the first failed attempt; emails are queued
   after the business's lock commits; the hourly check re-cancels a closed business's live subscription.
   The migration keeps a paid plan set before billing as a comp. Dev seeds: the demo's subscription sets its status.
