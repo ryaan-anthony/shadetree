@@ -16,6 +16,7 @@ class Billing::SubscriptionSync
   def self.refresh!(business, id, failed_at: nil)
     fetched_at = Time.current
     remote = Billing.gateway.retrieve_subscription(id)
+    remote = end_unpaid_trial(remote)
     remote = other_live(business, remote) || remote unless Subscription::LIVE_STATUSES.include?(remote.status)
     apply!(business, remote, fetched_at:, failed_at:, schedule: schedule_for(remote))
   end
@@ -29,6 +30,17 @@ class Billing::SubscriptionSync
     id = id.id if id.respond_to?(:id)
     schedule = id.present? && Billing.gateway.retrieve_subscription_schedule(id)
     schedule if schedule && schedule.status == "active"
+  end
+
+  # Cancelling during the trial cancels the payment, not the trial (owner, 2026-12-16). Keeping a
+  # plan with days of the trial left starts a subscription that charges when the trial ends
+  # (Checkout.trial_kept_until); cancelling it (Stripe's portal sets cancel-at-period-end) ends it
+  # now, as nothing was paid. The business is back on its own trial with the same end date, as a
+  # new account is: the sidebar's countdown, and Keep Pro through Checkout (another card is fine).
+  def self.end_unpaid_trial(remote)
+    return remote unless remote.status == "trialing" && (remote.cancel_at_period_end == true || remote.cancel_at.present?)
+
+    Billing.gateway.cancel_subscription(remote.id)
   end
 
   # When the subscription mirrored here has ended, another live one on the same customer (a
