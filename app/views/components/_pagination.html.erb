@@ -1,7 +1,7 @@
-<%# locals: (page:, total_pages:, total_count:, first:, last:, url_for_page:) %>
+<%# locals: (page:, total_pages:, total_count:, first:, last:, url_for_page:, links:) %>
 <nav class="pagination" aria-label="Pagination">
   <p>Showing <span class="tabular"><%= first %>–<%= last %></span> of <span class="tabular"><%= total_count %></span></p>
-  <% if total_pages > 1 %><%# PLT-26: one page keeps only its "Showing" line %>
+  <% if links %>
     <div class="pagination-links">
       <% if page > 1 %>
         <%= link_to url_for_page.call(page - 1), class: button_classes(:secondary, :sm), rel: "prev" do %><%= icon "chevron-left" %> Previous<% end %>
