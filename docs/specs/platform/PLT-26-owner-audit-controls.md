@@ -15,7 +15,7 @@ The owner UI/UX audit of 2026-12-19 found small visual faults:
 - Icon-only buttons with no hint.
 - A builder's Totals card that slides under the top bar when you scroll.
 - A Send message box that cuts off its last line on a phone.
-- A pager shown on lists that fit on one page.
+- No one rule for the pager on lists that fit on one page.
 - A Sort select whose label pushes it out of line.
 - A line's description that doesn't look like it opens.
 

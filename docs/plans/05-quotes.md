@@ -68,8 +68,9 @@ client's side and treated signatures as a separate legal-compliance epic.
   printing and attaching.
 
 ### Owner UI/UX audit (2026-12-19)
-- **R24** An approval given by phone or in person is recorded in a couple of taps, and an
-  approved quote shows each line's work in one place.
+- **R24** An approval given by phone or in person is quick to record, and an approved quote
+  shows each line's work in one place.
+
 ## Decisions
 
 | # | Decision | Rationale |

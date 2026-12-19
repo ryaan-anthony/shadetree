@@ -18,7 +18,8 @@ The owner UI/UX audit of 2026-12-19 found Add client slower than it needs to be:
   own wording.
 - "Send invoices to this email" looks off on a client's only email, though invoices go there
   anyway.
-- The Clients list shows one contact per client, and a typo finds nobody.
+- The Clients list shows one contact per client, and a typo finds nobody (asked below, not
+  planned here).
 
 Triage: [owner audit triage](../../audits/owner-ux-audit-triage.md) (C-2b, C-3a to C-3c, C-4a,
 C-4d).
@@ -26,7 +27,7 @@ C-4d).
 ## User stories
 
 - As an owner taking a call, I want to add a client in as few keystrokes as possible.
-- As an owner, I want to find a client even when I misspell their name.
+- As an owner, I want the client list to show me how to reach someone.
 
 ## Acceptance criteria
 
@@ -35,13 +36,14 @@ C-4d).
 - [ ] Country is chosen from the supported countries, defaulting to the business's.
 - [ ] The browser's autofill follows the Open questions for email, phone and address.
 - [ ] A client's only email says it gets invoices (see Open questions for how).
-- [ ] What the Contact column and search show follows the Open questions.
+- [ ] What the Contact column shows follows the Open questions, at 1280 and 360 px.
 - [ ] Edit client behaves the same as Add client.
-- [ ] Search never finds another business's clients (cross-tenant test).
+- [ ] The list never shows another business's clients (cross-tenant test).
 
 ## Out of scope
 
 - Address lookup or geocoding (CLI-01 backlog).
+- Typo-forgiving search (see Open questions).
 - A separate Archived filter: the tab shows once a client is archived (PLT-19).
 
 ## Open questions
@@ -50,4 +52,5 @@ C-4d).
   details filling a client? If not, turn it on.
 - On the only email: tick "Send invoices to this email", or say "Invoices go here" instead?
 - Show the primary email under the phone in the Contact column?
-- CLI-02 chose substring search at launch, with typo search "later". Is it time?
+- CLI-02 chose substring search at launch, with typo search "later". Is it time? If so, it
+  becomes its own spec, apart from these quick fixes.

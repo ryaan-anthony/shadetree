@@ -85,8 +85,9 @@ table is the source of truth: change both together.
   2026-11-22).
 
 ### Owner UI/UX audit (2026-12-19)
-- **R18** A new business's Home points to the one next setup step and still shows today's
-  work and the month's figures on the first screen.
+- **R18** A new business's Home points to the one next setup step, without burying today's
+  work.
+
 ## Decisions
 
 | # | Decision | Rationale |

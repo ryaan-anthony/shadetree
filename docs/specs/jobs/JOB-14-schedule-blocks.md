@@ -31,7 +31,7 @@ title be read. Triage: [owner audit triage](../../audits/owner-ux-audit-triage.m
       text, and the full text on hover and in the visit panel.
 - [ ] Anytime and timed visits look as they do today.
 - [ ] The phone agenda (360 px) is unchanged; it doesn't cut text today.
-- [ ] Colour isn't the only way the window shows, and the block's screen-reader text says
+- [ ] Color isn't the only way the window shows, and the block's screen-reader text says
       the window and the length.
 
 ## Out of scope

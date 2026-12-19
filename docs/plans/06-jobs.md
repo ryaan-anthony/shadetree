@@ -66,6 +66,10 @@ optimization before basic scheduling existed.
   an email and a card on the client's visit page, showing who's coming when team profiles are
   shown (02-accounts R16). Off unless the business turns it on (owner request, 2026-11-22).
 
+### Owner UI/UX audit (2026-12-19)
+- **R21** The schedule shows a window visit's arrival window apart from its work, and its
+  client and job can be read on the block.
+
 ## Decisions
 
 | # | Decision | Rationale |
@@ -80,9 +84,6 @@ optimization before basic scheduling existed.
 | D8 | A job whose items come to more than its approved quote shows a plain notice on the job and its invoices; a price raised is billed on the final invoice (owner, 2026-12-01, #505). **Amended by #642 (owner, D2, 2026-12-12):** on a quote's job, a line the quote doesn't have (added on site, or by the office with Edit items) isn't billed, nor in the job's Value, until the client approves it in a change order (QTE-10) or staff record their phone approval; a "Billed as used" service the quote shows (CAT-03) bills as used. A recurring quote's occurrences and jobs without a quote bill as entered. | One rule for every extra, whoever adds it, so the client always sees what they approved; as-used extras like chemicals don't need asking every visit. |
 | D9 | A quote's job is valued as its invoices will bill it: after its share of the quote's discounts, so its live jobs and the work not in a job add up to the quote's total; each job matches its own invoices to within a cent (owner, 2026-12-01, #507). How the shares are split and tax rounded: [ADR 0031](../adr/0031-job-values-share-the-quote.md). | The Value is a number the customer will actually be billed. |
 
-### Owner UI/UX audit (2026-12-19)
-- **R21** The schedule shows a window visit's arrival window apart from its work, and its
-  client and job can be read on the block.
 ## Specifications
 
 | ID | Title | Milestone | Depends on |

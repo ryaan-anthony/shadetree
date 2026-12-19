@@ -32,8 +32,8 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
 - [ ] Estimated hours on the visit form shows its unit beside the number.
 - [ ] Each confirmation dialog has a title naming its action (for example "Create the
       invoice?"), not "Are you sure?".
-- [ ] A recorded payment's method and reference read once on the invoice page, the job page,
-      the client page and the receipt email: "Check #1042" stays "Check #1042". The reference's
+- [ ] A recorded payment's method and reference read once on the invoice page, the job page and
+      the receipt email: "Check #1042" stays "Check #1042". The reference's
       hint shows an example without the method.
 - [ ] Every save button names what it saves: the Business, Documents and Request form tabs,
       and the built-in email templates (today "Save changes" and "Save").

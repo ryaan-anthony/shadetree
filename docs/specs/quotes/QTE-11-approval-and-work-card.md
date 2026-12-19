@@ -20,14 +20,13 @@ and show each line's work in one place. Triage:
 
 ## User stories
 
-- As an owner who just got a yes on the phone, I want to record it in two taps.
+- As an owner who just got a yes on the phone, I want to record it quickly.
 - As an owner, I want to see each line's job and progress in one place.
 
 ## Acceptance criteria
 
-- [ ] Mark approved offers one-tap choices for how the client approved (by phone, in person,
-      by email). One fills in the note, which can still be edited. The note stays required
-      (QTE-05).
+- [ ] Mark approved offers the one-tap choices the Open questions settle, if any. A choice
+      fills in the note, which can still be edited. The note stays required (QTE-05).
 - [ ] An approved quote shows each line's job and progress in one card. The client document
       below keeps its line list, and nothing else is repeated (PLT-20).
 - [ ] The one card keeps everything Jobs and Progress show today: each line's job links, done,
@@ -45,5 +44,6 @@ and show each line's work in one place. Triage:
 
 - Should "Mark approved" be a sent quote's Primary? PLT-14 decided a sent quote has none
   (owner, 2026-11-22). Most clients approve through their link.
-- Which choices, and should they be the business's to edit?
+- Should Mark approved offer one-tap choices at all (the report suggests by phone, in person,
+  by email)? If so, which, and are they the business's to edit?
 - Which card keeps the merged view: Jobs or Progress?

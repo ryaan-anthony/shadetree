@@ -107,12 +107,13 @@ other.
   view while scrolling hides behind the top bar.
 - **R33** A long staff form keeps its actions in reach, every form orders its actions the same
   way, and field errors show in the kit's style as soon as you leave a field.
-- **R34** The quote, invoice and change-order builders show totals as you type and keep Send
-  beside the total, on a phone too.
+- **R34** The quote, invoice and change-order builders show up-to-date totals while you price,
+  and keep Send within reach of the total, on a phone too.
 - **R35** A detail page shows each action once and keeps the actions that cancel or void work
   away from the everyday ones.
 - **R36** Before something reaches a client (a request form, a quote, an email), the owner can
   preview it as the client will see it.
+
 ## Constraints
 
 - Cost: the platform must run all tenants on modest infrastructure at launch (target < $50/month
@@ -160,7 +161,7 @@ other.
 | [PLT-25](../specs/platform/PLT-25-owner-audit-copy-formats.md) | Owner audit: copy and format fixes | M6 | PLT-18 |
 | [PLT-26](../specs/platform/PLT-26-owner-audit-controls.md) | Owner audit: controls that explain themselves and stay in view | M6 | PLT-14, PLT-19 |
 | [PLT-27](../specs/platform/PLT-27-form-actions-validation.md) | Forms: actions in reach, one order, and errors as you go | M6 | PLT-14, PLT-16 |
-| [PLT-28](../specs/platform/PLT-28-builder-totals-send.md) | Builders: totals while you type, and Send within reach | M6 | QTE-01, PAY-01, QTE-10, PLT-27 |
+| [PLT-28](../specs/platform/PLT-28-builder-totals-send.md) | Builders: live totals, and Send within reach | M6 | QTE-01, PAY-01, PAY-06, PAY-08, QTE-10, PLT-27 |
 | [PLT-29](../specs/platform/PLT-29-each-action-once.md) | Detail pages: each action once, and risky ones apart | M6 | PLT-14, PLT-20 |
 | [PLT-30](../specs/platform/PLT-30-client-view-previews.md) | Previews: see what the client will see before it goes | M6 | QTE-03, QTE-04, CLI-03 |
 

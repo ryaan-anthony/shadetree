@@ -68,6 +68,10 @@ users, which conflicts with the "clients never sign in" principle.
 - **R17** A per-client timeline of events (request received, quote sent/viewed/approved, visit
   completed, invoice paid, notes) gives anyone answering the phone full context.
 
+### Owner UI/UX audit (2026-12-19)
+- **R21** Adding a client is quick and its address reads in the country's own wording, and
+  the client list helps you reach a client.
+
 ## Decisions
 
 | # | Decision | Rationale |
@@ -80,10 +84,6 @@ users, which conflicts with the "clients never sign in" principle.
 | D6 | One search box across clients, quotes, jobs and invoices is later; each list searches itself (PLT-19) (owner, 2026-12-01, #503). | Owners mostly look for a client first; the lists already search. |
 | D7 | Custom fields on clients: not for Free (nor the retired Starter, #615); revisit for Pro or Business (owner, 2026-12-01, #503). | Notes and tags cover the common cases. |
 
-### Owner UI/UX audit (2026-12-19)
-- **R21** Adding a client takes as few keystrokes as possible (browser autofill, the
-  country's own address wording), and the list shows enough contact detail to call or email
-  without opening the client.
 ## Specifications
 
 | ID | Title | Milestone | Depends on |

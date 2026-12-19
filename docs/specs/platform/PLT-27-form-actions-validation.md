@@ -13,7 +13,7 @@ depends_on: [PLT-14, PLT-16]
 
 The owner UI/UX audit of 2026-12-19 found long staff forms with their only Save at the very
 end. Add client is 2 to 2.6 screens tall, Settings → Documents 2.6 to 3.6, and a visit 1.9
-on a phone. Six forms put Save first on the left while the rest put Cancel then Save on the
+on a phone. Five forms put Save first on the left while the rest put Cancel then Save on the
 right. A missed field shows the browser's own bubble, and a bad email says nothing until
 you submit. Give staff forms one action bar that stays in reach, one order, and the kit's own
 error messages. Triage: [owner audit triage](../../audits/owner-ux-audit-triage.md) (C-1, P-1a,
@@ -33,9 +33,10 @@ S-4b, P-3a, P-3c, C-2c, Q-5b).
 - [ ] A short form keeps its actions where they are today.
 - [ ] Every staff form and dialog puts its actions in one order and alignment (see Open
       questions), including the email template, role, automation, profile and support forms.
-- [ ] A required field left empty and a field with a bad format (an email, say) show the
-      kit's error under the field when you leave it, and again on submit. The browser's own
-      bubble never shows. It's announced to screen readers.
+- [ ] A field with a bad format (an email, say) shows the kit's error under the field when you
+      leave it. On submit, every problem, including an empty required field, shows the kit's
+      error under its field. The browser's own bubble never shows. Errors are announced to
+      screen readers.
 - [ ] Server-side errors still show as they do today, in the same place.
 - [ ] A design-system check fails when a form's actions break the order.
 
@@ -49,3 +50,4 @@ S-4b, P-3a, P-3c, C-2c, Q-5b).
 - **(blocking)** One order for form actions: Cancel then Primary on the right (Add client,
   Settings), or Primary then Cancel on the left (templates, roles, automations, profile)?
 - Should the sticky bar show only once something has changed?
+- Should an empty required field also show its error when you leave it, or only on submit?
