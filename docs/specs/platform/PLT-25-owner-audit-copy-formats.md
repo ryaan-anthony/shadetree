@@ -32,15 +32,15 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
 - [ ] Estimated hours on the visit form shows its unit beside the number.
 - [ ] Each confirmation dialog has a title naming its action (for example "Create the
       invoice?"), not "Are you sure?".
-- [ ] A recorded payment's method and reference read once on the invoice page, the job page and
+- [x] A recorded payment's method and reference read once on the invoice page, the job page and
       the receipt email: "Check #1042" stays "Check #1042". The reference's
       hint shows an example without the method.
-- [ ] Every save button names what it saves: the Business, Documents and Request form tabs,
+- [x] Every save button names what it saves: the Business, Documents and Request form tabs,
       and the built-in email templates (today "Save changes" and "Save").
 - [x] Every "tick", "ticked" and "untick" in the app and its help reads "check", "checked" and
       "uncheck".
-- [ ] The Complete dialog's words agree with Reopen.
-- [ ] The invoice builder doesn't say a quote discount is "not applied yet" when the draft
+- [x] The Complete dialog's words agree with Reopen.
+- [x] The invoice builder doesn't say a quote discount is "not applied yet" when the draft
       already applies all of it, and its field stays usable, with what's left unapplied shown
       under it.
 - [ ] Everything above reads the same at 360 px.

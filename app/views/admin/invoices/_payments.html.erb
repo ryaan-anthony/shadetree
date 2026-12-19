@@ -7,7 +7,7 @@
       <% payments.each do |payment| %>
         <li id="payment-<%= payment.uid %>" class="items-start text-sm">
           <div class="min-w-0 flex-1">
-            <p class="font-medium text-ink"><%= payment.online? ? (payment.method_detail || "Card") : payment.method_label %><%= " #{payment.reference}" if payment.reference && payment.recorded? %>
+            <p class="font-medium text-ink"><%= payment.online? ? (payment.method_detail || "Card") : payment.method_with_reference %>
               <span class="font-normal text-muted">· <%= l(payment.received_on) %></span>
               <% if (adjustment = payment.adjustment) %><%= status_badge(:payment, adjustment, payment.adjustment_label) %><% end %></p>
             <p class="text-sm2 text-muted"><%= payment.online? ? "Paid online" : "Recorded" %><%= " by #{payment.recorded_by.full_name}" if payment.recorded_by %>, <%= local_time(payment.created_at) %></p>

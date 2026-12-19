@@ -91,11 +91,15 @@ so.
 ## Share the quote's discount
 
 A quote's discount is shared across all its invoices, never taken twice. Whenever an invoice bills
-part of a discounted quote, you're asked how much of the discount to take on this invoice, beside
-**Quote discount not applied yet**. On a quote's progress invoice, the draft asks.
+part of a discounted quote, you're asked how much of the discount to take on this invoice. When
+you create the invoice it's **Quote discount not applied yet**; on the draft, **Quote discount to
+apply now**. A quote's progress invoice asks on its draft.
 
 - It starts at **$0.00**, which means "later". What you don't use carries forward.
 - **Apply all** takes everything that's left.
+- Under the field, **Remaining unapplied quote discount** says what's left for later invoices,
+  $0.00 once this draft takes all of it. You can still change the amount until you send it: type
+  0 to take it later.
 - Sometimes there's a minimum, because the work that's left can't take much more. The page tells
   you.
 - The last invoice that finishes the quote takes the rest, so your client always gets the whole
@@ -122,7 +126,7 @@ Their invoice page and PDF also list the other invoices for the same work that a
 with a **Total still owed** line, and a payment receipt repeats that total. Void invoices aren't
 listed.
 
-![A final invoice draft: choose how much of the quote discount to take under Apply now, and see what was billed earlier taken off the total](final-invoice-credit)
+![A final invoice draft: choose how much of the quote discount to take under Quote discount to apply now, and see what was billed earlier taken off the total](final-invoice-credit)
 
 ## If you billed too much
 

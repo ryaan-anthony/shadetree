@@ -4,6 +4,10 @@ import { Controller } from "@hotwired/stimulus"
 // - fill: Apply all. Fills the field and tells the form it changed, so an autosaving form (the
 //   builder) saves it as if it had been typed; submit: send the form too (the create dialog).
 // - select: on focus, the amount is selected, so typing replaces it.
+// - PLT-25: when a save's reply renders, Turbo puts focus back on the element that had it as the
+//   render began (the field), if it moved meanwhile. So Apply all pressed just then lost focus to
+//   the field. Within a second of a press, a focus on the field just after a reply rendered, with
+//   no click or key of the user's since, goes back to the button.
 // - applied: the amount that applies after a save (the server holds it to the range). It's put in
 //   the field only while nobody's typing there: never under the caret, else on blur.
 //
@@ -16,7 +20,23 @@ export default class extends Controller {
   static targets = ["field", "applied"]
   static values = { value: String, submit: Boolean }
 
-  fill() {
+  connect() {
+    this.rendered = () => (this.renderedAt = performance.now())
+    document.addEventListener("turbo:before-stream-render", this.rendered)
+  }
+
+  disconnect() {
+    document.removeEventListener("turbo:before-stream-render", this.rendered)
+    this.forget()
+  }
+
+  fill(event) {
+    this.forget()
+    this.pressed = event?.currentTarget
+    this.press = new AbortController()
+    const signal = this.press.signal
+    for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => this.forget(), { capture: true, signal })
+    this.timer = setTimeout(() => this.forget(), 1000)
     this.fieldTarget.value = this.valueValue
     this.fieldTarget.dispatchEvent(new Event("input", { bubbles: true }))
     this.fieldTarget.dispatchEvent(new Event("change", { bubbles: true }))
@@ -24,7 +44,16 @@ export default class extends Controller {
   }
 
   select(event) {
+    if (this.pressed?.isConnected && event.target === this.fieldTarget && performance.now() - (this.renderedAt ?? -Infinity) < 500) {
+      return this.pressed.focus()
+    }
     event.target.select()
+  }
+
+  forget() {
+    this.press?.abort()
+    clearTimeout(this.timer)
+    this.pressed = null
   }
 
   // A save came back: show what applies, unless someone's typing there.

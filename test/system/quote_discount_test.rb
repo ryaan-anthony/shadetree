@@ -34,7 +34,7 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     visit admin_job_path(@deck)
     find("#job-banner-invoice").click
     within("#job-banner-invoice-dialog") do
-      assert_text "Quote discount not applied yet: $300.00. Apply now"
+      assert_text "Quote discount not applied yet: $300.00. Apply now" # the create dialog: nothing's applied yet
       fill_in "job-banner-invoice-discount", with: "250"
       find_field("job-banner-invoice-discount").send_keys(:enter)
     end
@@ -106,5 +106,64 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     end
     assert_selector "#quote_discount_field"
     assert_equal 250_00, applied
+  end
+
+  # PLT-25 (owner, 2026-12-19): applying all of it keeps the field, and where you were, with what's
+  # left unapplied under it, at 1280 and on a phone.
+  test "applying all of the discount keeps the field and focus, and shows $0.00 remaining" do
+    invoice = Tenancy.with_business(@business) { Invoice.from_job!(@deck.reload, by: @owner) }
+    [ [ 1280, 900 ], [ 360, 800 ] ].each_with_index do |(width, height), round|
+      page.current_window.resize_to(width, height)
+      Tenancy.with_business(@business) { invoice.reload.update!(quote_discount_applied: "250") }
+      visit edit_admin_invoice_path(invoice)
+      assert_selector "#quote_discount_remaining", text: "Remaining unapplied quote discount: $50.00"
+      field = find_field("Quote discount to apply now")
+      field.click # selects what's there (the fill controller), so typing replaces it
+      field.send_keys("300")
+      saved(invoice, 300_00)
+      assert_selector "#quote_discount_remaining", text: "Remaining unapplied quote discount: $0.00"
+      assert_field "Quote discount to apply now", with: "300"
+      assert_equal "invoice_quote_discount_applied", page.evaluate_script("document.activeElement.id"), "still typing there at #{width}"
+      assert_no_text "not applied yet"
+
+      field.set("0") # Apply later is still there
+      saved(invoice, 0)
+      find("#quote_discount_field button", text: "Apply all").click # even as the $0 save's reply lands
+      saved(invoice, BillingCredits::APPLY_ALL)
+      assert_selector "#quote_discount_remaining", text: "Remaining unapplied quote discount: $0.00"
+      assert_equal "Apply all", page.evaluate_script("document.activeElement.textContent.trim()"), "focus stays on Apply all (round #{round})"
+      assert_field "Quote discount to apply now", with: "300.00"
+    end
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
+  # PLT-25: Turbo puts focus back on the element that had it when a save's reply started
+  # rendering, if it moved meanwhile. Pressing Apply all just then (here, as the $0 save's reply
+  # renders) used to land focus back in the field; it stays on Apply all.
+  test "Apply all pressed as an earlier save's reply renders keeps focus on Apply all" do
+    invoice = Tenancy.with_business(@business) { Invoice.from_job!(@deck.reload, by: @owner) }
+    visit edit_admin_invoice_path(invoice)
+    page.execute_script(<<~JS)
+      document.addEventListener("turbo:before-stream-render", (event) => {
+        if (!window.pressDuringRender) return
+        window.pressDuringRender = false
+        const render = event.detail.render
+        event.detail.render = async (stream) => {
+          await render(stream)
+          const button = document.querySelector("#quote_discount_field button")
+          button.focus()
+          button.click()
+        }
+      })
+    JS
+    field = find_field("Quote discount to apply now")
+    field.click
+    page.execute_script("window.pressDuringRender = true")
+    field.send_keys("0")
+    saved(invoice, BillingCredits::APPLY_ALL)
+    assert_selector "#quote_discount_remaining", text: "Remaining unapplied quote discount: $0.00"
+    sleep 0.3 # past Turbo's next frame, when it would move focus
+    assert_equal "Apply all", page.evaluate_script("document.activeElement.textContent.trim()")
   end
 end

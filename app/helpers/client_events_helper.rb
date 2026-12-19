@@ -37,7 +37,7 @@ module ClientEventsHelper
     when "payment_recorded"
       [ "dollar-sign", "Payment: #{payment_summary_text(data)}#{" on #{subject.invoice.number}" if subject}#{" (since deleted)" unless subject}", subject && admin_invoice_path(subject.invoice) ]
     when "payment_changed"
-      [ "edit-3", "Payment changed: #{payment_summary_text(data["before"])} → #{payment_summary_text(data["after"])}", subject && admin_invoice_path(subject.invoice) ]
+      [ "edit-3", "Payment changed: #{payment_change_text(data["before"], data["after"])}", subject && admin_invoice_path(subject.invoice) ]
     when "payment_deleted" then [ "trash", "Payment deleted: #{payment_summary_text(data)} on #{subject&.number}", subject && admin_invoice_path(subject) ]
     when "email_bounced"
       # Bounces and (QA #274) other emails that couldn't be sent, linked to what they were about.

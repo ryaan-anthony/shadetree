@@ -3,7 +3,7 @@
   <%= link_to admin_message_templates_path, class: button_classes(:tertiary) do %><%= icon "arrow-left" %> Messages<% end %>
 <% end %>
 <%= render "admin/message_templates/form", template: @template, url: admin_custom_message_template_path(@template), method: :patch,
-           preview_url: preview_admin_custom_message_templates_path, editable: @editable, preview_records: @preview_records %>
+           preview_url: preview_admin_custom_message_templates_path, editable: @editable, preview_records: @preview_records, save_label: "Save template" %>
 <% if @editable %>
   <%= button_to admin_custom_message_template_path(@template), method: :delete, class: button_classes(:destructive, :sm, extra: "mt-4"),
                 form: { data: { turbo_confirm: "Delete the template “#{@template.name}”?", turbo_confirm_button: "Delete template", turbo_confirm_variant: "destructive" } } do %>

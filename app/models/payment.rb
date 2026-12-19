@@ -62,6 +62,17 @@ class Payment < ApplicationRecord
   def online? = source == "online"
   def method_label = METHODS.fetch(payment_method)
 
+  # PLT-25: a reference without the method it was typed with ("Check #1042", "Check-1042" or
+  # "Check, 1042" for a check is "#1042" or "1042"), so the method is said once; nil when it's
+  # only the method.
+  def self.bare_reference(key, reference)
+    label = METHODS[key]
+    (label ? reference.to_s.sub(/\A#{Regexp.escape(label)}(?![[:alnum:]])[\s:,.\-–—]*/i, "") : reference.to_s).strip.presence
+  end
+
+  # "Check #1042", whether "#1042" or "Check #1042" was typed.
+  def method_with_reference = [ method_label, Payment.bare_reference(payment_method, reference) ].compact.join(" ")
+
   # #582: whether the client was emailed a receipt for it.
   def receipt_sent? = EmailMessage.where(related_type: "Payment", related_id: id, kind: "payment_receipt", status: %w[sent delivered]).exists?
 
