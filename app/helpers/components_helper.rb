@@ -57,13 +57,13 @@ module ComponentsHelper
   end
 
   # Previous/next pagination with a "Showing 21–40 of 132" summary. Keeps other query params.
-  # single_page: false leaves Previous and Next off a list that fits on one page (PLT-26's rule
-  # for the staff lists; the operator console keeps them).
-  def pagination(page:, per_page:, total_count:, param: :page, single_page: true)
+  # hide_links_on_one_page: true drops Previous and Next from a list that fits on one page,
+  # keeping its "Showing" line (PLT-26's rule for the staff lists; the operator console keeps them).
+  def pagination(page:, per_page:, total_count:, param: :page, hide_links_on_one_page: false)
     total_pages = [ (total_count.to_f / per_page).ceil, 1 ].max
     page = page.to_i.clamp(1, total_pages)
     render "components/pagination",
-           page:, total_pages:, total_count:, links: single_page || total_pages > 1,
+           page:, total_pages:, total_count:, links: !hide_links_on_one_page || total_pages > 1,
            first: total_count.zero? ? 0 : ((page - 1) * per_page) + 1,
            last: [ page * per_page, total_count ].min,
            url_for_page: ->(n) { url_for(request.query_parameters.merge(param => n)) }

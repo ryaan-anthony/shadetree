@@ -9,6 +9,7 @@ import { Controller } from "@hotwired/stimulus"
 // #468: Previous and Next sit inside the frame, so the button pressed is replaced with the
 // results. Focus goes back to the same button in the new page (or the other one, when it's now
 // disabled at the first or last page), so keyboard and screen reader users keep their place.
+// When the new page has neither (the list now fits on one page), the pager itself takes focus.
 export default class extends Controller {
   static values = { frame: String }
 
@@ -39,7 +40,12 @@ export default class extends Controller {
 
     const other = pressed === "next" ? "previous" : "next"
     const target = frame.querySelector(`[data-pagination="${pressed}"]:not(:disabled)`) || frame.querySelector(`[data-pagination="${other}"]:not(:disabled)`)
-    target?.focus()
+    if (target) return target.focus()
+
+    // PLT-26: the list now fits on one page, so neither button is there: its "Showing" line takes focus.
+    const pager = frame.querySelector(".pagination")
+    pager?.setAttribute("tabindex", "-1")
+    pager?.focus()
   }
 
   announce(frame) {

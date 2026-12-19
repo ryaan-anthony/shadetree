@@ -26,4 +26,15 @@ class ListPaginationFocusSystemTest < ApplicationSystemTestCase
     assert_selector "#client_results [data-pagination=previous][disabled]"
     assert_selector "#client_results [data-pagination=next]:focus"
   end
+
+  test "PLT-26: paging onto a list that now fits on one page puts focus on its Showing line" do
+    visit admin_clients_path
+    find("#client_results [data-pagination=next]").send_keys(:enter)
+    assert_selector "#client_results [data-pagination=previous]:focus"
+    as_business(businesses(:one)) { Client.find_by!(display_name: "Paged client 001").destroy! }
+
+    find("#client_results [data-pagination=previous]").send_keys(:enter)
+    assert_no_selector "#client_results [data-pagination]"
+    assert_selector "#client_results nav.pagination:focus", text: "Showing 1–#{Admin::ClientsController::PER_PAGE}"
+  end
 end
