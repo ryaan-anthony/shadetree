@@ -12,13 +12,19 @@
       <button type="button" class="<%= button_classes(:tertiary, :sm) %> mb-0.5" data-action="nested-fields#remove" aria-label="<%= remove_label %>"><%= icon "trash" %> Remove</button>
     </div>
   <% end %>
+  <%# CLI-08: autofill is off on purpose, so the owner's own address doesn't fill a client's. %>
   <%= f.field :address_line1, required: false, autocomplete: "off", placeholder: "123 Main St" %>
   <% unless inline %><%= f.field :address_line2, optional: true %><% end %>
-  <div class="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_5rem]">
-    <%= f.field :city, optional: true %>
-    <%= f.field :region, optional: true %>
-    <%= f.field :postal_code, optional: true %>
-    <%= f.field :country, maxlength: 2, class: "uppercase", required: false %>
+  <%# CLI-08: the country's own wording, as Settings → Business; it follows the Country select. %>
+  <% country = Country.find(property.country) %>
+  <div class="space-y-3" data-controller="address-wording" data-address-wording-labels-value="<%= address_wording_labels.to_json %>">
+    <div class="grid gap-3 sm:grid-cols-3">
+      <%= f.field :city, optional: true %>
+      <%= f.field :region, optional: true, label: country&.region_label, data: { address_wording_target: "region" } %>
+      <%= f.field :postal_code, optional: true, label: country&.postal_label, data: { address_wording_target: "postal" } %>
+    </div>
+    <%= f.field :country, as: :select, choices: country_choices(property.country),
+                data: { address_wording_target: "country", action: "address-wording#update" } %>
   </div>
   <% unless inline %>
     <%= f.field :access_notes, as: :textarea, optional: true, rows: 2, placeholder: "Gate code 1234. Dog in the back yard.",

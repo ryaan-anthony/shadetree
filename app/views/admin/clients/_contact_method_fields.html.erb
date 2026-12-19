@@ -1,4 +1,4 @@
-<%# locals: (f:, inline: false) -%>
+<%# locals: (f:, inline: false, only_email: false) -%>
 <%# One email or phone row. %>
 <% method = f.object %>
 <div class="nested-row flex items-start gap-2" data-nested-fields-target="row" <%= "hidden" if method.marked_for_destruction? %>>
@@ -9,12 +9,17 @@
     <%# #652: neither alone is optional; the line above the rows says one of them is needed %>
     <%= f.field :value, as: (method.email? ? :email : :phone), required: false,
                 label: method.email? ? "Email" : "Phone",
-                autocomplete: (method.email? ? "off" : "off"),
+                autocomplete: "off", # CLI-08: on purpose, so the owner's own email and phone don't fill a client's
                 placeholder: method.email? ? "name@example.com" : "(555) 010-0100",
-                data: { client_matches_target: method.kind, action: "input->client-matches#check" } %>
+                data: { client_matches_target: method.kind, action: "input->client-matches#check#{" input->only-email#refresh" if method.email?}" } %>
     <% if method.email? && !inline %><%# #656: which of several emails invoices and receipts go to %>
-      <div class="mt-2"><%= f.check :send_invoices, label: "Send invoices to this email",
-                                    data: { action: "exclusive#pick", exclusive_target: "box" } %></div>
+      <%# CLI-08: a client's only email gets the invoices anyway, so its box shows checked and
+          locked; only_email_controller.js keeps that true as emails are typed, added and removed.
+          Locked, neither the box nor its hidden "0" is sent, so saving leaves the stored flag. %>
+      <% locked = only_email && !method.marked_for_destruction? %>
+      <div class="mt-2"><%= f.check :send_invoices, label: "Send invoices to this email", checked: locked || method.send_invoices, disabled: locked,
+                                    hint: "It's their only email, so invoices go here.", hint_options: { hidden: !locked, data: { only_email_target: "note" } },
+                                    data: { action: "exclusive#pick", exclusive_target: "box", only_email_target: "box" } %></div>
     <% end %>
   </div>
   <% unless inline %>

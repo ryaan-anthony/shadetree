@@ -175,5 +175,5 @@ class Admin::ClientsController < Admin::BaseController
     @client.properties.build(country: current_business_country) if @client.properties.reject(&:marked_for_destruction?).empty?
   end
 
-  def current_business_country = current_business.try(:country).presence || "US"
+  helper_method def current_business_country = current_business.try(:country).presence || "US"
 end
