@@ -113,8 +113,8 @@ Paths are under `app/`. Line numbers are at b442e2b9.
 | P-1a | Settings → Business and Documents are long, with no sticky save bar | Still true (suggestion) | Business 1.99× / 2.73×, Documents 2.57× / 3.62× (1280 / 360); bar at the end (`views/admin/businesses/edit.html.erb:132-135`) | PLT-27 |
 | P-1b | Business, Documents and Request form say "Save changes"; Branding says "Save branding" | Still true | `edit.html.erb:134`, `_branding_tab.html.erb:74` | PLT-25 (question) |
 | P-2 | Request form has no live preview | Partly true | No preview (`views/admin/businesses/_request_form_tab.html.erb`). The page's link opens it in a new tab (:13), but only as saved | PLT-30 |
-| P-3a | The email template editor puts Save first, on the left | Still true | `views/admin/message_templates/_form.html.erb:35-38`; Add client and Settings put Cancel then the Primary on the right. No recorded rule | PLT-27 (question) |
+| P-3a | The email template editor puts Save first, on the left | Still true | `views/admin/message_templates/_form.html.erb:35-38`; Add client and Settings put Cancel then the Primary on the right. No recorded rule | PLT-27 (decision) |
 | P-3b | Built-in email templates say "Save"; your own say "Save template" | Still true | `_form.html.erb:1`, `custom_message_templates/new.html.erb:6` | PLT-25 |
-| P-3c | New: four more forms put Save first, on the left | Still true | `views/admin/roles/_form.html.erb:26-29`, `automations/_form.html.erb:141-144`, `profiles/edit.html.erb:48-51`, `support_tickets/new.html.erb:23` | PLT-27 (question) |
+| P-3c | New: four more forms put Save first, on the left | Still true | `views/admin/roles/_form.html.erb:26-29`, `automations/_form.html.erb:141-144`, `profiles/edit.html.erb:48-51`, `support_tickets/new.html.erb:23` | PLT-27 (decision) |
 | P-4a | Remove the Currency select; Shadetree is USD-only | Conflicts with a decision | ADR 0013: "the launch currencies are USD, CAD, GBP, EUR and AUD"; CAT-01 | — |
 | P-4b | Hide or fix the Country select | Conflicts with a decision | CAT-01: "Is 'country' needed at launch? Resolved: yes, with ten supported countries" | — |
