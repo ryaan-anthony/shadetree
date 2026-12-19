@@ -12,6 +12,8 @@
       - Show totals as you type: the browser's figures first, the saved ones win. This is also
         bug #728 against QTE-01.
       - Send goes in the Totals card and the phone bar only, not in the page header.
+      - A technician's own action, "Ready for review" (or Send when it can go without review,
+        QTE-08), leaves the page header too: Totals card and phone bar only.
     Applies to the quote, invoice and change-order builders. The state switcher at the top is
     for the mockup only; the page's 0.9 s "save" stands in for the autosave.
   -->
@@ -170,7 +172,7 @@
     empty:   { title: "Quote Q-1044", lede: "Draft for Hannah Brooks. Changes save as you go.", send: "Send quote", short: "Send", empty: true,
                note: "No lines yet: the totals and the phone bar show $0.00, and Send is unavailable, as today." },
     tech:    { title: "Quote Q-1043", lede: "Draft for Hannah Brooks. Changes save as you go.", send: "Ready for review", short: "Ready for review", icon: "check", tech: true,
-               note: "A technician who doesn’t send quotes (QTE-07): the same live totals, with their own action, Ready for review, in the Totals card and the phone bar instead of Send." },
+               note: "A technician who doesn’t send quotes (QTE-07): the same live totals, with their own action, Ready for review, in the Totals card and the phone bar instead of Send, and not in the page header." },
     invoice: { title: "Invoice INV-0042", lede: "Draft for Hannah Brooks. Changes save as you go.", send: "Send invoice", short: "Send", deposit: 20000, crumbs: "Invoices:invoices.html|INV-0042", nav: "invoices",
                note: "The invoice builder works the same way, including credits such as a deposit applied (PAY-07). Send invoice is under the total." },
     change:  { title: "Change quote Q-1043", lede: "Adding work to an approved quote. Changes save as you go.", send: "Send change order", short: "Send", change: true, nodisc: true,

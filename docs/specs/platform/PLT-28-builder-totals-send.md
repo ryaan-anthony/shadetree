@@ -40,13 +40,14 @@ is also bug #728 against QTE-01. Mockup:
       page header no longer has Send.
 - [ ] On a phone, a bar at the bottom shows the total and Send while you scroll, at 360 px.
 - [ ] The footer no longer sends you to the top of the page.
-- [ ] A technician's builder shows the same, with its own action (QTE-07).
+- [ ] A technician's builder shows the same, with its own action (QTE-07) in the Totals card
+      and the phone bar only, not in the page header.
 - [ ] Empty builder: the bar shows $0.00 and Send is unavailable, as today.
 
 ## Out of scope
 
-- Other changes to the builders' page header (PLT-14 left their toolbars alone): only Send
-  leaves it.
+- Other changes to the builders' page header (PLT-14 left their toolbars alone): only Send, or
+  a technician's own action, leaves it.
 - The "$" on money boxes (PLT-25) and the Totals card under the top bar (PLT-26).
 
 ## Decisions
@@ -55,9 +56,6 @@ is also bug #728 against QTE-01. Mockup:
   #728 against QTE-01 (owner, 2026-12-19).
 - Send goes in the Totals card and the phone bar only, not in the page header (owner,
   2026-12-19).
-
-## Open questions
-
-- A technician's builder (QTE-07): does its own action ("Ready for review", or Send when it can
-  go without review, QTE-08) also leave the page header, as Send does? The mockup shows it
-  leaving.
+- A technician's own action, "Ready for review" (or Send when it can go without review,
+  QTE-08), leaves the page header too, the same as Send: Totals card and phone bar only
+  (owner, 2026-12-19).
