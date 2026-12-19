@@ -26,10 +26,10 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
 
 ## Acceptance criteria
 
-- [ ] Every money amount typed in the quote, invoice and change-order builders shows the
+- [x] Every money amount typed in the quote, invoice and change-order builders shows the
       business's currency symbol, as Record a payment does. A discount shows the symbol when
       it's an amount and "%" when it's a percentage.
-- [ ] Estimated hours on the visit form shows its unit beside the number.
+- [x] Estimated hours on the visit form shows its unit beside the number.
 - [ ] Each confirmation dialog has a title naming its action (for example "Create the
       invoice?"), not "Are you sure?".
 - [x] A recorded payment's method and reference read once on the invoice page, the job page and

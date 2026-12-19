@@ -150,15 +150,17 @@
   <aside class="space-y-4 sticky-aside">
     <%= card title: "Totals" do %>
       <div class="space-y-3">
-        <div class="flex items-end gap-2">
+        <div class="discount-entry flex items-end gap-2">
           <div class="w-28 shrink-0">
             <%= f.label :discount_kind, "Quote discount", class: "label" %>
             <%= f.select :discount_kind, [ [ "None", "" ], [ "%", "percent" ], [ "Amount", "amount" ] ], {}, class: "select" %>
           </div>
           <div class="min-w-0 flex-1">
             <label class="sr-only" for="quote_discount_value">Quote discount value</label>
-            <%= text_field_tag "quote[discount_value]", @quote.discount_value, id: "quote_discount_value", inputmode: "decimal", class: "input text-right tabular", placeholder: "0",
-                               aria: { describedby: "discount_note" } %>
+            <%= money_box(@quote.currency, discount: true) do %>
+              <%= text_field_tag "quote[discount_value]", @quote.discount_value, id: "quote_discount_value", inputmode: "decimal", class: "input text-right tabular", placeholder: "0",
+                                 aria: { describedby: "discount_note" } %>
+            <% end %>
           </div>
         </div>
         <%= render "admin/quotes/discount_note", document: @quote, totals: %>

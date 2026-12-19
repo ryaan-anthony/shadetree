@@ -9,6 +9,7 @@
 #     <%= f.field :timezone, as: :select, choices: time_zone_options %>
 #     <%= f.field :visit_on, as: :date %>
 #     <%= f.field :price, as: :money, currency: "$" %>
+#     <%= f.field :hours, as: :number, suffix: "hours" %>
 #     <%= f.check :reminders, label: "Send reminders", hint: "A day before each visit." %>
 #     <%= f.file_drop :logo, prompt: "Drop your logo here", types: Business::LOGO_TYPES,
 #                     types_label: "PNG, JPEG or WebP", max_bytes: 5.megabytes %>
@@ -25,7 +26,7 @@ class ShadetreeFormBuilder < ActionView::Helpers::FormBuilder
     date: :date_field, time: :time_field, datetime: :datetime_local_field
   }.freeze
 
-  def field(method, as: :text, label: nil, help: nil, optional: false, choices: nil, currency: "$", **options)
+  def field(method, as: :text, label: nil, help: nil, optional: false, choices: nil, currency: "$", suffix: nil, **options)
     id = options[:id] ||= field_id(method) # a caller's id labels the field too (#490)
     errors = error_messages(method)
     options[:"aria-invalid"] = "true" if errors.any?
@@ -33,7 +34,9 @@ class ShadetreeFormBuilder < ActionView::Helpers::FormBuilder
     options[:"aria-describedby"] = token_list(described_by) if described_by.any?(&:present?)
     options[:required] = true if !optional && !options.key?(:required) && required?(method)
 
+    raise ArgumentError, "suffix: is for plain boxes; a money box has its currency already" if suffix && as == :money
     input = build_input(method, as, choices, currency, options)
+    input = with_suffix(input, suffix) if suffix
     @template.render "components/field",
                      id:, input:, help:, errors:, optional:,
                      required_mark: @mark_required && options[:required].present?,
@@ -114,6 +117,11 @@ class ShadetreeFormBuilder < ActionView::Helpers::FormBuilder
     @template.tag.div(class: "input-group") do
       @template.tag.span(currency, class: "input-addon", "aria-hidden": "true") + text_field(method, options)
     end
+  end
+
+  # The unit after the box, such as "hours" (PLT-25).
+  def with_suffix(input, suffix)
+    @template.tag.div(class: "input-group") { input + @template.tag.span(suffix, class: "input-addon", "aria-hidden": "true") }
   end
 
   # A caller's aria or data attributes in any form (aria: { describedby: }, "aria-describedby",
