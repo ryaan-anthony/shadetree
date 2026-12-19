@@ -26,6 +26,7 @@ states in place of marketing illustrations.
 | Sign up / sign in | `marketing/sign-up.html`, `marketing/sign-in.html` | ACC-01, MKT-03 |
 | Guided setup | `app/welcome.html` | ACC-02, ACC-05, CAT-05 |
 | Home (action dashboard) | `app/dashboard.html` | INS-01, BIL-02, NTF-02 |
+| Home for a new business, proposal (2026-12-19) | `app/home-new-business.html` | ACC-12 |
 | Requests inbox | `app/requests.html` | CLI-04 |
 | Quote builder + send | `app/quote-builder.html` | QTE-01, QTE-04, CAT-03, CAT-04 |
 | Approved quote | `app/quote.html` | QTE-05, QTE-06 |
