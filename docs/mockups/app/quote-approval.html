@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quicker approval, one card for the work (QTE-11 proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: QTE-11 "Quote page: quicker approval, and one card for the work" (owner audit,
+    2026-12-19). Drawn from today's quote page and Settings → Workflow → How you work. Changes
+    (owner, 2026-12-19):
+      - "Mark approved" stays a Secondary in the Client response card: a sent quote still has
+        no Primary (PLT-14).
+      - Mark approved offers one-tap choices. Tapping one fills in the note, which can still be
+        edited; the note stays required (QTE-05).
+      - The business edits the choices. Proposed home: Settings → Workflow → How you work, in a
+        "Recording an approval" card, linked from the dialog for people who can change settings.
+      - The merged line-by-line view lives in the Progress card, and the job links move into it.
+        The Jobs card goes; the client document below keeps its line list (PLT-20).
+    Technicians don't open sent or approved quotes (QTE-07), so nothing here changes for them.
+    The state switcher at the top is for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+    .mock-note { margin: -6px 0 18px; padding: 10px 12px; border-left: 3px solid var(--canopy); background: var(--canopy-50); border-radius: 0 var(--r) var(--r) 0; font-size: 12.5px; color: var(--text-2); }
+    .mock-note strong { color: var(--ink); }
+    .page-head { align-items: flex-start; }
+    .page-head .lede a { color: var(--ink); font-weight: 600; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+    .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .figures > div { padding: 16px 18px; }
+    .figures > div + div { border-left: 1px solid var(--line); }
+    .figures dt { font-size: 12.5px; color: var(--muted); }
+    .figures dd { margin: 6px 0 0; font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .figures dd.small { font-size: 12.5px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+    .more-wrap { position: relative; }
+    .more-wrap .pop { right: 0; top: 40px; }
+    /* Progress card */
+    .pg-jobs { padding: 10px 18px 12px; border-bottom: 1px solid var(--line); background: var(--slate-50); }
+    .pg-jobs .h { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .pg-jobs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .pg-jobs li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+    .pg-jobs li a { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+    .pg-jobs li .t { flex: 1; min-width: 0; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pg-line { display: flex; gap: 12px; align-items: flex-start; padding: 12px 18px; border-top: 1px solid var(--line-2); }
+    .pg-line:first-of-type { border-top: 0; }
+    .pg-line .name { font-weight: 600; color: var(--ink); font-size: 13.5px; }
+    .pg-line .name span { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+    .parts { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; font-size: 12.5px; }
+    .parts li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .parts .q { font-weight: 600; color: var(--ink); min-width: 10px; font-variant-numeric: tabular-nums; }
+    .parts a { color: var(--ink); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+    .parts .job { color: var(--muted); }
+    .parts .note { flex-basis: 100%; color: var(--text-2); }
+    .pg-added { padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12.5px; }
+    .pg-added h3 { font-size: 12.5px; font-weight: 650; }
+    .pg-tot { padding: 12px 18px; border-top: 1px solid var(--line); }
+    .pg-tot .tr { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13.5px; }
+    .pg-tot .tr.grand { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-weight: 700; color: var(--ink); }
+    .pg-tot p { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .b-gray { background: var(--slate-100); color: var(--text-2); }
+    /* Mark approved dialog */
+    .choices { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .choices .chip { border-style: solid; cursor: pointer; height: 32px; }
+    .choices .chip:hover { border-color: var(--canopy); color: var(--ink); }
+    .choices .chip[aria-pressed="true"] { border-color: #9fd8c4; background: var(--canopy-50); color: var(--canopy); }
+    .modal.inline-open { display: block; position: relative; left: auto; top: auto; transform: none; margin: 8px auto 0; box-shadow: var(--sh-pop); }
+    .modal-wrap { padding: 20px 0 8px; background: rgba(15, 23, 42, .06); border-radius: var(--r-lg); margin-top: 16px; }
+    .modal-wrap .cap { text-align: center; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    /* Settings */
+    .subtabs { margin: 14px 0 18px; }
+    .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .stages li { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-size: 13.5px; }
+    .stages li.fixed { background: var(--sunken); }
+    .choice-row { display: flex; gap: 8px; align-items: center; }
+    .choice-row + .choice-row { margin-top: 8px; }
+    .choice-row .grip { color: var(--faint); }
+    .set-split { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
+    .set-split aside { font-size: 12.5px; color: var(--muted); }
+    @media (max-width: 1000px) { .layout, .set-split { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .figures { grid-template-columns: 1fr 1fr; }
+      .figures > div:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
+      .figures > div:nth-child(4) { border-top: 1px solid var(--line); }
+      .pg-line { flex-wrap: wrap; }
+      .pg-line .acts { width: 100%; }
+    }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="quotes" data-crumbs="Quotes:quotes.html|Q-0002">
+<main class="content">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup state:</span>
+    <div class="seg" id="state-seg">
+      <button type="button" class="is-active" data-state-to="sent">Sent quote</button>
+      <button type="button" data-state-to="dialog">Mark approved</button>
+      <button type="button" data-state-to="picked">A choice tapped</button>
+      <button type="button" data-state-to="noted">Note missing</button>
+      <button type="button" data-state-to="nochoices">No choices set</button>
+      <button type="button" data-state-to="settings">Where they're edited</button>
+      <button type="button" data-state-to="split">Approved, split across jobs</button>
+      <button type="button" data-state-to="nojob">Approved, nothing done yet</button>
+    </div>
+  </div>
+
+  <p class="mock-note" data-only="sent"><strong>Mark approved stays a Secondary</strong> in the Client response card: a sent quote still has no Primary, since most clients approve through their link.</p>
+  <p class="mock-note" data-only="dialog">The dialog offers <strong>one-tap choices</strong> above the note. "Edit choices" opens Settings, for people who can change settings.</p>
+  <p class="mock-note" data-only="picked">Tapping a choice fills in the note. It can still be edited, here "on Tuesday" was added. Tapping another replaces it.</p>
+  <p class="mock-note" data-only="noted">The note stays required (QTE-05). Sending with none shows today's error.</p>
+  <p class="mock-note" data-only="nochoices">With every choice removed in Settings, the dialog is today's: who approved, and a note.</p>
+  <p class="mock-note" data-only="settings"><strong>Proposed home for the choices:</strong> Settings → Workflow → How you work, under the workflow card. Rename, reorder, remove or add. A new business starts with these three.</p>
+  <p class="mock-note" data-only="split"><strong>One card for the work:</strong> Progress now holds what the Jobs card showed. Its jobs, with status, sit at the top, and each line's parts link to the job holding them. The Jobs card is gone; the document below keeps its line list.</p>
+  <p class="mock-note" data-only="nojob">Approved with no job yet: every line is To do, with no job links. Create job stays the Primary (PLT-14).</p>
+
+  <!-- ===================== QUOTE PAGE ===================== -->
+  <section data-only="sent dialog picked noted nochoices split nojob" aria-label="Quote">
+    <div class="page-head">
+      <div>
+        <h1 data-only="sent dialog picked noted nochoices">Weekly mowing, spring</h1>
+        <h1 data-only="split nojob">Garden makeover</h1>
+        <p class="lede" data-only="sent dialog picked noted nochoices">Q-0002 for <a href="#">Sam Okafor</a>, 9 Oak Ave, Asheville, NC 28801 <span class="tag">Main location</span></p>
+        <p class="lede" data-only="split nojob">Q-0011 for <a href="#">Tom Becker</a>, 403 Maple Ct, Asheville, NC 28801 <span class="tag">Main location</span></p>
+      </div>
+      <div class="actions">
+        <span data-only="split"><a class="btn btn-secondary" href="#progress"><i data-i="job"></i>Jobs (2)</a></span>
+        <span data-only="split nojob"><button class="btn btn-primary"><i data-i="job"></i>Create job</button></span>
+        <span data-only="split"><button class="btn btn-secondary"><i data-i="invoice"></i>Invoice INV-0008</button></span>
+        <span data-only="split nojob"><button class="btn btn-secondary"><i data-i="dollar"></i>Take a deposit</button></span>
+        <span data-only="split"><button class="btn btn-secondary"><i data-i="plus"></i>Create progress invoice</button></span>
+        <span data-only="split"><button class="btn btn-secondary"><i data-i="clock"></i>Change order 1 sent</button></span>
+        <span data-only="nojob"><button class="btn btn-secondary"><i data-i="edit"></i>Change quote</button></span>
+        <span data-only="sent dialog picked noted nochoices"><button class="btn btn-secondary"><i data-i="edit"></i>Revise</button></span>
+        <button class="btn btn-secondary"><i data-i="send"></i>Send again</button>
+        <button class="btn btn-secondary"><i data-i="eye"></i>View as client</button>
+        <button class="btn btn-secondary"><i data-i="link"></i>Copy client link</button>
+        <div class="more-wrap">
+          <button class="btn btn-secondary btn-icon" data-pop="q-more" aria-label="More actions" aria-haspopup="menu"><i data-i="more"></i></button>
+          <div class="pop" id="q-more" role="menu">
+            <button class="menu-item"><i data-i="download"></i>Download PDF</button>
+            <button class="menu-item"><i data-i="copy"></i>Duplicate</button>
+            <button class="menu-item"><i data-i="users"></i>Duplicate for another client</button>
+            <button class="menu-item"><i data-i="archive"></i>Archive</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="stack-lg">
+        <section class="panel" aria-label="Summary">
+          <dl class="figures">
+            <div><dt>Status</dt>
+              <dd data-only="sent dialog picked noted nochoices"><span class="badge b-blue">Sent</span></dd>
+              <dd data-only="split nojob"><span class="badge b-green">Approved</span></dd>
+              <dd class="small" data-only="split">2 of 3 done</dd><dd class="small" data-only="nojob">0 of 3 done</dd></div>
+            <div><dt>Sent</dt><dd data-only="sent dialog picked noted nochoices">Dec 19, 2026</dd><dd data-only="split nojob">Nov 28, 2026</dd></div>
+            <div><dt>Valid until</dt><dd>Jan 18, 2027</dd></div>
+            <div><dt>Total</dt><dd class="money" data-only="sent dialog picked noted nochoices">$257.40</dd><dd class="money" data-only="split nojob">$2,895.75</dd></div>
+          </dl>
+        </section>
+
+        <!-- Progress: the one card for each line's work (approved quotes) -->
+        <section class="panel" id="progress" data-only="split nojob">
+          <div class="panel-head"><div><h2>Progress</h2><div class="sub" data-only="split">2 of 3 done</div><div class="sub" data-only="nojob">0 of 3 done</div></div></div>
+          <div class="pg-jobs" data-only="split">
+            <div class="h">Jobs (2)</div>
+            <ul aria-label="Jobs from this quote">
+              <li><a href="job.html">J-0020</a><span class="t">Planting beds</span><span class="badge b-green">Completed</span></li>
+              <li><a href="job.html">J-0021</a><span class="t">Garden lights (3 of 4)</span><span class="badge b-blue">Scheduled</span></li>
+            </ul>
+          </div>
+          <div aria-label="Where each service stands">
+            <div class="pg-line">
+              <div class="grow">
+                <div class="name">Planting beds <span>1</span></div>
+                <ul class="parts" data-only="split"><li><span class="badge b-green">Billed</span><a href="#">Invoice INV-0008</a><span class="job">· in <a href="job.html">J-0020</a></span></li></ul>
+                <ul class="parts" data-only="nojob"><li><span class="badge b-gray">To do</span><span class="job">· not in a job yet</span></li></ul>
+              </div>
+              <div class="acts" data-only="nojob"><button class="btn btn-secondary btn-sm">Not going ahead</button></div>
+            </div>
+            <div class="pg-line">
+              <div class="grow">
+                <div class="name">Garden lights <span>4</span></div>
+                <ul class="parts" data-only="split">
+                  <li><span class="q">3</span><span class="badge b-blue">Booked for Sun, Jan 3, 2027</span><span class="job">· in <a href="job.html">J-0021</a></span></li>
+                  <li><span class="q">1</span><span class="badge b-gray">To do</span><span class="job">· not in a job yet</span></li>
+                </ul>
+                <ul class="parts" data-only="nojob"><li><span class="badge b-gray">To do</span><span class="job">· not in a job yet</span></li></ul>
+              </div>
+              <div class="acts"><button class="btn btn-secondary btn-sm">Not going ahead</button></div>
+            </div>
+            <div class="pg-line">
+              <div class="grow">
+                <div class="name">Pergola <span>1</span></div>
+                <ul class="parts" data-only="split"><li><span class="badge b-gray">Not going ahead</span><span class="note">"You decided to wait until spring. We'll quote it again then."</span></li></ul>
+                <ul class="parts" data-only="nojob"><li><span class="badge b-gray">To do</span><span class="job">· not in a job yet</span></li></ul>
+              </div>
+              <div class="acts" data-only="split"><button class="btn btn-ghost btn-sm">Undo</button></div>
+              <div class="acts" data-only="nojob"><button class="btn btn-secondary btn-sm">Not going ahead</button></div>
+            </div>
+          </div>
+          <div class="pg-added" data-only="split">
+            <h3>Added during the work</h3>
+            <p class="t-muted mt-4">Path lighting timer, 1, <a href="job.html" style="color:var(--ink);text-decoration:underline">J-0021</a>: not billed yet</p>
+          </div>
+          <div class="pg-tot">
+            <div class="tr"><span>Approved</span><span class="money">$2,895.75</span></div>
+            <div class="tr" data-only="split"><span>Not going ahead</span><span class="money">−$1,930.50</span></div>
+            <div class="tr"><span>Billed so far</span><span class="money" data-only="split">$643.50</span><span class="money" data-only="nojob">$0.00</span></div>
+            <div class="tr grand"><span>Still expected</span><span class="money" data-only="split">$321.75</span><span class="money" data-only="nojob">$2,895.75</span></div>
+            <p>Amounts include tax. Billed so far is what the invoices sent so far charged.</p>
+          </div>
+        </section>
+
+        <section class="panel" data-only="split">
+          <div class="panel-head"><div><h2>Changes</h2><div class="sub">Each change keeps the version it replaced (see Revisions).</div></div></div>
+          <div class="panel-body row between t-sm" style="align-items:flex-start"><div><strong class="t-ink">Change order 1</strong> <span class="badge b-blue">Waiting for the client</span><div class="t-muted mt-4">Bird bath added<br>Sent Dec 19, 2026, 9:27 AM, answer by Jan 18, 2027</div></div><span class="money t-ink">+$160.88</span></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Client response</h2>
+            <span data-only="sent dialog picked noted nochoices"><button class="btn btn-secondary btn-sm" data-state-to="dialog"><i data-i="check"></i>Mark approved</button></span></div>
+          <div class="panel-body t-sm" data-only="split nojob">
+            <div class="t-ink"><strong>Approved</strong> Dec 19, 2026, 9:27 AM · recorded by Dana Whitaker for Tom Becker</div>
+            <div class="t-muted mt-4">Approved by phone</div>
+          </div>
+          <!-- The dialog, drawn in place so it shows in screenshots -->
+          <div class="modal-wrap" data-only="dialog picked noted nochoices">
+            <div class="cap">Mark approved, open</div>
+            <div class="modal inline-open" role="dialog" aria-labelledby="ma-title">
+              <div class="modal-head"><div><h2 id="ma-title">Mark quote Q-0002 approved</h2><p>For an approval your client gave you another way. It's recorded with your name and this note.</p></div><button class="icon-btn" data-state-to="sent" aria-label="Close"><i data-i="x"></i></button></div>
+              <div class="modal-body">
+                <div class="field"><label class="label" for="who">Who approved</label><input class="input" id="who" value="Sam Okafor"></div>
+                <div class="field"><label class="label" for="how">How they approved</label>
+                  <div class="choices" role="group" aria-label="Quick notes" data-only="dialog picked noted">
+                    <button type="button" class="chip" aria-pressed="false" data-fill="Approved by phone">Approved by phone</button>
+                    <button type="button" class="chip" aria-pressed="false" data-fill="Approved in person">Approved in person</button>
+                    <button type="button" class="chip" aria-pressed="false" data-fill="Approved by email">Approved by email</button>
+                  </div>
+                  <textarea class="textarea" id="how" rows="3" placeholder="e.g. Approved on the phone on Tuesday"></textarea>
+                  <p class="error-text" data-only="noted"><i data-i="alert" class="i-sm"></i>Add a note about how the client approved.</p>
+                  <p class="help" data-only="dialog picked noted">Tap one to fill in the note, then change it if you like. <a href="#settings" data-state-to="settings">Edit choices</a></p>
+                </div>
+              </div>
+              <div class="modal-foot"><button class="btn btn-ghost" data-state-to="sent">Cancel</button><button class="btn btn-primary" data-state-to="sent" data-done>Mark approved</button></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-body">
+            <table class="table">
+              <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead>
+              <tbody data-only="sent dialog picked noted nochoices"><tr><td class="primary">Spring cleanup</td><td class="num">1</td><td class="num money">$240.00</td><td class="num money">$240.00</td></tr></tbody>
+              <tbody data-only="split nojob">
+                <tr><td class="primary">Planting beds</td><td class="num">1</td><td class="num money">$600.00</td><td class="num money">$600.00</td></tr>
+                <tr><td class="primary">Garden lights</td><td class="num">4</td><td class="num money">$75.00</td><td class="num money">$300.00</td></tr>
+                <tr><td class="primary">Pergola</td><td class="num">1</td><td class="num money">$1,800.00</td><td class="num money">$1,800.00</td></tr>
+              </tbody>
+            </table>
+            <div class="totals mt-12" data-only="sent dialog picked noted nochoices"><div class="tr"><span>Subtotal</span><span class="money">$240.00</span></div><div class="tr"><span>Tax</span><span class="money">$17.40</span></div><div class="tr grand"><span>Total</span><span class="money">$257.40</span></div></div>
+            <div class="totals mt-12" data-only="split nojob"><div class="tr"><span>Subtotal</span><span class="money">$2,700.00</span></div><div class="tr"><span>Tax</span><span class="money">$195.75</span></div><div class="tr grand"><span>Total</span><span class="money">$2,895.75</span></div></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="stack-lg">
+        <section class="panel" data-only="split"><div class="panel-head"><h2>Invoices</h2></div>
+          <div class="panel-body row between t-sm"><div><div class="t-ink">INV-0008</div><div class="t-muted">Due Jan 2, 2027 · balance $643.50</div></div><span class="badge b-blue">Sent</span><strong class="money t-ink">$643.50</strong></div></section>
+        <section class="panel"><div class="panel-head"><div><h2>Sent</h2><div class="sub"><span data-only="sent dialog picked noted nochoices">Dec 19</span><span data-only="split nojob">Nov 28</span>, 2026, 9:25 AM by Dana Whitaker</div></div></div>
+          <div class="panel-body t-sm"><div>Emailed to client@example.com</div><div class="t-muted"><span data-only="sent dialog picked noted nochoices">Dec 19</span><span data-only="split nojob">Nov 28</span>, 2026, 9:25 AM by Dana Whitaker</div></div></section>
+        <section class="panel"><div class="panel-head"><h2>Activity</h2></div>
+          <div class="panel-body t-sm stack-sm">
+            <div data-only="split nojob"><div class="t-ink">Marked approved by Dana Whitaker for Tom Becker</div><div class="t-muted">Approved by phone · Dec 19, 2026, 9:27 AM</div></div>
+            <div><div class="t-ink">Emailed to client@example.com by Dana Whitaker</div><div class="t-muted">Dec 19, 2026, 9:25 AM</div></div>
+            <div><div class="t-ink">Created by Dana Whitaker</div><div class="t-muted">Dec 19, 2026, 9:25 AM</div></div>
+          </div></section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== SETTINGS → WORKFLOW → HOW YOU WORK ===================== -->
+  <section data-only="settings" aria-label="How you work">
+    <div class="page-head"><div><h1>Settings</h1><p class="lede">How Oakline Lawn &amp; Landscape appears to clients, and the defaults new quotes and invoices start from. <a href="#">Learn more</a></p></div></div>
+    <nav class="tabs" aria-label="Settings"><a href="#">Business</a><a href="#">Money</a><a href="#" class="is-active">Workflow</a><a href="#">Messages</a><a href="#">Plan and data</a></nav>
+    <div class="subtabs"><div class="seg"><button type="button" class="is-active">How you work</button><button type="button">Automations</button></div></div>
+    <div class="set-split">
+      <div class="stack-lg">
+        <section class="panel">
+          <div class="panel-head"><div><h2>How you work</h2><div class="sub">Switch off what you don't use. It's hidden, not deleted: switch it back on and everything is there.</div></div></div>
+          <div class="panel-body">
+            <ol class="stages">
+              <li><label class="check"><input type="checkbox" checked><span>Clients ask through a request form<br><span class="t-sm t-muted">Requests: new work from your request page and phone calls.</span></span></label></li>
+              <li><label class="check"><input type="checkbox" checked><span>I send quotes before the work<br><span class="t-sm t-muted">Quotes: clients approve the price online before you book it.</span></span></label></li>
+              <li class="fixed"><span class="t-strong">Jobs and visits</span><br><span class="t-sm t-muted">Always on: the work, and when you do it.</span></li>
+              <li class="fixed"><span class="t-strong">Invoices and payments</span><br><span class="t-sm t-muted">Always on: getting paid.</span></li>
+            </ol>
+            <div class="row mt-16" style="justify-content:flex-end"><button class="btn btn-primary">Save</button></div>
+          </div>
+        </section>
+        <section class="panel" id="approval-choices">
+          <div class="panel-head"><div><h2>Recording an approval</h2><div class="sub">One-tap notes in Mark approved, for a yes you got by phone, in person or by email. Tapping one fills in the note; you can still change it.</div></div></div>
+          <div class="panel-body">
+            <div id="choice-list">
+              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="Approved by phone" aria-label="Choice 1"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove Approved by phone"><i data-i="x"></i></button></div>
+              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="Approved in person" aria-label="Choice 2"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove Approved in person"><i data-i="x"></i></button></div>
+              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="Approved by email" aria-label="Choice 3"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove Approved by email"><i data-i="x"></i></button></div>
+            </div>
+            <button class="btn btn-secondary btn-sm mt-12"><i data-i="plus"></i>Add a choice</button>
+            <p class="help">Remove them all and Mark approved just asks for a note.</p>
+            <div class="row mt-16" style="justify-content:flex-end"><button class="btn btn-ghost">Cancel</button><button class="btn btn-primary" data-toast="Approval choices saved.">Save approval choices</button></div>
+          </div>
+        </section>
+      </div>
+      <aside>
+        <p>Switching a step off hides it from the menu, Home, the setup checklist, the tour and the buttons for new work. Nothing is deleted, and links to existing requests and quotes still work.</p>
+      </aside>
+    </div>
+  </section>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup only: states, and tapping a choice to fill the note.
+  const STATES = [...document.querySelectorAll("#state-seg [data-state-to]")].map((b) => b.dataset.stateTo);
+  const CRUMBS = { settings: ["Settings", "How you work"], split: ["Quotes", "Q-0011"], nojob: ["Quotes", "Q-0011"] };
+  const how = () => document.getElementById("how");
+  function press(text) { document.querySelectorAll(".choices .chip").forEach((c) => c.setAttribute("aria-pressed", c.dataset.fill === text)); }
+  function apply(state) {
+    document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(state); });
+    document.querySelectorAll("#state-seg button").forEach((x) => x.classList.toggle("is-active", x.dataset.stateTo === state));
+    how().value = state === "picked" ? "Approved by phone on Tuesday" : "";
+    how().classList.toggle("is-error", state === "noted");
+    press(state === "picked" ? "Approved by phone" : null);
+    const c = CRUMBS[state] || ["Quotes", "Q-0002"];
+    const nav = document.querySelector(".crumbs");
+    if (nav) { nav.querySelector("a").textContent = c[0]; nav.querySelector(".here").textContent = c[1]; }
+    document.querySelectorAll(".side-nav a").forEach((a) => a.classList.toggle("is-active", a.textContent.trim().startsWith(c[0])));
+    history.replaceState(null, "", `#${state}`);
+  }
+  document.addEventListener("click", (e) => {
+    const chip = e.target.closest(".choices .chip");
+    if (chip) { how().value = chip.dataset.fill; how().classList.remove("is-error"); press(chip.dataset.fill); how().focus(); return; }
+    const b = e.target.closest("[data-state-to]");
+    if (!b) return;
+    e.preventDefault();
+    apply(b.dataset.stateTo);
+    if (b.hasAttribute("data-done")) window.mockToast && window.mockToast("Q-0002 marked approved.");
+  });
+  const s = location.hash.slice(1);
+  const start = STATES.includes(s) ? s : "sent";
+  apply(start);
+  document.addEventListener("DOMContentLoaded", () => apply(start));
+</script>
+</body>
+</html>
