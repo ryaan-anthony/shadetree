@@ -236,6 +236,10 @@
           </table>
         </div>
       <% end %>
+      <%# PLT-26: a staff list that fits on one page keeps its count and drops Previous and Next. %>
+      <div class="mt-4"><%= pagination(page: 1, per_page: 20, total_count: 6, hide_links_on_one_page: true) %></div>
+      <p class="mt-2 text-sm2 text-muted">Staff lists pass <code>hide_links_on_one_page: true</code>: one page shows only its
+        "Showing" line (the five filtered lists do the same in <code>admin/shared/_list_pagination</code>).</p>
       <div class="mt-4 grid gap-4 md:grid-cols-2">
         <%= card flush: true do %>
           <ul class="list">

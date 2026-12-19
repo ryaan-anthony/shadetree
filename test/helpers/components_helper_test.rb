@@ -68,9 +68,16 @@ class ComponentsHelperTest < ActionView::TestCase
   test "PLT-26: pagination on one page keeps the summary and drops Previous and Next" do
     controller.request = ActionDispatch::TestRequest.create("PATH_INFO" => "/styleguide")
     controller.request.path_parameters = { controller: "styleguide", action: "show" }
-    render inline: "<%= pagination(page: 1, per_page: 20, total_count: 6, single_page: false) %><%= pagination(page: 1, per_page: 20, total_count: 6) %>"
-    assert_select ".pagination p", count: 2, text: /1–6.*of.*6/m
-    assert_select ".pagination-links", 1 # only where single_page isn't false (the operator console)
+    render inline: "<%= pagination(page: 1, per_page: 20, total_count: 6, hide_links_on_one_page: true) %>"
+    assert_select ".pagination p", /1–6.*of.*6/m
+    assert_select ".pagination-links", 0
+  end
+
+  test "PLT-26: by default (the operator console) a one-page list keeps Previous and Next" do
+    controller.request = ActionDispatch::TestRequest.create("PATH_INFO" => "/styleguide")
+    controller.request.path_parameters = { controller: "styleguide", action: "show" }
+    render inline: "<%= pagination(page: 1, per_page: 20, total_count: 6) %>"
+    assert_select ".pagination-links span[aria-disabled='true']", 2
   end
 
   test "flash tones map notice and alert" do

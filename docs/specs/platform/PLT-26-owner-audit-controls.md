@@ -49,6 +49,8 @@ C-5a, C-5b, I-4b).
 
 - Visible text labels in the top bar: PLT-23 decided it keeps today's look (owner, 2026-11-23).
 - Sticky action bars (PLT-27) and the builders' Send bar (PLT-28).
+- The operator console's pager: PLT-23 keeps that console unchanged, so it still shows
+  Previous and Next on one page.
 
 ## Decisions
 
