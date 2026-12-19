@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>New quote · Shadetree</title>
   <link rel="stylesheet" href="../assets/shadetree.css">
-  <!-- Specs: QTE-01 Quote builder, QTE-04 Send quote, CAT-03 item picker, CAT-04 taxes, BIL-03 usage hint, PLT-08 totals. -->
+  <!-- Specs: QTE-01 Quote builder, QTE-04 Send quote, CAT-03 item picker, CAT-04 taxes, BIL-03 usage hint, PLT-08 totals.
+       PLT-28 (owner, 2026-12-19): Send is in the Totals card and the phone bar only, not in the page header. See builder-totals.html. -->
   <style>
     .client-card { display: flex; gap: 12px; align-items: center; padding: 14px 18px; }
     .prop { display: flex; gap: 10px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--line-2); background: var(--slate-50); border-radius: 0 0 var(--r-lg) var(--r-lg); font-size: 13.5px; }
@@ -60,7 +61,6 @@
       .li td.c-name { grid-area: n; } .li td.c-qty { grid-area: q; } .li td.c-price { grid-area: p; } .li td.c-amt { grid-area: a; padding-top: 0; } .li td.c-rm { grid-area: r; }
       .li .rm { opacity: 1; }
       .mobile-bar { display: flex; position: sticky; bottom: 0; z-index: 25; background: #fff; border-top: 1px solid var(--line); padding: 10px 12px; margin: 16px -12px -88px; gap: 10px; align-items: center; }
-      .page-head .actions .btn-primary { display: none; }
       .prop { flex-wrap: wrap; }
       .prop .select { width: 100% !important; }
     }
@@ -76,7 +76,6 @@
     <div class="actions">
       <a class="btn btn-ghost" href="../client/quote.html" target="_blank"><i data-i="eye"></i>Preview as client</a>
       <button class="btn btn-secondary" data-toast="Draft saved">Save draft</button>
-      <button class="btn btn-primary" data-open="send"><i data-i="send"></i>Send quote</button>
     </div>
   </div>
 

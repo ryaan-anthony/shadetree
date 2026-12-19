@@ -48,6 +48,7 @@ states in place of marketing illustrations.
 | Sidebar plan card, proposal (2026-12-14) | `app/sidebar-plan-card.html` | BIL-05, BIL-06 |
 | Plan and Billing, round 2 proposal (2026-12-14) | `app/plan-v2.html` | BIL-01, BIL-04, BIL-05 |
 | Form actions and errors, proposal (2026-12-19) | `app/form-actions.html` | PLT-27 |
+| Builder totals and Send, proposal (2026-12-19) | `app/builder-totals.html` | PLT-28, QTE-01 |
 | Technician day + visit | `tech/my-day.html` | JOB-04 |
 | Client quote + approve | `client/quote.html` | PLT-12, QTE-03, QTE-05 |
 | Client invoice + pay | `client/invoice.html` | PAY-02, PAY-04 |
@@ -68,8 +69,9 @@ Shared across staff pages (in `assets/app.js`): sidebar with business switcher (
 - **The progress rail** (Requested → Quoted → Approved → Scheduled → Done → Invoiced → Paid)
   appears on documents, client pages and the marketing hero. It is the product's visual
   signature, and it shows exactly where each piece of work stands.
-- **Quote building stays on one page.** The catalog picker is inline, totals update live, and
-  mobile gets a sticky total + Send bar. The send dialog shows the usage cost ("uses 1 of 109").
+- **Quote building stays on one page.** The catalog picker is inline, totals update as you type
+  (the saved figures win), and Send sits under the total, with a sticky total + Send bar on
+  mobile, not in the page header (PLT-28). The send dialog shows the usage cost ("uses 1 of 109").
 - **Client pages use the business's brand** (rust in the samples). Shadetree shows up only as a
   small "Sent with Shadetree" mark, which paid plans can hide.
 - **Approval is a bottom sheet** with a typed signature and one checkbox, plus a clear success
