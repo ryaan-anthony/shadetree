@@ -99,7 +99,7 @@ apply now**. A quote's progress invoice asks on its draft.
 - **Apply all** takes everything that's left.
 - Under the field, **Remaining unapplied quote discount** says what's left for later invoices,
   $0.00 once this draft takes all of it. You can still change the amount until you send it: type
-  0 to take it later.
+  a smaller amount, or 0, to take the rest later (down to any minimum shown under the field).
 - Sometimes there's a minimum, because the work that's left can't take much more. The page tells
   you.
 - The last invoice that finishes the quote takes the rest, so your client always gets the whole
