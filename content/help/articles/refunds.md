@@ -32,7 +32,7 @@ Pay the client back yourself, then correct the payment so the invoice matches:
 3. Under **Why it's changing**, say why, like "Refunded $50" or "Check bounced".
 4. Press **Save changes** (or confirm the delete).
 
-The reason is kept in the invoice's history. If **Email a receipt** was ticked when you recorded
+The reason is kept in the invoice's history. If **Email a receipt** was checked when you recorded
 it, your client already has a receipt; tell them about the refund yourself.
 
 ## Refunded everything?

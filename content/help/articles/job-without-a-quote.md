@@ -36,7 +36,7 @@ Your crew logs what they did on each visit, under **The work** in **My day**. Se
 [Run your day from your phone with My day](run-your-day). When the last visit is done, you get an
 **All visits done** alert and the job shows a banner: press **Complete** and confirm how much of
 each item was done. Each amount must be under 1,000,000. One over 100,000 that isn't what was
-booked asks first: check it, tick **Yes, these are right** and press **Complete job** again.
+booked asks first: look it over, check **Yes, these are right** and press **Complete job** again.
 
 ## Change what a job covers
 

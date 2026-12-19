@@ -81,17 +81,17 @@ invoice-sent:
   digest: 9a1ea6b1362c922a2d787a92d2b55fb0bcf52816fe6ac73cdb8639fcefe57456
   captured_on: '2026-12-02'
 job-page:
-  digest: 910532e2c9b075400c19719ef87a49abd4fa51abf638fa2905c3f7ad82973a49
-  captured_on: '2026-12-12'
+  digest: 71ba4802ee101756a46a42776252528c02dd1cfea04bea59bf46d11c061fc846
+  captured_on: '2026-12-19'
 job-picker:
   digest: 8df7100777001f8f2097f6a1e17741872a7dfb8dee5c4816026b8ce005877236
   captured_on: '2026-12-02'
 job-repeat-card:
-  digest: 6e76638b7983f94f8b7f66e43da3c61efe67bc642547a60d7ebf140c3ec1da3d
-  captured_on: '2026-12-12'
+  digest: a919d65f2019e03d75134f8ec3cb92973e48a70b532d8234ec50451381dae780
+  captured_on: '2026-12-19'
 job-visits:
-  digest: 9e40936143b5d70249f0da169da0cac61c3762b5972d06cfa1f8ffc5f3c3349f
-  captured_on: '2026-12-02'
+  digest: 96db1ade10d70d7e3d31fde5bdd760701a76fae2c8ae98ab558a9bd5bce80121
+  captured_on: '2026-12-19'
 location-prices:
   digest: 1d15f80ab4cff1491271c31d3d74fbd79c3e1a5ae687764e47a52fd6ca202a2f
   captured_on: '2026-12-02'
@@ -117,8 +117,8 @@ notifications:
   digest: 7611a51da163d31d97dd7302f6ebab611cf8788e972e443beeb78247d56f307a
   captured_on: '2026-12-02'
 plan-change-summary:
-  digest: cf63382572116d37856e6dd98de8a66c259bd44ba1e0a2cd899ca405116cb767
-  captured_on: '2026-12-10'
+  digest: 7265f29c2e328d8426b85ccbab1cf1eb0661c43c62726cd525cac28cc2e9338c
+  captured_on: '2026-12-19'
 plan-page:
   digest: f217cc9b0c813a15edb2649778aa2ead5127ec1ca45d4a5d8b6f48c7f9b4b2c0
   captured_on: '2026-12-15'
@@ -129,8 +129,8 @@ progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-02'
 quote-builder:
-  digest: dd0d7b3dc30dd245c4023d5b154efa3f7de5139e1ccaef02b6e9f52096de5212
-  captured_on: '2026-12-12'
+  digest: 2d4772b8c993a27be088931b6141d51c2123725fe8287908fac6deccdcfca4df
+  captured_on: '2026-12-19'
 quote-changes-card:
   digest: 6eca780f3ae1a8c19f00b32086bff340dee3b01bd12246c91fb2190830ae527d
   captured_on: '2026-12-02'
@@ -144,8 +144,8 @@ quote-progress-card:
   digest: 65911bb8516dfd123cd5139a60f2d2e3ac796802bc41e8b5d5f8978fca38f717
   captured_on: '2026-12-02'
 quote-ready-for-review:
-  digest: 548f8780ffafc7318bb213354485a305c82e16459d8cc64f54ea01d7ab90f7c4
-  captured_on: '2026-12-12'
+  digest: a9fe5737ace22b4afc5807efb4a52810bfa70de91fd07f43f983db3e24781f92
+  captured_on: '2026-12-19'
 quote-repeat-card:
   digest: 5e58397cb9904649791bd11b977e67b61103719954cbd3dbc0cf2ce0ddf1d2f6
   captured_on: '2026-12-02'

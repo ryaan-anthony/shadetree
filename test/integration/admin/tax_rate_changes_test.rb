@@ -88,7 +88,7 @@ class Admin::TaxRateChangesTest < ActionDispatch::IntegrationTest
     patch admin_quote_path(@quote), params: builder_params(fresh(@quote), tax_rates: [ "", "County|1.0", "County|1.5" ]), as: :turbo_stream
     assert_response :success
     assert_equal [ BigDecimal("1.5") ], fresh(@quote).tax_rate_list.map(&:percent)
-    assert_match "County was ticked twice, at 1% and 1.5%. Kept 1.5% only", response.body
+    assert_match "County was checked twice, at 1% and 1.5%. Kept 1.5% only", response.body
   end
 
   test "a draft already holding a rate twice charges it once, says so, and saves it once (review SF1)" do

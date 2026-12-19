@@ -44,12 +44,12 @@ the visits they're on in **My day** on their phone.
 4. Under **Arrival**, choose **A window** (for example 1 to 3 pm), **A start time** or
    **Anytime that day**.
 5. Set the **Estimated hours**.
-6. Tick **Who's going**.
+6. Check **Who's going**.
 7. Add **Instructions for this visit** for your crew, and a **Note for the client** if you like.
    The instructions show on that visit, beside the job's own.
 8. Press **Schedule visit**.
 
-![Schedule a visit: pick the date and arrival, tick who's going, add instructions, then press Schedule visit](schedule-a-visit)
+![Schedule a visit: pick the date and arrival, check who's going, add instructions, then press Schedule visit](schedule-a-visit)
 
 ## Checks before it's booked
 
@@ -68,7 +68,7 @@ Closed days are checked only once your hours are set. Until then, the form says 
 ## Tell the client, or not
 
 If the client has an email address and you send visit emails, a box such as
-"Email Maria Lopez about this" is ticked, and they're emailed the date and time. Untick it to book without telling them this time.
+"Email Maria Lopez about this" is checked, and they're emailed the date and time. Uncheck it to book without telling them this time.
 Several quick changes arrive as one email a few minutes later.
 
 ## Move or change a visit

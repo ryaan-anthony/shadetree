@@ -11,9 +11,9 @@ screenshots:
 
 Your request form is a page of your own where new clients ask for a quote: what they need, where,
 when, and photos. Their request lands in **Requests**, and everyone with office access who keeps
-**New requests** ticked in their email settings gets an email.
+**New requests** checked in their email settings gets an email.
 
-![Request form settings: tick Take requests online, write an intro, choose the services, then press Save changes](request-form-settings)
+![Request form settings: check Take requests online, write an intro, choose the services, then press Save changes](request-form-settings)
 
 ## Turn it on
 
@@ -21,10 +21,10 @@ Your form is off until you turn it on. On a new business, **Turn it on** under *
 online** in **Set up your business** on **Home** does it in one press. Or:
 
 1. Open **Settings**, then **Request form**.
-2. Tick **Take requests online**. When it's off, the page shows your phone and email instead.
+2. Check **Take requests online**. When it's off, the page shows your phone and email instead.
    It's off too while requests are switched off in **How you work** (see
    [Choose how you work](choose-how-you-work)).
-3. Tick **Let search engines find your request page** if you want people searching for your
+3. Check **Let search engines find your request page** if you want people searching for your
    business to land on it.
 4. Add an **Intro**, shown at the top of the form: say how fast you reply, or what to include.
 5. Change the **Link name** if you like. It's the end of your link.

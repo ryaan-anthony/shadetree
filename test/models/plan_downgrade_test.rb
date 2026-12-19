@@ -142,7 +142,7 @@ class PlanDowngradeTest < ActiveSupport::TestCase
   test "ticking more people than the plan has room for is refused" do
     members = 6.times.map { join("P#{_1}", at: (10 - _1).days.ago) }
     error = assert_raises(PlanDowngrade::InvalidChoice) { PlanDowngrade.new(@business).choose!(to: plans(:pro), keep: members.map(&:uid), location: nil) }
-    assert_equal "Pro includes 5 people, counting the owners. Untick 2 more people to choose who stays.", error.message
+    assert_equal "Pro includes 5 people, counting the owners. Uncheck 2 more people to choose who stays.", error.message
     assert_equal({}, @business.reload.downgrade_choices)
   end
 

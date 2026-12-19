@@ -24,15 +24,15 @@ their quotes and invoices.
    it becomes their name. Names are kept exactly as you type them, so "MARGE HILL" or "marge
    hill" is how your client sees it in emails; a note says so, and **OK** hides it.
 3. Under **How to reach them**, add an email or a phone number: at least one. **Add email** and
-   **Add phone** add more. With several emails, like "Accounts payable" and "Facilities", tick
+   **Add phone** add more. With several emails, like "Accounts payable" and "Facilities", check
    **Send invoices to this email** on the one that pays: invoices and receipts go there, and
    everything else goes to the first email.
 4. Under **Properties**, add the **Street address** where the work happens. **Add property**
-   adds another. Tick **Billing address** on the one invoices are addressed to: it shows under
+   adds another. Check **Billing address** on the one invoices are addressed to: it shows under
    **Bill to** on their invoices.
 5. Add **Tags** if you group your clients, like "commercial, weekly", and any **Notes** for your
    team.
-6. Tick **Tax exempt** if no tax should be added to their quotes and invoices.
+6. Check **Tax exempt** if no tax should be added to their quotes and invoices.
 7. Press **Add client**.
 
 ![Add client: type their name, how to reach them and their street address, then press Add client](add-client-form)

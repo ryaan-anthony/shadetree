@@ -37,7 +37,9 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
       hint shows an example without the method.
 - [ ] Every save button names what it saves: the Business, Documents and Request form tabs,
       and the built-in email templates (today "Save changes" and "Save").
-- [ ] The Complete dialog's words agree with Reopen (see Open questions).
+- [ ] Every "tick", "ticked" and "untick" in the app and its help reads "check", "checked" and
+      "uncheck".
+- [ ] The Complete dialog's words agree with Reopen.
 - [ ] The invoice builder doesn't say a quote discount is "not applied yet" when the draft
       already applies all of it.
 - [ ] Everything above reads the same at 360 px.
@@ -47,13 +49,13 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
 - Which button is primary, and where actions sit (PLT-27, PLT-29).
 - Payment method defaults: PAY-05 decided there's none.
 
-## Open questions
+## Decisions
 
-- Complete dialog: JOB-09 decided "Completing is final" (the quantities), yet a job reopens
-  until it's invoiced. Keep the sentence, or add "You can reopen it until it's invoiced"?
-- "Tick", "ticked" and "untick" appear across the app. Change them to "check", "checked" and
-  "uncheck" everywhere, or keep them?
-- The quote discount label is 07-payments D6's wording. When the draft applies all of it,
-  should the field hide, or say "Quote discount applied"?
-- Names for the save buttons: "Save business details", "Save documents", "Save request form",
-  "Save email template"?
+- Complete dialog: keep "Completing is final" and add "You can reopen it until it's invoiced."
+  (owner, 2026-12-19).
+- "Tick / ticked / untick" become "check / checked / uncheck" app-wide, as US wording (owner,
+  2026-12-19).
+- When the draft applies the whole quote discount, the "Quote discount not applied yet" field
+  hides: the totals already show the "Quote discount" line (owner, 2026-12-19).
+- The save buttons are named "Save business details", "Save documents", "Save request form" and
+  "Save email template" (owner, 2026-12-19).

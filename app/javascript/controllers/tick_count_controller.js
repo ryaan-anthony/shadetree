@@ -15,7 +15,7 @@ export default class extends Controller {
 
     const ticked = this.boxTargets.filter((box) => box.checked).length
     const over = ticked > this.maxValue
-    this.outputTarget.textContent = `${ticked} of ${this.maxValue} places ticked${over ? `: untick ${ticked - this.maxValue}` : ""}`
+    this.outputTarget.textContent = `${ticked} of ${this.maxValue} places checked${over ? `: uncheck ${ticked - this.maxValue}` : ""}`
     this.outputTarget.classList.toggle(this.outputTarget.dataset.overClass || "text-danger", over)
   }
 }

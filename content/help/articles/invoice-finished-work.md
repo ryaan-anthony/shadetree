@@ -45,7 +45,7 @@ Not finished yet? You can bill part of the work first with a progress invoice. S
 
 ## Take tax off one invoice
 
-On the draft, untick **Taxed** on the lines that shouldn't have tax, or untick the rate under
+On the draft, uncheck **Taxed** on the lines that shouldn't have tax, or uncheck the rate under
 **Tax** in the totals. This changes only this invoice; your tax settings stay as they are.
 
 ## Send it
@@ -75,10 +75,10 @@ When you're paid by cash, check, card on your own reader, a payment app or bank 
 3. Choose **How they paid**: **Cash**, **Check**, **Card (in person)**, the payment app they
    used, **Bank transfer** or **Other**.
 4. Add a **Reference**, like the check number, if you like.
-5. Leave **Email a receipt** ticked to send your client what was received and what's left to pay.
+5. Leave **Email a receipt** checked to send your client what was received and what's left to pay.
 6. Press **Record payment**.
 
-![Record a payment: enter the amount, date received and how they paid, keep Email a receipt ticked, then press Record payment](record-a-payment)
+![Record a payment: enter the amount, date received and how they paid, keep Email a receipt checked, then press Record payment](record-a-payment)
 
 The invoice's **Balance** goes down. When it reaches zero, the invoice is **Paid**.
 

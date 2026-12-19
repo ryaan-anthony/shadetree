@@ -30,11 +30,11 @@ all done, and payments.
 ## Choose what comes by email
 
 1. On **Notifications**, press **Email settings**.
-2. Under **Email me when**, tick what you also want by email, such as **New requests**,
-   **Quote approved** or **Online payments**. Untick the rest.
+2. Under **Email me when**, check what you also want by email, such as **New requests**,
+   **Quote approved** or **Online payments**. Uncheck the rest.
 3. Press **Save**.
 
-![Email settings: tick what you also want by email, then press Save](email-settings)
+![Email settings: check what you also want by email, then press Save](email-settings)
 
 Everything still shows under the bell. Emails start once you've confirmed your email address.
 Your choices are yours alone, and for this business only.

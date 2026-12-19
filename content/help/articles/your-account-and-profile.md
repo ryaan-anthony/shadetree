@@ -32,9 +32,9 @@ one.
 
 ## Sign in, and if you forget your password
 
-- On the sign-in page, enter your email and password and press **Sign in**. Tick
+- On the sign-in page, enter your email and password and press **Sign in**. Check
   **Keep me signed in** on your own device to stay signed in for 4 weeks.
-- Tick **Show password** to see what you've typed.
+- Check **Show password** to see what you've typed.
 - Forgot it? Press **Forgot password?**, enter your email, and press **Send reset link**. The page
   then says **Check your email**. Open the link in the email, choose a **New password**, and press
   **Save password and sign in**. You land on your Home page. If the link has expired, press
@@ -71,7 +71,7 @@ People who manage the team (Owners and Admins) can change others' profiles from 
 Clients see profiles only if the business turns that on:
 
 1. Open **Settings**, then **Messages**.
-2. Under **Team profiles**, tick **Show team profiles to clients**.
+2. Under **Team profiles**, check **Show team profiles to clients**.
 3. Press **Save team profiles**.
 
 Clients then see the photo, first name, title and work phone of the people going, never a last
