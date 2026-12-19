@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home for a new business (proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: ACC-12 Home for a new business: the next step first (owner audit 2026-12-19, D-1a to
+    D-2b). Built on ACC-05's checklist, ACC-08's tour offer and INS-01's Home. The owner's answers
+    (2026-12-19):
+      - The checklist shows its progress plus the next step, and "All steps" opens the rest.
+      - The order stays: checklist, then today (the month's figures sit between them, as now).
+      - The next step's button is green, as the checklist card's own Primary. Home still has no
+        page Primary.
+      - The checklist's foot (test quote, sample preview, archive test client) goes inside "All
+        steps".
+      - While the tour offer shows, its button is Secondary, so the next step is the one green
+        button.
+      - "Schedule a visit" in Today's empty state is Secondary and opens the schedule; members
+        who can't schedule see only the text. A technician's Home doesn't change.
+    The step titles, texts and buttons are today's (SetupChecklist); only the layout changes.
+    The state switcher at the top is for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+
+    .tour { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px; margin-bottom: 16px; }
+    .tour .ic { width: 40px; height: 40px; border-radius: 50%; background: var(--canopy-50); color: var(--canopy); display: flex; align-items: center; justify-content: center; flex: none; }
+    .tour .txt { flex: 1; min-width: 190px; }
+    .tour h2 { font-size: 14.5px; font-weight: 650; }
+
+    .setup .progress { display: flex; align-items: center; gap: 12px; padding: 12px 18px 4px; }
+    .setup .progress .meter { flex: 1; max-width: 320px; }
+    .next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 10px 18px 14px; padding: 14px 16px; border: 1px solid var(--canopy-100); background: var(--canopy-50); border-radius: var(--r); }
+    .next .lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--canopy); }
+    .next .t { font-size: 15px; font-weight: 650; color: var(--ink); margin-top: 1px; }
+    .next .d { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+    .next .grow { min-width: 200px; }
+    .toggle { display: flex; align-items: center; gap: 6px; width: 100%; padding: 10px 18px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
+    .toggle:hover { background: #fafbfc; }
+    .toggle .i { transition: transform .15s; }
+    .toggle[aria-expanded="true"] .i { transform: rotate(180deg); }
+    .toggle .t-muted { font-weight: 500; }
+    .steps { border-top: 1px solid var(--line); }
+    .steps .list > li { flex-wrap: wrap; }
+    .steps .step-body { flex: 1; min-width: 180px; }
+    .steps .step-act { margin-left: auto; }
+    .tick { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #cbd5e1; flex: none; display: flex; align-items: center; justify-content: center; }
+    .tick.is-done { border: 0; background: var(--canopy); color: #fff; }
+    .tick.is-done .i { width: 14px; height: 14px; }
+    li.done .st { color: var(--muted); text-decoration: line-through; text-decoration-color: #cbd5e1; }
+    li.is-next { background: var(--canopy-50); }
+    li.is-next .tick { border-color: var(--canopy); }
+    .pill-next { font-size: 11px; font-weight: 700; color: var(--canopy); background: #fff; border: 1px solid var(--canopy); border-radius: 9px; padding: 0 7px; margin-left: 6px; vertical-align: 1px; }
+    .opt-h { padding: 10px 18px 4px; border-top: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .foot { border-top: 1px solid var(--line); padding: 10px 18px; display: grid; gap: 8px; font-size: 13px; }
+    .foot > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+
+    .figs { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .figs > div { padding: 14px 20px; }
+    .figs > div + div { border-left: 1px solid var(--line); }
+    .figs .k { font-size: 12.5px; color: var(--muted); }
+    .figs .v { font-size: 20px; font-weight: 650; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .figs .d { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+    .today-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+    .today-row > .today { flex: 2 1 30rem; min-width: 0; }
+    .today-row > .owed { flex: 1 1 15rem; min-width: 0; padding: 16px 18px; }
+    .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+    .people section { padding: 12px 18px; border-bottom: 1px solid var(--line-2); }
+    .people h3 { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .people li { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; padding: 3px 0; }
+    .people ul { list-style: none; margin: 4px 0 0; padding: 0; }
+    .empty { padding: 28px 20px; }
+    .empty p { margin-bottom: 12px; }
+    .annot { margin-top: 18px; font-size: 12.5px; color: var(--muted); border-left: 3px solid #cbd5e1; padding: 2px 0 2px 10px; }
+    @media (max-width: 720px) {
+      .figs { grid-template-columns: 1fr; }
+      .figs > div + div { border-left: 0; border-top: 1px solid var(--line); }
+      .next { margin: 10px 14px 12px; }
+      .next .btn { width: 100%; justify-content: center; }
+      .steps .step-act { margin-left: 36px; }
+    }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="home" data-crumbs="Home" data-state="new">
+<main class="content">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup state:</span>
+    <div class="seg" id="state-seg">
+      <button type="button" class="is-active" data-state-to="new">New business</button>
+      <button type="button" data-state-to="later">Further along, visits today</button>
+      <button type="button" data-state-to="extras">Required steps done</button>
+      <button type="button" data-state-to="hidden">Checklist hidden</button>
+      <button type="button" data-state-to="nocal">Role without the calendar</button>
+      <button type="button" data-state-to="tech">Technician</button>
+    </div>
+  </div>
+
+  <div class="page-head">
+    <div>
+      <h1 data-only="new later extras hidden nocal">Good morning, Dana</h1>
+      <h1 data-only="tech">Good morning, Leo</h1>
+      <p class="lede">Here’s where Oakline Lawn &amp; Landscape stands.</p>
+    </div>
+  </div>
+
+  <!-- ACC-08: offered once; it still points at the checklist card. -->
+  <section class="panel tour" data-only="new" aria-labelledby="tour-h">
+    <span class="ic"><i data-i="map"></i></span>
+    <div class="txt"><h2 id="tour-h">New here? Take a quick look around</h2><p class="t-sm t-muted">A short tour of the main screens. Stop whenever you like.</p></div>
+    <div class="row gap-8"><button class="btn btn-secondary" data-toast="Tour started">Take a 2-minute tour</button><button class="btn btn-secondary">Skip</button></div>
+  </section>
+
+  <!-- ACC-12: progress, the next step (the card's own green button), then "All steps". -->
+  <section class="panel setup" id="setup-checklist" data-only="new later" aria-labelledby="setup-h">
+    <div class="panel-head" style="border-bottom:0;padding-bottom:0">
+      <div><h2 id="setup-h">Set up your business</h2></div>
+      <button class="btn btn-ghost btn-sm" aria-label="Hide the setup checklist" data-set-state="hidden">Hide</button>
+    </div>
+    <div class="progress">
+      <div class="meter" role="progressbar" aria-labelledby="setup-progress" aria-valuemin="0" aria-valuemax="6" data-progress><span></span></div>
+      <span class="t-sm t-muted nowrap" id="setup-progress"><span data-only="new">2 of 6 done</span><span data-only="later">5 of 6 done</span></span>
+    </div>
+
+    <div class="next" data-only="new" id="setup-next-quote">
+      <div class="grow">
+        <div class="lbl">Next step</div>
+        <div class="t">Send your first quote</div>
+        <div class="d">Pick the client, add services, send it by email or as a link.</div>
+      </div>
+      <a class="btn btn-primary" href="quote-builder.html">Create a quote</a>
+    </div>
+    <div class="next" data-only="later" id="setup-next-payment">
+      <div class="grow">
+        <div class="lbl">Next step</div>
+        <div class="t">Record a payment (or get paid online)</div>
+        <div class="d">Mark what they paid on the invoice: cash, check or card.</div>
+      </div>
+      <a class="btn btn-primary" href="invoice.html">Record a payment</a>
+    </div>
+
+    <button type="button" class="toggle" aria-expanded="false" aria-controls="all-steps" id="all-toggle">
+      <span>All steps</span><span class="t-muted">· 6 to get started, 3 optional</span><i data-i="chevron-down" class="i-sm" style="margin-left:auto"></i>
+    </button>
+    <div class="steps" id="all-steps" hidden>
+      <ol class="list" style="margin:0;padding:0">
+        <li class="done"><span class="tick is-done"><i data-i="check"></i></span><div class="step-body"><div class="t-strong st">Add your services and prices</div><div class="t-sm t-muted">Mowing, edging, leaf cleanup and more, ready to price.</div></div></li>
+        <li class="done"><span class="tick is-done"><i data-i="check"></i></span><div class="step-body"><div class="t-strong st">Add a client</div><div class="t-sm t-muted">A name and a phone number or email is enough.</div></div></li>
+        <li data-step="quote"><span class="tick"></span><div class="step-body"><div class="t-strong st">Send your first quote<span class="pill-next" data-only="new">Next</span></div><div class="t-sm t-muted">Pick the client, add services, send it by email or as a link.</div></div><a class="btn btn-secondary btn-sm step-act" href="quote-builder.html" data-only="new">Create a quote</a></li>
+        <li data-step="approved"><span class="tick"></span><div class="step-body"><div class="t-strong st">Get a quote approved</div><div class="t-sm t-muted">Your client approves it from the link in their email. Agreed on the phone? Record their approval on the quote.</div></div><a class="btn btn-secondary btn-sm step-act" href="quotes.html" data-only="new">Open the quote</a></li>
+        <li data-step="schedule"><span class="tick"></span><div class="step-body"><div class="t-strong st">Schedule the job</div><div class="t-sm t-muted">Book a visit for the approved work: the day, the time, and who’s going.</div></div><a class="btn btn-secondary btn-sm step-act" href="job.html" data-only="new">Schedule it</a></li>
+        <li data-step="payment"><span class="tick"></span><div class="step-body"><div class="t-strong st">Record a payment (or get paid online)<span class="pill-next" data-only="later">Next</span></div><div class="t-sm t-muted" data-only="new">Send the invoice from the job, then mark what they paid, or let them pay online from it.</div><div class="t-sm t-muted" data-only="later">Mark what they paid on the invoice: cash, check or card.</div></div><a class="btn btn-secondary btn-sm step-act" href="job.html" data-only="new">Invoice the job</a><a class="btn btn-secondary btn-sm step-act" href="invoice.html" data-only="later">Record a payment</a></li>
+      </ol>
+      <p class="opt-h" id="setup-optional">Optional, when you’re ready</p>
+      <ul class="list" aria-labelledby="setup-optional" style="margin:0;padding:0">
+        <li><span class="tick"></span><div class="step-body"><div class="t-strong st">Get paid online</div><div class="t-sm t-muted">Clients pay by card, Apple Pay or Google Pay from the invoice, straight to your own Stripe account.</div></div><a class="btn btn-secondary btn-sm step-act" href="#">Set up payments</a></li>
+        <li><span class="tick"></span><div class="step-body"><div class="t-strong st">Take requests online</div><div class="t-sm t-muted">Customers can ask for work from a page of your own. It’s off until you turn it on.</div></div><button class="btn btn-secondary btn-sm step-act">Turn it on</button></li>
+        <li><span class="tick"></span><div class="step-body"><div class="t-strong st">Set your hours</div><div class="t-sm t-muted">So the schedule can warn you about visits on days you’re closed.</div></div><a class="btn btn-secondary btn-sm step-act" href="#">Set your hours</a></li>
+      </ul>
+      <!-- ACC-05 / #618: the card's foot, now inside "All steps" (owner, 2026-12-19). -->
+      <div class="foot">
+      <div data-only="new"><span class="t-muted">See it the way your clients will: it comes to your own inbox.</span><button class="btn btn-secondary btn-sm"><i data-i="send"></i>Send a test quote to yourself</button></div>
+      <div><span class="t-muted">Want a look without sending anything?</span><a class="t-strong" href="../client/quote.html"><i data-i="eye" class="i-sm"></i> Preview a sample quote</a></div>
+      <div data-only="later"><span class="t-muted">Done trying it out? Your test client and its quotes go to Archived (unsent drafts are deleted).</span><button class="btn btn-ghost btn-sm">Archive test client</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACC-05: once the required steps are done, only the optional ones stay (unchanged). -->
+  <section class="panel setup" data-only="extras" aria-labelledby="setup-x-h">
+    <div class="panel-head">
+      <div><h2 id="setup-x-h">You’re set up</h2><div class="sub">A few more things, when you’re ready.</div></div>
+      <button class="btn btn-ghost btn-sm" aria-label="Hide the setup checklist" data-set-state="hidden">Hide</button>
+    </div>
+    <div class="steps" style="border-top:0"><ul class="list" style="margin:0;padding:0">
+      <li><span class="tick"></span><div class="step-body"><div class="t-strong">Get paid online</div><div class="t-sm t-muted">Clients pay by card, Apple Pay or Google Pay from the invoice, straight to your own Stripe account.</div></div><a class="btn btn-secondary btn-sm step-act" href="#">Set up payments</a></li>
+      <li><span class="tick"></span><div class="step-body"><div class="t-strong">Set your hours</div><div class="t-sm t-muted">So the schedule can warn you about visits on days you’re closed.</div></div><a class="btn btn-secondary btn-sm step-act" href="#">Set your hours</a></li>
+    </ul></div>
+  </section>
+
+  <div data-only="hidden" class="mb-16"><button class="btn btn-ghost btn-sm" data-set-state="new">Show setup checklist</button></div>
+
+  <!-- INS-01: the month, then today beside what clients owe (order unchanged). -->
+  <section class="panel figs mt-16" aria-label="How this month is going" data-only="new later extras hidden nocal">
+    <div><div class="k">Clients served this month</div><div class="v"><span data-only="new hidden nocal">0</span><span data-only="later">2</span><span data-only="extras">7</span></div><div class="d">of 10 on Free · resets Jan 1</div></div>
+    <div><div class="k">Approval rate</div><div class="v"><span data-only="new hidden nocal">–</span><span data-only="later">100%</span><span data-only="extras">80%</span></div></div>
+    <div><div class="k">Payments received</div><div class="v money"><span data-only="new hidden nocal later">$0.00</span><span data-only="extras">$1,240.00</span></div></div>
+  </section>
+
+  <div class="today-row mt-16">
+    <!-- Empty, for members who can schedule: the new button. -->
+    <section class="panel today" id="todays-visits" data-only="new hidden extras" aria-labelledby="today-h">
+      <div class="panel-head"><div><h2 id="today-h">Today’s visits</h2><div class="sub">0 visits · times in Eastern Time</div></div><a class="btn btn-ghost btn-sm" href="schedule.html">Schedule</a></div>
+      <div class="empty">
+        <div class="empty-icon"><i data-i="calendar"></i></div>
+        <h3>Nothing booked today</h3>
+        <p>Visits booked for today show up here, by person.</p>
+        <a class="btn btn-secondary" href="schedule.html"><i data-i="plus"></i>Schedule a visit</a>
+      </div>
+    </section>
+    <!-- Empty, for a role with office work but no calendar: the text only. -->
+    <section class="panel today" data-only="nocal" aria-labelledby="today-n-h">
+      <div class="panel-head"><div><h2 id="today-n-h">Today’s visits</h2><div class="sub">0 visits · times in Eastern Time</div></div></div>
+      <div class="empty">
+        <div class="empty-icon"><i data-i="calendar"></i></div>
+        <h3>Nothing booked today</h3>
+        <p>Visits booked for today show up here, by person.</p>
+      </div>
+    </section>
+    <!-- With visits: unchanged. -->
+    <section class="panel today" data-only="later" aria-labelledby="today-l-h">
+      <div class="panel-head"><div><h2 id="today-l-h">Today’s visits</h2><div class="sub">3 visits · times in Eastern Time</div></div><a class="btn btn-ghost btn-sm" href="schedule.html">Schedule</a></div>
+      <div class="people">
+        <section><h3>Dana Whitaker</h3><ul><li><a href="job.html">Hannah Brooks</a><span class="t-sm" style="color:var(--canopy)">Done</span></li><li><a href="job.html">Test Client (you)</a><span class="t-sm t-muted">Arrive 1–3 pm</span></li></ul></section>
+        <section><h3>Not assigned</h3><ul><li><a href="job.html">Kim Okafor</a><span class="t-sm t-muted">Anytime</span></li></ul></section>
+      </div>
+    </section>
+    <section class="panel owed" data-only="later extras">
+      <div class="t-sm t-muted">Clients owe you</div>
+      <div class="v money" style="font-size:20px;font-weight:650;color:var(--ink);margin-top:4px">$480.00</div>
+      <a class="btn btn-secondary btn-sm mt-12" href="invoices.html">See invoices</a>
+    </section>
+
+    <!-- A technician's Home: unchanged (no checklist, their own day). -->
+    <section class="panel today" data-only="tech" aria-labelledby="today-t-h">
+      <div class="panel-head"><div><h2 id="today-t-h">Your visits today</h2><div class="sub">0 · times in Eastern Time</div></div><a class="btn btn-ghost btn-sm" href="../tech/my-day.html">Your day <i data-i="arrow-right" class="i-sm"></i></a></div>
+      <p class="t-sm t-muted" style="padding:16px 18px">Nothing booked for you today.</p>
+    </section>
+  </div>
+
+  <p class="annot" data-only="new">Mockup note: at 1280 the checklist card is about 240 px tall collapsed (700 today), so the month’s figures and Today’s visits start on the first screen. At 360 it’s about 300 px (1,350 today), and the month’s figures start on the first screen. “All steps” opens every step with its done state and its button, as today, the next step marked there too, then the test quote and sample preview. The tour offer’s button is Secondary, so the next step is the one green button. The tour still finds the card.</p>
+  <p class="annot" data-only="nocal">Mockup note: a custom role with office work but no calendar sees no checklist (Owners only) and only the text in “Nothing booked today”.</p>
+  <p class="annot" data-only="tech">Mockup note: unchanged. A technician sees no checklist and no month figures.</p>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup only: states and the "All steps" disclosure.
+  const STATES = [...document.querySelectorAll("[data-state-to]")].map((b) => b.dataset.stateTo);
+  const DONE = { new: 2, later: 5 };
+  function apply(state) {
+    document.body.dataset.state = state;
+    document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(state); });
+    document.querySelectorAll("#state-seg button").forEach((x) => x.classList.toggle("is-active", x.dataset.stateTo === state));
+    const done = DONE[state];
+    if (done) {
+      const bar = document.querySelector("[data-progress]");
+      bar.setAttribute("aria-valuenow", done);
+      bar.firstElementChild.style.width = `${(done / 6) * 100}%`;
+      document.querySelectorAll("#all-steps [data-step]").forEach((li, i) => {
+        const isDone = i + 2 < done;
+        li.classList.toggle("done", isDone);
+        li.classList.toggle("is-next", i + 2 === done);
+        li.querySelector(".tick").classList.toggle("is-done", isDone);
+        li.querySelector(".tick").innerHTML = isDone ? '<i class="i" data-i="check"></i>' : "";
+      });
+      window.renderIcons();
+    }
+  }
+  function open(on) {
+    document.getElementById("all-steps").hidden = !on;
+    document.getElementById("all-toggle").setAttribute("aria-expanded", on);
+  }
+  document.getElementById("state-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-state-to]"); if (b) apply(b.dataset.stateTo); });
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-set-state]"); if (b) apply(b.dataset.setState); });
+  document.getElementById("all-toggle").addEventListener("click", () => open(document.getElementById("all-steps").hidden));
+  const [s, t] = location.hash.slice(1).split("-");
+  apply(STATES.includes(s) ? s : "new");
+  if (t === "all") open(true);
+</script>
+</body>
+</html>

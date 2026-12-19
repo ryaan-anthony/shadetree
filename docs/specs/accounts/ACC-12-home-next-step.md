@@ -27,10 +27,11 @@ and today's work easier to reach. Triage:
 ## Acceptance criteria
 
 - [ ] The checklist marks the first step that isn't done as the next one, and that step stands
-      out from the others (see Open questions for how).
-- [ ] Where today's work and the month's figures sit, and how tall the checklist is at 1280
-      and 360 px, follow the Open questions. Whatever is chosen, nothing is cut off at 360 px.
-- [ ] Every step stays reachable, with its done state and its action, as today (ACC-05).
+      out from the others with a green button (see Decisions).
+- [ ] The checklist shows its progress and the next step; "All steps" opens the rest. Home's
+      order stays: checklist, then today (see Decisions). Nothing is cut off at 360 px.
+- [ ] Every step stays reachable under "All steps", with its done state and its action, as
+      today (ACC-05).
 - [ ] "Nothing booked today" offers a button to schedule a visit for members who can schedule,
       and only the text for those who can't.
 - [ ] A technician's Home doesn't change.
@@ -41,11 +42,16 @@ and today's work easier to reach. Triage:
 
 - New checklist steps.
 
-## Open questions
+## Decisions
 
-- **(blocking)** Collapse the checklist to its progress and the next step, with "All steps"
-  to open the rest? Or keep every step showing, with the next one marked?
-- Keep Home's order (checklist, then today, from #289's implementation notes), or put today's
-  visits first while setup is unfinished?
-- Should the next step's button be a Primary? PLT-14 decided Home has no page-level Primary
-  (owner, 2026-11-22), so this would be the checklist card's own, if at all.
+- The checklist shows its progress plus the next step, and "All steps" opens the rest (owner,
+  2026-12-19).
+- The order stays: checklist, then today (owner, 2026-12-19).
+- The next step's button is green, as the checklist card's own Primary. Home still has no page
+  Primary (owner, 2026-12-19).
+- The checklist's foot ("Send a test quote to yourself", "Preview a sample quote", "Archive
+  test client") goes inside "All steps" (owner, 2026-12-19).
+- While the tour offer shows, its button ("Take a 2-minute tour") is Secondary, so the next
+  step's is the one green button (owner, 2026-12-19).
+- "Schedule a visit" in "Nothing booked today" is Secondary and opens the schedule (owner,
+  2026-12-19).
