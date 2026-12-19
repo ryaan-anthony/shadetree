@@ -16,7 +16,8 @@ an approval given by phone or in person. On a sent quote, "Mark approved" is a s
 in a card, and its note must be typed each time. Second, an approved quote lists the same
 lines three times: in Jobs, in Progress and in the document. Make recording an approval quick,
 and show each line's work in one place. Triage:
-[owner audit triage](../../audits/owner-ux-audit-triage.md) (Q-3a, Q-3d, Q-5c).
+[owner audit triage](../../audits/owner-ux-audit-triage.md) (Q-3a, Q-3d, Q-5c). Mockup:
+[quote-approval](../../mockups/app/quote-approval.html).
 
 ## User stories
 
@@ -25,10 +26,16 @@ and show each line's work in one place. Triage:
 
 ## Acceptance criteria
 
-- [ ] Mark approved offers the one-tap choices the Open questions settle, if any. A choice
-      fills in the note, which can still be edited. The note stays required (QTE-05).
-- [ ] An approved quote shows each line's job and progress in one card. The client document
-      below keeps its line list, and nothing else is repeated (PLT-20).
+- [ ] "Mark approved" stays a Secondary in the Client response card; a sent quote has no
+      Primary (PLT-14).
+- [ ] Mark approved offers one-tap choices. A choice fills in the note, which can still be
+      edited. The note stays required (QTE-05). With no choices, it asks for a note as today.
+- [ ] The business edits its choices (add, rename, reorder, remove) in Settings → Workflow, in
+      a "Recording an approval" card under How you work, and the dialog links there for people
+      who can change settings. A new business starts with "By phone", "In person" and "By email".
+- [ ] An approved quote shows each line's job and progress in the Progress card, with the
+      quote's jobs and their status. The Jobs card goes. The client document below keeps its
+      line list, and nothing else is repeated (PLT-20).
 - [ ] The one card keeps everything Jobs and Progress show today: each line's job links, done,
       to do, "Not going ahead", billed and still expected.
 - [ ] Quotes split across jobs, change orders and quotes with nothing done yet read correctly.
@@ -40,10 +47,13 @@ and show each line's work in one place. Triage:
 - The quote page's Primary for approved quotes (PLT-14 Decisions).
 - Duplicate "Send again" (PLT-29).
 
-## Open questions
+## Decisions
 
-- Should "Mark approved" be a sent quote's Primary? PLT-14 decided a sent quote has none
-  (owner, 2026-11-22). Most clients approve through their link.
-- Should Mark approved offer one-tap choices at all (the report suggests by phone, in person,
-  by email)? If so, which, and are they the business's to edit?
-- Which card keeps the merged view: Jobs or Progress?
+- "Mark approved" isn't a sent quote's Primary: it keeps PLT-14's "none" (owner, 2026-12-19).
+- Mark approved offers one-tap choices, and the business can edit them (owner, 2026-12-19).
+- The merged line-by-line view lives in the Progress card; the job links move into it
+  (owner, 2026-12-19).
+- The choices are edited in Settings → Workflow, in a "Recording an approval" card under How
+  you work (owner, 2026-12-19).
+- A new business starts with the choices "By phone", "In person" and "By email"
+  (owner, 2026-12-19).
