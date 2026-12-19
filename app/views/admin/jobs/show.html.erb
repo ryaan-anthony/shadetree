@@ -164,7 +164,7 @@
         <ul class="list border-t border-line" id="job-payments" aria-label="Payments">
           <% job_payments.each do |payment| %>
             <li class="text-sm2"><%= icon "dollar-sign", class: "size-4 text-faint" %>
-              <span class="min-w-0 flex-1 break-words text-subtle"><%= payment.online? ? "Paid online, #{payment.method_detail || "card"}" : payment.method_label %> · <%= payment.invoice.number %> · <%= local_date(payment.received_on) %><%= " · #{payment.reference}" if payment.reference && payment.recorded? %><%= " · #{payment.adjustment_label}" if payment.adjustment_label %></span>
+              <span class="min-w-0 flex-1 break-words text-subtle"><%= payment.online? ? "Paid online, #{payment.method_detail || "card"}" : payment.method_with_reference %> · <%= payment.invoice.number %> · <%= local_date(payment.received_on) %><%= " · #{payment.adjustment_label}" if payment.adjustment_label %></span>
               <span class="money font-semibold text-ink"><%= money(payment.amount) %></span></li>
           <% end %>
         </ul>

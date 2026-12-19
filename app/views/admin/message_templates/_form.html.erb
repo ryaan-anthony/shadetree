@@ -1,4 +1,4 @@
-<%# locals: (template:, url:, method:, preview_url:, editable:, preview_records:, save_label: "Save") -%>
+<%# locals: (template:, url:, method:, preview_url:, editable:, preview_records:, save_label: "Save email template") -%>
 <%# NTF-03: the template editor, for a catalog email or one of the business's own templates. %>
 <%= form_with model: template, url:, method:,
               data: { controller: "template-editor", template_editor_url_value: preview_url,

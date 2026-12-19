@@ -215,7 +215,7 @@ class AccessibilityTest < ApplicationSystemTestCase
 
   test "Back to a page that had a toast says nothing again" do
     visit edit_admin_business_path(tab: "documents")
-    click_on "Save changes"
+    click_on "Save documents"
     assert_selector "#announcer", text: "Settings saved.", visible: :all
     click_on "Taxes" # a Turbo visit; the page with the toast is cached
     assert_selector "h2", text: "Tax rates"
@@ -233,7 +233,7 @@ class AccessibilityTest < ApplicationSystemTestCase
 
   test "a toast after a Turbo visit is copied into the page's live region" do
     visit edit_admin_business_path(tab: "documents")
-    click_on "Save changes"
+    click_on "Save documents"
     assert_selector "#flash .toast:not([role])", text: "Settings saved." # read through #announcer, not twice
     assert_selector "#announcer[role=status]", text: "Settings saved.", visible: :all
     assert_selector "nav[aria-label=Settings] a[aria-current=page]", text: "Quotes, jobs & invoices"

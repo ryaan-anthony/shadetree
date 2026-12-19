@@ -1,0 +1,4 @@
+<%# locals: (invoice:, range:) -%>
+<%# PLT-25 (owner, 2026-12-19): what's left of the quote's discount for later invoices once this
+    draft applies its share. What's owed to the client isn't left for anyone: the hint says so. %>
+Remaining unapplied quote discount: <%= money(Money.new([ range[:left] - range[:applied] - range[:owed].to_i, 0 ].max, invoice.currency)) %>

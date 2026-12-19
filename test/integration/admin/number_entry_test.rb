@@ -86,6 +86,7 @@ class Admin::NumberEntryTest < ActionDispatch::IntegrationTest
     assert_nil flash[:alert]
     follow_redirect!
     assert_select "[data-modal-open-value=true] #job-complete"
+    assert_select "#job-complete", /Completing is final: anything not done stays off this job\. You can reopen it until it's invoiced\./ # PLT-25
     assert_select "#job-complete-confirm", /Is 500,000 for Gutters right\?/
     assert_select "#job-complete input[name='done[#{@job_line.id}]'][value='500000']"
     assert_not_equal "completed", fresh(@job).status

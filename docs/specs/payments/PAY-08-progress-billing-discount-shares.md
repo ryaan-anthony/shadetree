@@ -35,13 +35,13 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
       quantity, and every claim billed, cancelled or Not going ahead). The quote shows
       "Over-billed $X" and the next invoice for the quote credits it the same way (progress, then
       over-billed, before tax; deposits after tax, PAY-07).
-- [x] Any invoice billing part of a quote with a discount (a job's, the quote's, progress) asks
-      how much of it to apply now: "Quote discount not applied yet: $X. Apply now: [$0]", Apply all.
-      A percent discount counts as the quote's discount in dollars. It starts at $0 and goes up
-      to what's left; a minimum applies when the work left after it can't absorb the rest ("At
-      least $X now: the work left after this invoice can take only $Y"), so the last invoice
-      takes all of it. Plain dollars only ("40,00" and "1e3" are refused); an amount held to the
-      range says so. It changes only on a draft; a void returns it. Before tax, as its own row
+- [x] Any invoice billing part of a quote with a discount (a job's, the quote's, progress) asks how
+      much of it to apply now: "Quote discount not applied yet: $X. Apply now: [$0]", Apply all (on
+      a draft: D6, PLT-25). A percent discount counts as the quote's discount in dollars. It starts
+      at $0 and goes up to what's left; a minimum applies when the work left after it can't absorb
+      the rest ("At least $X now: the work left after this invoice can take only $Y"), so the last
+      invoice takes all of it. Plain dollars only ("40,00" and "1e3" are refused); an amount held to
+      the range says so. It changes only on a draft; a void returns it. Before tax, as its own row
       ("Quote discount"), off the lines charged; per group (taxed, untaxed), its part, minimum and
       maximum are on its own lines and later work (one already short never refuses progress).
       *Progress from the quote page asks on the draft.* Too big a staff discount blocks sending.
