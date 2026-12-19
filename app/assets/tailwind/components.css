@@ -525,6 +525,9 @@
      mode draws where the ring (a box-shadow) is dropped. */
   .shell { min-height: 100vh; background: var(--color-canvas); }
   .staff svg { stroke-width: 1.75; }
+  /* PLT-26: a filter's label beside its select (the Clients list's Tag and Sort by), so the box
+     lines up with the search box. */
+  .staff .label-inline { flex: none; font-size: var(--type-small); font-weight: 600; color: var(--color-ink); white-space: nowrap; }
   /* SH-052: notes keep their line breaks (the whitespace-pre-line utility), and a long unbroken run
      (a pasted link) wraps inside its card. An attribute selector, so the utility isn't a kit class. */
   .staff [class~="whitespace-pre-line"] { overflow-wrap: anywhere; }
@@ -730,10 +733,10 @@
   .staff .quote-line-more[open] > summary { display: flex; }
   .staff .quote-line-more-toggle { display: flex; align-items: center; gap: 0.25rem; min-height: 1.5rem; cursor: pointer; font-size: var(--type-small); font-weight: 600; color: var(--color-subtle); }
   .staff .quote-line-more-toggle:hover { color: var(--color-ink); }
-  .staff .quote-line-more-toggle > svg { width: 0.875rem; height: 0.875rem; flex: none; transition: transform 0.12s; }
+  .staff .quote-line-more-toggle > svg { flex: none; transition: transform 0.12s; }
   .staff .quote-line-more[open] > .quote-line-more-toggle > svg { transform: rotate(90deg); }
-  .staff .quote-line-more:has(textarea:placeholder-shown) .quote-line-more-filled,
-  .staff .quote-line-more:not(:has(textarea:placeholder-shown)) .quote-line-more-empty { display: none; }
+  .staff .quote-line-more:not([data-filled]) .quote-line-more-filled,
+  .staff .quote-line-more[data-filled] .quote-line-more-empty { display: none; }
   .quote-totals { display: grid; gap: 0.375rem; font-size: 0.875rem; }
   .quote-totals > div { display: flex; justify-content: space-between; gap: 1rem; color: var(--color-subtle); }
   .quote-totals dd { color: var(--color-ink); }

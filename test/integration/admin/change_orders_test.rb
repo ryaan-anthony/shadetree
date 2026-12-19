@@ -474,4 +474,13 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     end
     assert_equal "sent", order.status
   end
+
+  test "PLT-26: a locked line with no description says Description, not Add a description" do
+    as_business(@business) { QuoteChangeOrder.start!(@quote, by: @owner) }
+    get edit_admin_quote_change_order_path(@quote, order)
+    assert_response :success
+    locked = css_select("#line-t summary").first
+    assert_equal "Description", locked.at_css(".quote-line-more-empty").text.squish
+    assert_select ".quote-line-more-empty", text: "Add a description" # the template for a new line
+  end
 end
