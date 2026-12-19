@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Preview: quote Q-0004 (PLT-30 proposal)</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: PLT-30 "Previews: see what the client will see before it goes" (owner audit, 2026-12-19),
+    the draft quote part. Drawn from today's draft preview (the client's quote page with a
+    "Preview." banner). Changes (owner, 2026-12-19, and the spec's criteria):
+      - A bar at the top, kept in view as you scroll, with "Back to the quote" (to the builder)
+        and "Send quote" (to the Send page). Its words are today's preview banner's.
+      - The client's Approve, Ask for changes and Decline show, inert, as on a sent quote's
+        preview, so the owner sees the whole page the client gets.
+      - The builder's "Preview as client" opens this in the same tab, not a new one, so "Back to
+        the quote" returns to the builder (owner, 2026-12-19).
+      - Nothing here records a view or an answer as the client's.
+    The state switcher is for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    body { --brand: #9a3412; --brand-ink: #fff; --brand-soft: #fdeee4; }
+    .mock-states { max-width: 760px; margin: 12px auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); }
+    .mock-note { max-width: 760px; margin: 8px auto 0; padding: 10px 12px; border-left: 3px solid var(--canopy); background: var(--canopy-50); border-radius: 0 var(--r) var(--r) 0; font-size: 12.5px; color: var(--text-2); }
+    .mock-note strong { color: var(--ink); }
+    .pv-bar { position: sticky; top: 0; z-index: 30; background: var(--blue-50); border-bottom: 1px solid var(--blue-100); color: #1e3a8a; }
+    .pv-bar .cl-wrap { display: flex; align-items: center; gap: 12px; min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
+    .pv-bar p { flex: 1; font-size: 13.5px; }
+    .pv-bar .btns { display: flex; gap: 8px; flex: none; }
+    .pv-bar .hint { display: block; font-size: 12px; color: var(--muted); }
+    .q-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; font-size: 13.5px; }
+    .q-meta dt { font-size: 12px; color: var(--muted); }
+    .q-meta dd { margin: 2px 0 0; color: var(--ink); }
+    .respond { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+    .respond .btn { pointer-events: none; }
+    @media (max-width: 640px) {
+      .pv-bar .cl-wrap { flex-wrap: wrap; }
+      .pv-bar p { flex-basis: 100%; }
+      .pv-bar .btns { width: 100%; }
+      .pv-bar .btns .btn { flex: 1; }
+      .q-meta { grid-template-columns: 1fr 1fr; }
+      .respond { flex-direction: column-reverse; }
+    }
+  </style>
+</head>
+<body class="cl">
+<div class="pv-bar" role="region" aria-label="Preview">
+  <div class="cl-wrap">
+    <p><strong>Preview.</strong> This is what your client sees. Previews aren't counted as views.<span class="hint" id="no-lines-hint" data-only="nolines">Add at least one line before sending.</span></p>
+    <div class="btns">
+      <a class="btn btn-secondary" href="../app/quote-builder.html"><i data-i="arrow-left"></i>Back to the quote</a>
+      <a class="btn btn-primary" href="../app/send-preview.html" data-only="lines"><i data-i="send"></i>Send quote</a>
+      <span data-only="nolines"><button class="btn btn-primary" disabled aria-describedby="no-lines-hint" style="opacity:.55;cursor:not-allowed"><i data-i="send"></i>Send quote</button></span>
+    </div>
+  </div>
+</div>
+<div class="mock-states" role="group" aria-label="Mockup state">
+  <span>Mockup state:</span>
+  <div class="seg" id="state-seg">
+    <button type="button" class="is-active" data-state-to="lines">Draft quote</button>
+    <button type="button" data-state-to="nolines">Draft with no lines yet</button>
+  </div>
+</div>
+<p class="mock-note" data-only="lines">The preview now opens in the same tab as the builder. The bar stays at the top as you scroll. <strong>Back to the quote</strong> returns to the builder; <strong>Send quote</strong> opens the Send page, as the builder's Send does. The client's buttons below show, inert.</p>
+<p class="mock-note" data-only="nolines">With no lines, the page shows what a client would get today: the list's headings and a $0.00 total. <strong>Send quote</strong> is off, and says why, as the builder does today.</p>
+
+<header class="cl-head" style="margin-top:12px">
+  <div class="cl-wrap">
+    <span class="cl-logo">OL</span>
+    <div class="grow"><div class="t-strong">Oakline Lawn &amp; Landscape</div><div class="t-xs t-muted">Main location · (555) 380-4410</div></div>
+  </div>
+</header>
+
+<main class="cl-wrap" style="padding-top:20px;padding-bottom:16px">
+  <article class="cl-card cl-pad">
+    <div class="t-sm t-muted">Quote Q-0004</div>
+    <h1 style="font-size:22px" class="mt-4">Quote for Riverside HOA</h1>
+    <dl class="q-meta">
+      <div><dt>Prepared for</dt><dd>Riverside HOA<br>Riverside Homeowners Assoc.</dd></div>
+      <div><dt>Property</dt><dd>1 Riverside Dr<br>Asheville, NC 28801</dd></div>
+      <div><dt>Prepared on</dt><dd>Dec 19, 2026</dd></div>
+      <div><dt>Valid until</dt><dd>Jan 18, 2027</dd></div>
+    </dl>
+    <table class="line-items mt-24">
+      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead>
+      <tbody data-only="lines">
+        <tr><td class="t-strong">Spring cleanup</td><td class="num">1</td><td class="num money">$450.00</td><td class="num money">$450.00</td></tr>
+        <tr><td class="t-strong">Mulch</td><td class="num">1</td><td class="num money">$225.00</td><td class="num money">$225.00</td></tr>
+        <tr><td class="t-strong">Edging</td><td class="num">2</td><td class="num money">$62.50</td><td class="num money">$125.00</td></tr>
+      </tbody>
+    </table>
+    <div class="totals mt-16" data-only="lines">
+      <div class="tr"><span>Subtotal</span><span class="money">$800.00</span></div>
+      <div class="tr"><span>Discount</span><span class="money">−$50.00</span></div>
+      <div class="tr"><span>State sales tax (6.25%)</span><span class="money">$46.88</span></div>
+      <div class="tr"><span>County (1%)</span><span class="money">$7.50</span></div>
+      <div class="tr grand"><span>Total</span><span class="money">$804.38</span></div>
+    </div>
+    <div class="totals mt-16" data-only="nolines">
+      <div class="tr"><span>Subtotal</span><span class="money">$0.00</span></div>
+      <div class="tr grand"><span>Total</span><span class="money">$0.00</span></div>
+    </div>
+    <div class="mt-24"><div class="t-strong">Terms</div><p class="t-sm t-muted mt-4">Prices are valid for 30 days. We'll confirm the visit date once you approve.</p></div>
+  </article>
+
+  <section class="cl-card cl-pad t-center">
+    <h2 style="font-size:16px">Total <span class="money" data-only="lines">$804.38</span><span class="money" data-only="nolines">$0.00</span></h2>
+    <p class="t-sm t-muted mt-4">Valid until Jan 18, 2027</p>
+    <div class="respond" inert>
+      <button type="button" class="btn btn-secondary" tabindex="-1">Ask for changes</button>
+      <button type="button" class="btn btn-secondary" tabindex="-1">Decline quote</button>
+      <button type="button" class="btn btn-brand" tabindex="-1">Approve quote</button>
+    </div>
+    <p class="t-sm t-muted mt-8">Your client answers here. The buttons don't work in the preview.</p>
+    <p class="mt-12"><a class="t-sm t-strong" href="#"><i data-i="download" class="i-sm"></i> Download PDF</a></p>
+    <div class="row mt-16" style="justify-content:center;flex-wrap:wrap"><span class="btn btn-secondary"><i data-i="phone"></i>Call (555) 380-4410</span><span class="btn btn-secondary"><i data-i="mail"></i>Email us</span></div>
+    <p class="t-xs t-muted mt-8"><i data-i="clock" class="i-sm"></i> Mon–Fri 8 am–5 pm · Sat 8 am–12 pm</p>
+  </section>
+  <div class="cl-powered">Sent using Shadetree. Report this page · Privacy (Shadetree)</div>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup only: states.
+  const STATES = ["lines", "nolines"];
+  function apply(state) {
+    document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(state); });
+    document.querySelectorAll("#state-seg button").forEach((x) => x.classList.toggle("is-active", x.dataset.stateTo === state));
+    history.replaceState(null, "", `#${state}`);
+  }
+  document.getElementById("state-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-state-to]"); if (b) apply(b.dataset.stateTo); });
+  const s = location.hash.slice(1);
+  apply(STATES.includes(s) ? s : "lines");
+</script>
+</body>
+</html>
