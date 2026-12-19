@@ -80,6 +80,10 @@ users, which conflicts with the "clients never sign in" principle.
 | D6 | One search box across clients, quotes, jobs and invoices is later; each list searches itself (PLT-19) (owner, 2026-12-01, #503). | Owners mostly look for a client first; the lists already search. |
 | D7 | Custom fields on clients: not for Free (nor the retired Starter, #615); revisit for Pro or Business (owner, 2026-12-01, #503). | Notes and tags cover the common cases. |
 
+### Owner UI/UX audit (2026-12-19)
+- **R21** Adding a client takes as few keystrokes as possible (browser autofill, the
+  country's own address wording), and the list shows enough contact detail to call or email
+  without opening the client.
 ## Specifications
 
 | ID | Title | Milestone | Depends on |
@@ -91,6 +95,7 @@ users, which conflicts with the "clients never sign in" principle.
 | [CLI-05](../specs/clients/CLI-05-client-timeline.md) | Client timeline | M4 | CLI-01, QTE-06, JOB-01, PAY-01 |
 | [CLI-06](../specs/clients/CLI-06-client-import.md) | Client CSV import | M5 | CLI-01 |
 | [CLI-07](../specs/clients/CLI-07-request-assignment.md) | Assign and schedule requests | M6 | CLI-04, JOB-02, NTF-02 |
+| [CLI-08](../specs/clients/CLI-08-faster-client-entry.md) | Clients: faster entry and a fuller list | M1 | CLI-01, CLI-02 |
 
 ## Backlog (M6)
 

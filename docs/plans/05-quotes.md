@@ -67,6 +67,9 @@ client's side and treated signatures as a separate legal-compliance epic.
 - **R19** Every quote renders as a branded PDF that matches the web view and is suitable for
   printing and attaching.
 
+### Owner UI/UX audit (2026-12-19)
+- **R24** An approval given by phone or in person is recorded in a couple of taps, and an
+  approved quote shows each line's work in one place.
 ## Decisions
 
 | # | Decision | Rationale |
@@ -93,6 +96,7 @@ client's side and treated signatures as a separate legal-compliance epic.
 | [QTE-08](../specs/quotes/QTE-08-auto-approved-services.md) | Services technicians send without review | M6 | QTE-07, CAT-03, BIL-03 |
 | [QTE-09](../specs/quotes/QTE-09-quote-progress-for-clients.md) | Quote progress for clients | M6 | JOB-09, PAY-06, PAY-08, CLI-05 |
 | [QTE-10](../specs/quotes/QTE-10-change-orders.md) | Change orders | M6 | QTE-06, JOB-09, QTE-09, PAY-06 |
+| [QTE-11](../specs/quotes/QTE-11-approval-and-work-card.md) | Quote page: quicker approval, and one card for the work | M6 | QTE-05, JOB-09, QTE-09, PLT-29 |
 
 ## Backlog (M6)
 
