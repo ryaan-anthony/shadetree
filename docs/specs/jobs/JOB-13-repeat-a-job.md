@@ -23,18 +23,18 @@ their record of what was agreed, with the price of each visit.
 
 ## Acceptance criteria
 
-- [ ] With Quotes off, New job has JOB-10's Repeat card (how often, first visit, end, arrival,
+- [x] With Quotes off, New job has JOB-10's Repeat card (how often, first visit, end, arrival,
       who's going). A job made from a request, with nothing booked yet, gets it from its page.
       Office access only (technicians refused, tested).
-- [ ] The job is the first visit; each later one is its own job with a copy of the first job's
+- [x] The job is the first visit; each later one is its own job with a copy of the first job's
       work as it was set up, made, skipped, stopped and billed per occurrence exactly as JOB-10.
       Changing or completing the first job doesn't change the visits still to come.
-- [ ] The client gets one "Your schedule" email (JOB-10's rules) with how often, the price of each
+- [x] The client gets one "Your schedule" email (JOB-10's rules) with how often, the price of each
       visit and the coming dates. It and what was held back are in the series' history.
-- [ ] The first job's page shows the series (done, upcoming, skipped, missed) with Skip and Stop
+- [x] The first job's page shows the series (done, upcoming, skipped, missed) with Skip and Stop
       visits; each visit's job links to it.
-- [ ] Turning Quotes back on doesn't change running series; BIL-02 counts each visit as JOB-10.
-- [ ] Erasing the client stops the series and forgets its copy of the work. Another business's
+- [x] Turning Quotes back on doesn't change running series; BIL-02 counts each visit as JOB-10.
+- [x] Erasing the client stops the series and forgets its copy of the work. Another business's
       series are not found. Works at 360 px. Help: "Repeat work on a schedule".
 
 ## Out of scope
