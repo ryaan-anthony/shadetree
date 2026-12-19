@@ -3,7 +3,9 @@ import { Controller } from "@hotwired/stimulus"
 // PAY-08's "Apply now" for the quote's discount.
 // - fill: Apply all. Fills the field and tells the form it changed, so an autosaving form (the
 //   builder) saves it as if it had been typed; submit: send the form too (the create dialog).
-// - select: on focus, the amount is selected, so typing replaces it.
+// - select: on focus, the amount is selected, so typing replaces it. Just after Apply all, a focus
+//   the user didn't make (Turbo putting it back where it was when an earlier save's reply lands)
+//   goes back to the button, so focus stays where they pressed (PLT-25).
 // - applied: the amount that applies after a save (the server holds it to the range). It's put in
 //   the field only while nobody's typing there: never under the caret, else on blur.
 //
@@ -16,7 +18,15 @@ export default class extends Controller {
   static targets = ["field", "applied"]
   static values = { value: String, submit: Boolean }
 
-  fill() {
+  disconnect() {
+    clearTimeout(this.forget)
+  }
+
+  fill(event) {
+    this.pressed = event?.currentTarget
+    clearTimeout(this.forget)
+    this.forget = setTimeout(() => (this.pressed = null), 1000)
+    for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => (this.pressed = null), { once: true, capture: true })
     this.fieldTarget.value = this.valueValue
     this.fieldTarget.dispatchEvent(new Event("input", { bubbles: true }))
     this.fieldTarget.dispatchEvent(new Event("change", { bubbles: true }))
@@ -24,6 +34,7 @@ export default class extends Controller {
   }
 
   select(event) {
+    if (this.pressed?.isConnected && event.target === this.fieldTarget) return this.pressed.focus()
     event.target.select()
   }
 

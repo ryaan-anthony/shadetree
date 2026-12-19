@@ -57,7 +57,7 @@ erase-client:
   digest: 3c71650897c537bd8f1a0788ed94c2c9ba243dc2024c95af5ff27137b580a5e5
   captured_on: '2026-12-02'
 final-invoice-credit:
-  digest: 68c2a60ef7e4a35d419ce551d65253b17bca914772ac1280000ad7bed9c91df0
+  digest: fabd63f381899ccce826179f4bbca3c2555143a155a9f9476e95b2e243f7f75c
   captured_on: '2026-12-19'
 home-get-set-up:
   digest: c6960c53e0f3d219d21f1f8944bf12aa245cc7104da5828a4bde568aafe1df12

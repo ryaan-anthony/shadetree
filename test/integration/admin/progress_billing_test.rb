@@ -184,7 +184,8 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     invoice = as_business(@business) { Invoice.last }
     assert_equal 250_00, invoice.quote_discount_share_cents
     get edit_admin_invoice_path(invoice)
-    assert_select "#quote_discount_field label", /Quote discount not applied yet: \$300\.00\. Apply now/
+    assert_select "#quote_discount_field label", "Quote discount to apply now"
+    assert_select "#quote_discount_remaining", /Remaining unapplied quote discount: \$50\.00/
     assert_select "#invoice_quote_discount_applied[value=?]", "250.00"
 
     patch admin_invoice_path(invoice), params: { invoice: { quote_discount_applied: "0" } }, as: :turbo_stream
@@ -196,13 +197,14 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     assert_match "$4,000.00 was held to the most this invoice can take, $300.00.", response.body
     patch admin_invoice_path(invoice), params: { invoice: { quote_discount_applied: "40,00" } }, as: :turbo_stream
     assert_match "Quote discount: “40,00” isn&#39;t an amount. Type dollars and cents, like 1,250.00.", response.body
-    assert_select "turbo-stream[target=quote_discount_label]", 0, "#493: a refused save doesn't redraw it"
+    assert_select "turbo-stream[target=quote_discount_remaining]", 0, "#493: a refused save doesn't redraw it"
     assert_equal 300_00, invoice.reload.quote_discount_share_cents, "refused, not guessed at"
     assert gutters
   end
 
-  # PLT-25 (owner, 2026-12-19): no "not applied yet" beside the totals' "Quote discount" line.
-  test "the quote's discount field hides while the draft applies all that's left" do
+  # PLT-25 (owner, 2026-12-19): the field stays, so "Apply later" is always there, and nothing says
+  # "not applied yet" beside the totals' "Quote discount": what's left unapplied shows under it.
+  test "the quote's discount field stays when the draft applies all of it, with what's left unapplied under it" do
     as_business(@business) do
       @quote.line_items.build(key: "g", name: "Gutters", quantity: 1, position: 1).tap { _1.unit_price = "100" }.save!
       @quote.update_columns(discount_kind: "amount", discount_amount_cents: 300_00)
@@ -212,12 +214,16 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     post admin_job_invoices_path(roof, discount: "all")
     first = as_business(@business) { Invoice.last }
     get edit_admin_invoice_path(first)
-    assert_select "#quote_discount_field[class~='has-[[data-all-applied]]:hidden']"
-    assert_select "#quote_discount_applied[data-all-applied]", "300.00"
+    assert_select "#quote_discount_field:not([hidden]) input#invoice_quote_discount_applied[value='300.00'][aria-describedby='quote_discount_remaining quote_discount_hint']"
+    assert_select "#quote_discount_field", text: /not applied yet/, count: 0
+    assert_select "#quote_discount_remaining", "Remaining unapplied quote discount: $0.00"
+    assert_select "#quote_totals", /Quote discount/
+
     patch admin_invoice_path(first), params: { invoice: { quote_discount_applied: "250" } }, as: :turbo_stream
-    assert_select "turbo-stream[target=quote_discount_applied] template #quote_discount_applied:not([data-all-applied])", 1, "some is left for later"
+    assert_select "turbo-stream[target=quote_discount_remaining] template", /Remaining unapplied quote discount: \$50\.00/
+    assert_select "turbo-stream[target=invoice_quote_discount_applied]", 0, "the field itself is never redrawn"
     patch admin_invoice_path(first), params: { invoice: { quote_discount_applied: "all" } }, as: :turbo_stream
-    assert_select "turbo-stream[target=quote_discount_applied] template #quote_discount_applied[data-all-applied]", 1
+    assert_select "turbo-stream[target=quote_discount_remaining] template", /Remaining unapplied quote discount: \$0\.00/
 
     as_business(@business) do
       first.reload.update!(quote_discount_applied: "200")
@@ -225,13 +231,9 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
       gutters.reload.complete!(by: users(:one))
     end
     post admin_job_invoices_path(gutters)
-    last = as_business(@business) { Invoice.last }
-    get edit_admin_invoice_path(last)
-    assert_select "#quote_discount_applied[data-all-applied]", "100.00"
-    assert_select "#quote_totals", /Quote discount/
-
-    patch admin_invoice_path(last), params: { invoice: { quote_discount_applied: "0" } }, as: :turbo_stream
-    assert_select "turbo-stream[target=quote_discount_applied] template #quote_discount_applied:not([data-all-applied])", 1, "held to the minimum: the hint says so"
+    get edit_admin_invoice_path(as_business(@business) { Invoice.last })
+    assert_select "#invoice_quote_discount_applied[value='100.00']"
+    assert_select "#quote_discount_remaining", "Remaining unapplied quote discount: $0.00"
   end
 
   test "a shortfall's discount the last invoice can't take: owed to the client on the quote page and that invoice, with no progress rows" do

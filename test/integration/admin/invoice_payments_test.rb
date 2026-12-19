@@ -66,6 +66,11 @@ class Admin::InvoicePaymentsTest < ActionDispatch::IntegrationTest
     assert_no_match "Check Check", response.body
     get admin_job_path(job)
     assert_select "#job-payments li", /Check #1042 · #{@invoice.number}/
+
+    payment = as_business(@business) { fresh.payments.find_by!(reference: "Check #1042") }
+    patch admin_invoice_payment_path(@invoice, payment), params: { payment: { reference: "#1042" }, reason: "Tidied" }
+    follow_redirect!
+    assert_select "li", /Payment changed: \$50\.00, check \(Check #1042\), received .* → \$50\.00, check \(#1042\), received/, "an edit that reads the same shows as typed"
   end
 
   test "no method is chosen for them: leaving it out says so and records nothing (owner, 2026-11-22)" do

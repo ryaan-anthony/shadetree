@@ -34,7 +34,7 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     visit admin_job_path(@deck)
     find("#job-banner-invoice").click
     within("#job-banner-invoice-dialog") do
-      assert_text "Quote discount not applied yet: $300.00. Apply now"
+      assert_text "Quote discount not applied yet: $300.00. Apply now" # the create dialog: nothing's applied yet
       fill_in "job-banner-invoice-discount", with: "250"
       find_field("job-banner-invoice-discount").send_keys(:enter)
     end
@@ -46,8 +46,7 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     visit admin_job_path(@deck)
     find("#job-banner-invoice").click
     within("#job-banner-invoice-dialog") { click_on "Apply all" }
-    assert_selector "#quote_totals", text: "Quote discount"
-    assert_no_selector "#quote_discount_field" # PLT-25: all of it applies, so the totals say it
+    assert_selector "#quote_discount_field"
     assert_equal 300_00, applied
 
     invoice = Tenancy.with_business(@business) { Invoice.where(kind: "work").last }
@@ -55,8 +54,7 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     visit edit_admin_invoice_path(invoice)
     assert_field "invoice_quote_discount_applied", with: "200.00" # the minimum: only $100 of work is left
     within("#quote_discount_field") { click_on "Apply all" }
-    assert_no_selector "#quote_discount_field" # saved: all of it applies
-    assert_field "invoice_quote_discount_applied", with: "300.00", visible: :hidden
+    assert_field "invoice_quote_discount_applied", with: "300.00"
     assert_equal 300_00, applied
   end
 
@@ -110,21 +108,33 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     assert_equal 250_00, applied
   end
 
-  # PLT-25 (owner, 2026-12-19): the totals' "Quote discount" line says it; no "not applied yet".
-  test "the last invoice, which applies all that's left, shows no quote discount field, on a phone too" do
-    last = Tenancy.with_business(@business) do
-      Invoice.from_job!(@deck.reload, by: @owner).tap { _1.update!(quote_discount_applied: "200") }.mark_sent!(by: @owner, channel: "link")
-      @steps.reload.complete!(by: @owner)
-      Invoice.from_job!(@steps.reload, by: @owner)
-    end
-    [ 1280, 360 ].each do |width|
-      page.current_window.resize_to(width, 900)
-      visit edit_admin_invoice_path(last)
-      assert_selector "#quote_totals", text: "Quote discount"
-      assert_no_selector "#quote_discount_field"
+  # PLT-25 (owner, 2026-12-19): applying all of it keeps the field, and where you were, with what's
+  # left unapplied under it, at 1280 and on a phone.
+  test "applying all of the discount keeps the field and focus, and shows $0.00 remaining" do
+    invoice = Tenancy.with_business(@business) { Invoice.from_job!(@deck.reload, by: @owner) }
+    [ [ 1280, 900 ], [ 360, 800 ] ].each_with_index do |(width, height), round|
+      page.current_window.resize_to(width, height)
+      Tenancy.with_business(@business) { invoice.reload.update!(quote_discount_applied: "250") }
+      visit edit_admin_invoice_path(invoice)
+      assert_selector "#quote_discount_remaining", text: "Remaining unapplied quote discount: $50.00"
+      field = find_field("Quote discount to apply now")
+      field.click # selects what's there (the fill controller), so typing replaces it
+      field.send_keys("300")
+      saved(invoice, 300_00)
+      assert_selector "#quote_discount_remaining", text: "Remaining unapplied quote discount: $0.00"
+      assert_field "Quote discount to apply now", with: "300"
+      assert_equal "invoice_quote_discount_applied", page.evaluate_script("document.activeElement.id"), "still typing there at #{width}"
       assert_no_text "not applied yet"
+
+      field.set("0") # Apply later is still there
+      saved(invoice, 0)
+      find("#quote_discount_field button", text: "Apply all").click # even as the $0 save's reply lands
+      saved(invoice, BillingCredits::APPLY_ALL)
+      assert_selector "#quote_discount_remaining", text: "Remaining unapplied quote discount: $0.00"
+      assert_equal "Apply all", page.evaluate_script("document.activeElement.textContent.trim()"), "focus stays on Apply all (round #{round})"
+      assert_field "Quote discount to apply now", with: "300.00"
     end
   ensure
-    page.driver.browser.manage.window.resize_to(1400, 1400)
+    page.current_window.resize_to(1400, 1400)
   end
 end
