@@ -65,6 +65,14 @@ class ComponentsHelperTest < ActionView::TestCase
     assert_select "a[rel='next'][href*='page=2'][href*='q=oak']"
   end
 
+  test "PLT-26: pagination on one page keeps the summary and drops Previous and Next" do
+    controller.request = ActionDispatch::TestRequest.create("PATH_INFO" => "/styleguide")
+    controller.request.path_parameters = { controller: "styleguide", action: "show" }
+    render inline: "<%= pagination(page: 1, per_page: 20, total_count: 6) %>"
+    assert_select ".pagination p", /1–6.*of.*6/m
+    assert_select ".pagination-links", 0
+  end
+
   test "flash tones map notice and alert" do
     assert_equal :success, flash_tone(:notice)
     assert_equal :danger, flash_tone("alert")

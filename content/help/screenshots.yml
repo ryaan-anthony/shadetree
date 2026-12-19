@@ -153,8 +153,8 @@ quote-series-card:
   digest: a5c78418406ff4d2e6bb8f59bf735630eaaf2f16fa85426c2de76d2b9e08fc06
   captured_on: '2026-12-15'
 quotes-list:
-  digest: 548b68f313b88772aa923ab95e5d54c22d3074e02b0a48e5e23bf880d4653744
-  captured_on: '2026-12-03'
+  digest: f15baa5874990f134b34dd05188982b1e16a074e51a6c6dc804c1a1e3933dbad
+  captured_on: '2026-12-19'
 record-a-payment:
   digest: 02cf9df8c64cc04da9212e70e757178d364fa1f0984216998a77125076316732
   captured_on: '2026-12-12'
@@ -165,8 +165,8 @@ request-page:
   digest: 20bf9083f10a98bec72baaab988d2b210292bf6a65a15c347ca2089725aa84b1
   captured_on: '2026-12-12'
 requests-list:
-  digest: 79e4974393f289e1f6a45244ca1fe52e9dc726625d10bd9ca362bbd33d7ee7fd
-  captured_on: '2026-12-03'
+  digest: 87d15849fe49ac6a4d50900ac8b981eda1cbb2cf38fcae9cddabe29701b6c551
+  captured_on: '2026-12-19'
 roles-page:
   digest: de985a8aedda153f0b90725a035fb5a36c428be8e7aac18cb49291477e1d3196
   captured_on: '2026-12-02'
@@ -210,5 +210,5 @@ your-profile:
   digest: a053626b6af15e4ae0f203ff54f7e6d073cea137408511710320390b686971d8
   captured_on: '2026-12-02'
 your-questions:
-  digest: b20912d4b17c1e9b98056ca27cd7ad71178386c7f5eeca0703e49ab17fa78747
-  captured_on: '2026-12-02'
+  digest: 5338faa7280760cf761e6fe25a13a145e0e2db4bc628550dd6ba5c3863c31a4a
+  captured_on: '2026-12-19'
