@@ -20,7 +20,7 @@ It also found "Cancel job" a few pixels from "Complete", and "Void" next to "PDF
 grey button while "Cancel job" is red. PLT-20 made each fact show once. Do the same for
 actions, and settle where the risky ones sit. Triage:
 [owner audit triage](../../audits/owner-ux-audit-triage.md) (Q-3b, I-1a, I-1c, S-2a, S-2b,
-I-4a, I-4c).
+I-4a, I-4c). Mockup: [detail-actions](../../mockups/app/detail-actions.html).
 
 ## User stories
 
@@ -29,12 +29,18 @@ I-4a, I-4c).
 
 ## Acceptance criteria
 
-- [ ] On the quote, job, invoice and client pages each action appears once. Today's doubles
-      are "Send again" (header and Sent card), "Create invoice" (banner and Invoices card) and
-      "Schedule visit" (header and Visits card). Which copy stays follows the Open questions.
-- [ ] "Void" looks the way the Open questions decide; its dialog is unchanged.
-- [ ] "Cancel job" and "Void" sit where the Open questions decide, at 1280 and 360 px.
-- [ ] Creating a finishing invoice from a completed job works as the Open questions decide.
+- [ ] On the quote, job, invoice and client pages each action appears once. Of today's
+      doubles, the header's copy stays: "Send again" in the header (not the Sent card),
+      "Create invoice" in the Completed banner at the top (not the Invoices card) and
+      "Schedule visit" in the header (not the Visits card, which says where it is).
+- [ ] "Void" is Destructive, like "Cancel job"; its dialog is unchanged.
+- [ ] "Cancel job" and "Void" are red items in a "More actions" menu, at 1280 and 360 px,
+      including Void in the invoice builder while a sent invoice is being revised.
+- [ ] "Create invoice" on a completed job makes the draft straight away, with no confirmation
+      and no dialog, whether or not it finishes the quote. How much of the quote's discount to
+      apply now is asked on the draft, in its quote discount field. When the draft finishes the
+      quote, the field says it applies the rest of the discount and takes off anything billed
+      earlier as progress.
 - [ ] Office roles keep these actions; technicians still don't see them.
 - [ ] A design-system check fails when a page shows the same action twice.
 
@@ -42,14 +48,17 @@ I-4a, I-4c).
 
 - Which action is a quote's Primary (PLT-14 Decisions; QTE-11 asks about sent quotes).
 
-## Open questions
+## Decisions
 
-- **(blocking)** Move "Cancel job" and "Void" into a "More actions" menu? PLT-14 kept only
-  Archive and Delete in menus.
-- If they stay in the header, should they be kept apart from the page's Primary?
-- Should "Void" be Destructive, like "Cancel job"? PLT-14's list leaves it out.
-- "Create invoice" on a completed job confirms first, though the draft can still be changed
-  (07-payments D6 sets the wording). Keep the confirmation, or create the draft straight away
-  and show the discount note on it?
-- For each double, which copy stays: the header's or the card's? On a job with nothing booked,
-  PLT-14 makes the header's "Schedule visit" the Primary.
+- "Cancel job" and "Void" move into a "More actions" menu, as a red item; the dialog is
+  unchanged (owner, 2026-12-19).
+- "Void" is Destructive, like "Cancel job" (owner, 2026-12-19).
+- "Create invoice" on a completed job creates the draft straight away, with no confirmation.
+  The discount note shows on the draft instead; 07-payments D6 is updated to match
+  (owner, 2026-12-19).
+- Of a doubled action (Send again, Create invoice, Schedule visit), the header's copy stays
+  (owner, 2026-12-19).
+- An invoice that doesn't finish the quote is also created straight away; "how much of the
+  quote's discount to apply now" is asked on the draft instead of in a dialog. The draft's
+  discount note sits with its quote discount field, which PLT-25 keeps visible
+  (owner, 2026-12-19).
