@@ -61,5 +61,9 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
   now" / "Apply later" choice visible (or toggleable) while editing the draft, and show
   "Remaining unapplied quote discount: $0.00" under it as read-only context (owner, 2026-12-19).
   This replaces the owner's earlier answer, also 2026-12-19, to hide the field.
+- The amount box with "Apply all" (typing 0 means apply later), and the read-only "Remaining
+  unapplied quote discount" line under it, is fine as that choice; no explicit "Apply later"
+  control (owner, 2026-12-19).
 - The save buttons are named "Save business details", "Save documents", "Save request form" and
   "Save email template" (owner, 2026-12-19).
+- The schedule's drag warning is titled "Move this visit anyway?" (owner, 2026-12-19).
