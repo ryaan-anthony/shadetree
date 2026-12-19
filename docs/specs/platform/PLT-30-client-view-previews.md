@@ -35,8 +35,9 @@ Extend the preview pattern to these. Triage:
       follows unsaved changes to the intro, and a link that opens the public page.
 - [ ] A draft quote's preview shows the client's Approve and Decline, inert, as a sent quote's
       preview already does.
-- [ ] A draft quote's preview has a bar, kept in view, with "Back to the quote" (the builder)
-      and "Send quote" (the Send page). With no lines, Send quote is off and says why.
+- [ ] A draft quote's preview opens in the same tab as the builder and has a bar, kept in
+      view, with "Back to the quote" (the builder) and "Send quote" (the Send page). With no
+      lines, Send quote is off and says why.
 - [ ] The quote and invoice Send pages show the email as the client will get it (the
       business's branded email with the message, summary, button and PDF), following unsaved
       changes to To, Subject and Message. At 360 px it sits above the Send button.
@@ -55,8 +56,4 @@ Extend the preview pattern to these. Triage:
   (owner, 2026-12-19).
 - The quote and invoice Send pages show the email as the client will get it
   (owner, 2026-12-19).
-
-## Open questions
-
-- The builder opens the preview in a new tab today. With the bar's "Back to the quote", should
-  it open in the same tab instead? The mockup assumes the same tab.
+- The draft preview opens in the same tab, not a new one (owner, 2026-12-19).
