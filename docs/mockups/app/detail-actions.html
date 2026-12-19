@@ -12,8 +12,12 @@
       - "Cancel job" and "Void" move into a "More actions" menu, as a red item. Their dialogs are
         unchanged.
       - "Void" is Destructive, like "Cancel job".
-      - "Create invoice" on a completed job makes the draft straight away, with no confirmation.
-        The discount note shows on the draft instead (07-payments D6).
+      - "Create invoice" on a completed job makes the draft straight away, with no confirmation
+        and no dialog. The discount note shows on the draft instead, with the quote discount field
+        (07-payments D6). An invoice that doesn't finish the quote asks "how much to apply now" in
+        that field on the draft, not in a dialog.
+      - The draft's quote discount field is never hidden (PLT-25, owner 2026-12-19): when all of it
+        applies, "Remaining unapplied quote discount: $0.00" shows read-only under it.
       - Of a doubled action (Send again, Create invoice, Schedule visit), the header's copy stays.
         For "Create invoice" that's the one at the top of the page, in the "Completed" banner;
         the Invoices card's copy goes.
@@ -49,6 +53,9 @@
     .tot .totals .tr { padding: 3px 0; font-size: 13.5px; }
     .tot .totals .tr.grand { font-size: 15px; }
     .banner .grow { flex: 1; }
+    .disc { padding: 12px 18px; border-top: 1px solid var(--line); }
+    .readonly-line { margin-top: 8px; font-size: 13px; color: var(--text-2); }
+    .disc-note { display: flex; gap: 6px; align-items: flex-start; }
     .sent-card .row-s { padding: 12px 18px; font-size: 13px; }
     .sent-card .row-s + .row-s { border-top: 1px solid var(--line-2); }
     .gone { margin-top: 8px; padding: 6px 10px; border: 1px dashed #cbd5e1; border-radius: var(--r-sm); font-size: 12px; color: var(--muted); background: var(--slate-50); }
@@ -71,6 +78,7 @@
       <button type="button" data-state-to="booked">Job, visit booked</button>
       <button type="button" data-state-to="completed">Job, completed</button>
       <button type="button" data-state-to="draft">The draft it makes</button>
+      <button type="button" data-state-to="draftpart">Draft, quote not finished</button>
       <button type="button" data-state-to="invoice">Invoice, sent</button>
       <button type="button" data-state-to="quote">Quote, sent</button>
     </div>
@@ -79,8 +87,9 @@
   <!-- What changed, per state (mockup only) -->
   <p class="mock-note" data-only="unbooked"><strong>Schedule visit shows once:</strong> the header's green one stays, and the Visits card says where it is instead of repeating it. <strong>Cancel job</strong> moves into More actions (⋯) as a red item; its dialog is unchanged.</p>
   <p class="mock-note" data-only="booked">Once a visit is booked, <strong>Complete</strong> is the Primary (PLT-14) and the Visits card's <strong>Schedule visit</strong> books the next one (the header doesn't have it, so it isn't doubled). <strong>Cancel job</strong> sits in More actions, away from Complete. Open ⋯ to see it.</p>
-  <p class="mock-note" data-only="completed"><strong>Create invoice shows once:</strong> in the Completed banner at the top. The Invoices card no longer repeats it. Pressing it makes the draft straight away, with no "Are you sure?". The note that was in that confirmation is on the draft (next state).</p>
-  <p class="mock-note" data-only="draft">The draft opens at once. The discount note that the confirmation used to show is at the top of the draft, and the totals show the <strong>Quote discount</strong> line (PLT-25: no "not applied yet" field when the whole discount applies). Delete draft stays in More actions if it was a mistake.</p>
+  <p class="mock-note" data-only="completed"><strong>Create invoice shows once:</strong> in the Completed banner at the top. The Invoices card no longer repeats it. Pressing it makes the draft straight away, with no "Are you sure?". The note that was in that confirmation is on the draft (next state). An invoice that doesn't finish the quote is made straight away too (the state after).</p>
+  <p class="mock-note" data-only="draft">The draft opens at once. The quote discount field stays visible (PLT-25), with "Remaining unapplied quote discount: $0.00" under it, and the note the confirmation used to show sits with it. Delete draft stays in More actions if it was a mistake.</p>
+  <p class="mock-note" data-only="draftpart">When the quote's work is split across jobs, this invoice doesn't finish it. It's still created straight away: the "how much of the discount to apply now" question is the draft's field instead of a dialog. It starts at $0.00, "apply later", as the dialog's empty field did. Type an amount or press Apply all.</p>
   <p class="mock-note" data-only="invoice"><strong>Void</strong> moves from beside PDF into More actions (⋯), as a red item, like Cancel job. Its dialog (a reason, then the solid red "Void invoice") is unchanged. While a sent invoice is being revised, Void goes into the builder's own More actions menu the same way.</p>
   <p class="mock-note" data-only="quote"><strong>Send again shows once:</strong> the header's stays, and the Sent card keeps only the history of what was sent. Mark approved and the Primary are QTE-11's (a sent quote still has no Primary).</p>
 
@@ -173,7 +182,7 @@
   </section>
 
   <!-- ===================== DRAFT INVOICE (made by Create invoice) ===================== -->
-  <section data-only="draft" aria-label="Draft invoice">
+  <section data-only="draft draftpart" aria-label="Draft invoice">
     <div class="page-head">
       <div><h1>Invoice INV-0011</h1><p class="lede">Draft for Maria Lopez. Changes save as you go.</p></div>
       <div class="actions">
@@ -191,10 +200,6 @@
       </div>
     </div>
 
-    <div class="banner banner-info mb-16" id="draft-discount-note"><i data-i="info"></i>
-      <p class="grow">This invoice finishes quote <a href="#">Q-0016</a>, so it applies the rest of its discount, <strong>$50.00</strong>. Anything billed earlier as progress is taken off too.</p>
-    </div>
-
     <div class="layout">
       <section class="panel">
         <div class="panel-head"><div><h2>Items</h2><div class="sub">From job J-0025</div></div></div>
@@ -203,15 +208,28 @@
           <tbody>
             <tr><td class="primary">Spring cleanup<span class="sub">1 × $450.00</span></td><td class="num money">$450.00</td></tr>
             <tr><td class="primary">Mulch install<span class="sub">3 × $85.00</span></td><td class="num money">$255.00</td></tr>
-            <tr><td class="primary">Edging<span class="sub">1 × $120.00</span></td><td class="num money">$120.00</td></tr>
+            <tr data-only="draft"><td class="primary">Edging<span class="sub">1 × $120.00</span></td><td class="num money">$120.00</td></tr>
           </tbody>
         </table>
-        <div class="tot"><div class="totals">
+        <!-- PAY-08's quote discount field, never hidden (PLT-25, owner 2026-12-19); the note sits with it -->
+        <div class="disc" id="quote-discount">
+          <label class="label" for="disc-input">Quote discount not applied yet: $50.00. Apply now</label>
+          <div class="row"><input class="input money" id="disc-input" inputmode="decimal" placeholder="0.00" style="text-align:right;max-width:160px"><button class="btn btn-secondary btn-sm" type="button" id="apply-all">Apply all</button></div>
+          <p class="readonly-line" data-only="draft">Remaining unapplied quote discount: <strong class="money">$0.00</strong></p>
+          <p class="help disc-note" data-only="draft"><i data-i="info" class="i-sm"></i><span>This invoice finishes quote <a href="#">Q-0016</a>, so it applies the rest of its discount, <strong>$50.00</strong>. Anything billed earlier as progress is taken off too.</span></p>
+          <p class="help" data-only="draftpart">$0 applies it later. What isn't used carries forward, and the last invoice takes the rest; the draft shows any minimum the work left needs.</p>
+        </div>
+        <div class="tot"><div class="totals" data-only="draft">
           <div class="tr"><span>Subtotal</span><span class="money">$825.00</span></div>
           <div class="tr"><span>Quote discount</span><span class="money">−$50.00</span></div>
           <div class="tr"><span>State sales tax (6.25%)</span><span class="money">$48.44</span></div>
           <div class="tr"><span>County (1%)</span><span class="money">$7.75</span></div>
           <div class="tr grand"><span>Total</span><span class="money">$831.19</span></div>
+        </div><div class="totals" data-only="draftpart">
+          <div class="tr"><span>Subtotal</span><span class="money">$705.00</span></div>
+          <div class="tr"><span>State sales tax (6.25%)</span><span class="money">$44.06</span></div>
+          <div class="tr"><span>County (1%)</span><span class="money">$7.05</span></div>
+          <div class="tr grand"><span>Total</span><span class="money">$756.11</span></div>
         </div></div>
       </section>
       <aside class="panel">
@@ -330,13 +348,14 @@
 <script>
   // Mockup only: states.
   const STATES = [...document.querySelectorAll("#state-seg [data-state-to]")].map((b) => b.dataset.stateTo);
-  const CRUMBS = { unbooked: ["Jobs", "J-0025"], booked: ["Jobs", "J-0025"], completed: ["Jobs", "J-0025"], draft: ["Invoices", "INV-0011"], invoice: ["Invoices", "INV-0010"], quote: ["Quotes", "Q-0002"] };
+  const CRUMBS = { unbooked: ["Jobs", "J-0025"], booked: ["Jobs", "J-0025"], completed: ["Jobs", "J-0025"], draft: ["Invoices", "INV-0011"], draftpart: ["Invoices", "INV-0011"], invoice: ["Invoices", "INV-0010"], quote: ["Quotes", "Q-0002"] };
   function apply(state) {
     document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(state); });
     document.querySelectorAll("#state-seg button").forEach((x) => x.classList.toggle("is-active", x.dataset.stateTo === state));
     const nav = document.querySelector(".crumbs");
     if (nav) { nav.querySelector("a").textContent = CRUMBS[state][0]; nav.querySelector(".here").textContent = CRUMBS[state][1]; }
     document.querySelectorAll(".side-nav a").forEach((a) => { a.classList.toggle("is-active", a.textContent.trim().startsWith(CRUMBS[state][0])); });
+    const disc = document.getElementById("disc-input"); if (disc) disc.value = state === "draft" ? "50.00" : "";
     history.replaceState(null, "", `#${state}`);
   }
   document.addEventListener("click", (e) => {
@@ -346,6 +365,7 @@
     apply(b.dataset.stateTo);
     if (b.closest("main") && !b.closest(".mock-states")) window.mockToast && window.mockToast(b.dataset.stateTo === "draft" ? "Draft INV-0011 created." : "Job J-0025 completed.");
   });
+  document.getElementById("apply-all").addEventListener("click", () => { document.getElementById("disc-input").value = "50.00"; });
   const s = location.hash.slice(1);
   apply(STATES.includes(s) ? s : "unbooked");
   document.addEventListener("DOMContentLoaded", () => apply(STATES.includes(s) ? s : "unbooked"));

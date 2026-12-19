@@ -36,9 +36,11 @@ I-4a, I-4c). Mockup: [detail-actions](../../mockups/app/detail-actions.html).
 - [ ] "Void" is Destructive, like "Cancel job"; its dialog is unchanged.
 - [ ] "Cancel job" and "Void" are red items in a "More actions" menu, at 1280 and 360 px,
       including Void in the invoice builder while a sent invoice is being revised.
-- [ ] "Create invoice" on a completed job makes the draft straight away, with no confirmation.
-      When the draft finishes the quote, it says it applies the rest of the quote's discount
-      and takes off anything billed earlier as progress.
+- [ ] "Create invoice" on a completed job makes the draft straight away, with no confirmation
+      and no dialog, whether or not it finishes the quote. How much of the quote's discount to
+      apply now is asked on the draft, in its quote discount field. When the draft finishes the
+      quote, the field says it applies the rest of the discount and takes off anything billed
+      earlier as progress.
 - [ ] Office roles keep these actions; technicians still don't see them.
 - [ ] A design-system check fails when a page shows the same action twice.
 
@@ -56,10 +58,7 @@ I-4a, I-4c). Mockup: [detail-actions](../../mockups/app/detail-actions.html).
   (owner, 2026-12-19).
 - Of a doubled action (Send again, Create invoice, Schedule visit), the header's copy stays
   (owner, 2026-12-19).
-
-## Open questions
-
-- When a completed job's invoice doesn't finish the quote (its work is split across jobs),
-  "Create invoice" still asks how much of the quote's discount to apply now (PAY-08, owner,
-  2026-11-23). Keep that question there, or make the draft straight away and ask on the draft,
-  which already shows the range?
+- An invoice that doesn't finish the quote is also created straight away; "how much of the
+  quote's discount to apply now" is asked on the draft instead of in a dialog. The draft's
+  discount note sits with its quote discount field, which PLT-25 keeps visible
+  (owner, 2026-12-19).
