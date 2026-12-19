@@ -25,8 +25,8 @@ promoted deliberately, with backups we have actually restored.
 
 ## Acceptance criteria
 
-- [ ] Staging and production environments exist on the hosting chosen in PLT-01, with TLS on
-      their domains. *Pending the owner's VMs and tunnel (op-works).*
+- [x] Staging and production environments exist on the hosting chosen in PLT-01, with TLS on
+      their domains (op-works VMs behind the tunnel; production deploys from `v*` tags).
 - [x] A merge to `main` deploys to staging automatically after CI passes.
 - [x] Production deploys are triggered manually (or by tag/release) and support rollback to the
       previous release. *Tag `vX.Y.Z`; rollback re-runs an earlier deploy.*

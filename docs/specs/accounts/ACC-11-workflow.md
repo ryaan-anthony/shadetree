@@ -42,11 +42,11 @@ anything, so the app fits the business instead of the other way round.
 - [x] Help: "Choose how you work", and the articles that pointed to Messages → Automations.
 - [x] Tests cover each combination, data kept, the warning, paused automations, roles and
       tenancy.
-- [ ] With Quotes off, no quote wording is left: the tour, the tips, "Price on quote" (shown as
+- [x] With Quotes off, no quote wording is left: the tour, the tips, "Price on quote" (shown as
       "Priced on the job" on services, Set your prices, the checklist and the service picker), the new-job
       page, the request page (its next-step line, and its Quotes box unless it has quotes from
       before) (#655).
-- [ ] With Quotes on, the office can also make a job straight from a request (CLI-04, #655).
+- [x] With Quotes on, the office can also make a job straight from a request (CLI-04, #655).
 
 ## Out of scope
 
