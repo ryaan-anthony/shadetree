@@ -19,7 +19,7 @@
       <%= f.field :cc, label: "CC", optional: true, help: "Up to #{QuoteSendForm::MAX_CC} addresses, separated by commas." %>
       <div class="mt-4 space-y-4">
         <%= f.field :subject, required: true %>
-        <%= f.field :message, as: :textarea, optional: true, rows: 8 %>
+        <%= f.field :message, as: :textarea, optional: true, rows: 8, data: { controller: "autogrow", action: "autogrow#resize resize@window->autogrow#resize" } %>
       </div>
       <%= f.submit_button(@order.draft? ? "Send change order" : "Send again", class: "mt-4 w-full sm:w-auto", disabled: !can_send) %>
     <% end %>

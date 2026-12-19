@@ -23,6 +23,7 @@ export default class extends Controller {
     }
     this.subjectTarget.value = option.dataset.subject
     this.messageTarget.value = option.dataset.message
+    this.messageTarget.dispatchEvent(new Event("input", { bubbles: true })) // PLT-26: the box grows to fit
     this.applied = [option.dataset.subject, option.dataset.message]
     this.chosen = this.selectTarget.selectedIndex
   }

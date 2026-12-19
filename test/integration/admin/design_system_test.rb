@@ -303,6 +303,15 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
       textless.select { hint(_1) && _1["title"] }.map { "an icon-only #{_1.name} has a title as well as its hint: drop the title (#{_1.to_html.squish.truncate(100)})" }
   end
 
+  # PLT-26: a column that sticks to the top while the page scrolls stops below the sticky top
+  # bar (.sticky-aside), not a hand-set offset that slides under it. Meant for page-level columns
+  # only: a header that sticks inside its own scrolling box (sticky top-0) is fine; exempt it here
+  # when one appears.
+  check :sticky_columns_clear_the_top_bar do |_page, html|
+    html.css("main [class]").select { classes(_1).grep(/\A(?:[a-z0-9-]+:)*sticky\z/).any? && classes(_1).grep(/\A(?:[a-z0-9-]+:)*top-/).any? }
+        .map { "#{_1.name}.#{classes(_1).first(3).join(".")} sticks with its own offset: use .sticky-aside" }
+  end
+
   # PLT-19: lists search as you type, with no Search button. A <noscript> button is the no-script
   # fallback where Enter would otherwise press a tab; the tabs a filter form submits aren't one.
   LIST = %i[list empty].freeze
