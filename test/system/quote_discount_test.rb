@@ -46,7 +46,8 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     visit admin_job_path(@deck)
     find("#job-banner-invoice").click
     within("#job-banner-invoice-dialog") { click_on "Apply all" }
-    assert_selector "#quote_discount_field"
+    assert_selector "#quote_totals", text: "Quote discount"
+    assert_no_selector "#quote_discount_field" # PLT-25: all of it applies, so the totals say it
     assert_equal 300_00, applied
 
     invoice = Tenancy.with_business(@business) { Invoice.where(kind: "work").last }
@@ -54,7 +55,8 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     visit edit_admin_invoice_path(invoice)
     assert_field "invoice_quote_discount_applied", with: "200.00" # the minimum: only $100 of work is left
     within("#quote_discount_field") { click_on "Apply all" }
-    assert_field "invoice_quote_discount_applied", with: "300.00"
+    assert_no_selector "#quote_discount_field" # saved: all of it applies
+    assert_field "invoice_quote_discount_applied", with: "300.00", visible: :hidden
     assert_equal 300_00, applied
   end
 
@@ -106,5 +108,23 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     end
     assert_selector "#quote_discount_field"
     assert_equal 250_00, applied
+  end
+
+  # PLT-25 (owner, 2026-12-19): the totals' "Quote discount" line says it; no "not applied yet".
+  test "the last invoice, which applies all that's left, shows no quote discount field, on a phone too" do
+    last = Tenancy.with_business(@business) do
+      Invoice.from_job!(@deck.reload, by: @owner).tap { _1.update!(quote_discount_applied: "200") }.mark_sent!(by: @owner, channel: "link")
+      @steps.reload.complete!(by: @owner)
+      Invoice.from_job!(@steps.reload, by: @owner)
+    end
+    [ 1280, 360 ].each do |width|
+      page.current_window.resize_to(width, 900)
+      visit edit_admin_invoice_path(last)
+      assert_selector "#quote_totals", text: "Quote discount"
+      assert_no_selector "#quote_discount_field"
+      assert_no_text "not applied yet"
+    end
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
   end
 end

@@ -33,7 +33,8 @@ module InvoicesHelper
     method = summary["detail"] if summary["detail"] # PAY-04: "Visa ending 4242"
     # A recorded payment's reference (a check number) is the business's own; an online one's is
     # Stripe's, shown only in the invoice's Payments card (PLT-18).
-    method = "#{method} (#{summary["reference"]})" if summary["reference"] && summary["method"].in?(Payment::RECORDED_METHODS)
+    reference = Payment.bare_reference(summary["method"], summary["reference"]) # PLT-25: "check (#1042)", the method once
+    method = "#{method} (#{reference})" if reference && summary["method"].in?(Payment::RECORDED_METHODS)
     "#{money(Money.new(summary["amount_cents"].to_i, summary["currency"]))}, #{method}, received #{l(Date.iso8601(summary["received_on"]))}"
   end
 

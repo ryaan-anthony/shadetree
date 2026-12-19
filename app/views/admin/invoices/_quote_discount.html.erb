@@ -4,7 +4,7 @@
     the builder saves it as if typed. After a save the amount that applies is put in the field only
     once it's left (never under the caret), and the hint's news is read out (PLT-21). %>
 <% if range %>
-  <div class="field" id="quote_discount_field" data-controller="fill" data-fill-value-value="all">
+  <div class="field has-[[data-all-applied]]:hidden" id="quote_discount_field" data-controller="fill" data-fill-value-value="all">
     <label class="label" for="invoice_quote_discount_applied" id="quote_discount_label">Quote discount not applied yet: <%= money(Money.new(range[:left], invoice.currency)) %>. Apply now</label>
     <div class="flex items-center gap-2">
       <%= text_field_tag "invoice[quote_discount_applied]", format("%.2f", range[:applied] / 100.0), id: "invoice_quote_discount_applied", inputmode: "decimal",
@@ -12,7 +12,7 @@
                          data: { fill_target: "field", action: "focus->fill#select blur->fill#settle" } %>
       <button type="button" class="<%= button_classes(:secondary, :sm) %>" data-action="fill#fill">Apply all</button>
     </div>
-    <%= render "admin/invoices/quote_discount_applied", range:, chosen: invoice.quote_discount_chosen_cents %>
+    <%= render "admin/invoices/quote_discount_applied", range:, chosen: invoice.quote_discount_chosen_cents, all_applied: invoice.quote_discount_all_applied?(range) %>
     <p class="help" id="quote_discount_hint"><%= render "admin/invoices/quote_discount_hint", invoice:, range: %></p>
   </div>
 <% end %>

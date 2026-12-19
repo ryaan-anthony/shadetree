@@ -41,7 +41,7 @@ we visit":
 
 1. Open **Settings**, then **Quotes, jobs & invoices**.
 2. Under **Invoices**, write it in **How clients can pay**.
-3. Press **Save changes**.
+3. Press **Save documents**.
 
 Every unpaid invoice shows it under **How to pay**, next to the amount due, in the email it comes
 in, and on its PDF. If

@@ -52,6 +52,22 @@ class Admin::InvoicePaymentsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", new_admin_invoice_payment_path(@invoice), 0, "nothing left to pay"
   end
 
+  # PLT-25: "Check #1042" typed in full isn't "Check Check #1042".
+  test "a recorded payment's method and reference read once on the invoice, its history and the job" do
+    job = as_business(@business) { Job.create!(client: @invoice.client, title: "Leaves").tap { InvoiceJob.create!(invoice: @invoice, job: _1) } }
+    get new_admin_invoice_payment_path(@invoice)
+    assert_select "#payment_reference_help", "A check number or transfer reference, such as 1042."
+    record("50", reference: "Check #1042")
+    record("20", reference: "#77")
+    follow_redirect!
+    assert_select "#invoice-payments li p.font-medium", /\ACheck #1042\s/
+    assert_select "#invoice-payments li p.font-medium", /\ACheck #77\s/
+    assert_select "li", /Payment recorded: \$50\.00, check \(#1042\), received/
+    assert_no_match "Check Check", response.body
+    get admin_job_path(job)
+    assert_select "#job-payments li", /Check #1042 · #{@invoice.number}/
+  end
+
   test "no method is chosen for them: leaving it out says so and records nothing (owner, 2026-11-22)" do
     get new_admin_invoice_payment_path(@invoice)
     assert_select "select[name='payment[payment_method]'] option[selected]", 0

@@ -16,7 +16,7 @@
   <%# The field itself is never rewritten here: the amount that applies waits till it's left. %>
   <%= turbo_stream.update "quote_discount_label" do %>Quote discount not applied yet: <%= money(Money.new(range[:left], @invoice.currency)) %>. Apply now<% end %>
   <%= turbo_stream.update "quote_discount_hint" do %><%= render "admin/invoices/quote_discount_hint", invoice: @invoice, range: %><% end %>
-  <%= turbo_stream.replace "quote_discount_applied" do %><%= render "admin/invoices/quote_discount_applied", range:, chosen: @invoice.quote_discount_chosen_cents %><% end %>
+  <%= turbo_stream.replace "quote_discount_applied" do %><%= render "admin/invoices/quote_discount_applied", range:, chosen: @invoice.quote_discount_chosen_cents, all_applied: @invoice.quote_discount_all_applied?(range) %><% end %>
 <% end %>
 <% @invoice.current_line_items.each_with_index do |line, index| %><%# #587: rounded quantities, and "Is $X right?" %>
   <%= turbo_stream.update "line-checks-#{line.key}" do %><%= render "admin/quotes/line_checks", line:, base: "invoice[lines][#{index}]" %><% end %>

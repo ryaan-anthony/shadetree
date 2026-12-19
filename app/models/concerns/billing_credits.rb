@@ -169,6 +169,16 @@ module BillingCredits
     chosen < range[:applied] ? :min : :max
   end
 
+  # PLT-25 (owner, 2026-12-19): the draft applies all that's left of the quote's discount and
+  # there's nothing else to say about it, so the builder hides the field: the totals' "Quote
+  # discount" line already shows it. An amount typed that was held to it keeps the field, with
+  # the hint saying why.
+  def quote_discount_all_applied?(range)
+    range[:left].positive? && range[:applied] == range[:left] && !range[:short] &&
+      [ range[:owed], range[:charge_back], range[:unused] ].all? { _1.to_i.zero? } &&
+      quote_discount_chosen_cents.in?([ nil, APPLY_ALL, range[:applied] ])
+  end
+
   # For the builder: { left:, min:, max:, work_left: } in cents, or nil when there's nothing to
   # choose (no discount left, not quote work, sent already).
   def quote_discount_range

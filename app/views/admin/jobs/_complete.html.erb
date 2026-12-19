@@ -7,7 +7,7 @@
 <div class="contents" data-controller="modal"<%= tag.attributes(data: { modal_open_value: ("true" if asked) }) %>>
   <button type="button" class="<%= button_classes(rank, *size) %>" data-action="modal#open" data-modal-target="return" aria-haspopup="dialog"><%= icon "check" %> Complete</button>
   <%= modal id: "job-complete", title: "Complete #{job.number}?",
-            description: "Confirm what was done and which visits happened. Completing is final: anything not done stays off this job." do %>
+            description: "Confirm what was done and which visits happened. Completing is final: anything not done stays off this job. You can reopen it until it's invoiced." do %>
     <%= form_with url: complete_admin_job_path(job), method: :patch, class: "space-y-4" do %>
       <% open_visits = job.visits.open.includes(:assignees).order(:scheduled_on, :id).to_a %>
       <% if open_visits.any? %><%# #643: ticked by default when under way or dated today or earlier; the rest aren't needed %>
