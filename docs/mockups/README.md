@@ -50,6 +50,9 @@ states in place of marketing illustrations.
 | Form actions and errors, proposal (2026-12-19) | `app/form-actions.html` | PLT-27 |
 | Builder totals and Send, proposal (2026-12-19) | `app/builder-totals.html` | PLT-28, QTE-01 |
 | Each action once, proposal (2026-12-19) | `app/detail-actions.html` | PLT-29 |
+| Request form with preview, proposal (2026-12-19) | `app/request-form-preview.html` | PLT-30 |
+| Draft quote preview bar, proposal (2026-12-19) | `client/quote-preview.html` | PLT-30 |
+| Send pages with email preview, proposal (2026-12-19) | `app/send-preview.html` | PLT-30 |
 | Technician day + visit | `tech/my-day.html` | JOB-04 |
 | Client quote + approve | `client/quote.html` | PLT-12, QTE-03, QTE-05 |
 | Client invoice + pay | `client/invoice.html` | PAY-02, PAY-04 |

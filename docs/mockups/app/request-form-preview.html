@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request form with preview (PLT-30 proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: PLT-30 "Previews: see what the client will see before it goes" (owner audit, 2026-12-19),
+    the request form part. Drawn from today's Settings → Business → Request form, with a preview
+    beside the fields (below them at 360 px) that follows the intro as it's typed, before saving,
+    like Branding's and the email templates' previews. "Open your request page" opens the saved
+    public page in a new tab.
+    Type in the Intro to see the preview follow. The state switcher is for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+    .mock-note { margin: -6px 0 18px; padding: 10px 12px; border-left: 3px solid var(--canopy); background: var(--canopy-50); border-radius: 0 var(--r) var(--r) 0; font-size: 12.5px; color: var(--text-2); }
+    .mock-note strong { color: var(--ink); }
+    .subtabs { margin: 14px 0 18px; overflow-x: auto; }
+    .subtabs .seg button { white-space: nowrap; }
+    .form-split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+    .form-split .stack-lg > .panel + .panel { margin-top: 16px; }
+    .preview-col { position: sticky; top: 72px; }
+    .preview-col .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--ink); }
+    .preview-col .head a { font-weight: 500; font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px; }
+    .mini { --brand: #9a3412; --brand-ink: #fff; --brand-soft: #fdeee4; background: #f4f5f7; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+    .mini .bar { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: #fff; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+    .mini .bar .url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini .biz { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+    .mini .biz .cl-logo { width: 28px; height: 28px; font-size: 11px; border-radius: 7px; }
+    .mini .card { margin: 12px; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); }
+    .mini h3 { font-size: 16px; font-weight: 700; color: var(--ink); }
+    .mini .intro { margin-top: 4px; font-size: 12.5px; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+    .mini .lbl { margin-top: 12px; font-size: 11.5px; font-weight: 600; color: var(--ink); }
+    .mini .opt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .mini .opt-row span { padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 11.5px; color: var(--text); }
+    .mini .fake-input { margin-top: 6px; height: 26px; border: 1px solid #d5dbe3; border-radius: var(--r-sm); background: #fff; }
+    .mini .fake-input.tall { height: 46px; }
+    .mini .fake-btn { margin-top: 12px; height: 30px; border-radius: var(--r-sm); background: var(--brand); color: var(--brand-ink); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    .mini .fade { position: relative; max-height: 330px; overflow: hidden; }
+    .mini .fade::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: linear-gradient(transparent, #f4f5f7); }
+    .mini .off { text-align: center; }
+    .mini .off p { font-size: 12.5px; color: var(--text-2); margin-top: 6px; }
+    .mini .off .btns { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+    .mini .off .btns span { padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 11.5px; font-weight: 600; color: var(--ink); }
+    .preview-col .cap { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+    .actions-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; }
+    .link-row a { word-break: break-all; color: var(--ink); font-weight: 500; }
+    @media (max-width: 1100px) { .form-split { grid-template-columns: 1fr; } .preview-col { position: static; } }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="settings" data-crumbs="Settings:settings.html|Request form">
+<main class="content">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup state:</span>
+    <div class="seg" id="state-seg">
+      <button type="button" class="is-active" data-state-to="typing">Editing the intro</button>
+      <button type="button" data-state-to="empty">No intro</button>
+      <button type="button" data-state-to="off">Not taking requests</button>
+      <button type="button" data-state-to="error">Link name taken</button>
+    </div>
+  </div>
+  <p class="mock-note" data-only="typing"><strong>The preview follows what you type</strong> in Intro, before you save. Try it. "Open your request page" opens the page as it's saved now, in a new tab.</p>
+  <p class="mock-note" data-only="empty">With no intro, the preview shows the line clients get instead, the same as the field's placeholder.</p>
+  <p class="mock-note" data-only="off">With "Take requests online" unchecked, the preview shows what clients get instead: your phone and email.</p>
+  <p class="mock-note" data-only="error">Saving with a link name that's taken shows the error on the field. The preview keeps your unsaved intro; the link at its top is the saved one, which still works.</p>
+
+  <div class="page-head"><div><h1>Settings</h1><p class="lede">How Oakline Lawn &amp; Landscape appears to clients, and the defaults new quotes and invoices start from. <a href="#">Learn more</a></p></div></div>
+  <nav class="tabs" aria-label="Settings"><a href="#" class="is-active">Business</a><a href="#">Money</a><a href="#">Workflow</a><a href="#">Messages</a><a href="#">Plan and data</a></nav>
+  <div class="subtabs"><div class="seg"><button type="button">Details</button><button type="button">Hours</button><button type="button">Locations</button><button type="button">Branding</button><button type="button" class="is-active">Request form</button></div></div>
+
+  <div class="form-split">
+    <div class="stack-lg">
+      <section class="panel">
+        <div class="panel-head"><div><h2>Your request link</h2><div class="sub">Put it on your website, Google profile and social pages. New requests are emailed to you and your admins.</div></div></div>
+        <div class="panel-body link-row">
+          <a href="../client/request.html" target="_blank" rel="noopener">https://shadetree.app/request/oakline-lawn-landscape</a>
+          <button class="btn btn-secondary btn-sm" data-toast="Link copied"><i data-i="link"></i>Copy link</button>
+          <button class="btn btn-secondary btn-sm"><i data-i="download"></i>QR code</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Request form</h2></div>
+        <div class="panel-body">
+          <label class="check"><input type="checkbox" id="enabled" checked><span>Take requests online<br><span class="t-sm t-muted">When it's off, the page shows your phone and email instead.</span></span></label>
+          <label class="check mt-12"><input type="checkbox" id="indexable"><span>Let search engines find your request page<br><span class="t-sm t-muted">People searching for your business can land on your form. Only while you take requests online.</span></span></label>
+          <div class="field mt-16"><label class="label" for="intro">Intro <span class="opt">(optional)</span></label>
+            <textarea class="textarea" id="intro" rows="3" maxlength="500" placeholder="Tell us what you need and Oakline Lawn &amp; Landscape will get back to you."></textarea>
+            <p class="help">Shown at the top of the form. Say how fast you reply, or what to include.</p></div>
+          <div class="field"><label class="label" for="handle">Link name</label>
+            <input class="input" id="handle" value="oakline-lawn-landscape">
+            <p class="error-text" data-only="error" id="handle-error"><i data-i="alert" class="i-sm"></i>Link name has already been taken</p>
+            <p class="help">Your link is https://shadetree.app/request/&lt;name&gt;. Changing it stops the old link working.</p></div>
+          <p class="t-sm t-muted mt-12">Services on the form are the ones marked "Show on your request form". <a href="services.html">Edit services</a></p>
+        </div>
+      </section>
+      <div class="actions-row"><button class="btn btn-ghost">Cancel</button><button class="btn btn-primary" data-toast="Request form saved.">Save request form</button></div>
+    </div>
+
+    <aside class="preview-col" aria-label="Preview">
+      <div class="head"><span>Preview</span><a href="../client/request.html" target="_blank" rel="noopener">Open your request page <i data-i="external" class="i-sm"></i></a></div>
+      <div class="mini" aria-hidden="true">
+        <div class="bar"><i data-i="lock" class="i-sm"></i><span class="url">shadetree.app/request/oakline-lawn-landscape</span></div>
+        <div class="biz"><span class="cl-logo">OL</span><div><div class="t-strong" style="font-size:12.5px">Oakline Lawn &amp; Landscape</div><div class="t-xs t-muted">(555) 380-4410</div></div></div>
+        <div class="fade" id="mini-form">
+          <div class="card">
+            <h3>Request a quote</h3>
+            <p class="intro" id="mini-intro"></p>
+            <div class="lbl">What can we help with? <span class="t-muted" style="font-weight:400">(choose any)</span></div>
+            <div class="opt-row"><span>Weekly mowing</span><span>Spring cleanup</span><span>Hedge trimming</span><span>Mulch install</span></div>
+            <div class="lbl">Tell us about the job</div><div class="fake-input tall"></div>
+            <div class="lbl">Your name</div><div class="fake-input"></div>
+            <div class="fake-btn">Send request</div>
+          </div>
+        </div>
+        <div class="card off" id="mini-off" hidden>
+          <h3>Get in touch with Oakline Lawn &amp; Landscape</h3>
+          <p>Online requests are off right now. Call or email and we'll help.</p>
+          <div class="btns"><span>Call (555) 380-4410</span><span>Email us</span></div>
+        </div>
+      </div>
+      <p class="cap">How clients see your request page. It follows your changes before you save.</p>
+    </aside>
+  </div>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup only: states, and the preview following the fields.
+  const DEFAULT = "Tell us what you need and Oakline Lawn & Landscape will get back to you.";
+  const TYPED = "We reply within one business day, usually the same day.\nA photo of the area helps us quote without a visit.";
+  const intro = document.getElementById("intro"), enabled = document.getElementById("enabled");
+  function render() {
+    document.getElementById("mini-intro").textContent = intro.value.trim() || DEFAULT;
+    document.getElementById("mini-form").hidden = !enabled.checked;
+    document.getElementById("mini-off").hidden = enabled.checked;
+    document.getElementById("indexable").disabled = !enabled.checked;
+  }
+  intro.addEventListener("input", render);
+  enabled.addEventListener("change", render);
+  const STATES = ["typing", "empty", "off", "error"];
+  function apply(state) {
+    document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(state); });
+    document.querySelectorAll("#state-seg button").forEach((x) => x.classList.toggle("is-active", x.dataset.stateTo === state));
+    intro.value = state === "empty" ? "" : TYPED;
+    enabled.checked = state !== "off";
+    const handle = document.getElementById("handle");
+    handle.value = state === "error" ? "oakline" : "oakline-lawn-landscape";
+    handle.classList.toggle("is-error", state === "error");
+    render();
+    history.replaceState(null, "", `#${state}`);
+  }
+  document.getElementById("state-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-state-to]"); if (b) apply(b.dataset.stateTo); });
+  const s = location.hash.slice(1);
+  apply(STATES.includes(s) ? s : "typing");
+</script>
+</body>
+</html>
