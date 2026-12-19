@@ -282,6 +282,25 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # PLT-26: a control showing only an icon (an empty one is filled in by its script) gets its name as a hint on hover and keyboard focus
+  # (tooltip_controller.js, on every staff page), from its aria-label or .sr-only text. A picture
+  # with alt text is content of its own, like text.
+  def shows_text?(node)
+    node.children.any? do |child|
+      next child.text.strip.present? if child.text?
+      next false if !child.element? || child.name == "svg" || child.matches?(".sr-only, [aria-hidden=true], [hidden]")
+
+      (child.name == "img" && child["alt"].present?) || shows_text?(child)
+    end
+  end
+
+  def hint(node) = node["aria-label"].to_s.squish.presence || node.at_css(".sr-only")&.text&.squish.presence
+
+  check :icon_only_controls_have_a_hint, if: ->(page) { !page.ops? } do |_page, html|
+    html.css("body button, body a[href], body summary").select { _1.at_css("svg") }.reject { _1.ancestors("template").any? || shows_text?(_1) || hint(_1) }
+        .map { "an icon-only #{_1.name} has no hint: give it an aria-label (#{_1.to_html.squish.truncate(100)})" }
+  end
+
   # PLT-19: lists search as you type, with no Search button. A <noscript> button is the no-script
   # fallback where Enter would otherwise press a tab; the tabs a filter form submits aren't one.
   LIST = %i[list empty].freeze
@@ -502,6 +521,17 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     assert_equal 1, instance_exec(page, Nokogiri::HTML5(shell.(%(<a class="logo">Shadetree</a>))), &block).size
     assert_equal 2, instance_exec(page, Nokogiri::HTML5(%(<body><div class="shell"><div id="app-sidebar" class="side"></div><div class="shell-main"><header class="topbar"></header></div></div></body>)), &block).size
     assert_not applies.call(StaffPages::Page.new(key: :ops, name: "Ops", path: "/", kind: :ops))
+  end
+
+  test "PLT-26: the hint check flags an icon-only control with no name, not one with a name or text" do
+    _, block = CHECKS.fetch(:icon_only_controls_have_a_hint)
+    page = StaffPages::Page.new(key: :demo, name: "Demo", path: "/", kind: :list)
+    run = ->(body) { instance_exec(page, Nokogiri::HTML5("<body>#{body}</body>"), &block) }
+    svg = "<svg></svg>"
+    assert_equal 1, run.(%(<button class="btn btn-icon">#{svg}</button>)).size
+    assert_equal 1, run.(%(<a href="/" title="Help">#{svg}<span aria-hidden="true">3</span></a>)).size
+    assert_empty run.(%(<button aria-label="Move up">#{svg}</button><a href="/">#{svg}<span class="sr-only">Help</span></a>))
+    assert_empty run.(%(<button>#{svg} Remove</button><a href="/"><img alt="Shadetree"></a><button data-tour-target="next"></button>))
   end
 
   test "PLT-23: the card check flags hand-built cards and cards that undo their ring, not previews" do

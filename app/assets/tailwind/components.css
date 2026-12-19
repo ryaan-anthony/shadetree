@@ -292,6 +292,23 @@
   .banner-warning { background: var(--color-warning-50); border-color: var(--color-warning-100); color: var(--color-warning-ink); }
   .banner-danger { background: var(--color-danger-50); border-color: var(--color-danger-100); color: var(--color-danger-ink); }
 
+  /* ---------- Tooltips ---------- */
+  /* PLT-26: an icon-only control's name on hover and keyboard focus (tooltip_controller.js). */
+  .tooltip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: min(16rem, calc(100vw - 1rem));
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    border-radius: var(--radius-button);
+    background: var(--color-ink);
+    color: #fff;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    overflow: visible;
+  }
+
   /* ---------- Toasts ---------- */
   .toast-stack {
     position: fixed;

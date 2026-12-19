@@ -30,7 +30,7 @@ C-5a, C-5b, I-4b).
 
 ## Acceptance criteria
 
-- [ ] Every icon-only button on staff pages shows its name on hover and on keyboard focus:
+- [x] Every icon-only button on staff pages shows its name on hover and on keyboard focus:
       Help and Notifications in the top bar, and a line's Move up, Move down and Remove in
       the builders. The kit makes this the default for icon-only buttons.
 - [ ] A card that stays in place while the page scrolls stops below the top bar. This covers
@@ -43,7 +43,7 @@ C-5a, C-5b, I-4b).
       visible label.
 - [x] Lists that fit on one page follow one rule for the pager (see Decisions), the same
       on Clients, Quotes, Jobs, Invoices, Requests and Support.
-- [ ] The design-system checks (PLT-14's page list) fail when an icon-only button has no hint.
+- [x] The design-system checks (PLT-14's page list) fail when an icon-only button has no hint.
 
 ## Out of scope
 
