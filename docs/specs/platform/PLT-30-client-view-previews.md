@@ -19,7 +19,10 @@ preview, but other client-facing things don't:
 - **The Send page.** It doesn't show the email the client will get.
 
 Extend the preview pattern to these. Triage:
-[owner audit triage](../../audits/owner-ux-audit-triage.md) (P-2, Q-6a, Q-6b, Q-6d).
+[owner audit triage](../../audits/owner-ux-audit-triage.md) (P-2, Q-6a, Q-6b, Q-6d). Mockups:
+[request form](../../mockups/app/request-form-preview.html),
+[draft quote preview](../../mockups/client/quote-preview.html),
+[Send pages](../../mockups/app/send-preview.html).
 
 ## User stories
 
@@ -32,7 +35,12 @@ Extend the preview pattern to these. Triage:
       follows unsaved changes to the intro, and a link that opens the public page.
 - [ ] A draft quote's preview shows the client's Approve and Decline, inert, as a sent quote's
       preview already does.
-- [ ] A draft quote's preview offers a way back to the builder (see Open questions).
+- [ ] A draft quote's preview opens in the same tab as the builder and has a bar, kept in
+      view, with "Back to the quote" (the builder) and "Send quote" (the Send page). With no
+      lines, Send quote is off and says why.
+- [ ] The quote and invoice Send pages show the email as the client will get it (the
+      business's branded email with the message, summary, button and PDF), following unsaved
+      changes to To, Subject and Message. At 360 px it sits above the Send button.
 - [ ] The preview never records a view, an approval or anything else as the client's.
 - [ ] Empty states: a request form with no intro and a quote with no lines preview as clients
       would see them.
@@ -42,8 +50,10 @@ Extend the preview pattern to these. Triage:
 - Previews for invoices' client pages beyond what they have today.
 - A preview of texts (SMS isn't sent yet).
 
-## Open questions
+## Decisions
 
-- Should the draft preview get a bar with "Back to the quote" and "Send quote", though it
-  opens in a new tab today?
-- Should the Send pages (quote and invoice) show the email as the client will get it?
+- A draft quote's preview gets a bar with "Back to the quote" and "Send quote"
+  (owner, 2026-12-19).
+- The quote and invoice Send pages show the email as the client will get it
+  (owner, 2026-12-19).
+- The draft preview opens in the same tab, not a new one (owner, 2026-12-19).

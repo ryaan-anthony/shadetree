@@ -45,6 +45,9 @@ states in place of marketing illustrations.
 | Plan & billing, redesign proposal (2026-12-14) | `app/plan-redesign.html` | BIL-01, BIL-03, BIL-04, BIL-05 |
 | Sidebar plan card, proposal (2026-12-14) | `app/sidebar-plan-card.html` | BIL-05, BIL-06 |
 | Plan and Billing, round 2 proposal (2026-12-14) | `app/plan-v2.html` | BIL-01, BIL-04, BIL-05 |
+| Request form with preview, proposal (2026-12-19) | `app/request-form-preview.html` | PLT-30 |
+| Draft quote preview bar, proposal (2026-12-19) | `client/quote-preview.html` | PLT-30 |
+| Send pages with email preview, proposal (2026-12-19) | `app/send-preview.html` | PLT-30 |
 | Technician day + visit | `tech/my-day.html` | JOB-04 |
 | Client quote + approve | `client/quote.html` | PLT-12, QTE-03, QTE-05 |
 | Client invoice + pay | `client/invoice.html` | PAY-02, PAY-04 |

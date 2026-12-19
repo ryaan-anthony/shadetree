@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Send with email preview (PLT-30 proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: PLT-30 "Previews: see what the client will see before it goes" (owner audit, 2026-12-19),
+    the Send pages part. Drawn from today's "Send quote" and "Send invoice" pages. Change (owner,
+    2026-12-19): the page shows the email as the client will get it, following the To, Subject and
+    Message as they're typed: the business's branded email with its message, the summary, the
+    button to the client's page and the PDF attachment.
+    At 1280 px the preview sits beside the form, as on the email template pages. At 360 px it sits
+    inside the form, above the Send button, so it's seen before sending.
+    Type in Subject or Message to see the preview follow. The state switcher is for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    body { --brand: #9a3412; --brand-ink: #fff; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+    .mock-note { margin: -6px 0 18px; padding: 10px 12px; border-left: 3px solid var(--canopy); background: var(--canopy-50); border-radius: 0 var(--r) var(--r) 0; font-size: 12.5px; color: var(--text-2); }
+    .mock-note strong { color: var(--ink); }
+    .send-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+    .rail > * + * { margin-top: 16px; }
+    .pv-label { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .pv-label span { font-weight: 400; font-size: 12px; color: var(--muted); }
+    .mail-card { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+    .mail-meta { padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+    .mail-meta .from { color: var(--muted); }
+    .mail-meta .from b, .mail-meta .to b { color: var(--ink); font-weight: 500; }
+    .mail-meta .to { color: var(--muted); margin-top: 1px; overflow-wrap: anywhere; }
+    .mail-meta .subj { margin-top: 4px; font-size: 14px; font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
+    .mail-bg { background: #f4f5f7; padding: 14px; }
+    .mail { background: #fff; border-radius: 8px; border: 1px solid #e6e9ee; overflow: hidden; }
+    .mail-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #eef1f4; font-size: 13px; font-weight: 700; color: var(--ink); }
+    .mail-head .cl-logo { width: 28px; height: 28px; font-size: 11px; border-radius: 7px; }
+    .mail-body { padding: 16px; font-size: 13px; line-height: 1.55; color: #334155; }
+    .mail-body .note p + p { margin-top: 10px; }
+    .mail-body .note { margin-bottom: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+    .sumbox { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; }
+    .sumbox .k { font-size: 12px; color: #64748b; }
+    .sumbox .v { font-size: 18px; font-weight: 700; color: #0f172a; margin-top: 3px; }
+    .cta { display: inline-block; background: var(--brand); color: var(--brand-ink) !important; font-weight: 600; padding: 9px 14px; border-radius: 8px; font-size: 13px; text-decoration: none !important; }
+    .mail-body .small { margin-top: 12px; font-size: 12px; color: #64748b; }
+    .mail-foot { padding: 12px 16px; border-top: 1px solid #eef1f4; font-size: 11.5px; color: #64748b; }
+    .attach { display: inline-flex; align-items: center; gap: 6px; margin: 0 14px 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; background: #fff; }
+    .send-btn { margin-top: 16px; }
+    #pv-inline { margin-top: 18px; }
+    @media (max-width: 1100px) { .send-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .send-btn .btn { width: 100%; } }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="quotes" data-crumbs="Quotes:quotes.html|Q-0004|Send">
+<main class="content">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup state:</span>
+    <div class="seg" id="state-seg">
+      <button type="button" class="is-active" data-state-to="quote">Send quote</button>
+      <button type="button" data-state-to="nomessage">Quote, no message</button>
+      <button type="button" data-state-to="invoice">Send invoice</button>
+      <button type="button" data-state-to="error">No address yet</button>
+    </div>
+  </div>
+  <p class="mock-note" data-only="quote">The email as Riverside HOA will get it. <strong>It follows what you type</strong> in To, Subject and Message. Try it.</p>
+  <p class="mock-note" data-only="nomessage">Message is optional. Without one, the email is the summary, the button and the PDF, as it goes today.</p>
+  <p class="mock-note" data-only="invoice">The invoice email: the balance and due date, "View and pay" when online payment is on, and how else to pay.</p>
+  <p class="mock-note" data-only="error">A client with no email: To starts empty, and sending shows today's error. The preview still shows the email, with a stand-in for the address.</p>
+
+  <div class="page-head">
+    <div>
+      <h1 data-only="quote nomessage error">Send quote Q-0004</h1>
+      <h1 data-only="invoice">Send invoice INV-0010</h1>
+      <p class="lede" data-only="quote nomessage error">To Riverside HOA: $804.38, valid until Jan 18, 2027 <a href="#">Learn more</a></p>
+      <p class="lede" data-only="invoice">To Maria Lopez: $831.19, due Jan 2, 2027</p>
+    </div>
+    <div class="actions"><a class="btn btn-ghost" href="#">Back</a></div>
+  </div>
+
+  <div class="send-grid">
+    <section class="panel">
+      <div class="panel-head"><div><h2>Email it</h2>
+        <div class="sub" data-only="quote nomessage error">Your message, a button to the quote page, and the PDF attached. Replies come to you.</div>
+        <div class="sub" data-only="invoice">Your message, a button to the invoice page, and the PDF attached. Replies come to you.</div></div></div>
+      <div class="panel-body">
+        <div class="field"><label class="label" for="to">To</label><input class="input" id="to" type="email" autocomplete="off">
+          <p class="error-text" data-only="error"><i data-i="alert" class="i-sm"></i>To is needed: add the client's email address</p></div>
+        <div class="field"><label class="label" for="cc">CC <span class="opt">(optional)</span></label><input class="input" id="cc"><p class="help">Up to 3 addresses, separated by commas.</p></div>
+        <div class="field"><label class="label" for="start">Start from</label><select class="select" id="start"><option>Your usual wording</option></select><p class="help">Fills the subject and message below; you can still change them.</p></div>
+        <div class="field"><label class="label" for="subject">Subject</label><input class="input" id="subject"></div>
+        <div class="field"><label class="label" for="message">Message <span class="opt">(optional)</span></label><textarea class="textarea" id="message" rows="7"></textarea></div>
+        <div id="pv-inline"></div>
+        <div class="send-btn">
+          <button class="btn btn-primary" data-only="quote nomessage error" data-toast="Quote Q-0004 sent to Riverside HOA."><i data-i="send"></i>Send quote</button>
+          <button class="btn btn-primary" data-only="invoice" data-toast="Invoice INV-0010 sent to Maria Lopez."><i data-i="send"></i>Send invoice</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="rail">
+      <div id="pv-home">
+        <div id="pv">
+          <div class="pv-label">Preview <span>As your client gets it</span></div>
+          <div class="mail-card" aria-label="Email preview">
+            <div class="mail-meta">
+              <div class="from">From <b>Oakline Lawn &amp; Landscape via Shadetree</b></div>
+              <div class="to">To <b id="pv-to"></b></div>
+              <div class="subj" id="pv-subject"></div>
+            </div>
+            <div class="mail-bg">
+              <div class="mail">
+                <div class="mail-head"><span class="cl-logo">OL</span>Oakline Lawn &amp; Landscape</div>
+                <div class="mail-body">
+                  <div class="note" id="pv-message"></div>
+                  <div class="sumbox" data-only="quote nomessage error">
+                    <div class="k">Quote Q-0004 · Spring cleanup</div><div class="v money">$804.38</div><div class="k" style="margin-top:3px">Valid until Jan 18, 2027</div>
+                  </div>
+                  <div class="sumbox" data-only="invoice">
+                    <div class="k">Invoice INV-0010 · Spring cleanup</div><div class="v money">$831.19</div><div class="k" style="margin-top:3px">Due Jan 2, 2027</div>
+                  </div>
+                  <span class="cta" data-only="quote nomessage error">View quote</span>
+                  <span class="cta" data-only="invoice">View and pay</span>
+                  <p class="small" data-only="invoice" style="color:#334155;font-size:12.5px">You can pay online from the invoice page.</p>
+                  <p class="small" data-only="quote nomessage error">The quote is also attached as a PDF.</p>
+                  <p class="small" data-only="invoice">The invoice is also attached as a PDF.</p>
+                </div>
+                <div class="mail-foot"><strong style="color:#334155">Oakline Lawn &amp; Landscape · Main location</strong><br>210 Federal Road, Asheville, NC 28801<br>(555) 380-4410 · hello@oakline.example.com</div>
+                <div class="mail-foot" style="border-top:0;padding-top:0">Reply to this email to reach Oakline Lawn &amp; Landscape.<br>Sent using Shadetree. Report this email<br>How your details are handled</div>
+              </div>
+            </div>
+            <span class="attach" data-only="quote nomessage error"><i data-i="paperclip" class="i-sm"></i>Quote-Q-0004.pdf</span>
+            <span class="attach" data-only="invoice"><i data-i="paperclip" class="i-sm"></i>Invoice-INV-0010.pdf</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Send the link yourself</h2>
+          <div class="sub" data-only="quote nomessage error">Text or WhatsApp it from your phone. Getting the link counts the quote as sent.</div>
+          <div class="sub" data-only="invoice">Text or WhatsApp it from your phone. Getting the link counts the invoice as sent.</div></div></div>
+        <div class="panel-body"><button class="btn btn-secondary btn-block"><i data-i="link"></i>Get the link</button></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup only: states, the preview following the fields, and where it sits by width.
+  const F = (id) => document.getElementById(id);
+  const DATA = {
+    quote: { to: "board@riverside.example.com", subject: "Quote Q-0004 from Oakline Lawn & Landscape",
+             message: "Hi Riverside,\n\nThanks for the chance to quote this work. You can see all the details with the button below. The PDF is attached too.\n\nAny questions, just reply to this email.\n\nDana", crumbs: ["Quotes", "Q-0004"] },
+    nomessage: { to: "board@riverside.example.com", subject: "Quote Q-0004 from Oakline Lawn & Landscape", message: "", crumbs: ["Quotes", "Q-0004"] },
+    invoice: { to: "maria@lopez.example.com", subject: "Invoice INV-0010 from Oakline Lawn & Landscape",
+               message: "Hi Maria,\n\nThanks for having us out. Here's the invoice for the spring cleanup.\n\nDana", crumbs: ["Invoices", "INV-0010"] },
+    error: { to: "", subject: "Quote Q-0004 from Oakline Lawn & Landscape",
+             message: "Hi Riverside,\n\nThanks for the chance to quote this work. You can see all the details with the button below.\n\nDana", crumbs: ["Quotes", "Q-0004"] }
+  };
+  function render() {
+    F("pv-to").textContent = F("to").value.trim() || "(the address you enter above)";
+    F("pv-subject").textContent = F("subject").value.trim() || "(no subject)";
+    F("pv-message").textContent = F("message").value.trim();
+    F("pv-message").hidden = !F("message").value.trim();
+  }
+  ["to", "subject", "message"].forEach((id) => F(id).addEventListener("input", render));
+  function place() {
+    const narrow = window.matchMedia("(max-width: 1100px)").matches;
+    (narrow ? F("pv-inline") : F("pv-home")).appendChild(F("pv"));
+  }
+  window.matchMedia("(max-width: 1100px)").addEventListener("change", place);
+  function apply(state) {
+    const d = DATA[state];
+    document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(state); });
+    document.querySelectorAll("#state-seg button").forEach((x) => x.classList.toggle("is-active", x.dataset.stateTo === state));
+    F("to").value = d.to; F("subject").value = d.subject; F("message").value = d.message;
+    F("to").classList.toggle("is-error", state === "error");
+    const nav = document.querySelector(".crumbs");
+    if (nav) { const links = nav.querySelectorAll("a"); links[0].textContent = d.crumbs[0]; if (links[1]) links[1].textContent = d.crumbs[1]; }
+    document.querySelectorAll(".side-nav a").forEach((a) => a.classList.toggle("is-active", a.textContent.trim().startsWith(d.crumbs[0])));
+    render();
+    history.replaceState(null, "", `#${state}`);
+  }
+  document.getElementById("state-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-state-to]"); if (b) apply(b.dataset.stateTo); });
+  const s = location.hash.slice(1);
+  const start = DATA[s] ? s : "quote";
+  apply(start); place();
+  document.addEventListener("DOMContentLoaded", () => apply(start));
+</script>
+</body>
+</html>
