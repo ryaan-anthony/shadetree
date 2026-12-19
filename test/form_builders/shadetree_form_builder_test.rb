@@ -101,6 +101,19 @@ class ShadetreeFormBuilderTest < ActionView::TestCase
     assert_select ".input-group input[inputmode='decimal'][value='12.50']"
   end
 
+  # PLT-25: a unit after the box, such as Estimated hours' "hours".
+  test "a suffix goes after the box" do
+    render inline: <<~ERB, locals: { record: Record.new(price: "3") }
+      <%= form_with model: record, url: "/x" do |f| %><%= f.field :price, as: :number, label: "Estimated hours", suffix: "hours" %><% end %>
+    ERB
+    assert_select ".input-group input[type=number]#sample_price + .input-addon[aria-hidden=true]", "hours"
+    assert_select "label[for=sample_price]", "Estimated hours"
+    error = assert_raises(ActionView::Template::Error) do
+      render inline: %(<%= form_with model: record, url: "/x" do |f| %><%= f.field :price, as: :money, suffix: "each" %><% end %>), locals: { record: Record.new }
+    end
+    assert_kind_of ArgumentError, error.cause
+  end
+
   test "check and submit_button" do
     render inline: <<~ERB, locals: { record: Record.new(reminders: true) }
       <%= form_with model: record, url: "/x" do |f| %><%= f.check :reminders, label: "Remind", hint: "Day before" %><%= f.submit_button "Save" %><%= f.submit_button "Go", variant: :secondary, size: :lg, class: "w-full" %><% end %>

@@ -32,46 +32,54 @@
       <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="quote-builder#remove" aria-label="Remove this line"><%= icon "trash" %></button>
     </div>
   </div>
-  <%# #437: the fields line up at the top; when the line is narrow Taxed goes under the discount, so its value keeps room for "125.00". %>
-  <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_6rem_7rem_minmax(0,1fr)_6rem] sm:items-start">
+  <%# #437: the fields line up at the top; when the line is narrow Taxed goes under the discount, so its value keeps room for "125.00".
+      PLT-25: in one row only from xl (a viewport of 1280 or more), where the card has room. There the
+      discount's kind and value share a row, and "12500.00" and "125.00" fit after "CA$": the line's
+      number boxes and their currency are padded less, and Qty and Unit are a little narrower. %>
+  <div class="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-[3.75rem_5.75rem_7.75rem_minmax(0,1fr)_6rem] xl:items-start">
     <div>
       <label class="label" for="line-qty-<%= line.key %>">Qty</label>
       <input type="text" inputmode="decimal" id="line-qty-<%= line.key %>" name="<%= base %>[quantity]" data-field="quantity"
-             value="<%= line.quantity_for_form %>" class="input text-right tabular" aria-invalid="<%= line.errors[:quantity].any? %>"
+             value="<%= line.quantity_for_form %>" class="input pl-1 pr-2 text-right tabular" aria-invalid="<%= line.errors[:quantity].any? %>"
              <%= tag.attributes(aria: { describedby: ("progress-qty-help" if line.try(:invoice)&.progress?) }) %>><%# #587: units of the line, not a percent %>
     </div>
     <div>
       <label class="label" for="line-unit-<%= line.key %>">Unit</label>
-      <input type="text" id="line-unit-<%= line.key %>" name="<%= base %>[unit]" data-field="unit" value="<%= line.unit %>" maxlength="20" class="input" placeholder="e.g. hour" <%= "readonly" if locked %>>
+      <input type="text" id="line-unit-<%= line.key %>" name="<%= base %>[unit]" data-field="unit" value="<%= line.unit %>" maxlength="20" class="input px-2" placeholder="e.g. hour" <%= "readonly" if locked %>>
     </div>
+    <% document = line.try(:quote) || line.try(:invoice) || line.try(:change_order) %>
+    <% currency = document&.currency || current_business.currency_code %>
     <div>
       <%# #495: what to type, plainly: the price is for one unit (2 hours at 40 is 80). %>
       <label class="label" for="line-price-<%= line.key %>">Price <span class="label-optional">per unit</span></label>
-      <input type="text" inputmode="decimal" id="line-price-<%= line.key %>" name="<%= base %>[unit_price]" data-field="unit_price"
-             value="<%= line.unit_price_before_type_cast unless line.new_record? && line.unit_price_cents&.zero? %>" class="input text-right tabular" placeholder="0.00"
-             aria-invalid="<%= line.errors[:unit_price].any? %>">
+      <%= money_box(currency, compact: true) do %>
+        <input type="text" inputmode="decimal" id="line-price-<%= line.key %>" name="<%= base %>[unit_price]" data-field="unit_price"
+               value="<%= line.unit_price_before_type_cast unless line.new_record? && line.unit_price_cents&.zero? %>" class="input pl-1 pr-2 text-right tabular" placeholder="0.00"
+               aria-invalid="<%= line.errors[:unit_price].any? %>">
+      <% end %>
     </div>
-    <div class="col-span-2 flex flex-wrap items-end gap-x-2 gap-y-1 sm:col-span-1">
-      <div class="w-24 shrink-0">
+    <div class="discount-entry col-span-2 flex flex-wrap items-end gap-x-1 gap-y-1 xl:col-span-1">
+      <div class="w-[5.25rem] shrink-0">
         <label class="label" for="line-discount-kind-<%= line.key %>">Discount</label>
-        <select id="line-discount-kind-<%= line.key %>" name="<%= base %>[discount_kind]" data-field="discount_kind" class="select">
+        <select id="line-discount-kind-<%= line.key %>" name="<%= base %>[discount_kind]" data-field="discount_kind" class="select pl-1.5 pr-6 bg-[position:right_0.25rem_center]">
           <%= options_for_select([ [ "None", "" ], [ "%", "percent" ], [ "Amount", "amount" ] ], line.discount_kind.to_s) %>
         </select>
       </div>
-      <div class="min-w-[4.5rem] flex-1">
+      <div class="min-w-[3.5rem] flex-1">
         <label class="sr-only" for="line-discount-<%= line.key %>">Discount value</label>
-        <input type="text" inputmode="decimal" id="line-discount-<%= line.key %>" name="<%= base %>[discount_value]" data-field="discount_value"
-               value="<%= line.discount_value %>" class="input text-right tabular" placeholder="0">
+        <%= money_box(currency, discount: true, compact: true) do %>
+          <input type="text" inputmode="decimal" id="line-discount-<%= line.key %>" name="<%= base %>[discount_value]" data-field="discount_value"
+                 value="<%= line.discount_value %>" class="input pl-1 pr-2 text-right tabular" placeholder="0">
+        <% end %>
       </div>
       <%# #289: with no tax rate anywhere, "Taxed" changes nothing, so it's kept but not shown (Totals says how to add a rate). %>
       <% @no_tax_rates = !TaxRate.active.exists? if @no_tax_rates.nil? %>
-      <% document = line.try(:quote) || line.try(:invoice) || line.try(:change_order) %>
       <label class="mb-2 flex shrink-0 items-center gap-1.5 text-sm2 text-subtle" <%= "hidden" if @no_tax_rates && document&.tax_rate_list.blank? %>>
         <input type="hidden" name="<%= base %>[taxable]" value="0" data-field="taxable">
         <input type="checkbox" class="checkbox" name="<%= base %>[taxable]" value="1" data-field="taxable" <%= "checked" if line.taxable %> <%= "disabled" if locked %>> Taxed
       </label>
     </div>
-    <p class="col-span-2 text-right sm:col-span-1 sm:pt-[1.59375rem] sm:leading-9"><%# level with the fields, under their labels %>
+    <p class="col-span-2 text-right xl:col-span-1 xl:pt-[1.59375rem] xl:leading-9"><%# level with the fields, under their labels %>
       <span class="sr-only">Line total</span>
       <span class="money font-semibold text-ink" id="line-total-<%= line.key %>"><%= subtotal ? money(subtotal) : "—" %></span>
     </p>
