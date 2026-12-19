@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Builder totals and Send (PLT-28) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: PLT-28 Builders: live totals, and Send within reach. Starts from quote-builder.html
+    (QTE-01), which already puts Send in the Totals card and a phone bar. The owner's answers
+    (2026-12-19):
+      - Show totals as you type: the browser's figures first, the saved ones win. This is also
+        bug #728 against QTE-01.
+      - Send goes in the Totals card and the phone bar only, not in the page header.
+    Applies to the quote, invoice and change-order builders. The state switcher at the top is
+    for the mockup only; the page's 0.9 s "save" stands in for the autosave.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+    .mock-note { font-size: 12.5px; color: var(--muted); margin: -8px 0 16px; }
+    .save-status { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+    .save-status.is-saving::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+    .save-status.is-error { color: var(--red); }
+    .client-card { display: flex; gap: 12px; align-items: center; padding: 14px 18px; }
+    .title-input { border: 0; padding: 0; height: auto; font-size: 18px; font-weight: 700; color: var(--ink); width: 100%; background: transparent; }
+    .title-input:focus { outline: none; }
+    .li { width: 100%; border-collapse: collapse; }
+    .li th { font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); background: var(--slate-50); }
+    .li th:first-child { padding-left: 18px; }
+    .li td { padding: 8px; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+    .li td:first-child { padding-left: 18px; }
+    .li .name { font-weight: 600; color: var(--ink); border: 1px solid transparent; border-radius: var(--r-sm); padding: 6px 8px; width: 100%; background: transparent; }
+    .li .cell { border: 1px solid #d5dbe3; border-radius: var(--r-sm); height: 34px; padding: 0 8px; width: 100%; text-align: right; background: #fff; font-variant-numeric: tabular-nums; }
+    .li .cell:focus, .li .name:focus { outline: none; border-color: var(--canopy); box-shadow: var(--ring); }
+    .li .cell[aria-invalid="true"] { border-color: #ef9a9a; box-shadow: 0 0 0 3px rgba(185,28,28,.1); }
+    .li .amt { text-align: right; padding-top: 15px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .li .unit { font-size: 12px; color: var(--muted); text-align: right; padding: 2px 8px 0; }
+    .li .locked { font-size: 11.5px; color: var(--muted); padding: 0 8px; }
+    .empty-lines { padding: 24px 18px; text-align: center; font-size: 13.5px; color: var(--muted); }
+    .add-row { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+    .sum { position: sticky; top: calc(var(--top-h) + 16px); }
+    .sum .tr { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13.5px; }
+    .sum .tr .money { color: var(--ink); white-space: nowrap; }
+    .sum .grand { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; font-size: 15px; font-weight: 700; color: var(--ink); align-items: baseline; }
+    .sum .grand .money { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .sum .send { margin-top: 14px; }
+    .sum .send-help { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 8px; }
+    .autosave-note { font-size: 12.5px; color: var(--muted); text-align: center; }
+    .disc { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+    .mobile-bar { display: none; }
+    @media (max-width: 1100px) { .sum { position: static; } }
+    @media (max-width: 720px) {
+      .li thead { display: none; }
+      .li tr { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "n n" "q p" "a a"; padding: 8px 10px; border-bottom: 1px solid var(--line-2); gap: 4px; }
+      .li td { border: 0; padding: 2px; }
+      .li td.c-name { grid-area: n; } .li td.c-qty { grid-area: q; } .li td.c-price { grid-area: p; } .li td.c-amt { grid-area: a; padding-top: 2px; }
+      .mobile-bar { display: flex; position: sticky; bottom: 0; z-index: 25; background: #fff; border-top: 1px solid var(--line); padding: 10px 12px; margin: 16px -12px -88px; gap: 10px; align-items: center; }
+      .page-head .actions .hide-phone { display: none; }
+    }
+  </style>
+</head>
+<body data-app="staff" data-nav="quotes" data-crumbs="Quotes:quotes.html|Q-1043">
+<main class="content">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup state:</span>
+    <div class="seg" id="state-seg">
+      <button type="button" class="is-active" data-state-to="quote">Quote</button>
+      <button type="button" data-state-to="refused">Save refused</button>
+      <button type="button" data-state-to="empty">Empty draft</button>
+      <button type="button" data-state-to="tech">Technician</button>
+      <button type="button" data-state-to="invoice">Invoice</button>
+      <button type="button" data-state-to="change">Change order</button>
+    </div>
+  </div>
+  <p class="mock-note" id="mock-note"></p>
+
+  <div class="page-head">
+    <div>
+      <div class="row gap-12"><h1 id="doc-title">Quote Q-1043</h1><span class="badge b-slate" id="doc-badge">Draft</span></div>
+      <p class="lede" id="doc-lede">Draft for Hannah Brooks. Changes save as you go.</p>
+    </div>
+    <div class="actions">
+      <span class="save-status" id="save-status" role="status">Saved</span>
+      <a class="btn btn-ghost" id="back-link" href="quote.html" hidden>Back to the quote</a>
+      <a class="btn btn-secondary" id="preview-link" href="../client/quote.html" target="_blank" aria-label="Preview as client"><i data-i="eye"></i><span class="hide-phone">Preview as client</span></a>
+      <div style="position:relative">
+        <button class="btn btn-secondary btn-icon" data-pop="more-pop" aria-label="More actions" aria-haspopup="menu"><i data-i="more"></i></button>
+        <div class="pop" id="more-pop" style="right:0;top:40px;width:200px">
+          <button class="menu-item"><i data-i="download"></i>Download PDF</button>
+          <button class="menu-item t-red"><i data-i="trash"></i>Delete draft</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="banner banner-danger" role="alert" id="builder-errors" hidden style="margin-bottom:16px"><i data-i="alert"></i>
+    <div><p>Not saved yet. Fix this and it'll save:</p><ul style="margin:4px 0 0;padding-left:18px"><li id="builder-error-text"></li></ul></div>
+  </div>
+
+  <div class="split">
+    <div class="stack">
+      <section class="panel">
+        <div class="client-card">
+          <span class="avatar avatar-lg av-5">HB</span>
+          <div class="grow">
+            <div class="t-strong">Hannah Brooks</div>
+            <div class="t-sm t-muted">12 Maple Street, Brookfield, CT 06804</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-body" style="padding-bottom:10px">
+          <input class="title-input" id="doc-name" value="Spring cleanup and bed refresh" aria-label="Title">
+        </div>
+        <table class="li" id="li" aria-label="Line items">
+          <thead><tr><th>Item</th><th style="width:92px;text-align:right">Qty</th><th style="width:120px;text-align:right">Unit price</th><th style="width:120px;text-align:right">Amount</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty-lines" id="empty-lines" hidden>No items yet. Add one of your services, or press Add a line to type your own.</p>
+        <div class="add-row">
+          <button class="btn btn-secondary" id="add-line"><i data-i="plus"></i>Add a line</button>
+          <button class="btn btn-ghost"><i data-i="search"></i>Add a service</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="sum stack">
+      <section class="panel">
+        <div class="panel-head"><h2>Totals</h2></div>
+        <div class="panel-body">
+          <div class="disc" id="disc-row">
+            <div style="width:110px"><label class="label" for="disc-kind" id="disc-label">Quote discount</label><select class="select" id="disc-kind"><option value="percent">%</option><option value="">None</option></select></div>
+            <div class="grow"><label class="sr-only" for="disc-val">Quote discount value</label><input class="input" id="disc-val" inputmode="decimal" value="10" style="text-align:right"></div>
+          </div>
+          <div aria-live="polite" id="totals">
+            <div class="tr"><span class="t-muted">Subtotal</span><span class="money" id="s-sub"></span></div>
+            <div class="tr" id="s-disc-row"><span class="t-muted">Discount</span><span class="money" id="s-disc"></span></div>
+            <div class="tr"><span class="t-muted">CT sales tax (6.35%)</span><span class="money" id="s-tax"></span></div>
+            <div class="tr" id="s-dep-row" hidden><span class="t-muted">Deposit applied from INV-0041</span><span class="money" id="s-dep"></span></div>
+            <div class="tr grand"><span>Total</span><span class="money" id="s-total"></span></div>
+          </div>
+          <div class="send">
+            <button class="btn btn-primary btn-block btn-lg" id="send-btn"><i data-i="send"></i><span class="send-label">Send quote</span></button>
+            <p class="send-help" id="send-help" hidden>Add at least one line before sending.</p>
+          </div>
+        </div>
+      </section>
+      <p class="autosave-note">Changes save as you go: <span id="save-status-2" aria-hidden="true">Saved.</span></p>
+    </aside>
+  </div>
+
+  <div class="mobile-bar">
+    <div class="grow"><div class="t-xs t-muted">Total</div><div class="money t-strong t-lg" id="m-total"></div></div>
+    <button class="btn btn-primary btn-lg" id="m-send"><i data-i="send"></i><span class="send-label-short">Send</span></button>
+  </div>
+</main>
+
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup behaviour only. Money is whole cents, rounded at each step, as the server does (ADR 0013).
+  const STATES = {
+    quote:   { title: "Quote Q-1043", lede: "Draft for Hannah Brooks. Changes save as you go.", send: "Send quote", short: "Send",
+               note: "Change a quantity or price: the amount, subtotal, discount, tax and total change as you type. The save follows (“Saving…”, then “Saved”), and the saved figures replace the browser’s if they differ. Send is under the total, and on a phone in the bar at the bottom; the page header no longer has it." },
+    refused: { title: "Quote Q-1043", lede: "Draft for Hannah Brooks. Changes save as you go.", send: "Send quote", short: "Send",
+               note: "Mulch install’s quantity was changed to −6. The browser showed its figures, the save was refused, and the totals and that line’s amount went back to the last saved ones (QTE-01, #493). Fix the quantity and it saves." },
+    empty:   { title: "Quote Q-1044", lede: "Draft for Hannah Brooks. Changes save as you go.", send: "Send quote", short: "Send", empty: true,
+               note: "No lines yet: the totals and the phone bar show $0.00, and Send is unavailable, as today." },
+    tech:    { title: "Quote Q-1043", lede: "Draft for Hannah Brooks. Changes save as you go.", send: "Ready for review", short: "Ready for review", icon: "check", tech: true,
+               note: "A technician who doesn’t send quotes (QTE-07): the same live totals, with their own action, Ready for review, in the Totals card and the phone bar instead of Send." },
+    invoice: { title: "Invoice INV-0042", lede: "Draft for Hannah Brooks. Changes save as you go.", send: "Send invoice", short: "Send", deposit: 20000, crumbs: "Invoices:invoices.html|INV-0042", nav: "invoices",
+               note: "The invoice builder works the same way, including credits such as a deposit applied (PAY-07). Send invoice is under the total." },
+    change:  { title: "Change quote Q-1043", lede: "Adding work to an approved quote. Changes save as you go.", send: "Send change order", short: "Send", change: true, nodisc: true,
+               note: "The change-order builder: the change’s own lines, live totals, and Send change order under the total. Its header keeps Back to the quote." }
+  };
+  const BASE = [
+    ["Spring cleanup", 1, 38500, "visit"],
+    ["Mulch install", 6, 7800, "cu yd"],
+    ["Bed edging", 140, 225, "lin ft"],
+    ["Hedge trimming", 2.5, 7500, "hour"]
+  ];
+  const CHANGE = [["Remove two trees by the shed", 2, 42500, "each"], ["Stump grinding", 2, 9500, "each"]];
+  const TAX_BP = 635; // 6.35%
+  let state = "quote", rows = [], saved = null, timer = null, deposit = 0;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (c) => (c < 0 ? "−" : "") + (Math.abs(c) / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  const lineCents = (r) => Math.round(r[1] * r[2]);
+
+  function compute(rs) {
+    const lines = rs.map(lineCents);
+    const sub = lines.reduce((a, b) => a + b, 0);
+    const pct = $("disc-kind").value === "percent" && !STATES[state].nodisc ? (parseFloat($("disc-val").value) || 0) : 0;
+    const disc = Math.round(sub * pct / 100);
+    const tax = Math.round((sub - disc) * TAX_BP / 10000);
+    return { lines, sub, disc, tax, dep: deposit, total: sub - disc + tax - deposit };
+  }
+  function paint(t) {
+    $("s-sub").textContent = fmt(t.sub);
+    $("s-disc").textContent = "−" + fmt(t.disc);
+    $("s-disc-row").hidden = !t.disc;
+    $("s-tax").textContent = fmt(t.tax);
+    $("s-dep").textContent = "−" + fmt(t.dep);
+    $("s-dep-row").hidden = !t.dep;
+    $("s-total").textContent = $("m-total").textContent = fmt(t.total);
+    document.querySelectorAll("#li tbody tr").forEach((tr, i) => (tr.querySelector(".amt").textContent = fmt(t.lines[i] ?? 0)));
+  }
+  function status(text, kind) {
+    const s = $("save-status");
+    s.textContent = text; s.className = "save-status" + (kind ? " is-" + kind : "");
+    $("save-status-2").textContent = /[.…]$/.test(text) ? text : text + ".";
+  }
+  function render() {
+    const tbody = document.querySelector("#li tbody");
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr>
+        <td class="c-name"><input class="name" value="${r[0]}" aria-label="Item name"></td>
+        <td class="c-qty"><label class="sr-only" for="q${i}">Quantity</label><input class="cell" id="q${i}" data-row="${i}" data-k="1" value="${r[1]}" inputmode="decimal"><div class="unit">${r[3]}</div></td>
+        <td class="c-price"><label class="sr-only" for="p${i}">Unit price</label><input class="cell" id="p${i}" data-row="${i}" data-k="2" value="${(r[2] / 100).toFixed(2)}" inputmode="decimal"></td>
+        <td class="amt c-amt"></td>
+      </tr>`).join("");
+    $("empty-lines").hidden = rows.length > 0;
+    document.querySelector("#li thead").hidden = rows.length === 0;
+    const empty = rows.length === 0;
+    [$("send-btn"), $("m-send")].forEach((b) => { b.disabled = empty; b.setAttribute("aria-describedby", empty ? "send-help" : ""); });
+    $("send-help").hidden = !empty;
+    paint(compute(rows));
+  }
+  // The browser's figures first...
+  document.addEventListener("input", (e) => {
+    const c = e.target.closest(".cell");
+    if (c) {
+      const v = parseFloat(c.value);
+      rows[+c.dataset.row][+c.dataset.k] = isNaN(v) ? 0 : (+c.dataset.k === 2 ? Math.round(v * 100) : v);
+    } else if (!e.target.closest("#disc-row")) return;
+    paint(compute(rows));
+    status("Saving…", "saving");
+    clearTimeout(timer);
+    timer = setTimeout(save, 900);
+  });
+  $("disc-kind").addEventListener("change", () => { $("disc-val").disabled = !$("disc-kind").value; paint(compute(rows)); status("Saving…", "saving"); clearTimeout(timer); timer = setTimeout(save, 900); });
+  // ...then the save: the saved figures win, and a refused save keeps the last saved ones.
+  function save() {
+    const bad = rows.findIndex((r) => r[1] < 0);
+    document.querySelectorAll(".cell[aria-invalid]").forEach((c) => c.removeAttribute("aria-invalid"));
+    if (bad >= 0) {
+      $("builder-error-text").textContent = `${rows[bad][0]}: Quantity can't be negative`;
+      $("builder-errors").hidden = false;
+      $("q" + bad).setAttribute("aria-invalid", "true");
+      status("Not saved: fix the errors above", "error");
+      paint(saved);
+      return;
+    }
+    $("builder-errors").hidden = true;
+    saved = compute(rows);
+    paint(saved);
+    status("Saved");
+  }
+
+  function setState(next) {
+    state = next;
+    const s = STATES[state];
+    document.querySelectorAll("[data-state-to]").forEach((b) => b.classList.toggle("is-active", b.dataset.stateTo === state));
+    $("mock-note").textContent = s.note;
+    $("doc-title").textContent = s.title;
+    $("doc-lede").textContent = s.lede;
+    $("doc-name").value = s.change ? "Two trees by the shed" : "Spring cleanup and bed refresh";
+    document.querySelectorAll(".send-label").forEach((el) => (el.textContent = s.send));
+    document.querySelectorAll(".send-label-short").forEach((el) => (el.textContent = s.short));
+    [$("send-btn"), $("m-send")].forEach((b) => { const i = b.querySelector("[data-i], svg"); if (i) i.outerHTML = `<i data-i="${s.icon || "send"}"></i>`; renderIcons(b); });
+    $("back-link").hidden = !s.change;
+    $("preview-link").hidden = !!s.change;
+    $("disc-row").hidden = !!s.nodisc;
+    $("disc-label").textContent = s.deposit ? "Invoice discount" : "Quote discount";
+    $("builder-errors").hidden = true;
+    const crumbs = document.querySelector(".crumbs");
+    if (crumbs) {
+      const [parent, here] = (s.crumbs || "Quotes:quotes.html|" + s.title.split(" ").pop()).split("|");
+      const [label, href] = parent.split(":");
+      crumbs.innerHTML = `<a href="${href}">${label}</a><i class="i" data-i="chevron-right"></i><span class="here truncate">${here}</span>`;
+      renderIcons(crumbs);
+    }
+    document.querySelectorAll(".side-nav a").forEach((a) => a.classList.toggle("is-active", a.getAttribute("href") === (s.nav || "quotes") + ".html"));
+    deposit = s.deposit || 0;
+    rows = s.empty ? [] : (s.change ? CHANGE : BASE).map((r) => r.slice());
+    render();
+    saved = compute(rows);
+    status("Saved");
+    if (state === "refused") {
+      rows[1][1] = -6; render(); $("q1").value = "-6"; paint(compute(rows)); save();
+    }
+  }
+  $("state-seg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-state-to]"); if (!b) return;
+    history.replaceState(null, "", "#" + b.dataset.stateTo); setState(b.dataset.stateTo);
+  });
+  $("add-line").addEventListener("click", () => { rows.push(["New line", 1, 0, "each"]); render(); document.querySelector("#li tbody tr:last-child .name").select(); });
+  document.addEventListener("DOMContentLoaded", () => setState(STATES[location.hash.slice(1)] ? location.hash.slice(1) : "quote"));
+</script>
+</body>
+</html>
