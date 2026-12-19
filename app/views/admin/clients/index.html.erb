@@ -6,7 +6,9 @@
 <%# The filters are one form, posted to #search (POST keeps search terms out of URLs); its
     results replace only the frame below. The Active/Archived tabs and the pagination are
     controls of this form too (form="client-filters"). %>
-<%= form_with url: search_admin_clients_path, method: :post, id: "client-filters", class: "mb-4 flex flex-wrap items-end gap-2",
+<%# PLT-26: Tag and Sort by keep their labels beside their selects, so every box lines up with
+    the search box. %>
+<%= form_with url: search_admin_clients_path, method: :post, id: "client-filters", class: "mb-4 flex flex-wrap items-center gap-x-4 gap-y-2",
               data: { controller: "search-form", turbo_frame: "client_results" } do %>
   <div class="relative min-w-0 flex-1 basis-full sm:basis-64">
     <label class="sr-only" for="q">Search clients</label>
@@ -15,14 +17,14 @@
                          data: { action: "input->search-form#queue keydown.enter->search-form#submit:prevent" } %>
   </div>
   <% if @tag_options.any? %>
-    <div class="field">
-      <label class="label" for="tag">Tag</label>
+    <div class="flex items-center gap-2">
+      <label class="whitespace-nowrap text-sm2 font-semibold text-ink" for="tag">Tag</label>
       <%= select_tag :tag, options_for_select(@tag_options, @tag), include_blank: "All tags", class: "select",
                      data: { action: "search-form#submit" } %>
     </div>
   <% end %>
-  <div class="field">
-    <label class="label" for="sort">Sort by</label>
+  <div class="flex items-center gap-2">
+    <label class="whitespace-nowrap text-sm2 font-semibold text-ink" for="sort">Sort by</label>
     <%= select_tag :sort, options_for_select(Client::SORTS.invert, @sort), class: "select", data: { action: "search-form#submit" } %>
   </div>
   <noscript><%= submit_tag "Search", class: button_classes(:secondary), name: nil %></noscript>
