@@ -44,7 +44,7 @@ class NumberEntryTest < ActiveSupport::TestCase
     big.check_large_values("")
     assert_not big.valid?
     assert big.large_values_unconfirmed?
-    assert_equal [ "Is $2,000,000.00 right? Tick “Yes, that's right” under the line to save it." ], big.errors[:base]
+    assert_equal [ "Is $2,000,000.00 right? Check “Yes, that's right” under the line to save it." ], big.errors[:base]
 
     big.check_large_values(big.large_values_key)
     assert big.valid?

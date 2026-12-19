@@ -34,7 +34,7 @@ service up once with its usual price; you can still change the price on any quot
 
 ### Things billed as used
 
-Some things you can't count in advance, like pool chemicals or small parts. Tick **Billed as used**
+Some things you can't count in advance, like pool chemicals or small parts. Check **Billed as used**
 on the service. When you add it to a quote, the quote shows it as **As used** at its price each,
 and it adds nothing to the quote's total. Once your client approves the quote, what a job uses is
 billed at that price without asking them again.
@@ -80,8 +80,8 @@ the job keeps it.
 Your tax rates live in **Settings**, under **Money**, **Taxes**. Press **Add a tax rate**, give it a
 name your clients will recognize, like "State sales tax", and its **Rate**, then press **Add rate**.
 
-Tick **Apply to new quotes and invoices** to make it a default: it's added to taxable items on
-every new quote and invoice. Quotes you'd already started don't get it, so tick the rate under
+Check **Apply to new quotes and invoices** to make it a default: it's added to taxable items on
+every new quote and invoice. Quotes you'd already started don't get it, so check the rate under
 **Tax** on those. You can change the rates on any single quote or invoice. When only some lines
 are taxed, your client sees **Taxed** under those lines.
 

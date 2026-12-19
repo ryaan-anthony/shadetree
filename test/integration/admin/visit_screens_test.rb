@@ -19,7 +19,7 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
 
   test "open visits can be ticked and marked done together" do
     get admin_job_path(@job)
-    assert_select "form#visits-done[data-turbo-confirm=?] button", "Mark the ticked visits done?", /Mark done/
+    assert_select "form#visits-done[data-turbo-confirm=?] button", "Mark the checked visits done?", /Mark done/
     assert_select "[data-controller=check-all] form#visits-done button[data-check-all-target=submit]", 1, "Mark done waits for a tick"
     @visits.each do |visit|
       assert_select "#visit-#{visit.uid} label.check[for=?]", "tick-#{visit.uid}", text: "Select the visit on #{visit.when_label}" do
@@ -40,9 +40,9 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
 
   test "ticking nothing, or visits already done, marks nothing, and says which" do
     patch complete_ticked_admin_job_visits_path(@job)
-    assert_equal "Tick the visits to mark done.", flash[:alert]
+    assert_equal "Check the visits to mark done.", flash[:alert]
     patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: { "x" => @visits.last.uid } }
-    assert_equal "Tick the visits to mark done.", flash[:alert], "only a list of visits"
+    assert_equal "Check the visits to mark done.", flash[:alert], "only a list of visits"
 
     as_business(@business) { @visits.first.complete!(by: @owner) }
     patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: [ @visits.first.uid ] }
@@ -75,7 +75,7 @@ class Admin::VisitScreensTest < ActionDispatch::IntegrationTest
     end
     assert_not_found_across_businesses { patch complete_ticked_admin_job_visits_path(theirs.job), params: { visit_ids: [ theirs.uid ] } }
     patch complete_ticked_admin_job_visits_path(@job), params: { visit_ids: [ theirs.uid ] }
-    assert_equal "Tick the visits to mark done.", flash[:alert]
+    assert_equal "Check the visits to mark done.", flash[:alert]
     assert_equal "scheduled", as_business(businesses(:two)) { theirs.reload.status }
   end
 

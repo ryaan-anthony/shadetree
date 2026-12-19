@@ -126,7 +126,7 @@ module DocumentLine
     return if @large_confirmed == large_values_key
 
     @large_unconfirmed = label
-    errors.add(:base, :large_value, message: "Is #{label} right? Tick “Yes, that's right” under the line to save it.")
+    errors.add(:base, :large_value, message: "Is #{label} right? Check “Yes, that's right” under the line to save it.")
   end
 
   # A catalog item by its uid, within the business (the default scope); unchanged lines whose

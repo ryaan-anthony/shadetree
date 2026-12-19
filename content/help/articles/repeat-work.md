@@ -3,7 +3,7 @@ title: Repeat work on a schedule
 summary: Make a quote or a job repeat, like weekly mowing or monthly pest control, so each visit becomes its own job and invoice.
 category: quotes
 topics: [repeat_work]
-reviewed: 2026-12-15
+reviewed: 2026-12-19
 screenshots:
   - name: quote-repeat-card
     path: /admin/quotes/:quote/edit
@@ -35,18 +35,18 @@ If you've switched quotes off, make the job repeat instead: see
 ![The Repeat card in the quote builder, set to weekly with a morning window](quote-repeat-card)
 
 1. Build the quote as usual, with the price of **one visit**.
-2. In the **Repeat** card, tick **Repeat this work**.
+2. In the **Repeat** card, check **Repeat this work**.
 3. Choose **How often**: Weekly, Every 2 weeks, Monthly, or Every few months (type how many).
 4. Choose the **First visit** date.
 5. Choose when it **Ends**: after a number of visits, on a date, or when you stop it. However it
    ends, a schedule holds at most 520 visits (ten years of weekly ones).
 6. Choose the **Arrival at each visit** and **Who's going**. If you're the only one on your team
-   who works visits, you're already ticked. You can change any visit later.
+   who works visits, you're already checked. You can change any visit later.
 7. Check the line at the bottom of the card. It's what your client sees, like "Monthly from Jan 5,
    12 times; $85.00 each".
 8. Send the quote.
 
-If no one is ticked under **Who's going**, the card, the send page and the quote's page say "No
+If no one is checked under **Who's going**, the card, the send page and the quote's page say "No
 one is assigned to these visits". Visits with no one on them show on no one's day, so Home and
 the **Schedule** count them until you assign each one.
 
@@ -116,10 +116,10 @@ and what's still expected. Their PDF shows how often the work repeats and the pr
 If you don't send quotes (**Settings** → **How you work**), you agree the work with your client,
 say by phone, and the job repeats instead.
 
-![The Repeat card on New job: tick Repeat this work to set how often](job-repeat-card)
+![The Repeat card on New job: check Repeat this work to set how often](job-repeat-card)
 
 1. Press **New job**, choose the client and add the work for **one visit**, with its price.
-2. In the **Repeat** card, tick **Repeat this work**.
+2. In the **Repeat** card, check **Repeat this work**.
 3. Choose **How often**, the **First visit**, when it **Ends**, the **Arrival at each visit** and
    **Who's going**, as for a quote above.
 4. Press **Create job**.

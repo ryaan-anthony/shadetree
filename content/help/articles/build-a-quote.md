@@ -3,7 +3,7 @@ title: Build a quote
 summary: Add your services and prices, discounts and tax, a message and photos, and check it as your client will see it.
 category: quotes
 topics: [quote_builder]
-reviewed: 2026-12-12
+reviewed: 2026-12-19
 screenshots:
   - name: quote-builder
     path: /admin/quotes/:quote/edit
@@ -40,7 +40,7 @@ until then, so take your time.
    **Item or service**. Every line needs a name before the quote can be sent.
 5. Set **Qty**, **Unit** and **Price** for each line. Use **Discount** on a line for money off
    that line, as a percent or an amount.
-6. Untick **Taxed** on any line that shouldn't have tax.
+6. Uncheck **Taxed** on any line that shouldn't have tax.
 
 Use the arrows beside a line to move it up or down, and the bin to remove it.
 
@@ -54,7 +54,7 @@ saved: it could be 1,250 with a digit missing. Commas for thousands, like 1,250.
 "Rounded to 0.6667". A quantity smaller than 0.0001 isn't saved.
 
 A price over $1,000,000 or a quantity over 100,000 is usually a typo, so the quote asks
-"Is $2,000,000.00 right?" before saving it. If it is, tick **Yes, that's right** under the line.
+"Is $2,000,000.00 right?" before saving it. If it is, check **Yes, that's right** under the line.
 The same goes for invoices, the items on a job and your service prices.
 
 ## Discounts and tax on the whole quote
@@ -63,12 +63,12 @@ Under **Totals**:
 
 - **Quote discount** takes a percent or an amount off the whole quote. An amount can't take off
   more than the subtotal.
-- **Tax** lists your tax rates. Tick the ones that apply to this quote. Your client's tax
+- **Tax** lists your tax rates. Check the ones that apply to this quote. Your client's tax
   exemption and your default rates are already applied.
 
 ## Work that repeats
 
-For work done again and again, like weekly mowing, tick **Repeat this work** in the **Repeat** card
+For work done again and again, like weekly mowing, check **Repeat this work** in the **Repeat** card
 and set how often. Price the quote for one visit. See [Repeat work on a schedule](repeat-work).
 
 ## Add a message, terms and photos

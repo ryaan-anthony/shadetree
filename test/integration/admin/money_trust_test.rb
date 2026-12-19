@@ -116,7 +116,7 @@ class Admin::MoneyTrustTest < ActionDispatch::IntegrationTest
     assert_select "#no-tax-rates", 0
     as_business(@business) { quote.reload.update!(tax_rates: []) }
     get edit_admin_quote_path(quote)
-    assert_select "#no-tax-ticked", /marked Taxed, but no rate is ticked/
+    assert_select "#no-tax-ticked", /marked Taxed, but no rate is checked/
   end
 
   test "an approved quote can be sent again as a copy: it stays approved and isn't counted" do

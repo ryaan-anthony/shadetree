@@ -71,7 +71,7 @@
       <p class="rounded-control bg-sunken px-3 py-2 text-sm2 text-subtle" id="quote-repeat-summary" role="status"><%= render "admin/quotes/series_summary", quote: %></p>
       <% else %>
       <p class="rounded-control bg-sunken px-3 py-2 text-sm2 text-subtle" id="job-repeat-summary">Your client gets one “Your schedule” email with the dates and the price of each visit. It's their record of what you agreed.
-        <% if series.unassigned? %><span class="mt-1 block text-warning-ink" id="job-repeat-no-crew"><%= JobSeries::NO_CREW %>, so they won't show on anyone's day. Tick who's going.</span><% end %><%# #649 %></p>
+        <% if series.unassigned? %><span class="mt-1 block text-warning-ink" id="job-repeat-no-crew"><%= JobSeries::NO_CREW %>, so they won't show on anyone's day. Check who's going.</span><% end %><%# #649 %></p>
       <% end %>
     </div>
     <% end %>

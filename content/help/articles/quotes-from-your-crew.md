@@ -3,7 +3,7 @@ title: Quotes from your crew
 summary: Let technicians draft quotes from the requests they look at, check them before they go, or let some go out without a check.
 category: quotes
 topics: []
-reviewed: 2026-12-12
+reviewed: 2026-12-19
 screenshots:
   - name: quote-ready-for-review
     path: /admin/quotes/:quote/edit
@@ -30,7 +30,7 @@ sent.
 ## Let some quotes go without a check
 
 For simple, fixed-price work you can let technicians send quotes themselves. In
-**Services & prices**, open a service and tick **Technicians can send without review**. A
+**Services & prices**, open a service and check **Technicians can send without review**. A
 technician's quote made only of those services, at their prices, can be sent by them straight
 away. Before it goes, they confirm who it's going to and the total. Anything else still comes to
 the office for review: the draft says "Your role can't send quotes to clients without the
