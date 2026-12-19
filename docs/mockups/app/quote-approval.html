@@ -13,8 +13,9 @@
         no Primary (PLT-14).
       - Mark approved offers one-tap choices. Tapping one fills in the note, which can still be
         edited; the note stays required (QTE-05).
-      - The business edits the choices. Proposed home: Settings → Workflow → How you work, in a
-        "Recording an approval" card, linked from the dialog for people who can change settings.
+      - The business edits the choices in Settings → Workflow, in a "Recording an approval" card
+        under How you work, linked from the dialog for people who can change settings. A new
+        business starts with "By phone", "In person" and "By email" (owner, 2026-12-19).
       - The merged line-by-line view lives in the Progress card, and the job links move into it.
         The Jobs card goes; the client document below keeps its line list (PLT-20).
     Technicians don't open sent or approved quotes (QTE-07), so nothing here changes for them.
@@ -107,10 +108,10 @@
 
   <p class="mock-note" data-only="sent"><strong>Mark approved stays a Secondary</strong> in the Client response card: a sent quote still has no Primary, since most clients approve through their link.</p>
   <p class="mock-note" data-only="dialog">The dialog offers <strong>one-tap choices</strong> above the note. "Edit choices" opens Settings, for people who can change settings.</p>
-  <p class="mock-note" data-only="picked">Tapping a choice fills in the note. It can still be edited, here "on Tuesday" was added. Tapping another replaces it.</p>
+  <p class="mock-note" data-only="picked">Tapping a choice fills in the note with its words. It can still be edited: here ", on Tuesday" was added. Tapping another replaces it.</p>
   <p class="mock-note" data-only="noted">The note stays required (QTE-05). Sending with none shows today's error.</p>
   <p class="mock-note" data-only="nochoices">With every choice removed in Settings, the dialog is today's: who approved, and a note.</p>
-  <p class="mock-note" data-only="settings"><strong>Proposed home for the choices:</strong> Settings → Workflow → How you work, under the workflow card. Rename, reorder, remove or add. A new business starts with these three.</p>
+  <p class="mock-note" data-only="settings"><strong>Where the choices are edited:</strong> Settings → Workflow, in the "Recording an approval" card under How you work. Rename, reorder, remove or add. A new business starts with these three.</p>
   <p class="mock-note" data-only="split"><strong>One card for the work:</strong> Progress now holds what the Jobs card showed. Its jobs, with status, sit at the top, and each line's parts link to the job holding them. The Jobs card is gone; the document below keeps its line list.</p>
   <p class="mock-note" data-only="nojob">Approved with no job yet: every line is To do, with no job links. Create job stays the Primary (PLT-14).</p>
 
@@ -224,7 +225,7 @@
             <span data-only="sent dialog picked noted nochoices"><button class="btn btn-secondary btn-sm" data-state-to="dialog"><i data-i="check"></i>Mark approved</button></span></div>
           <div class="panel-body t-sm" data-only="split nojob">
             <div class="t-ink"><strong>Approved</strong> Dec 19, 2026, 9:27 AM · recorded by Dana Whitaker for Tom Becker</div>
-            <div class="t-muted mt-4">Approved by phone</div>
+            <div class="t-muted mt-4">By phone</div>
           </div>
           <!-- The dialog, drawn in place so it shows in screenshots -->
           <div class="modal-wrap" data-only="dialog picked noted nochoices">
@@ -235,9 +236,9 @@
                 <div class="field"><label class="label" for="who">Who approved</label><input class="input" id="who" value="Sam Okafor"></div>
                 <div class="field"><label class="label" for="how">How they approved</label>
                   <div class="choices" role="group" aria-label="Quick notes" data-only="dialog picked noted">
-                    <button type="button" class="chip" aria-pressed="false" data-fill="Approved by phone">Approved by phone</button>
-                    <button type="button" class="chip" aria-pressed="false" data-fill="Approved in person">Approved in person</button>
-                    <button type="button" class="chip" aria-pressed="false" data-fill="Approved by email">Approved by email</button>
+                    <button type="button" class="chip" aria-pressed="false" data-fill="By phone">By phone</button>
+                    <button type="button" class="chip" aria-pressed="false" data-fill="In person">In person</button>
+                    <button type="button" class="chip" aria-pressed="false" data-fill="By email">By email</button>
                   </div>
                   <textarea class="textarea" id="how" rows="3" placeholder="e.g. Approved on the phone on Tuesday"></textarea>
                   <p class="error-text" data-only="noted"><i data-i="alert" class="i-sm"></i>Add a note about how the client approved.</p>
@@ -273,7 +274,7 @@
           <div class="panel-body t-sm"><div>Emailed to client@example.com</div><div class="t-muted"><span data-only="sent dialog picked noted nochoices">Dec 19</span><span data-only="split nojob">Nov 28</span>, 2026, 9:25 AM by Dana Whitaker</div></div></section>
         <section class="panel"><div class="panel-head"><h2>Activity</h2></div>
           <div class="panel-body t-sm stack-sm">
-            <div data-only="split nojob"><div class="t-ink">Marked approved by Dana Whitaker for Tom Becker</div><div class="t-muted">Approved by phone · Dec 19, 2026, 9:27 AM</div></div>
+            <div data-only="split nojob"><div class="t-ink">Marked approved by Dana Whitaker for Tom Becker</div><div class="t-muted">By phone · Dec 19, 2026, 9:27 AM</div></div>
             <div><div class="t-ink">Emailed to client@example.com by Dana Whitaker</div><div class="t-muted">Dec 19, 2026, 9:25 AM</div></div>
             <div><div class="t-ink">Created by Dana Whitaker</div><div class="t-muted">Dec 19, 2026, 9:25 AM</div></div>
           </div></section>
@@ -304,9 +305,9 @@
           <div class="panel-head"><div><h2>Recording an approval</h2><div class="sub">One-tap notes in Mark approved, for a yes you got by phone, in person or by email. Tapping one fills in the note; you can still change it.</div></div></div>
           <div class="panel-body">
             <div id="choice-list">
-              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="Approved by phone" aria-label="Choice 1"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove Approved by phone"><i data-i="x"></i></button></div>
-              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="Approved in person" aria-label="Choice 2"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove Approved in person"><i data-i="x"></i></button></div>
-              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="Approved by email" aria-label="Choice 3"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove Approved by email"><i data-i="x"></i></button></div>
+              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="By phone" aria-label="Choice 1"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove By phone"><i data-i="x"></i></button></div>
+              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="In person" aria-label="Choice 2"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove In person"><i data-i="x"></i></button></div>
+              <div class="choice-row"><i data-i="grip" class="grip"></i><input class="input" value="By email" aria-label="Choice 3"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Remove By email"><i data-i="x"></i></button></div>
             </div>
             <button class="btn btn-secondary btn-sm mt-12"><i data-i="plus"></i>Add a choice</button>
             <p class="help">Remove them all and Mark approved just asks for a note.</p>
@@ -331,9 +332,9 @@
   function apply(state) {
     document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(state); });
     document.querySelectorAll("#state-seg button").forEach((x) => x.classList.toggle("is-active", x.dataset.stateTo === state));
-    how().value = state === "picked" ? "Approved by phone on Tuesday" : "";
+    how().value = state === "picked" ? "By phone, on Tuesday" : "";
     how().classList.toggle("is-error", state === "noted");
-    press(state === "picked" ? "Approved by phone" : null);
+    press(state === "picked" ? "By phone" : null);
     const c = CRUMBS[state] || ["Quotes", "Q-0002"];
     const nav = document.querySelector(".crumbs");
     if (nav) { nav.querySelector("a").textContent = c[0]; nav.querySelector(".here").textContent = c[1]; }
