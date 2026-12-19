@@ -293,8 +293,8 @@
   .banner-danger { background: var(--color-danger-50); border-color: var(--color-danger-100); color: var(--color-danger-ink); }
 
   /* ---------- Tooltips ---------- */
-  /* PLT-26: an icon-only control's name on hover and keyboard focus (tooltip_controller.js). */
-  .tooltip {
+  /* PLT-26: an icon-only control's name on hover and keyboard focus (tooltip_controller.js, staff pages). */
+  .staff .tooltip {
     position: fixed;
     inset: auto;
     margin: 0;
