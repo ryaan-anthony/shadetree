@@ -30,8 +30,9 @@ and show each line's work in one place. Triage:
       Primary (PLT-14).
 - [ ] Mark approved offers one-tap choices. A choice fills in the note, which can still be
       edited. The note stays required (QTE-05). With no choices, it asks for a note as today.
-- [ ] The business edits its choices (add, rename, reorder, remove) in Settings, and the dialog
-      links there for people who can change settings.
+- [ ] The business edits its choices (add, rename, reorder, remove) in Settings → Workflow, in
+      a "Recording an approval" card under How you work, and the dialog links there for people
+      who can change settings. A new business starts with "By phone", "In person" and "By email".
 - [ ] An approved quote shows each line's job and progress in the Progress card, with the
       quote's jobs and their status. The Jobs card goes. The client document below keeps its
       line list, and nothing else is repeated (PLT-20).
@@ -52,10 +53,7 @@ and show each line's work in one place. Triage:
 - Mark approved offers one-tap choices, and the business can edit them (owner, 2026-12-19).
 - The merged line-by-line view lives in the Progress card; the job links move into it
   (owner, 2026-12-19).
-
-## Open questions
-
-- Where in Settings are the choices edited? The mockup proposes Workflow → How you work;
-  Money → Quotes, jobs & invoices is the other candidate.
-- Which choices does a business start with? The mockup uses the report's: "Approved by
-  phone", "Approved in person" and "Approved by email".
+- The choices are edited in Settings → Workflow, in a "Recording an approval" card under How
+  you work (owner, 2026-12-19).
+- A new business starts with the choices "By phone", "In person" and "By email"
+  (owner, 2026-12-19).
