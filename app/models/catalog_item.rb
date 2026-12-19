@@ -142,7 +142,7 @@ class CatalogItem < ApplicationRecord
     return if @large_confirmed == unit_price_cents.to_s
 
     @large_price_unconfirmed = true
-    errors.add(:unit_price, :large_value, message: "is over #{Money.parse(DocumentLine::LARGE_PRICE, business.currency_code).format}. Is #{unit_price.format} right? Tick “Yes, that's right” to save it.")
+    errors.add(:unit_price, :large_value, message: "is over #{Money.parse(DocumentLine::LARGE_PRICE, business.currency_code).format}. Is #{unit_price.format} right? Check “Yes, that's right” to save it.")
   end
 
   private def save_location_prices

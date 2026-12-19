@@ -34,7 +34,7 @@
     <% end %>
     <% if quote.tax_rate_list.empty? && quote.current_line_items.any?(&:taxable) %>
       <%# #289: taxed lines, but no rate ticked: say why the tax is $0 %>
-      <p class="mt-1 text-sm2 text-muted" id="no-tax-ticked">Some lines are marked Taxed, but no rate is ticked, so no tax is added.</p>
+      <p class="mt-1 text-sm2 text-muted" id="no-tax-ticked">Some lines are marked Taxed, but no rate is checked, so no tax is added.</p>
     <% end %>
   <% else %>
     <%# #289: no rate at all, so the total has no tax; say so instead of a silent $0. %>

@@ -12,7 +12,7 @@ business keeps its own clients, quotes, team and settings; nothing is shared bet
 ## Switch
 
 1. At the top of the menu, press the business's name. It shows your role there underneath.
-2. Under **Switch business**, choose the one you want. A tick marks the one you're in.
+2. Under **Switch business**, choose the one you want. A check mark shows the one you're in.
 
 Shadetree remembers your choice on every device. Your role, notifications and profile are
 separate in each business.

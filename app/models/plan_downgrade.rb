@@ -211,7 +211,7 @@ class PlanDowngrade
   end
 
   def too_many_message(plan, limit, extra)
-    "#{plan.name} includes #{pluralize(limit, "person")}, counting the owners. Untick #{pluralize(extra, "more person")} to choose who stays."
+    "#{plan.name} includes #{pluralize(limit, "person")}, counting the owners. Uncheck #{pluralize(extra, "more person")} to choose who stays."
   end
 
   # The defaults when nobody has chosen: everyone #579's rule keeps.

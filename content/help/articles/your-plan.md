@@ -3,7 +3,7 @@ title: Your plan and its limits
 summary: What your plan includes, how many clients you've served this period, what happens at the limit, and how to change plans.
 category: plan-billing
 topics: []
-reviewed: 2026-12-15
+reviewed: 2026-12-19
 screenshots:
   - name: plan-page
     path: /admin/plan
@@ -120,7 +120,7 @@ choices, before anything changes.
 2. Read the page. It says when the change happens: at the end of the period you've paid for.
    Until then everything keeps working. **Billing** then says "Moving to" the plan and the date,
    with **Change who stays** and a button to keep the plan you're on.
-3. Under **People**, if your team is bigger than the plan, tick who stays. Owners always stay.
+3. Under **People**, if your team is bigger than the plan, check who stays. Owners always stay.
    If you don't choose, the people who joined most recently go first.
 4. Under **Locations**, if you have more than one and the plan includes one, choose the one that
    stays active. It starts on your main location.
@@ -133,7 +133,7 @@ Shadetree gave you runs out, the defaults apply instead. If you change plans fro
 billing** instead of this page, the defaults apply too.
 
 - **People:** invitations that don't fit are withdrawn, newest first, and each person invited
-  gets an email. Then anyone you didn't tick is deactivated. Their visits that aren't done are
+  gets an email. Then anyone you didn't check is deactivated. Their visits that aren't done are
   left unassigned, under **Not assigned** on the **Schedule**. Upgrading again doesn't give anyone
   their access back by itself: reactivate them on **Team**.
 - **Automations:** if you have more switched on than the plan includes (Free includes none), all

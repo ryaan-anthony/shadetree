@@ -21,7 +21,7 @@ view. **Pay** still works there, so you can take a card for your client over the
 
 - Your logo, business name and contact details, with your address, in your brand color.
 - **Invoice** and its number, who it's billed to under **Bill to** (with their billing address,
-  if you ticked one on the client), the **Property** the work is at, their **PO / reference** if
+  if you checked one on the client), the **Property** the work is at, their **PO / reference** if
   the invoice has one, when it was **Issued** and when it's **Due**.
 - The items, discounts, tax and total, and any **Terms**.
 - **Amount due** at the top (it says **Balance due** once they've paid some): what's left to pay.

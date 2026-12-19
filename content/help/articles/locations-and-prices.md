@@ -30,14 +30,14 @@ Locations come with plans that include more than one location.
 4. Check its **Time zone**: its visits, hours and reminders use it. If you change it, visits
    already booked there keep their time on the clock.
 5. Choose its **Default taxes**: the business's defaults, or its own.
-6. Under **Team**, tick who works there. Someone who works at only one location starts their new
+6. Under **Team**, check who works there. Someone who works at only one location starts their new
    quotes and invoices there.
 7. Press **Add location**.
 
 Its hours and closures are set from the location's ··· menu, **Hours and closures**.
 
-The **Team** page shows where each person works: the locations they're ticked at, or their
-default location if they aren't ticked anywhere. Someone you've invited can be ticked for a
+The **Team** page shows where each person works: the locations they're checked at, or their
+default location if they aren't checked anywhere. Someone you've invited can be checked for a
 location once they've accepted and joined.
 
 ## Where each person's work starts

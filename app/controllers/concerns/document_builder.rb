@@ -44,7 +44,7 @@ module DocumentBuilder
       next same if same.one?
 
       kept = same.find { current.include?(_1) } || same.first
-      @tax_rate_note = "#{kept.name} was ticked twice, at #{same.map(&:percent).sort.map { "#{QuoteWork.number(_1)}%" }.to_sentence}. Kept #{QuoteWork.number(kept.percent)}% only, so it isn't charged twice."
+      @tax_rate_note = "#{kept.name} was checked twice, at #{same.map(&:percent).sort.map { "#{QuoteWork.number(_1)}%" }.to_sentence}. Kept #{QuoteWork.number(kept.percent)}% only, so it isn't charged twice."
       [ kept ]
     end
   end

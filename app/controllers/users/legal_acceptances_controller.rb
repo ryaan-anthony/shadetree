@@ -14,7 +14,7 @@ class Users::LegalAcceptancesController < ApplicationController
   def create
     @documents = current_user.legal_documents_to_accept
     unless params[:accept] == "1"
-      flash.now[:alert] = "Tick the box to accept, or sign out if you don't."
+      flash.now[:alert] = "Check the box to accept, or sign out if you don't."
       return render(:show, status: :unprocessable_content)
     end
 

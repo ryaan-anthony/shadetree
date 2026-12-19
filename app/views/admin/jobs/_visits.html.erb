@@ -80,8 +80,8 @@
     </ul>
     <% if tick %>
       <%= form_with url: complete_ticked_admin_job_visits_path(job), method: :patch, id: "visits-done", class: "flex flex-wrap items-center justify-end gap-3 border-t border-line-2 px-5 py-3",
-                    data: { turbo_confirm: "Mark the ticked visits done?", turbo_confirm_button: "Mark done" } do %>
-        <p class="text-sm2 text-muted">Tick the visits that are finished, then mark them done together.</p>
+                    data: { turbo_confirm: "Mark the checked visits done?", turbo_confirm_button: "Mark done" } do %>
+        <p class="text-sm2 text-muted">Check the visits that are finished, then mark them done together.</p>
         <%= button_tag type: "submit", class: button_classes(:secondary, :sm), name: nil, data: { check_all_target: "submit" } do %><%= icon "check" %> Mark done<% end %>
       <% end %>
     <% end %>

@@ -203,7 +203,7 @@ module QuoteWork
 
       "#{ActiveSupport::NumberHelper.number_to_delimited(number(quantity))} for #{job_line.name}" if quantity > DocumentLine::LARGE_QUANTITY && quantity != job_line.quantity.to_d
     end
-    raise LargeUnconfirmed, "Is #{large.to_sentence} right? Tick “Yes, these are right” and complete it again." if large.any? && !confirm_large
+    raise LargeUnconfirmed, "Is #{large.to_sentence} right? Check “Yes, these are right” and complete it again." if large.any? && !confirm_large
 
     overrun = {}
     job.line_items.each do |job_line|
