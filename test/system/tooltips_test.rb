@@ -35,6 +35,32 @@ class TooltipsTest < ApplicationSystemTestCase
     assert_no_tooltip
   end
 
+  test "an open menu's button doesn't show its hint over the menu" do
+    find("#help-menu").click
+    assert_selector "#help-menu[aria-expanded=true]"
+    find("#help-menu svg").hover
+    sleep 0.5 # past the hover delay
+    assert_no_tooltip
+    find("#help-menu").click # closes the menu
+    assert_selector "#help-menu[aria-expanded=false]"
+    find(".topbar a[href='#{admin_notifications_path}']").hover
+    find("#help-menu").hover
+    assert_equal "Help", tooltip.text
+  end
+
+  test "the hint shows above an open dialog" do
+    visit edit_admin_quote_path(@quote)
+    click_on "New client"
+    assert_selector "dialog[open] input:focus" # its form has loaded and taken focus (a scroll in it hides a hint)
+    close = find("dialog[open] button[aria-label=Close]")
+    close.hover
+    assert_equal "Close", tooltip.text
+    on_top = tooltip.evaluate_script(<<~JS)
+      (() => { const box = this.getBoundingClientRect(); return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === this })()
+    JS
+    assert on_top, "the hint is under the dialog"
+  end
+
   test "a builder line's move and remove buttons name themselves" do
     visit edit_admin_quote_path(@quote)
     line = all("[data-quote-builder-target=line]", minimum: 2).last

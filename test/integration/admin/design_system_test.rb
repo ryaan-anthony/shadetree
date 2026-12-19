@@ -296,9 +296,11 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
 
   def hint(node) = node["aria-label"].to_s.squish.presence || node.at_css(".sr-only")&.text&.squish.presence
 
+  # A title on one as well shows the browser's tooltip beside the kit's: drop it.
   check :icon_only_controls_have_a_hint, if: ->(page) { !page.ops? } do |_page, html|
-    html.css("body button, body a[href], body summary").select { _1.at_css("svg") }.reject { _1.ancestors("template").any? || shows_text?(_1) || hint(_1) }
-        .map { "an icon-only #{_1.name} has no hint: give it an aria-label (#{_1.to_html.squish.truncate(100)})" }
+    textless = html.css("body button, body a[href], body summary").reject { _1.ancestors("template").any? || shows_text?(_1) }
+    textless.select { _1.at_css("svg") && !hint(_1) }.map { "an icon-only #{_1.name} has no hint: give it an aria-label (#{_1.to_html.squish.truncate(100)})" } +
+      textless.select { hint(_1) && _1["title"] }.map { "an icon-only #{_1.name} has a title as well as its hint: drop the title (#{_1.to_html.squish.truncate(100)})" }
   end
 
   # PLT-19: lists search as you type, with no Search button. A <noscript> button is the no-script
@@ -532,6 +534,7 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     assert_equal 1, run.(%(<a href="/" title="Help">#{svg}<span aria-hidden="true">3</span></a>)).size
     assert_empty run.(%(<button aria-label="Move up">#{svg}</button><a href="/">#{svg}<span class="sr-only">Help</span></a>))
     assert_empty run.(%(<button>#{svg} Remove</button><a href="/"><img alt="Shadetree"></a><button data-tour-target="next"></button>))
+    assert_equal 1, run.(%(<button aria-label="Forest (#2f6b3a)" title="Forest"></button>)).size
   end
 
   test "PLT-23: the card check flags hand-built cards and cards that undo their ring, not previews" do
