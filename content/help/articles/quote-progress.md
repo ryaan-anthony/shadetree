@@ -3,7 +3,7 @@ title: Show your client how the work is going
 summary: What your client sees on their quote page once the work starts, how to mark work that won't be done, and when a quote closes.
 category: quotes
 topics: []
-reviewed: 2026-12-02
+reviewed: 2026-12-19
 screenshots:
   - name: client-quote-progress
     path: /admin/quotes/:quote/preview

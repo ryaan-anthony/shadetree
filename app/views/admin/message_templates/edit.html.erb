@@ -9,7 +9,7 @@
 
 <% if @template.persisted? && @editable %>
   <%= button_to admin_message_template_path(@template.kind), method: :delete, class: "#{button_classes(:tertiary, :sm)} mt-4",
-                form: { data: { turbo_confirm: "Go back to the default wording for #{entry.name}?", turbo_confirm_button: "Use the default" } } do %>
+                form: { data: { turbo_confirm_title: "Go back to the default wording for #{entry.name}?", turbo_confirm: "Go back to the default wording for #{entry.name}?", turbo_confirm_button: "Use the default" } } do %>
     <%= icon "rotate-ccw" %> Go back to the default wording
   <% end %>
 <% end %>

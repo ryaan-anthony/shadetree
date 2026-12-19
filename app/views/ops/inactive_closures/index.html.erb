@@ -24,7 +24,7 @@
               <%= submit_tag "Postpone #{InactiveClosure::POSTPONE_DAYS} days", class: button_classes(:secondary, :sm), name: nil %>
             <% end %>
             <%= form_with url: ops_inactive_closure_path(business.uid), method: :delete, class: "flex flex-wrap items-center gap-2",
-                          data: { turbo_confirm: "Keep #{business.name} open? Its owners are emailed, and its 6 months start again today.", turbo_confirm_button: "Keep it open" } do %>
+                          data: { turbo_confirm_title: "Keep #{business.name} open?", turbo_confirm: "Keep #{business.name} open? Its owners are emailed, and its 6 months start again today.", turbo_confirm_button: "Keep it open" } do %>
               <label class="sr-only" for="cancel-<%= business.uid %>">Reason for keeping it</label>
               <%= text_field_tag :reason, nil, id: "cancel-#{business.uid}", placeholder: "Reason", required: true, maxlength: 500, class: "input w-40" %>
               <%= submit_tag "Keep open", class: button_classes(:primary, :sm), name: nil %>

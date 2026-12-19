@@ -10,5 +10,5 @@
 <div class="form-split mt-8 border-t border-line pt-5">
   <p class="text-sm text-muted">Deleting it stops anything still waiting. What it already did stays in the activity list.</p>
   <%= button_to "Delete automation", admin_automation_path(@rule), method: :delete, class: button_classes(:destructive, :sm) + " mt-2",
-                form: { data: { turbo_confirm: "Delete “#{@rule.name}”? Anything still waiting won't run.", turbo_confirm_variant: "destructive" } } %>
+                form: { data: { turbo_confirm_title: "Delete “#{@rule.name}”?", turbo_confirm: "Delete “#{@rule.name}”? Anything still waiting won't run.", turbo_confirm_variant: "destructive" } } %>
 </div>

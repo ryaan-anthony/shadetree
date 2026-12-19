@@ -87,6 +87,6 @@
     <%= f.submit "Update preview", class: button_classes(:secondary), name: nil %>
     <% label = @import.import_label %>
     <%= f.submit label, class: button_classes, name: "start",
-                 data: { turbo_confirm: "#{label} from #{@import.filename}? You can undo it for #{ClientImport::UNDO_WINDOW.in_days.to_i} days.", turbo_confirm_button: "Import" } %>
+                 data: { turbo_confirm_title: "#{label} from #{@import.filename}?", turbo_confirm: "#{label} from #{@import.filename}? You can undo it for #{ClientImport::UNDO_WINDOW.in_days.to_i} days.", turbo_confirm_button: "Import" } %>
   </div>
 <% end %>

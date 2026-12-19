@@ -37,6 +37,11 @@ class Admin::OpenWorkWarningsTest < ActionDispatch::IntegrationTest
     get admin_client_path(@maria)
     assert_select "form[action='#{archive_admin_client_path(@maria)}'][data-turbo-confirm=?]",
                   "Maria Lopez has 1 open job and 2 sent quotes. Archive anyway? Their open work stays as it is."
+    assert_select "form[action='#{archive_admin_client_path(@maria)}'][data-turbo-confirm-title=?]", "Archive Maria Lopez?" # PLT-25
+    @maria.update_columns(display_name: "Weeds? Gone LLC") # a "?" in a name doesn't cut the title short
+    get admin_client_path(@maria)
+    assert_select "form[action='#{archive_admin_client_path(@maria)}'][data-turbo-confirm-title=?]", "Archive Weeds? Gone LLC?"
+    @maria.update_columns(display_name: "Maria Lopez")
 
     patch archive_admin_client_path(@maria)
     assert_equal "Maria Lopez archived. Their history is kept. Their open work (1 open job and 2 sent quotes) stays as it is.", flash[:notice]

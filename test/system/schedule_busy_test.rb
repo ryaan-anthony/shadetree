@@ -44,7 +44,10 @@ class ScheduleBusyTest < ApplicationSystemTestCase
       find("#cal-visit-#{@visit.uid}").drag_to(busy) unless page.has_css?("dialog[open]", wait: 0)
       raise Capybara::ExpectationNotMet, "the drop didn't reach the hour" unless page.has_css?("dialog[open]", text: "has a request follow-up then", wait: 4)
     end
-    within("dialog[open]") { assert_text "John Doe has a request follow-up then (2 pm)." }
+    within("dialog[open]") do
+      assert_selector "h2#confirm-dialog-title", exact_text: "Move this visit anyway?" # PLT-25 (owner, 2026-12-19)
+      assert_text "John Doe has a request follow-up then (2 pm)."
+    end
     press_in_dialog_until "Move anyway", "Moved: Maria Lopez"
     assert_equal "2 pm", Tenancy.with_business(@business) { moved.time_label }
   end

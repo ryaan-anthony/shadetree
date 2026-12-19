@@ -8,6 +8,6 @@
   </div>
   <%= menu label: "More actions for #{closure.reason}", size: :sm do %>
     <%= link_to edit_admin_closure_path(closure), class: "menu-item", "aria-label": "Edit #{closure_name}" do %><%= icon "edit-2" %> Edit<% end %>
-    <%= button_to admin_closure_path(closure), method: :delete, class: "menu-item text-danger", "aria-label": "Remove #{closure_name}", form: { class: "contents", data: { turbo_confirm: "Remove #{closure.reason}?", turbo_confirm_button: "Remove", turbo_confirm_variant: "destructive" } } do %><%= icon "trash-2" %> Remove<% end %>
+    <%= button_to admin_closure_path(closure), method: :delete, class: "menu-item text-danger", "aria-label": "Remove #{closure_name}", form: { class: "contents", data: { turbo_confirm_title: "Remove #{closure.reason}?", turbo_confirm: "Remove #{closure.reason}?", turbo_confirm_button: "Remove", turbo_confirm_variant: "destructive" } } do %><%= icon "trash-2" %> Remove<% end %>
   <% end %>
 </li>
