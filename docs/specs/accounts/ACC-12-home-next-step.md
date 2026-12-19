@@ -49,12 +49,9 @@ and today's work easier to reach. Triage:
 - The order stays: checklist, then today (owner, 2026-12-19).
 - The next step's button is green, as the checklist card's own Primary. Home still has no page
   Primary (owner, 2026-12-19).
-
-## Open questions
-
-- Does the card's foot ("Send a test quote to yourself", "Preview a sample quote", "Archive
-  test client") stay under the collapsed card, as in the mockup, or move inside "All steps"?
-- While the tour offer shows, Home has two green buttons: "Take a 2-minute tour" and the next
-  step's. Keep both, or make the tour's Secondary?
-- "Schedule a visit" in "Nothing booked today": Secondary, as in the mockup? And where does it
-  lead: the schedule (pick a slot), or the new visit form?
+- The checklist's foot ("Send a test quote to yourself", "Preview a sample quote", "Archive
+  test client") goes inside "All steps" (owner, 2026-12-19).
+- While the tour offer shows, its button ("Take a 2-minute tour") is Secondary, so the next
+  step's is the one green button (owner, 2026-12-19).
+- "Schedule a visit" in "Nothing booked today" is Secondary and opens the schedule (owner,
+  2026-12-19).

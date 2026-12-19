@@ -13,8 +13,12 @@
       - The order stays: checklist, then today (the month's figures sit between them, as now).
       - The next step's button is green, as the checklist card's own Primary. Home still has no
         page Primary.
-    Also shown: "Nothing booked today" gets a "Schedule a visit" button for members who can
-    schedule, and only the text for those who can't. A technician's Home doesn't change.
+      - The checklist's foot (test quote, sample preview, archive test client) goes inside "All
+        steps".
+      - While the tour offer shows, its button is Secondary, so the next step is the one green
+        button.
+      - "Schedule a visit" in Today's empty state is Secondary and opens the schedule; members
+        who can't schedule see only the text. A technician's Home doesn't change.
     The step titles, texts and buttons are today's (SetupChecklist); only the layout changes.
     The state switcher at the top is for the mockup only.
   -->
@@ -107,7 +111,7 @@
   <section class="panel tour" data-only="new" aria-labelledby="tour-h">
     <span class="ic"><i data-i="map"></i></span>
     <div class="txt"><h2 id="tour-h">New here? Take a quick look around</h2><p class="t-sm t-muted">A short tour of the main screens. Stop whenever you like.</p></div>
-    <div class="row gap-8"><button class="btn btn-primary" data-toast="Tour started">Take a 2-minute tour</button><button class="btn btn-secondary">Skip</button></div>
+    <div class="row gap-8"><button class="btn btn-secondary" data-toast="Tour started">Take a 2-minute tour</button><button class="btn btn-secondary">Skip</button></div>
   </section>
 
   <!-- ACC-12: progress, the next step (the card's own green button), then "All steps". -->
@@ -156,13 +160,12 @@
         <li><span class="tick"></span><div class="step-body"><div class="t-strong st">Take requests online</div><div class="t-sm t-muted">Customers can ask for work from a page of your own. It’s off until you turn it on.</div></div><button class="btn btn-secondary btn-sm step-act">Turn it on</button></li>
         <li><span class="tick"></span><div class="step-body"><div class="t-strong st">Set your hours</div><div class="t-sm t-muted">So the schedule can warn you about visits on days you’re closed.</div></div><a class="btn btn-secondary btn-sm step-act" href="#">Set your hours</a></li>
       </ul>
-    </div>
-
-    <!-- ACC-05 / #618: the card's foot, as today (see the PR's open question). -->
-    <div class="foot">
+      <!-- ACC-05 / #618: the card's foot, now inside "All steps" (owner, 2026-12-19). -->
+      <div class="foot">
       <div data-only="new"><span class="t-muted">See it the way your clients will: it comes to your own inbox.</span><button class="btn btn-secondary btn-sm"><i data-i="send"></i>Send a test quote to yourself</button></div>
       <div><span class="t-muted">Want a look without sending anything?</span><a class="t-strong" href="../client/quote.html"><i data-i="eye" class="i-sm"></i> Preview a sample quote</a></div>
       <div data-only="later"><span class="t-muted">Done trying it out? Your test client and its quotes go to Archived (unsent drafts are deleted).</span><button class="btn btn-ghost btn-sm">Archive test client</button></div>
+      </div>
     </div>
   </section>
 
@@ -228,7 +231,7 @@
     </section>
   </div>
 
-  <p class="annot" data-only="new">Mockup note: at 1280 the checklist card is about 310 px tall collapsed (700 today), so the month’s figures and Today’s visits start on the first screen. At 360 it’s about 450 px (1,350 today), with the month’s figures just below the first screen. “All steps” opens every step with its done state and its button, as today; the next step is marked there too. The tour still finds the card.</p>
+  <p class="annot" data-only="new">Mockup note: at 1280 the checklist card is about 240 px tall collapsed (700 today), so the month’s figures and Today’s visits start on the first screen. At 360 it’s about 300 px (1,350 today), and the month’s figures start on the first screen. “All steps” opens every step with its done state and its button, as today, the next step marked there too, then the test quote and sample preview. The tour offer’s button is Secondary, so the next step is the one green button. The tour still finds the card.</p>
   <p class="annot" data-only="nocal">Mockup note: a custom role with office work but no calendar sees no checklist (Owners only) and only the text in “Nothing booked today”.</p>
   <p class="annot" data-only="tech">Mockup note: unchanged. A technician sees no checklist and no month figures.</p>
 </main>
