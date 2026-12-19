@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule blocks (proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: JOB-14 Schedule: blocks that show the work (owner audit 2026-12-19, S-1a and S-1b), on
+    JOB-03's calendar. The owner's answer (2026-12-19):
+      - A window visit's block draws the full span (window start to window end plus the
+        duration), with the arrival window shaded. The overlap warnings stay as they are.
+    Also shown, from the spec's criteria:
+      - The window part is hatched and closed by a dashed line, so color isn't the only cue, and
+        the screen-reader text says the window and the length.
+      - The heading (time and client) and the job each wrap to two lines before cutting; the full
+        text is on hover (title) and in the visit panel, as today.
+      - Anytime and timed visits look as they do today. The phone agenda (under 720 px) is
+        unchanged.
+    The state switcher at the top is for the mockup only; "Today" draws the blocks as they are now,
+    for comparison.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+
+    .cal-wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .cal { overflow: hidden; }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .sw { width: 22px; height: 12px; border-radius: 3px; border: 1px solid #94a3b8; border-left-width: 3px; background: #f1f5f9; }
+    .sw.win { background-color: #f1f5f9; background-image: repeating-linear-gradient(-45deg, transparent 0 4px, rgba(15,23,42,.16) 4px 5px); border-bottom: 1px dashed #64748b; }
+    .cal-head, .any-row, .cal-body { display: grid; grid-template-columns: 52px repeat(var(--cols), minmax(0, 1fr)); }
+    .cal-head { border-bottom: 1px solid var(--line); }
+    .cal-head div { padding: 8px; font-size: 12.5px; color: var(--muted); font-weight: 600; border-left: 1px solid var(--line-2); min-width: 0; }
+    .cal-head div:first-child { border-left: 0; }
+    .cal-head b { display: block; font-size: 16px; color: var(--ink); font-weight: 700; }
+    .any-row { border-bottom: 1px solid var(--line); background: var(--slate-50); }
+    .any-row > div:first-child { font-size: 11px; color: var(--muted); padding: 8px 6px; text-align: right; }
+    .anyday { padding: 4px; border-left: 1px solid var(--line-2); min-height: 32px; min-width: 0; }
+    .chipev { display: block; font-size: 11.5px; padding: 3px 6px; border-radius: 5px; margin-bottom: 3px; border-left: 3px solid; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-decoration: none; }
+    .chipev b { font-weight: 650; }
+    .cal-body { position: relative; padding-top: 8px; }
+    .hours div { height: 52px; font-size: 11px; color: var(--muted); text-align: right; padding: 0 6px; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
+    .day { position: relative; border-left: 1px solid var(--line-2); background-image: linear-gradient(var(--line-2) 1px, transparent 1px); background-size: 100% 52px; min-width: 0; }
+    .off { position: absolute; left: 0; right: 0; background: repeating-linear-gradient(-45deg, #f6f7f9, #f6f7f9 6px, #eff1f4 6px, #eff1f4 12px); }
+
+    /* A visit block. */
+    .ev { position: absolute; border-radius: 6px; border-left: 3px solid; overflow: hidden; font-size: 12px; line-height: 1.25; color: var(--ink); text-decoration: none; box-shadow: var(--sh-1); }
+    .ev:hover, .ev:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; z-index: 3; text-decoration: none; }
+    .ev .txt { position: relative; display: block; padding: 3px 6px; }
+    .ev .hd { font-weight: 650; }
+    .ev .job, .ev .crew { display: block; }
+    .ev .crew { opacity: .8; }
+    /* Proposed: heading and job wrap to two lines before cutting; the crew line stays one. */
+    body:not(.today) .ev .hd, body:not(.today) .ev .job { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    body:not(.today) .ev .crew { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Today: one line each. */
+    body.today .ev .hd, body.today .ev .job, body.today .ev .crew { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* The arrival window: hatched, closed by a dashed line; the work below it is solid. */
+    .ev .win { position: absolute; left: 0; right: 0; top: 0; background-image: repeating-linear-gradient(-45deg, transparent 0 5px, rgba(15,23,42,.10) 5px 6px); border-bottom: 1.5px dashed currentColor; }
+    body.today .ev .win { display: none; }
+    /* Text sits on the block's own color, so the hatch and the dashed line never run through letters. */
+    .ev .ink { background: var(--bg); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+    .now { position: absolute; left: 0; right: 0; height: 2px; background: #e11d48; z-index: 4; }
+    .unsched .item { padding: 10px 14px; border-top: 1px solid var(--line-2); }
+    .member { display: flex; align-items: center; gap: 8px; padding: 6px 14px; font-size: 13px; }
+    .member input { accent-color: var(--canopy); }
+
+    .agenda { display: none; } .agenda > .panel + .panel { margin-top: 12px; }
+    .ag-day { padding: 8px 14px; font-size: 14px; font-weight: 650; color: var(--ink); border-bottom: 1px solid var(--line); }
+    .ag-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) 8px; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line-2); color: inherit; text-decoration: none; } .ag-day + .ag-item { border-top: 0; } .ag-item .tr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ag-item .dot { margin-top: 6px; }
+    .annot { margin-top: 14px; font-size: 12.5px; color: var(--muted); border-left: 3px solid #cbd5e1; padding: 2px 0 2px 10px; }
+    @media (max-width: 1100px) { .cal-wrap { grid-template-columns: 1fr; } .side-col { order: 2; } }
+    @media (max-width: 720px) { .cal, .desk { display: none !important; } .agenda { display: block; } }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="schedule" data-crumbs="Schedule">
+<main class="content" style="max-width:none">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup state:</span>
+    <div class="seg" id="state-seg">
+      <button type="button" class="is-active" data-state-to="week">Week (proposed)</button>
+      <button type="button" data-state-to="day">Day by person (proposed)</button>
+      <button type="button" data-state-to="weektoday">Week, as today</button>
+    </div>
+    <span class="desk">Under 720 px the phone agenda shows instead, unchanged.</span>
+  </div>
+
+  <div class="page-head">
+    <div>
+      <h1 id="title">Schedule: November 16 – 21, 2026</h1>
+      <p class="lede">Times in Eastern Time (US &amp; Canada)</p>
+    </div>
+    <div class="actions">
+      <div class="btn-group"><button class="btn btn-secondary btn-icon" aria-label="Previous week"><i data-i="chevron-left"></i></button><button class="btn btn-secondary btn-icon" aria-label="Next week"><i data-i="chevron-right"></i></button></div>
+      <div class="seg desk" id="view-seg"><button type="button" data-state-to="day">Day</button><button type="button" class="is-active" data-state-to="week">Week</button></div>
+      <a class="btn btn-primary" href="job.html"><i data-i="plus"></i>New visit</a>
+    </div>
+  </div>
+
+  <div class="cal-wrap">
+    <aside class="stack side-col">
+      <section class="panel unsched">
+        <div class="panel-head"><div><h2>Needs scheduling</h2></div><span class="count" style="background:var(--amber)">1</span></div>
+        <div class="item" style="border-top:0"><div class="row between"><span class="t-strong">Paver patio sealing</span><span class="t-xs t-muted">3 h</span></div><div class="t-sm t-muted">Kim Okafor, 61 Ridge Rd</div></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Crew</h2></div>
+        <div style="padding:8px 0" id="crew"></div>
+      </section>
+    </aside>
+
+    <section class="panel cal" aria-label="Calendar">
+      <!-- JOB-14: added to the legend under the toolbar, beside today's status colors. -->
+      <div class="legend" aria-hidden="true" id="legend">
+        <span><i class="sw win"></i>Arrival window</span>
+        <span><i class="sw"></i>Work</span>
+        <span>A window visit is drawn to its latest finish: the window’s end plus the work.</span>
+      </div>
+      <div class="cal-head" id="cal-head"></div>
+      <div class="any-row" id="any-row"></div>
+      <div style="max-height:640px;overflow-y:auto"><div class="cal-body" id="cal-body"></div></div>
+    </section>
+
+    <div class="agenda" id="agenda"></div>
+  </div>
+
+  <p class="annot" id="note"></p>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup only: draws the week or a day by person from the same visits.
+  const START = 7, END = 18, H = 52;
+  const DAYS = [["Mon", 16], ["Tue", 17], ["Wed", 18], ["Thu", 19], ["Fri", 20], ["Sat", 21]];
+  const OPEN = { 0: [7, 17], 1: [7, 17], 2: [7, 17], 3: [7, 17], 4: [7, 17], 5: [8, 12] };
+  const CREW = { MR: ["Marcus Reyes", "#0e7490", "#ecfeff"], LK: ["Leo Kim", "#c2410c", "#fff7ed"], PS: ["Priya Shah", "#7c3aed", "#f5f3ff"], UN: ["Not assigned", "#64748b", "#f8fafc"] };
+  // [day, kind, start, windowEnd, hours of work, client, job, city, crew]
+  const V = [
+    [0, "exact", 8, null, 1, "Tom & Alicia Nguyen", "Weekly mowing", "Springfield", ["MR"]],
+    [0, "window", 9, 11, 2.5, "Westgate Property Management", "Fall cleanup, building A", "Springfield", ["LK", "MR"]],
+    [0, "exact", 14, null, 2, "Diane Foster", "Irrigation winterize", "Shelbyville", ["PS"]],
+    [1, "window", 8, 10, 3, "Sarah Lindqvist-Okonkwo", "Spring cleanup and bed edging", "Springfield", ["MR"]],
+    [1, "exact", 13.5, null, 1.5, "Greg Patel", "Hedge trimming", "Capital City", ["LK"]],
+    [2, "exact", 8, null, 1, "Tom & Alicia Nguyen", "Weekly mowing", "Springfield", ["MR"]],
+    [2, "window", 10, 12, 4, "Lakeview HOA", "Common areas: leaf removal", "Lakeview", ["MR", "LK"]],
+    [3, "exact", 8, null, 6, "Kim Okafor", "Paver install", "Shelbyville", ["LK"]],
+    [3, "window", 8, 9, 2, "Martin Alvarez", "Gutter clean-out", "Springfield", ["PS"]],
+    [3, "exact", 14, null, 1.5, "Sunrise Learning Center", "Estimate visit", "Springfield", ["UN"]],
+    [4, "exact", 8, null, 1, "Tom & Alicia Nguyen", "Weekly mowing", "Springfield", ["MR"]],
+    [4, "window", 10, 12, 3, "Hannah Brooks", "Shrub planting", "Springfield", ["MR"]],
+    [4, "exact", 11, null, 2, "Sunrise Learning Center", "Snow stakes install", "Springfield", ["PS"]],
+    [4, "window", 14, 15, 1, "Rosa Delgado", "Aeration", "Springfield", ["PS"]],
+    [5, "window", 8.5, 9.5, 2, "Lakeview HOA", "Leaf pickup", "Lakeview", ["LK"]]
+  ];
+  const ANY = [[2, "Mulch delivery", "Hannah Brooks", ["UN"]], [4, "Dump run", "Oakline yard", ["MR"]]];
+  const DAY = 1; // the day view shows Tuesday
+
+  const clock = (h, ampm = true) => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); const h12 = hh > 12 ? hh - 12 : hh; return `${h12}${mm ? ":" + String(mm).padStart(2, "0") : ""}${ampm ? (hh >= 12 ? " pm" : " am") : ""}`; };
+  const timeLabel = (v) => v[1] === "window" ? `${clock(v[2], (v[2] < 12) !== (v[3] < 12))}–${clock(v[3])}` : clock(v[2]);
+  const spoken = (h) => clock(h).replace(" am", " a.m.").replace(" pm", " p.m.");
+  const hoursWords = (n) => `${String(n).replace(".5", " and a half")} hour${n === 1 ? "" : "s"}`;
+  const names = (c) => c.map((k) => k === "UN" ? "Not assigned" : CREW[k][0].split(" ")[0]).join(" and ");
+  const ends = (v) => (v[1] === "window" ? v[3] : v[2]) + v[4];
+
+  function block(v, dayName, lane, lanes) {
+    const [fg, bg] = [CREW[v[8][0]][1], CREW[v[8][0]][2]];
+    const top = (v[2] - START) * H + 1, height = (ends(v) - v[2]) * H - 2;
+    const w = 100 / lanes;
+    const isWin = v[1] === "window";
+    const winPx = isWin ? (v[3] - v[2]) * H - 1 : 0;
+    const full = `${timeLabel(v)} ${v[5]} · ${v[6]}, ${v[7]} · ${names(v[8])}`;
+    const sr = isWin
+      ? `${v[5]}, ${v[6]}, arriving ${spoken(v[2])} to ${spoken(v[3])}, ${hoursWords(v[4])} of work, ${dayName}`
+      : `${v[5]}, ${v[6]}, ${spoken(v[2])}, ${hoursWords(v[4])}, ${dayName}`;
+    return `<a class="ev ${isWin ? "is-window" : ""}" href="job.html" title="${full}" style="top:${top}px;height:${height}px;left:calc(${lane * w}% + 3px);width:calc(${w}% - 6px);border-color:${fg};background:${bg};--bg:${bg};color:var(--ink)">
+      ${isWin ? `<span class="win" aria-hidden="true" style="height:${winPx}px;color:${fg}"></span>` : ""}
+      <span class="txt" aria-hidden="true"><span class="hd"><span class="ink">${timeLabel(v)} ${v[5]}</span></span><span class="job"><span class="ink">${v[6]}, ${v[7]}</span></span><span class="crew"><span class="ink">${names(v[8])}</span></span></span>
+      <span class="sr-only">${sr}</span></a>`;
+  }
+
+  function lanesFor(list) {
+    return list.map((e) => {
+      const group = list.filter((x) => x[2] < ends(e) && e[2] < ends(x));
+      return [e, group.indexOf(e), group.length];
+    });
+  }
+
+  function draw(view) {
+    const cols = view === "day"
+      ? ["MR", "LK", "PS", "UN"].map((k) => ({ label: CREW[k][0], sub: "", match: (v) => v[0] === DAY && v[8].includes(k), any: (a) => a[0] === DAY && a[3].includes(k), day: DAY }))
+      : DAYS.map(([d, n], i) => ({ label: d, sub: n, match: (v) => v[0] === i, any: (a) => a[0] === i, day: i }));
+    document.querySelector(".cal").style.setProperty("--cols", cols.length);
+    document.getElementById("title").textContent = view === "day" ? "Schedule: Tuesday, November 17, 2026" : "Schedule: November 16 – 21, 2026";
+    document.getElementById("cal-head").innerHTML = "<div></div>" + cols.map((c) => `<div>${c.label}${c.sub ? `<b>${c.sub}</b>` : ""}</div>`).join("");
+    document.getElementById("any-row").innerHTML = "<div>Anytime</div>" + cols.map((c) => `<div class="anyday">${ANY.filter(c.any).map((a) => `<a class="chipev" href="job.html" style="border-color:${CREW[a[3][0]][1]};background:${CREW[a[3][0]][2]}"><b>${a[2]}</b> · ${a[1]}</a>`).join("")}</div>`).join("");
+    let html = `<div class="hours">${Array.from({ length: END - START }, (_, i) => `<div>${clock(START + i)}</div>`).join("")}</div>`;
+    cols.forEach((c) => {
+      const [o, cl] = OPEN[c.day];
+      const dayName = `${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][c.day]}, November ${DAYS[c.day][1]}`;
+      let col = `<div class="day" style="height:${(END - START) * H}px">`;
+      if (o > START) col += `<div class="off" style="top:0;height:${(o - START) * H}px"></div>`;
+      if (cl < END) col += `<div class="off" style="top:${(cl - START) * H}px;bottom:0"></div>`;
+      lanesFor(V.filter(c.match)).forEach(([v, lane, lanes]) => { col += block(v, dayName, lane, lanes); });
+      html += col + "</div>";
+    });
+    document.getElementById("cal-body").innerHTML = html;
+  }
+
+  // The phone agenda, unchanged (JOB-03): a card per day; the time or window, the client, then the job and crew.
+  const row = (time, client, sub, c) => `<a class="ag-item" href="job.html"><span class="t-strong t-sm">${time}</span><span><span class="t-strong tr" style="display:block">${client}</span><span class="t-sm t-muted tr" style="display:block">${sub}</span></span><span class="dot" style="background:${CREW[c[0]][1]}"></span></a>`;
+  document.getElementById("agenda").innerHTML = DAYS.map(([d, n], di) => `<section class="panel"><h2 class="ag-day">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][di]}, Nov ${n}</h2>`
+    + ANY.filter((a) => a[0] === di).map((a) => row("Anytime", a[2], `${a[1]} · ${names(a[3])}`, a[3])).join("")
+    + V.filter((v) => v[0] === di).map((v) => row(timeLabel(v), v[5], `${v[6]} · ${names(v[8])}`, v[8])).join("") + "</section>").join("");
+
+  document.getElementById("crew").innerHTML = Object.entries(CREW).map(([k, [n, c]]) => `<label class="member"><input type="checkbox" checked><span class="dot" style="background:${c}"></span><span class="grow">${n}</span></label>`).join("");
+
+  const NOTES = {
+    week: "Tuesday: Sarah Lindqvist-Okonkwo arrives 8–10 am for 3 h of work. The block runs from 8 am to 1 pm, its latest finish, as today; the hatched top is the arrival window, the solid rest is the work. The heading and the job wrap to two lines; hover a block for its full text.",
+    day: "The day by person draws the same blocks, wider. Marcus has Sarah Lindqvist-Okonkwo’s 8–10 am window with 3 h of work; Priya’s afternoon is free. Switch to Week for Westgate (Monday) and Lakeview HOA (Wednesday), window visits shared by two people.",
+    weektoday: "As it is now: the same spans, with nothing marking the window, and the heading, job and crew cut to one line each (“8–10 am Sa…”)."
+  };
+  function apply(state) {
+    document.body.classList.toggle("today", state === "weektoday");
+    document.getElementById("legend").hidden = state === "weektoday";
+    draw(state === "day" ? "day" : "week");
+    document.querySelectorAll("[data-state-to]").forEach((b) => b.classList.toggle("is-active", b.dataset.stateTo === state || (b.closest("#view-seg") && b.dataset.stateTo === (state === "day" ? "day" : "week"))));
+    document.getElementById("note").textContent = `Mockup note: ${NOTES[state]}`;
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-state-to]"); if (b) apply(b.dataset.stateTo); });
+  const s = location.hash.slice(1);
+  apply(NOTES[s] ? s : "week");
+</script>
+</body>
+</html>

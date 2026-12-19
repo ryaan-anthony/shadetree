@@ -31,6 +31,7 @@ states in place of marketing illustrations.
 | Approved quote | `app/quote.html` | QTE-05, QTE-06 |
 | Quotes list | `app/quotes.html` | QTE-06 |
 | Schedule (week) | `app/schedule.html` | JOB-03, CAT-06 |
+| Schedule blocks, proposal (2026-12-19) | `app/schedule-blocks.html` | JOB-14 |
 | Job + schedule visit | `app/job.html` | JOB-01, JOB-02, JOB-05 |
 | Jobs list | `app/jobs.html` | JOB-01 |
 | Invoice + record payment | `app/invoice.html` | PAY-01, PAY-02, PAY-05 |
