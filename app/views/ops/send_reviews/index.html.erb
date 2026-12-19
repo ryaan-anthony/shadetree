@@ -18,7 +18,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <%= button_to "Release", ops_send_review_path(business.uid), method: :patch, params: { decision: "release" }, class: button_classes(:primary, :sm) %>
             <%= form_with url: ops_send_review_path(business.uid), method: :patch, class: "flex flex-wrap items-center gap-2",
-                          data: { turbo_confirm: "Suspend #{business.name}? Its members lose access, its client links stop working and the held emails are never sent.", turbo_confirm_button: "Suspend", turbo_confirm_variant: "destructive" } do %>
+                          data: { turbo_confirm_title: "Suspend #{business.name}?", turbo_confirm: "Suspend #{business.name}? Its members lose access, its client links stop working and the held emails are never sent.", turbo_confirm_button: "Suspend", turbo_confirm_variant: "destructive" } do %>
               <%= hidden_field_tag :decision, "suspend", id: nil %>
               <label class="sr-only" for="reason-<%= business.uid %>">Reason for suspending</label>
               <%= text_field_tag :reason, nil, id: "reason-#{business.uid}", placeholder: "Reason for suspending", required: true, maxlength: 500, class: "input w-48" %>

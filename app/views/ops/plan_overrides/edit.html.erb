@@ -5,7 +5,7 @@
   <%= link_to ops_business_path(@business, anchor: "plan"), class: button_classes(:tertiary) do %><%= icon "arrow-left" %> <%= @business.name %><% end %>
 <% end %>
 <%= card class: "mt-4 form-split" do %>
-  <%= form_with url: ops_business_plan_overrides_path(@business), method: :patch, data: { turbo_confirm: "Save these limits and features for #{@business.name}?" } do %>
+  <%= form_with url: ops_business_plan_overrides_path(@business), method: :patch, data: { turbo_confirm_title: "Save these limits and features for #{@business.name}?", turbo_confirm: "Save these limits and features for #{@business.name}?" } do %>
     <fieldset><legend class="label">Limits</legend>
       <% Plan::LIMITS.each do |key, label| %>
         <% set = overrides.fetch("limits", {}) %>

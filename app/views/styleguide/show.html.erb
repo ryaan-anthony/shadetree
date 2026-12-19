@@ -276,6 +276,10 @@
                       data: { turbo_method: :get, turbo_confirm: "Delete Maria Lopez? Her quotes and invoices stay in your records.", turbo_confirm_button: "Delete client", turbo_confirm_variant: "destructive" } %>
           <%= link_to "Complete job", styleguide_path, class: button_classes(:secondary),
                       data: { turbo_method: :get, turbo_confirm: "Mark J-0002 completed?", turbo_confirm_button: "Complete job" } %>
+          <%= link_to "Revise quote", styleguide_path, class: button_classes(:tertiary),
+                      data: { turbo_method: :get, turbo_confirm_title: "Revise Q-0001?", turbo_confirm: "Until you send the new version, Maria Lopez's link says the quote is being updated.", turbo_confirm_button: "Revise" } %>
+          <%= link_to "Delete automation", styleguide_path, class: button_classes(:tertiary),
+                      data: { turbo_method: :get, turbo_confirm_title: "Delete “Still interested? nudge”?", turbo_confirm: "Delete “Still interested? nudge”? Anything still waiting won't run.", turbo_confirm_button: "Delete", turbo_confirm_variant: "destructive" } %>
         </div>
       <% end %>
     </section>

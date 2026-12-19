@@ -26,11 +26,11 @@
             <%= link_to admin_hours_path(location: (location unless location.primary?)), class: "menu-item", "aria-label": "Hours and closures for #{location.name}" do %><%= icon "clock" %> Hours and closures<% end %>
             <% if location.inactive? %><%# #622 %>
               <%= button_to activate_admin_location_path(location), method: :patch, class: "menu-item", "aria-label": "Make #{location.name} the active location",
-                            form: { class: "contents", data: { turbo_confirm: "Make #{location.name} the location taking new work? #{current_business.working_location.name} stops taking new work; work already booked there carries on.", turbo_confirm_button: "Make active" } } do %><%= icon "check-circle" %> Make this the active location<% end %>
+                            form: { class: "contents", data: { turbo_confirm_title: "Make #{location.name} the location taking new work?", turbo_confirm: "Make #{location.name} the location taking new work? #{current_business.working_location.name} stops taking new work; work already booked there carries on.", turbo_confirm_button: "Make active" } } do %><%= icon "check-circle" %> Make this the active location<% end %>
             <% end %>
             <% unless location.primary? %>
               <%= button_to archive_admin_location_path(location), method: :patch, class: "menu-item", "aria-label": "Archive #{location.name}",
-                            form: { class: "contents", data: { turbo_confirm: "Archive #{location.name}? New work can't go there, but its quotes, jobs and invoices stay as they are.", turbo_confirm_button: "Archive" } } do %><%= icon "archive" %> Archive<% end %>
+                            form: { class: "contents", data: { turbo_confirm_title: "Archive #{location.name}?", turbo_confirm: "Archive #{location.name}? New work can't go there, but its quotes, jobs and invoices stay as they are.", turbo_confirm_button: "Archive" } } do %><%= icon "archive" %> Archive<% end %>
             <% end %>
           <% end %>
         </li>

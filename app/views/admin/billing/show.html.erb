@@ -54,7 +54,7 @@
         <span class="contents" id="scheduled-change-actions">
           <%= link_to "Change who stays", new_admin_plan_change_path(plan: subscription.scheduled_plan.key, interval: subscription.scheduled_interval || "monthly"), class: button_classes(:secondary) %>
           <%= button_to "Keep #{subscription.plan&.name}", admin_plan_change_path, method: :delete, class: button_classes(:tertiary),
-                        form: { data: { turbo_confirm: "Stay on #{subscription.plan&.name}? The move to #{subscription.scheduled_plan.name} is cancelled.", turbo_confirm_button: "Stay" } } %>
+                        form: { data: { turbo_confirm_title: "Stay on #{subscription.plan&.name}?", turbo_confirm: "Stay on #{subscription.plan&.name}? The move to #{subscription.scheduled_plan.name} is cancelled.", turbo_confirm_button: "Stay" } } %>
         </span>
       <% end %>
       <%= link_to (live ? "Change plan" : "Choose a plan"), admin_plan_path, class: button_classes(live ? :tertiary : :primary) %>

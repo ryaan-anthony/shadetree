@@ -29,7 +29,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-muted">Done trying it out? Your test client and its quotes go to Archived (unsent drafts are deleted).</span>
         <%= button_to "Archive test client", admin_archive_test_client_path(test_client), method: :patch, class: button_classes(:tertiary, :sm), form: { class: "contents" },
-                      data: { turbo_confirm: "Archive your test client #{test_client.display_name} and its quotes? Jobs and invoices stay as they are." } %>
+                      data: { turbo_confirm_title: "Archive your test client #{test_client.display_name} and its quotes?", turbo_confirm: "Archive your test client #{test_client.display_name} and its quotes? Jobs and invoices stay as they are." } %>
       </div>
     <% end %>
   </div>

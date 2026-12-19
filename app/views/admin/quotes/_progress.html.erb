@@ -42,7 +42,7 @@
             <% if line.not_going_ahead? %>
               <%= button_to admin_quote_not_going_ahead_path(quote, key: line.key), method: :delete, class: button_classes(:tertiary, :sm), id: "progress-undo-#{line.key}",
                             "aria-label": "Undo not going ahead: #{line.name.presence || "Item"}",
-                            form: { class: "contents", data: { turbo_confirm: "Put #{QuoteWork.number(line.not_going_ahead_quantity)} of #{line.name.presence || "this item"} back to do? Its note comes off the client's page.", turbo_confirm_button: "Put back to do" } } do %>Undo<% end %>
+                            form: { class: "contents", data: { turbo_confirm_title: "Put #{QuoteWork.number(line.not_going_ahead_quantity)} of #{line.name.presence || "this item"} back to do?", turbo_confirm: "Put #{QuoteWork.number(line.not_going_ahead_quantity)} of #{line.name.presence || "this item"} back to do? Its note comes off the client's page.", turbo_confirm_button: "Put back to do" } } do %>Undo<% end %>
             <% end %>
           </div>
         <% end %>

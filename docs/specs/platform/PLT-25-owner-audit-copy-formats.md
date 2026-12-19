@@ -30,7 +30,7 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
       business's currency symbol, as Record a payment does. A discount shows the symbol when
       it's an amount and "%" when it's a percentage.
 - [x] Estimated hours on the visit form shows its unit beside the number.
-- [ ] Each confirmation dialog has a title naming its action (for example "Create the
+- [x] Each confirmation dialog has a title naming its action (for example "Create the
       invoice?"), not "Are you sure?".
 - [x] A recorded payment's method and reference read once on the invoice page, the job page and
       the receipt email: "Check #1042" stays "Check #1042". The reference's
@@ -43,7 +43,7 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
 - [x] The invoice builder doesn't say a quote discount is "not applied yet" when the draft
       already applies all of it, and its field stays usable, with what's left unapplied shown
       under it.
-- [ ] Everything above reads the same at 360 px.
+- [x] Everything above reads the same at 360 px.
 
 ## Out of scope
 

@@ -151,7 +151,7 @@ export default class extends Controller {
     }
     const answer = await response.json().catch(() => ({}))
     if (response.status === 422 && answer.warnings) {
-      if (await this.ask(answer.warnings)) return this.send(element, { column, at }, answer.confirm)
+      if (await this.ask(answer.warnings, element.dataset.moveUrl ? "follow-up" : "visit")) return this.send(element, { column, at }, answer.confirm)
       element.classList.remove("cal-moving")
       this.say("Not moved.")
       return
@@ -160,12 +160,13 @@ export default class extends Controller {
     this.reload() // moved (the toast offers Undo), or refused (the toast says why)
   }
 
-  // The warnings, in the page's confirm dialog: "Move anyway" goes ahead.
-  ask(warnings) {
+  // The warnings, in the page's confirm dialog: "Move anyway" goes ahead. PLT-25 (owner,
+  // 2026-12-19): titled "Move this visit anyway?" (a request follow-up's says follow-up).
+  ask(warnings, what) {
     const dialog = document.getElementById("confirm-dialog")
     if (!dialog) return Promise.resolve(window.confirm(`${warnings.join("\n")}\n\nMove anyway?`))
 
-    dialog.querySelector("[data-confirm-title]").textContent = "Before you move this"
+    dialog.querySelector("[data-confirm-title]").textContent = `Move this ${what} anyway?`
     const list = document.createElement("ul")
     list.className = "list-disc space-y-1 pl-5"
     warnings.forEach((warning) => list.append(Object.assign(document.createElement("li"), { textContent: warning })))
@@ -177,7 +178,6 @@ export default class extends Controller {
     dialog.showModal()
     return new Promise((resolve) => {
       dialog.addEventListener("close", () => {
-        dialog.querySelector("[data-confirm-title]").textContent = "Are you sure?"
         button.className = style
         resolve(dialog.returnValue === "confirm")
       }, { once: true })
