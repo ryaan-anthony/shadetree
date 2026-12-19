@@ -108,6 +108,10 @@ class ShadetreeFormBuilderTest < ActionView::TestCase
     ERB
     assert_select ".input-group input[type=number]#sample_price + .input-addon[aria-hidden=true]", "hours"
     assert_select "label[for=sample_price]", "Estimated hours"
+    error = assert_raises(ActionView::Template::Error) do
+      render inline: %(<%= form_with model: record, url: "/x" do |f| %><%= f.field :price, as: :money, suffix: "each" %><% end %>), locals: { record: Record.new }
+    end
+    assert_kind_of ArgumentError, error.cause
   end
 
   test "check and submit_button" do

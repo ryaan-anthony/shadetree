@@ -119,18 +119,23 @@ class Admin::MoneyTrustTest < ActionDispatch::IntegrationTest
     assert_select "#no-tax-ticked", /marked Taxed, but no rate is ticked/
   end
 
-  # PLT-25: every amount typed in the builders shows the currency, and a discount "%" too.
+  # PLT-25: every amount typed in the builders shows the document's currency, and a discount "%"
+  # too: a quote made in euros keeps € after the business changes to pounds.
   test "the quote, invoice and change-order builders show the currency on their money boxes" do
     @business.update!(currency: "EUR")
     quote = quote_for("Grace Chen")
     invoice = as_business(@business) { Invoice.start(client: quote.client).tap { _1.sync_line_items([ { "key" => "b", "name" => "Hedges", "quantity" => "1", "unit_price" => "50" } ]); _1.save! } }
     order = as_business(@business) { QuoteChangeOrder.start!(approve(quote_for("Maria Lopez")), by: @owner) }
-    { edit_admin_quote_path(quote) => "quote", edit_admin_invoice_path(invoice) => "invoice", edit_admin_quote_change_order_path(order.quote, order) => "change_order" }.each do |path, scope|
+    @business.update!(currency: "GBP")
+    order_path, order_line = as_business(@business) { [ edit_admin_quote_change_order_path(order.quote, order), order.reload.line_items.first.key ] }
+    { edit_admin_quote_path(quote) => [ "quote", "a" ], edit_admin_invoice_path(invoice) => [ "invoice", "b" ], order_path => [ "change_order", order_line ] }.each do |path, (scope, key)|
       get path
-      assert_select ".input-group:has(input[name$='[unit_price]']) > .input-addon", "€", scope
-      assert_select ".discount-entry .input-group:has(input[name$='[discount_value]']) > .input-addon.discount-amount", { text: "€", minimum: 2 }, scope
-      assert_select ".discount-entry .input-group:has(input[name$='[discount_value]']) > .input-addon.discount-percent", { text: "%", minimum: 2 }, scope
-      assert_select ".discount-entry .input-group:has(##{scope}_discount_value)", 1, scope
+      assert_select "#line-#{key}", 1, scope
+      assert_select "#line-#{key} .input-group:has(#line-price-#{key}) > .input-addon", "€", scope
+      assert_select "#line-#{key} .discount-entry .input-group:has(#line-discount-#{key}) > .input-addon.discount-amount", "€", scope
+      assert_select "#line-#{key} .discount-entry .input-group:has(#line-discount-#{key}) > .input-addon.discount-percent", "%", scope
+      assert_select ".discount-entry .input-group:has(##{scope}_discount_value) > .input-addon.discount-amount", "€", scope
+      assert_select ".input-addon", { text: "£", count: 0 }, scope
     end
   end
 

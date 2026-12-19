@@ -34,6 +34,7 @@ class ShadetreeFormBuilder < ActionView::Helpers::FormBuilder
     options[:"aria-describedby"] = token_list(described_by) if described_by.any?(&:present?)
     options[:required] = true if !optional && !options.key?(:required) && required?(method)
 
+    raise ArgumentError, "suffix: is for plain boxes; a money box has its currency already" if suffix && as == :money
     input = build_input(method, as, choices, currency, options)
     input = with_suffix(input, suffix) if suffix
     @template.render "components/field",

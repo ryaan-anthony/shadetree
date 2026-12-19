@@ -19,18 +19,23 @@ class QuoteLineFieldsTest < ApplicationSystemTestCase
     assert_text "Home"
   end
 
+  # Shows whole: nothing scrolled out of sight, and its text measured fits inside the box.
+  def assert_fits(field, what)
+    assert_operator field.evaluate_script("this.scrollWidth"), :<=, field.evaluate_script("this.clientWidth"), "#{what} is cut off"
+    text_width = field.evaluate_script(<<~JS)
+      (() => { const c = document.createElement("canvas").getContext("2d"), s = getComputedStyle(this);
+        c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        return c.measureText(this.value).width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth) })()
+    JS
+    assert_operator text_width, :<=, field.evaluate_script("this.offsetWidth"), "#{what} doesn't fit its box"
+  end
+
   test "the discount value and the description show whole at 1280 and 390" do
     [ [ 1280, 900 ], [ 390, 844 ] ].each do |width, height|
       page.current_window.resize_to(width, height)
       visit edit_admin_quote_path(@quote)
       value = find_field("Discount value", with: "125.00")
-      assert_operator value.evaluate_script("this.scrollWidth"), :<=, value.evaluate_script("this.clientWidth"), "At #{width} px the discount value is cut off"
-      text_width = value.evaluate_script(<<~JS)
-        (() => { const c = document.createElement("canvas").getContext("2d"), s = getComputedStyle(this);
-          c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-          return c.measureText(this.value).width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth) })()
-      JS
-      assert_operator text_width, :<=, value.evaluate_script("this.offsetWidth"), "At #{width} px \"125.00\" doesn't fit its box"
+      assert_fits value, "At #{width} px \"125.00\""
       find("summary", text: "Description").click
       assert_operator find_field("Description").evaluate_script("this.getBoundingClientRect().height"), :>=, 56, "At #{width} px the description box is one line"
     end
@@ -60,6 +65,28 @@ class QuoteLineFieldsTest < ApplicationSystemTestCase
         select "Amount", from: "Quote discount"
         assert_selector ".input-addon", text: "$"
         select "None", from: "Quote discount"
+      end
+    end
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
+
+  # PLT-25: "CA$" and "A$" are wider than "$"; the price and discount still fit, and at 1024 the
+  # line stays inside its card.
+  test "in every currency the price and discount fit their boxes, at 1280 and 1024" do
+    Money::CURRENCIES.each_value do |currency|
+      as_business(@business) do
+        @quote.update_columns(currency: currency.code)
+        @quote.line_items.sole.update!(unit_price: "12500")
+      end
+      [ [ 1280, 900 ], [ 1024, 768 ] ].each do |width, height|
+        page.current_window.resize_to(width, height)
+        visit edit_admin_quote_path(@quote)
+        assert_selector ".input-group:has(#line-price-k1) .input-addon", text: currency.symbol, exact_text: true
+        assert_fits find_field("line-price-k1", with: "12500.00"), "At #{width} px #{currency.code}'s price"
+        assert_fits find_field("Discount value", with: "125.00"), "At #{width} px #{currency.code}'s discount"
+        assert_operator page.evaluate_script("document.querySelector('#line-k1 .discount-entry').getBoundingClientRect().right"), :<=,
+                        page.evaluate_script("document.querySelector('#line-k1').getBoundingClientRect().right") + 0.5, "At #{width} px #{currency.code}'s discount leaves the line"
       end
     end
   ensure

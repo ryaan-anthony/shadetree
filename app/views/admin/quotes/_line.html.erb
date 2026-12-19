@@ -26,8 +26,9 @@
       <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="quote-builder#remove" aria-label="Remove this line"><%= icon "trash" %></button>
     </div>
   </div>
-  <%# #437: the fields line up at the top; when the line is narrow Taxed goes under the discount, so its value keeps room for "125.00". %>
-  <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_6rem_8rem_minmax(0,1fr)_6rem] sm:items-start">
+  <%# #437: the fields line up at the top; when the line is narrow Taxed goes under the discount, so its value keeps room for "125.00".
+      PLT-25: in one row only from xl, where the card has room; the price fits "12500.00" after "CA$". %>
+  <div class="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-[4.5rem_6rem_9.25rem_minmax(0,1fr)_6rem] xl:items-start">
     <div>
       <label class="label" for="line-qty-<%= line.key %>">Qty</label>
       <input type="text" inputmode="decimal" id="line-qty-<%= line.key %>" name="<%= base %>[quantity]" data-field="quantity"
@@ -49,7 +50,7 @@
                aria-invalid="<%= line.errors[:unit_price].any? %>">
       <% end %>
     </div>
-    <div class="discount-entry col-span-2 flex flex-wrap items-end gap-x-2 gap-y-1 sm:col-span-1">
+    <div class="discount-entry col-span-2 flex flex-wrap items-end gap-x-2 gap-y-1 xl:col-span-1">
       <div class="w-24 shrink-0">
         <label class="label" for="line-discount-kind-<%= line.key %>">Discount</label>
         <select id="line-discount-kind-<%= line.key %>" name="<%= base %>[discount_kind]" data-field="discount_kind" class="select">
@@ -70,7 +71,7 @@
         <input type="checkbox" class="checkbox" name="<%= base %>[taxable]" value="1" data-field="taxable" <%= "checked" if line.taxable %> <%= "disabled" if locked %>> Taxed
       </label>
     </div>
-    <p class="col-span-2 text-right sm:col-span-1 sm:pt-[1.59375rem] sm:leading-9"><%# level with the fields, under their labels %>
+    <p class="col-span-2 text-right xl:col-span-1 xl:pt-[1.59375rem] xl:leading-9"><%# level with the fields, under their labels %>
       <span class="sr-only">Line total</span>
       <span class="money font-semibold text-ink" id="line-total-<%= line.key %>"><%= subtotal ? money(subtotal) : "—" %></span>
     </p>
