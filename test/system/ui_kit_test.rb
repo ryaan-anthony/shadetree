@@ -16,7 +16,8 @@ class UiKitTest < ApplicationSystemTestCase
     visit styleguide_path
     click_link "Delete client"
     within "dialog#confirm-dialog[open]" do
-      assert_text "Delete Maria Lopez?"
+      assert_selector "h2#confirm-dialog-title", exact_text: "Delete Maria Lopez?" # PLT-25: the opening question is the title
+      assert_selector "#confirm-dialog-message", exact_text: "Her quotes and invoices stay in your records."
       assert_selector "button.btn-destructive-solid", text: "Delete client" # data-turbo-confirm-variant="destructive" (PLT-14)
       assert_selector "button.btn-tertiary", text: "Cancel"
       click_on "Cancel"
@@ -30,9 +31,24 @@ class UiKitTest < ApplicationSystemTestCase
     visit styleguide_path
     click_link "Complete job"
     within "dialog#confirm-dialog[open]" do
+      assert_selector "h2#confirm-dialog-title", exact_text: "Mark J-0002 completed?"
+      assert_no_selector "#confirm-dialog-message" # nothing more to say: the empty body is hidden
       assert_selector "button.btn-primary", text: "Complete job"
       click_on "Cancel"
     end
+  end
+
+  # PLT-25: a message that doesn't open with a question names its title.
+  test "a confirm's title can be given" do
+    visit styleguide_path
+    click_link "Revise quote"
+    within "dialog#confirm-dialog[open]" do
+      assert_selector "h2#confirm-dialog-title", exact_text: "Revise Q-0001?"
+      assert_selector "#confirm-dialog-message", exact_text: "Until you send the new version, Maria Lopez's link says the quote is being updated."
+      click_on "Cancel"
+    end
+    click_link "Delete client"
+    within("dialog#confirm-dialog[open]") { assert_selector "h2#confirm-dialog-title", exact_text: "Delete Maria Lopez?" } # not the last one's
   end
 
   test "menu opens with the keyboard and closes on Escape" do

@@ -6,7 +6,7 @@
     with no discount left, only that. %>
 <% if whole %><%# it finishes the quote: it takes all that's left, nothing to ask %>
   <%# #507: progress already billed comes off too, so the invoice can come to less, even $0.00. %>
-  <%= button_to url, class: button_class, id:, form: { class: "contents", data: { turbo_confirm: "#{"#{confirm} " if confirm}This invoice finishes the quote, so it applies the rest of its discount, #{money(Money.new(left, currency))}. Anything billed earlier as progress is taken off too.", turbo_confirm_button: label } } do %><%= icon "invoice" %> <%= label %><% end %>
+  <%= button_to url, class: button_class, id:, form: { class: "contents", data: { turbo_confirm_title: label == "Create invoice" ? "Create the invoice?" : "#{label}?", turbo_confirm: "#{"#{confirm} " if confirm}This invoice finishes the quote, so it applies the rest of its discount, #{money(Money.new(left, currency))}. Anything billed earlier as progress is taken off too.", turbo_confirm_button: label } } do %><%= icon "invoice" %> <%= label %><% end %>
 <% else %>
 <% refused = (flash[:progress_percent] if percent).presence %><%# #506: a percent refused comes back to its dialog %>
 <div class="contents" data-controller="modal"<%= tag.attributes(data: { modal_open_value: ("true" if refused) }) %>>

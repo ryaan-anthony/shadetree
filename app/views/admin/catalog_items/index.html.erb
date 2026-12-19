@@ -101,7 +101,7 @@
                     <div class="menu-sep"></div>
                     <% warning = CatalogItem.archive_warning(item, @open_jobs[item.id]) %><%# #585 %>
                     <%= button_to archive_admin_catalog_item_path(item), method: :patch, class: "menu-item", "aria-label": "Archive #{item.name}",
-                                  form: { class: "contents", data: ({ turbo_confirm: warning, turbo_confirm_button: "Archive anyway" } if warning) } do %><%= icon "archive" %> Archive<% end %>
+                                  form: { class: "contents", data: ({ turbo_confirm: warning, turbo_confirm_title: "Archive #{item.name}?", turbo_confirm_button: "Archive anyway" } if warning) } do %><%= icon "archive" %> Archive<% end %>
                   <% end %>
                 <% end %>
               </div>
