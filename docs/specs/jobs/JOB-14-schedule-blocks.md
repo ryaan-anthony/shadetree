@@ -24,8 +24,8 @@ title be read. Triage: [owner audit triage](../../audits/owner-ux-audit-triage.m
 
 ## Acceptance criteria
 
-- [ ] A window visit's block shows its arrival window apart from its work (see Open
-      questions), in the week and day views at 1280 px.
+- [ ] A window visit's block draws the full span, with its arrival window shaded apart from
+      its work (see Decisions), in the week and day views at 1280 px.
 - [ ] Overlap warnings, dragging and the crew's hours stay as JOB-02 and JOB-03 define them.
 - [ ] A block shows the time, the client and the job on up to two lines before cutting
       text, and the full text on hover and in the visit panel.
@@ -39,7 +39,8 @@ title be read. Triage: [owner audit triage](../../audits/owner-ux-audit-triage.m
 - Changing how overlaps are found, or the crew's hours.
 - Busy blocks and requests on the calendar (JOB-07, JOB-08).
 
-## Open questions
+## Decisions
 
-- **(blocking)** How should the block draw: the full span with the window shaded, or only
-  the work, starting at the window's start?
+- A window visit's block draws the full span (window start to window end plus the duration),
+  with the arrival window shaded. The overlap warnings stay as they are (owner, 2026-12-19).
+- A one-line legend ("Arrival window" / "Work") sits above the grid (owner, 2026-12-19).
