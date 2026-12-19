@@ -24,6 +24,27 @@ Shadetree is a low-cost quoting, scheduling and invoicing platform for small ser
    and tick the acceptance criteria you satisfy.
 6. Update the spec in the same PR if scope changes or a question gets answered, then run
    `script/plan/lint`.
+7. Every code PR gets an [independent review](#independent-review) before it merges, and its
+   findings are addressed in the PR.
+
+## Independent review
+
+A separate agent that didn't write the change reviews it. Give it the PR number and the owner's
+decisions for the change, word for word where possible. It starts from the PR body, the diff and
+those decisions, not from the author's reasoning, and checks:
+
+- **Correctness:** every caller of what changed, edge cases, races and retries. What breaks, and how.
+- **Security:** authorization, tenant scoping, input handling, secrets, CSP, data sent to outside services.
+- **Scope:** exactly what was decided, no more and no less. A product choice the owner didn't make
+  is a question for the owner, not a fix.
+- **Tests:** they cover the new behavior and the edge cases found, and would pass (read the fakes
+  and fixtures).
+- **Conventions:** this guide and the specs first, then general best practice.
+
+It doesn't push changes, checks each claim against the source, and says what it couldn't verify
+(tests it couldn't run, say). It posts **one** combined PR comment, sorted into **Must fix**,
+**Should fix or decide** and **Minor**, each with file:line and a suggested fix, plus a short note
+of what it checked and found fine.
 
 ## Non-negotiables
 
