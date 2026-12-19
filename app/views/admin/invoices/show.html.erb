@@ -9,7 +9,7 @@
   <% end %>
   <% if invoice.revisable? %>
     <%= button_to revise_admin_invoice_path(invoice), class: button_classes(:secondary),
-                  form: { class: "contents", data: { turbo_confirm: "This reopens #{invoice.number} as a draft to correct. Until you send the new version it isn't counted as awaiting payment, and #{invoice.client.display_name}'s link says the invoice is being updated.", turbo_confirm_button: "Revise" } } do %><%= icon "edit-3" %> Revise<% end %>
+                  form: { class: "contents", data: { turbo_confirm_title: "Revise #{invoice.number}?", turbo_confirm: "This reopens #{invoice.number} as a draft to correct. Until you send the new version it isn't counted as awaiting payment, and #{invoice.client.display_name}'s link says the invoice is being updated.", turbo_confirm_button: "Revise" } } do %><%= icon "edit-3" %> Revise<% end %>
   <% end %>
   <%= link_to preview_admin_invoice_path(invoice), class: button_classes(:secondary), target: "_blank", rel: "noopener" do %><%= icon "eye" %> View as client<% end %>
   <%= render "admin/sends/copy_client_link", document: invoice %>

@@ -2,9 +2,9 @@
 <dialog id="confirm-dialog" class="modal max-w-md" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message">
   <form method="dialog">
     <div class="modal-head">
-      <h2 class="modal-title" id="confirm-dialog-title" data-confirm-title><%= t(".title") %></h2>
+      <h2 class="modal-title" id="confirm-dialog-title" data-confirm-title data-default-title="<%= t(".title") %>"><%= t(".title") %></h2>
     </div>
-    <div class="modal-body text-subtle" id="confirm-dialog-message" data-confirm-message></div>
+    <div class="modal-body text-subtle empty:hidden" id="confirm-dialog-message" data-confirm-message></div>
     <div class="modal-foot">
       <button value="cancel" class="<%= button_classes(:tertiary) %>" autofocus><%= t(".cancel") %></button>
       <%# PLT-14 (owner, 2026-11-22): the confirm button is the Primary; data-turbo-confirm-variant="destructive"

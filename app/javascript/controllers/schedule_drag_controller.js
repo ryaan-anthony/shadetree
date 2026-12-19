@@ -177,7 +177,6 @@ export default class extends Controller {
     dialog.showModal()
     return new Promise((resolve) => {
       dialog.addEventListener("close", () => {
-        dialog.querySelector("[data-confirm-title]").textContent = "Are you sure?"
         button.className = style
         resolve(dialog.returnValue === "confirm")
       }, { once: true })
