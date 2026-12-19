@@ -27,7 +27,7 @@
     </div>
   </div>
   <%# #437: the fields line up at the top; when the line is narrow Taxed goes under the discount, so its value keeps room for "125.00". %>
-  <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_6rem_7rem_minmax(0,1fr)_6rem] sm:items-start">
+  <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_6rem_8rem_minmax(0,1fr)_6rem] sm:items-start">
     <div>
       <label class="label" for="line-qty-<%= line.key %>">Qty</label>
       <input type="text" inputmode="decimal" id="line-qty-<%= line.key %>" name="<%= base %>[quantity]" data-field="quantity"
@@ -38,28 +38,33 @@
       <label class="label" for="line-unit-<%= line.key %>">Unit</label>
       <input type="text" id="line-unit-<%= line.key %>" name="<%= base %>[unit]" data-field="unit" value="<%= line.unit %>" maxlength="20" class="input" placeholder="e.g. hour" <%= "readonly" if locked %>>
     </div>
+    <% document = line.try(:quote) || line.try(:invoice) || line.try(:change_order) %>
+    <% currency = document&.currency || current_business.currency_code %>
     <div>
       <%# #495: what to type, plainly: the price is for one unit (2 hours at 40 is 80). %>
       <label class="label" for="line-price-<%= line.key %>">Price <span class="label-optional">per unit</span></label>
-      <input type="text" inputmode="decimal" id="line-price-<%= line.key %>" name="<%= base %>[unit_price]" data-field="unit_price"
-             value="<%= line.unit_price_before_type_cast unless line.new_record? && line.unit_price_cents&.zero? %>" class="input text-right tabular" placeholder="0.00"
-             aria-invalid="<%= line.errors[:unit_price].any? %>">
+      <%= money_box(currency) do %>
+        <input type="text" inputmode="decimal" id="line-price-<%= line.key %>" name="<%= base %>[unit_price]" data-field="unit_price"
+               value="<%= line.unit_price_before_type_cast unless line.new_record? && line.unit_price_cents&.zero? %>" class="input text-right tabular" placeholder="0.00"
+               aria-invalid="<%= line.errors[:unit_price].any? %>">
+      <% end %>
     </div>
-    <div class="col-span-2 flex flex-wrap items-end gap-x-2 gap-y-1 sm:col-span-1">
+    <div class="discount-entry col-span-2 flex flex-wrap items-end gap-x-2 gap-y-1 sm:col-span-1">
       <div class="w-24 shrink-0">
         <label class="label" for="line-discount-kind-<%= line.key %>">Discount</label>
         <select id="line-discount-kind-<%= line.key %>" name="<%= base %>[discount_kind]" data-field="discount_kind" class="select">
           <%= options_for_select([ [ "None", "" ], [ "%", "percent" ], [ "Amount", "amount" ] ], line.discount_kind.to_s) %>
         </select>
       </div>
-      <div class="min-w-[4.5rem] flex-1">
+      <div class="min-w-[6.5rem] flex-1">
         <label class="sr-only" for="line-discount-<%= line.key %>">Discount value</label>
-        <input type="text" inputmode="decimal" id="line-discount-<%= line.key %>" name="<%= base %>[discount_value]" data-field="discount_value"
-               value="<%= line.discount_value %>" class="input text-right tabular" placeholder="0">
+        <%= money_box(currency, discount: true) do %>
+          <input type="text" inputmode="decimal" id="line-discount-<%= line.key %>" name="<%= base %>[discount_value]" data-field="discount_value"
+                 value="<%= line.discount_value %>" class="input text-right tabular" placeholder="0">
+        <% end %>
       </div>
       <%# #289: with no tax rate anywhere, "Taxed" changes nothing, so it's kept but not shown (Totals says how to add a rate). %>
       <% @no_tax_rates = !TaxRate.active.exists? if @no_tax_rates.nil? %>
-      <% document = line.try(:quote) || line.try(:invoice) || line.try(:change_order) %>
       <label class="mb-2 flex shrink-0 items-center gap-1.5 text-sm2 text-subtle" <%= "hidden" if @no_tax_rates && document&.tax_rate_list.blank? %>>
         <input type="hidden" name="<%= base %>[taxable]" value="0" data-field="taxable">
         <input type="checkbox" class="checkbox" name="<%= base %>[taxable]" value="1" data-field="taxable" <%= "checked" if line.taxable %> <%= "disabled" if locked %>> Taxed

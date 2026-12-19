@@ -119,6 +119,21 @@ class Admin::MoneyTrustTest < ActionDispatch::IntegrationTest
     assert_select "#no-tax-ticked", /marked Taxed, but no rate is ticked/
   end
 
+  # PLT-25: every amount typed in the builders shows the currency, and a discount "%" too.
+  test "the quote, invoice and change-order builders show the currency on their money boxes" do
+    @business.update!(currency: "EUR")
+    quote = quote_for("Grace Chen")
+    invoice = as_business(@business) { Invoice.start(client: quote.client).tap { _1.sync_line_items([ { "key" => "b", "name" => "Hedges", "quantity" => "1", "unit_price" => "50" } ]); _1.save! } }
+    order = as_business(@business) { QuoteChangeOrder.start!(approve(quote_for("Maria Lopez")), by: @owner) }
+    { edit_admin_quote_path(quote) => "quote", edit_admin_invoice_path(invoice) => "invoice", edit_admin_quote_change_order_path(order.quote, order) => "change_order" }.each do |path, scope|
+      get path
+      assert_select ".input-group:has(input[name$='[unit_price]']) > .input-addon", "€", scope
+      assert_select ".discount-entry .input-group:has(input[name$='[discount_value]']) > .input-addon.discount-amount", { text: "€", minimum: 2 }, scope
+      assert_select ".discount-entry .input-group:has(input[name$='[discount_value]']) > .input-addon.discount-percent", { text: "%", minimum: 2 }, scope
+      assert_select ".discount-entry .input-group:has(##{scope}_discount_value)", 1, scope
+    end
+  end
+
   test "an approved quote can be sent again as a copy: it stays approved and isn't counted" do
     quote = approve(quote_for("Grace", email: "grace@example.com"))
     # The worst case: no usage event and no first quote yet (a quote approved some other way).

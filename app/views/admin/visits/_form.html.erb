@@ -60,7 +60,7 @@
 
       <%= render "admin/shared/arrival_fields", f:, zone_name: %>
 
-      <div class="w-44"><%= f.field :duration_hours, as: :number, label: "Estimated hours", step: "any", min: 0.1, max: 24,
+      <div class="w-44"><%= f.field :duration_hours, as: :number, label: "Estimated hours", suffix: "hours", step: "any", min: 0.1, max: 24,
                                     value: (visit.errors[:duration_minutes].any? ? params.dig(:visit, :duration_hours) : visit.duration_hours),
                                     help: (visit.new_record? && @job.visit_minutes_from_items.positive? ? "From the services on this job." : nil) %>
         <% if (error = visit.errors.full_messages_for(:duration_minutes).first) %><p class="error-text"><%= icon "alert-circle" %><%= error.sub("Duration minutes", "Duration") %></p><% end %>

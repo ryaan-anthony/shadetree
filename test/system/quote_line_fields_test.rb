@@ -37,4 +37,32 @@ class QuoteLineFieldsTest < ApplicationSystemTestCase
   ensure
     page.current_window.resize_to(1400, 1400)
   end
+
+  # PLT-25: money boxes show the currency, as Record a payment does; a discount shows it for an
+  # amount and "%" for a percentage, changing with the kind chosen.
+  test "the price and discount boxes show $ or %, at 1280 and 360" do
+    [ [ 1280, 900 ], [ 360, 800 ] ].each do |width, height|
+      page.current_window.resize_to(width, height)
+      visit edit_admin_quote_path(@quote)
+      within("#line-k1") do
+        assert_selector ".input-group:has(#line-price-k1) .input-addon", text: "$"
+        assert_selector ".input-group:has(#line-discount-k1) .input-addon", text: "$"
+        assert_no_selector ".input-group:has(#line-discount-k1) .input-addon", text: "%"
+        select "%", from: "Discount"
+        assert_selector ".input-group:has(#line-discount-k1) .input-addon", text: "%"
+        assert_no_selector ".input-group:has(#line-discount-k1) .input-addon", text: "$"
+        select "None", from: "Discount"
+        assert_no_selector ".input-group:has(#line-discount-k1) .input-addon"
+        select "Amount", from: "Discount"
+      end
+      within(".discount-entry:has(#quote_discount_value)") do
+        assert_no_selector ".input-addon"
+        select "Amount", from: "Quote discount"
+        assert_selector ".input-addon", text: "$"
+        select "None", from: "Quote discount"
+      end
+    end
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
 end

@@ -186,6 +186,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     get edit_admin_invoice_path(invoice)
     assert_select "#quote_discount_field label", /Quote discount not applied yet: \$300\.00\. Apply now/
     assert_select "#invoice_quote_discount_applied[value=?]", "250.00"
+    assert_select "#quote_discount_field .input-group:has(#invoice_quote_discount_applied) > .input-addon", "$" # PLT-25
 
     patch admin_invoice_path(invoice), params: { invoice: { quote_discount_applied: "0" } }, as: :turbo_stream
     assert_equal 200_00, invoice.reload.quote_discount_share_cents, "held to the minimum"

@@ -1019,6 +1019,12 @@
   .staff .textarea { border-radius: var(--radius-button); }
   .staff .input-addon:first-child { border-radius: var(--radius-button) 0 0 var(--radius-button); }
   .staff .input-addon:last-child { border-radius: 0 var(--radius-button) var(--radius-button) 0; }
+  /* PLT-25: a discount's box shows the currency before an amount and "%" after a percentage, from
+     the kind chosen beside it (QuotesHelper#money_box), and keeps its own corners where one's hidden. */
+  .staff .discount-entry:not(:has(option[value="amount"]:checked)) .discount-amount,
+  .staff .discount-entry:not(:has(option[value="percent"]:checked)) .discount-percent { display: none; }
+  .staff .discount-entry:not(:has(option[value="amount"]:checked)) .input-group .input { border-top-left-radius: var(--radius-button); border-bottom-left-radius: var(--radius-button); }
+  .staff .discount-entry:not(:has(option[value="percent"]:checked)) .input-group .input { border-top-right-radius: var(--radius-button); border-bottom-right-radius: var(--radius-button); }
 
   /* #438: every checkbox in the staff app is the kit's (16px, the canopy fill when ticked), not
      the browser's default: the builders' Taxed and tax rates, visit emails, roles, hours. */
