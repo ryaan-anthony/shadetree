@@ -68,10 +68,15 @@ class Admin::ClientEntryTest < ActionDispatch::IntegrationTest
   test "the only email shows as getting the invoices, locked, with a note" do
     as_owner
     get new_admin_client_path
-    assert_select "#{invoice_box(0)}[checked][disabled][data-only-email-target=box]"
-    assert_select "input[type=hidden][name='client[contact_methods_attributes][0][send_invoices]'][value='0']:not([disabled])"
-    assert_select "[data-only-email-target=note]:not([hidden])", "It's their only email, so invoices go here."
+    assert_select "#{invoice_box(0)}:not([checked]):not([disabled])", 1, "an empty email row isn't an email yet"
+    assert_select "[data-only-email-target=note]:not([hidden])", false
     assert_select "template[data-kind=email] input[type=checkbox][name$='[send_invoices]']:not([disabled]):not([checked])", 1
+
+    post admin_clients_path, params: { client: { display_name: "", contact_methods_attributes: { "0" => { kind: "email", value: "maria@example.com" } } } }
+    assert_response :unprocessable_content
+    assert_select "#{invoice_box(0)}[checked][disabled][data-only-email-target=box]"
+    assert_select "input[type=hidden][name='client[contact_methods_attributes][0][send_invoices]'][value='0'][disabled]", 1, "locked, the 0 isn't sent either"
+    assert_select "[data-only-email-target=note]:not([hidden])", "It's their only email, so invoices go here."
 
     client = create_client(contact_methods_attributes: [ { kind: "email", value: "ap@example.com" }, { kind: "email", value: "office@example.com", send_invoices: true } ])
     get edit_admin_client_path(client)
@@ -84,6 +89,18 @@ class Admin::ClientEntryTest < ActionDispatch::IntegrationTest
     assert_equal "ap@example.com", as_business(@business) { client.reload.invoice_email.value }
     get edit_admin_client_path(client)
     assert_select "#{invoice_box(0)}[checked][disabled]", 1, "the one left is locked"
+  end
+
+  test "saving a client whose only email is flagged keeps the flag" do
+    client = create_client(contact_methods_attributes: [ { kind: "email", value: "ap@example.com", send_invoices: true } ])
+    as_owner
+    get edit_admin_client_path(client)
+    assert_select "#{invoice_box(0)}[checked][disabled]"
+    email = as_business(@business) { client.contact_methods.first }
+    # What the page sends: the locked box and its hidden "0" are both disabled, so neither goes.
+    patch admin_client_path(client), params: { client: { company_name: "Lopez Rentals", contact_methods_attributes: { "0" => { id: email.id, kind: "email", value: "ap@example.com" } } } }
+    assert_redirected_to admin_client_path(client)
+    assert as_business(@business) { email.reload.send_invoices }
   end
 
   test "the list shows the primary email under the phone, in the table and the phone list" do

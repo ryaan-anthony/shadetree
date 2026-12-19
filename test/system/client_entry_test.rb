@@ -17,10 +17,15 @@ class ClientEntrySystemTest < ApplicationSystemTestCase
 
   test "the only email's invoices box is locked while it's the only one" do
     visit new_admin_client_path
+    assert_field "Send invoices to this email", checked: false, disabled: false
+    assert_no_text note # not on an empty email row
+    first("input[type=email]").fill_in(with: "maria@example.com")
     assert_field "Send invoices to this email", checked: true, disabled: true
     assert_text note
 
     click_on "Add email"
+    assert_text note # an empty second row doesn't count yet
+    all("input[type=email]").last.fill_in(with: "ap@example.com")
     assert_no_text note
     assert_equal [ true, false ], invoice_boxes.map(&:checked?), "the first keeps the invoices until another is picked"
     assert invoice_boxes.none?(&:disabled?)
@@ -43,7 +48,7 @@ class ClientEntrySystemTest < ApplicationSystemTestCase
     assert_text note
     click_on "Save client"
     assert_text "Lopez Rentals saved."
-    assert_equal "office@example.com", as_business(@business) { client.reload.invoice_email.value }
+    assert as_business(@business) { client.reload.contact_methods.find_by!(value: "office@example.com").send_invoices }, "the locked save keeps the flag"
   end
 
   test "the address reads in the chosen country's words, in line at 1280 px and stacked at 360 px" do

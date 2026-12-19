@@ -27,7 +27,8 @@ their quotes and invoices.
    **Add phone** add more. With several emails, like "Accounts payable" and "Facilities", tick
    **Send invoices to this email** on the one that pays: invoices and receipts go there, and
    everything else goes to the first email.
-   A client's only email has the box already checked, as invoices go there anyway.
+   A client's only email has the box checked and locked, as invoices go there anyway; add a
+   second email to choose.
 4. Under **Properties**, add the **Street address** where the work happens. **Add property**
    adds another. Tick **Billing address** on the one invoices are addressed to: it shows under
    **Bill to** on their invoices.

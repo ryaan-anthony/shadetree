@@ -48,12 +48,13 @@ class ShadetreeFormBuilder < ActionView::Helpers::FormBuilder
     end
   end
 
-  def check(method, label: nil, hint: nil, **options)
+  # hint_options: attributes for the hint, such as hidden: or data: (CLI-08).
+  def check(method, label: nil, hint: nil, hint_options: {}, **options)
     @template.tag.label(class: "check") do
       check_box(method, options) +
         @template.tag.span do
           @template.tag.span(label || label_text(method), class: "font-medium text-ink") +
-            (hint ? @template.tag.span(hint, class: "check-hint") : "".html_safe)
+            (hint ? @template.tag.span(hint, **hint_options, class: token_list([ "check-hint", hint_options[:class] ])) : "".html_safe)
         end
     end
   end

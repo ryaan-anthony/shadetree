@@ -33,7 +33,7 @@
       <div class="space-y-3" data-controller="nested-fields exclusive only-email" data-action="nested-fields:removed->only-email#refresh">
         <% unless inline %><h2 class="section-title">How to reach them</h2><% end %>
         <p class="text-sm2 text-muted" id="client-contact-rule">Email or phone (at least one)</p>
-        <% only_email = @client.contact_methods.one? { _1.email? && !_1.marked_for_destruction? } %>
+        <% only_email = @client.contact_methods.one? { _1.email? && !_1.marked_for_destruction? && (_1.persisted? || _1.value.present?) } %>
         <%= f.fields_for :contact_methods do |cf| %><%= render "contact_method_fields", f: cf, inline:, only_email: %><% end %>
         <% unless inline %>
           <% %w[email phone].each do |kind| %>
