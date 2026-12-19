@@ -45,7 +45,7 @@
         <div class="flex flex-wrap gap-2">
           <% Branding::PRESETS.each do |name, hex| %>
             <button type="button" class="<%= inline_style("background: #{hex}") %> size-9 rounded-full border-2 border-white shadow-[0_0_0_1px_var(--color-line)] outline-offset-2 aria-pressed:shadow-[0_0_0_2px_var(--color-ink)]"
-                    title="<%= name %>" aria-label="<%= name %> (<%= hex %>)" aria-pressed="<%= branding.color == hex %>"
+                    aria-label="<%= name %> (<%= hex %>)" aria-pressed="<%= branding.color == hex %>"
                     data-brand-preview-target="swatch" data-color="<%= hex %>" data-action="brand-preview#pick"></button>
           <% end %>
         </div>

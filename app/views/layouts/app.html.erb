@@ -7,7 +7,7 @@
     <%# JOB-04: the staff app installs to the home screen (the crew opens straight to My day); client and marketing pages don't offer it. %>
     <link rel="manifest" href="<%= pwa_manifest_path(format: :json) %>">
   </head>
-  <body class="staff bg-canvas text-sm text-body"><%# PLT-23: .staff scopes the restyle (ADR 0030) %>
+  <body class="staff bg-canvas text-sm text-body" data-controller="tooltip"><%# PLT-23: .staff scopes the restyle (ADR 0030); PLT-26: icon-only controls name themselves on hover and focus %>
     <%# The skip link is the first tab stop, before the support banner; z-[200] keeps it above that sticky banner. %>
     <a href="#main" class="<%= button_classes(:secondary, extra: "sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[200]") %>">Skip to content</a>
     <%= render "layouts/impersonation_banner" %>
