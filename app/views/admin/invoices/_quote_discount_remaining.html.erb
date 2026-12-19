@@ -1,0 +1,3 @@
+<%# locals: (invoice:, range:) -%>
+<%# PLT-25 (owner, 2026-12-19): what's left of the quote's discount once this draft applies its share. %>
+Remaining unapplied quote discount: <%= money(Money.new([ range[:left] - range[:applied], 0 ].max, invoice.currency)) %>

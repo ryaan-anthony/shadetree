@@ -21,9 +21,9 @@ class Admin::PaymentReceiptsTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
   end
 
-  def record(amount, receipt: "1")
+  def record(amount, receipt: "1", reference: "1042")
     post admin_invoice_payments_path(@invoice), params: { send_receipt: receipt,
-                                                          payment: { amount:, received_on: @business.today.iso8601, payment_method: "check", reference: "1042" } }
+                                                          payment: { amount:, received_on: @business.today.iso8601, payment_method: "check", reference: } }
   end
 
   test "a receipt comes from the invoice's location (CAT-07)" do
@@ -129,5 +129,13 @@ class Admin::PaymentReceiptsTest < ActionDispatch::IntegrationTest
     record("10")
     assert_match "a lot of emails in an hour", flash[:notice]
     assert_no_enqueued_emails
+  end
+
+  test "PLT-25: the receipt says the method once when the reference repeats it" do
+    perform_enqueued_jobs { record("50", reference: "check 1042") }
+    mail = ActionMailer::Base.deliveries.last
+    assert_match "Check 1042, received", mail.html_part.body.to_s
+    assert_match "$50.00: Check 1042, received", mail.text_part.body.to_s
+    assert_no_match(/Check check/i, mail.html_part.body.to_s)
   end
 end

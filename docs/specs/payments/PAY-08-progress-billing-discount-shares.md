@@ -36,7 +36,7 @@ once. Staff choose how much of a quote's discount each invoice takes; the last t
       "Over-billed $X" and the next invoice for the quote credits it the same way (progress, then
       over-billed, before tax; deposits after tax, PAY-07).
 - [x] Any invoice billing part of a quote with a discount (a job's, the quote's, progress) asks
-      how much of it to apply now: "Quote discount not applied yet: $X. Apply now: [$0]", Apply all.
+      how much to apply now: "… not applied yet: $X", Apply all; kept on drafts (D6, PLT-25).
       A percent discount counts as the quote's discount in dollars. It starts at $0 and goes up
       to what's left; a minimum applies when the work left after it can't absorb the rest ("At
       least $X now: the work left after this invoice can take only $Y"), so the last invoice

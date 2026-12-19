@@ -28,13 +28,22 @@ module InvoicesHelper
                    "progress_refitted" => "Fitted to what's left", "deposit_released" => "Stopped asking for the rest" }.freeze
 
   # "$50.00, check (1042), received Nov 18, 2026", from Payment#summary.
-  def payment_summary_text(summary)
+  def payment_summary_text(summary, raw: false)
     method = Payment.method_in_sentence(summary["method"]) || summary["method"]
     method = summary["detail"] if summary["detail"] # PAY-04: "Visa ending 4242"
     # A recorded payment's reference (a check number) is the business's own; an online one's is
     # Stripe's, shown only in the invoice's Payments card (PLT-18).
-    method = "#{method} (#{summary["reference"]})" if summary["reference"] && summary["method"].in?(Payment::RECORDED_METHODS)
+    reference = raw ? summary["reference"].presence : Payment.bare_reference(summary["method"], summary["reference"]) # PLT-25: "check (#1042)", the method once
+    method = "#{method} (#{reference})" if reference && summary["method"].in?(Payment::RECORDED_METHODS)
     "#{money(Money.new(summary["amount_cents"].to_i, summary["currency"]))}, #{method}, received #{l(Date.iso8601(summary["received_on"]))}"
+  end
+
+  # "before → after". PLT-25: a reference edited only by the method's name ("Check #1042" to
+  # "#1042") shows as typed, so the change isn't read as none.
+  def payment_change_text(before, after)
+    texts = [ before, after ].map { payment_summary_text(_1) }
+    texts = [ before, after ].map { payment_summary_text(_1, raw: true) } if texts.uniq.one? && before["reference"] != after["reference"]
+    texts.join(" → ")
   end
 
   # One line of its history: "Created from job J-0004 by Maria".
@@ -44,7 +53,7 @@ module InvoicesHelper
     by = " by #{event.actor_label}" if event.user
     how = { "email" => " by email", "link" => " as a link", "payment" => " (paid on the spot)" }[event.data["channel"]] if event.kind == "sent"
     how = ": #{payment_summary_text(event.data["after"] || event.data)}" if event.kind.start_with?("payment_")
-    how = ": #{payment_summary_text(event.data["before"])} → #{payment_summary_text(event.data["after"])}" if event.kind == "payment_changed"
+    how = ": #{payment_change_text(event.data["before"], event.data["after"])}" if event.kind == "payment_changed"
     how = ": #{money(Money.new(event.data["refunded_cents"].to_i, event.data["currency"]))} of #{payment_summary_text(event.data)}" if event.kind == "payment_refunded"
     how = ": #{Payment::DISPUTE_STATUSES.fetch(event.data["dispute"].to_s, "updated").downcase}, #{payment_summary_text(event.data)}" if event.kind == "payment_disputed"
     revision = " (revision #{event.data["revision"]})" if event.kind == "sent" && event.data["revision"].to_i > 1

@@ -3,7 +3,7 @@ title: Take requests online with your request form
 summary: Turn on your own request page, share its link or QR code, and see what clients fill in.
 category: clients-requests
 topics: []
-reviewed: 2026-12-09
+reviewed: 2026-12-19
 screenshots:
   - name: request-form-settings
     path: /admin/business/edit?tab=request_form
@@ -13,7 +13,7 @@ Your request form is a page of your own where new clients ask for a quote: what 
 when, and photos. Their request lands in **Requests**, and everyone with office access who keeps
 **New requests** ticked in their email settings gets an email.
 
-![Request form settings: tick Take requests online, write an intro, choose the services, then press Save changes](request-form-settings)
+![Request form settings: check Take requests online, write an intro, choose the services, then press Save request form](request-form-settings)
 
 ## Turn it on
 
@@ -30,7 +30,7 @@ online** in **Set up your business** on **Home** does it in one press. Or:
 5. Change the **Link name** if you like. It's the end of your link.
 6. Choose which services clients can pick. Press **Edit services** to change them: each service
    has **Show on your request form**.
-7. Press **Save changes**.
+7. Press **Save request form**.
 
 ## Share it
 

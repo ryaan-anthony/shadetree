@@ -3,7 +3,7 @@ title: Turn an approved quote into a job
 summary: What happens when your client approves, how to record an approval they gave you by phone, and how a job takes the work from quote to invoice.
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-12
+reviewed: 2026-12-19
 screenshots:
   - name: job-page
     path: /admin/jobs/:job
@@ -71,10 +71,10 @@ which quote it came from.
 - When your crew completes the last visit, you get an **All visits done** alert, and the job shows
   a banner with **Complete**. The job doesn't complete itself.
 - When the work is done, press **Complete**. It asks how much of each item was done, starting from
-  what the crew logged. Completing is final: work not done stays off this job. If your crew added
-  something on site, give it a price here. Anything the quote doesn't have is listed under
-  **Added during the work** and isn't billed until your client approves it in a change order (see
-  [Change a quote after it's approved](change-orders)).
+  what the crew logged. Completing is final: work not done stays off this job. You can reopen it
+  until it's invoiced. If your crew added something on site, give it a price here. Anything the
+  quote doesn't have is listed under **Added during the work** and isn't billed until your client
+  approves it in a change order (see [Change a quote after it's approved](change-orders)).
 - Then **Create invoice** bills what was done. See
   [Invoice finished work and record a payment](invoice-finished-work).
 

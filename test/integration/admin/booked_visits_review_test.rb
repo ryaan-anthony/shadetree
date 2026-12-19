@@ -192,6 +192,7 @@ class Admin::BookedVisitsReviewTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "#booked-visits-review", /The new time zone moves: 1 visit/
     assert_select "#booked-visits-review", /9 am stays 9 am/
+    assert_select "input[type=submit][value=?]", "Save business details anyway" # PLT-25
     # Now in the old zone, and after: the same clock time in the new one, which is 10 am now.
     assert_select "#booked-visit-#{booked.uid}", /#{@monday.strftime("%a, %b %-d")} · 9 am.*After saving: 9 am Central Time \(US & Canada\) \(10 am Eastern Time \(US & Canada\)\)/m
     assert_equal "America/New_York", @business.reload.timezone

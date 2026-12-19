@@ -3,7 +3,7 @@ title: Set up your business details
 summary: Your name, contact details and address go on every quote, invoice and email. Here's where to set them, and what else is in Settings.
 category: settings-team
 topics: [settings]
-reviewed: 2026-12-12
+reviewed: 2026-12-19
 screenshots:
   - name: business-details
     path: /admin/business/edit
@@ -11,7 +11,7 @@ screenshots:
 
 Your clients see your business details on every quote, invoice and email, so start here.
 
-![Settings, Details: fill in your business profile, contact details, address and time zone, then press Save changes](business-details)
+![Settings, Details: fill in your business profile, contact details, address and time zone, then press Save business details](business-details)
 
 ## Your details
 
@@ -32,7 +32,7 @@ Your clients see your business details on every quote, invoice and email, so sta
    their own time zone keep theirs. When you name your business, Shadetree picks your time zone
    from your phone or computer; if it couldn't, **Home** says "Your times show in UTC". Press
    **Set your time zone** there to choose yours.
-6. Press **Save changes**.
+6. Press **Save business details**.
 7. If you added or changed the business email, open the email we sent to that address and press
    **Confirm this email**. Until then, clients see your sign-in email instead, and their replies go
    there. No email? Under **Business email**, press **Send the link again**. Your own sign-in
