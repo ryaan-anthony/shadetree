@@ -73,7 +73,8 @@ class Admin::ClientListTest < ActionDispatch::IntegrationTest
     post search_admin_clients_path, params: { q: "client", archived: "1" }
     assert_select "tbody", /Old Client/
     assert_select "input[name=archived]", 0
-    assert_select "button[form=client-filters][name=page]", 2
+    assert_select "nav.pagination", /Showing 1–1 of 1/
+    assert_select "button[name=page]", 0 # PLT-26: one page, so no Previous and Next
   end
 
   test "empty states guide the user" do

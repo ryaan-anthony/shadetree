@@ -41,7 +41,7 @@ C-5a, C-5b, I-4b).
       off, at 1280 and 360 px.
 - [ ] On the Clients list, the Sort select lines up with the search box, with or without a
       visible label.
-- [ ] Lists that fit on one page follow one rule for the pager (see Open questions), the same
+- [x] Lists that fit on one page follow one rule for the pager (see Decisions), the same
       on Clients, Quotes, Jobs, Invoices, Requests and Support.
 - [ ] The design-system checks (PLT-14's page list) fail when an icon-only button has no hint.
 
@@ -50,7 +50,7 @@ C-5a, C-5b, I-4b).
 - Visible text labels in the top bar: PLT-23 decided it keeps today's look (owner, 2026-11-23).
 - Sticky action bars (PLT-27) and the builders' Send bar (PLT-28).
 
-## Open questions
+## Decisions
 
-- Hide Previous and Next when a list fits on one page (Requests and Support do), or keep them
-  disabled everywhere?
+- Hide Previous and Next when a list fits on one page (keep "Showing 1–6 of 6"), as Requests
+  and Support do (owner, 2026-12-19).
