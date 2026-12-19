@@ -304,7 +304,9 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
   end
 
   # PLT-26: a column that sticks to the top while the page scrolls stops below the sticky top
-  # bar (.sticky-aside), not a hand-set offset that slides under it.
+  # bar (.sticky-aside), not a hand-set offset that slides under it. Meant for page-level columns
+  # only: a header that sticks inside its own scrolling box (sticky top-0) is fine; exempt it here
+  # when one appears.
   check :sticky_columns_clear_the_top_bar do |_page, html|
     html.css("main [class]").select { classes(_1).grep(/\A(?:[a-z0-9-]+:)*sticky\z/).any? && classes(_1).grep(/\A(?:[a-z0-9-]+:)*top-/).any? }
         .map { "#{_1.name}.#{classes(_1).first(3).join(".")} sticks with its own offset: use .sticky-aside" }

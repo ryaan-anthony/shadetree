@@ -13,7 +13,10 @@ export default class extends Controller {
     const box = this.element
     const style = getComputedStyle(box)
     const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)
+    // Shrinking it to measure shortens the page for a moment, which would scroll it up: keep the place.
+    const { scrollX, scrollY } = window
     box.style.height = "auto"
     box.style.height = `${box.scrollHeight + borders}px`
+    if (window.scrollY !== scrollY || window.scrollX !== scrollX) window.scrollTo(scrollX, scrollY)
   }
 }

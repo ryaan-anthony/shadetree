@@ -13,10 +13,11 @@
       <label class="sr-only" for="line-name-<%= line.key %>">Item</label>
       <input type="text" id="line-name-<%= line.key %>" name="<%= base %>[name]" value="<%= line.name %>" data-field="name" maxlength="200"
              class="input font-semibold" placeholder="Item or service" autocomplete="off" <%= "readonly" if locked %>>
-      <details class="quote-line-more" <%= "open" if line.description.present? %>>
-        <%# PLT-26: a marker that turns as it opens, and "Add a description" until one is written
-            (the textarea's placeholder shows while it's empty). %>
-        <summary class="quote-line-more-toggle"><%= icon "chevron-right" %>
+      <details class="quote-line-more" <%= "open" if line.description.present? %> <%= "data-filled" if line.description.present? %>
+               data-controller="filled" data-action="input->filled#update">
+        <%# PLT-26: a marker that turns as it opens, and "Add a description" until more than spaces
+            is written (filled_controller.js). %>
+        <summary class="quote-line-more-toggle"><%= icon "chevron-right", class: "size-3.5" %>
           <span class="quote-line-more-empty"><%= locked ? "Description" : "Add a description" %></span>
           <span class="quote-line-more-filled">Description <span class="text-muted">· added</span></span>
         </summary>

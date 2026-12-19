@@ -56,3 +56,10 @@ C-5a, C-5b, I-4b).
 
 - Hide Previous and Next when a list fits on one page (keep "Showing 1–6 of 6"), as Requests
   and Support do (owner, 2026-12-19).
+
+## Open questions
+
+- What does a line's Description say once it's written? The empty state is "Add a description".
+  Built for now: "Description · added". Other options: "Description" followed by its first
+  words, muted; or "Edit description". A line with a description opens with it showing, so
+  this mostly shows after someone closes it.
