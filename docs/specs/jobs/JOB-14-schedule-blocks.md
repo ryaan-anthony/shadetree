@@ -43,8 +43,4 @@ title be read. Triage: [owner audit triage](../../audits/owner-ux-audit-triage.m
 
 - A window visit's block draws the full span (window start to window end plus the duration),
   with the arrival window shaded. The overlap warnings stay as they are (owner, 2026-12-19).
-
-## Open questions
-
-- Should a one-line legend ("Arrival window", "Work") sit above the grid, as in the mockup, or
-  are the hatching, the hover text and the screen-reader text enough?
+- A one-line legend ("Arrival window" / "Work") sits above the grid (owner, 2026-12-19).

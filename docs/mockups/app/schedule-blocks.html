@@ -10,6 +10,7 @@
     JOB-03's calendar. The owner's answer (2026-12-19):
       - A window visit's block draws the full span (window start to window end plus the
         duration), with the arrival window shaded. The overlap warnings stay as they are.
+      - A one-line legend ("Arrival window" / "Work") sits above the grid.
     Also shown, from the spec's criteria:
       - The window part is hatched and closed by a dashed line, so color isn't the only cue, and
         the screen-reader text says the window and the length.
@@ -114,7 +115,7 @@
     </aside>
 
     <section class="panel cal" aria-label="Calendar">
-      <!-- JOB-14: added to the legend under the toolbar, beside today's status colors. -->
+      <!-- JOB-14: the one-line legend above the grid (owner, 2026-12-19). -->
       <div class="legend" aria-hidden="true" id="legend">
         <span><i class="sw win"></i>Arrival window</span>
         <span><i class="sw"></i>Work</span>
