@@ -102,6 +102,7 @@
           <button class="<%= button_classes(:primary, :lg) %>">Large</button>
           <button class="<%= button_classes(:secondary, :icon) %>" aria-label="More actions"><%= icon "more-horizontal" %></button>
         </div>
+        <p class="mt-3 text-sm2 text-muted">An icon-only button or link shows its <code>aria-label</code> (or its <code>.sr-only</code> text) as a hint on hover and keyboard focus, on every staff page (PLT-26, <code>tooltip_controller.js</code>). Give it an <code>aria-label</code>, and no <code>title</code>: that would show a second tooltip.</p>
         <p class="mt-3 text-sm2 text-muted">Disabled, in every rank: grey, with no hover, and <code>disabled</code> or <code>aria-disabled</code> for assistive technology.</p>
         <div class="mt-2 flex flex-wrap items-center gap-2" id="disabled-buttons">
           <button class="<%= button_classes(:primary) %>" disabled>Primary</button>
