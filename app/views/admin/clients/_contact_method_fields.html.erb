@@ -1,4 +1,4 @@
-<%# locals: (f:, inline: false) -%>
+<%# locals: (f:, inline: false, only_email: false) -%>
 <%# One email or phone row. %>
 <% method = f.object %>
 <div class="nested-row flex items-start gap-2" data-nested-fields-target="row" <%= "hidden" if method.marked_for_destruction? %>>
@@ -9,12 +9,25 @@
     <%# #652: neither alone is optional; the line above the rows says one of them is needed %>
     <%= f.field :value, as: (method.email? ? :email : :phone), required: false,
                 label: method.email? ? "Email" : "Phone",
-                autocomplete: (method.email? ? "off" : "off"),
+                autocomplete: "off", # CLI-08: on purpose, so the owner's own email and phone don't fill a client's
                 placeholder: method.email? ? "name@example.com" : "(555) 010-0100",
                 data: { client_matches_target: method.kind, action: "input->client-matches#check" } %>
     <% if method.email? && !inline %><%# #656: which of several emails invoices and receipts go to %>
-      <div class="mt-2"><%= f.check :send_invoices, label: "Send invoices to this email",
-                                    data: { action: "exclusive#pick", exclusive_target: "box" } %></div>
+      <%# CLI-08: a client's only email gets the invoices anyway, so its box shows checked and
+          locked; only_email_controller.js keeps that true as emails are added and removed. A
+          locked box isn't sent, so its own hidden "0" is never disabled with it. %>
+      <% locked = only_email && !method.marked_for_destruction? %>
+      <div class="mt-2">
+        <%= f.hidden_field :send_invoices, value: "0", id: nil %>
+        <label class="check">
+          <%= f.check_box :send_invoices, include_hidden: false, checked: locked || method.send_invoices, disabled: locked,
+                          data: { action: "exclusive#pick", exclusive_target: "box", only_email_target: "box" } %>
+          <span>
+            <span class="font-medium text-ink">Send invoices to this email</span>
+            <span class="check-hint" data-only-email-target="note" <%= "hidden" unless locked %>>It's their only email, so invoices go here.</span>
+          </span>
+        </label>
+      </div>
     <% end %>
   </div>
   <% unless inline %>

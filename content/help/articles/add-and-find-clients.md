@@ -3,7 +3,7 @@ title: Add a client and keep their details
 summary: Add the people and businesses you work for, with their contact details and properties, and find everything about a client in one place.
 category: clients-requests
 topics: []
-reviewed: 2026-12-12
+reviewed: 2026-12-19
 screenshots:
   - name: add-client-form
     path: /admin/clients/new
@@ -27,6 +27,7 @@ their quotes and invoices.
    **Add phone** add more. With several emails, like "Accounts payable" and "Facilities", tick
    **Send invoices to this email** on the one that pays: invoices and receipts go there, and
    everything else goes to the first email.
+   A client's only email has the box already checked, as invoices go there anyway.
 4. Under **Properties**, add the **Street address** where the work happens. **Add property**
    adds another. Tick **Billing address** on the one invoices are addressed to: it shows under
    **Bill to** on their invoices.

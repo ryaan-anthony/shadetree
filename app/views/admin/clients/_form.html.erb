@@ -30,10 +30,11 @@
         </div>
       </div>
 
-      <div class="space-y-3" data-controller="nested-fields exclusive">
+      <div class="space-y-3" data-controller="nested-fields exclusive only-email" data-action="nested-fields:removed->only-email#refresh">
         <% unless inline %><h2 class="section-title">How to reach them</h2><% end %>
         <p class="text-sm2 text-muted" id="client-contact-rule">Email or phone (at least one)</p>
-        <%= f.fields_for :contact_methods do |cf| %><%= render "contact_method_fields", f: cf, inline: %><% end %>
+        <% only_email = @client.contact_methods.one? { _1.email? && !_1.marked_for_destruction? } %>
+        <%= f.fields_for :contact_methods do |cf| %><%= render "contact_method_fields", f: cf, inline:, only_email: %><% end %>
         <% unless inline %>
           <% %w[email phone].each do |kind| %>
             <template data-nested-fields-target="template" data-kind="<%= kind %>">
@@ -59,7 +60,7 @@
       <%= f.fields_for :properties do |pf| %><%= render "property_fields", f: pf, inline: %><% end %>
       <% unless inline %>
         <template data-nested-fields-target="template" data-kind="property">
-          <%= f.fields_for :properties, Property.new(country: @client.properties.first&.country || "US"), child_index: "NEW_RECORD" do |pf| %><%= render "property_fields", f: pf, inline: %><% end %>
+          <%= f.fields_for :properties, Property.new(country: current_business_country), child_index: "NEW_RECORD" do |pf| %><%= render "property_fields", f: pf, inline: %><% end %>
         </template>
         <div data-nested-fields-target="anchor">
           <button type="button" class="<%= button_classes(:tertiary, :sm) %>" data-action="nested-fields#add" data-nested-fields-kind-param="property"><%= icon "plus" %> Add property</button>
