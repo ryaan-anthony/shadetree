@@ -84,6 +84,10 @@ table is the source of truth: change both together.
   first name, title and a phone number on visit messages, and nothing more (owner request,
   2026-11-22).
 
+### Owner UI/UX audit (2026-12-19)
+- **R18** A new business's Home points to the one next setup step, without burying today's
+  work.
+
 ## Decisions
 
 | # | Decision | Rationale |
@@ -110,6 +114,7 @@ table is the source of truth: change both together.
 | [ACC-09](../specs/accounts/ACC-09-team-member-profiles.md) | Team member profiles | M6 | ACC-06, ACC-07, JOB-03, JOB-04, OPS-03, INS-02 |
 | [ACC-10](../specs/accounts/ACC-10-sign-in-with-google.md) | Sign in with Google | M6 | ACC-01, ACC-03, ACC-06, MKT-03 |
 | [ACC-11](../specs/accounts/ACC-11-workflow.md) | Choose your workflow | M5 | ACC-05, CLI-03, NTF-04 |
+| [ACC-12](../specs/accounts/ACC-12-home-next-step.md) | Home for a new business: the next step first | M4 | ACC-05, INS-01 |
 
 ## Backlog (M6)
 

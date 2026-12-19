@@ -66,6 +66,10 @@ optimization before basic scheduling existed.
   an email and a card on the client's visit page, showing who's coming when team profiles are
   shown (02-accounts R16). Off unless the business turns it on (owner request, 2026-11-22).
 
+### Owner UI/UX audit (2026-12-19)
+- **R21** The schedule shows a window visit's arrival window apart from its work, and its
+  client and job can be read on the block.
+
 ## Decisions
 
 | # | Decision | Rationale |
@@ -97,6 +101,7 @@ optimization before basic scheduling existed.
 | [JOB-11](../specs/jobs/JOB-11-time-tracking.md) | Time tracking | M6 | JOB-09, JOB-04, PAY-06, QTE-10 |
 | [JOB-12](../specs/jobs/JOB-12-on-my-way.md) | "On my way" with arrival time | M6 | ACC-09, JOB-04, JOB-05, NTF-03, CLI-05 |
 | [JOB-13](../specs/jobs/JOB-13-repeat-a-job.md) | Repeat a job without a quote | M5 | ACC-11 |
+| [JOB-14](../specs/jobs/JOB-14-schedule-blocks.md) | Schedule: blocks that show the work | M3 | JOB-03 |
 
 ## Backlog (M6)
 

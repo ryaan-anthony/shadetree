@@ -1,0 +1,59 @@
+---
+id: PLT-25
+title: "Owner audit: copy and format fixes"
+domain: platform
+milestone: M6
+depends_on: [PLT-18]
+---
+# PLT-25 · Owner audit: copy and format fixes
+
+> Requirements: [01-platform](../../plans/01-platform.md) R31
+
+## Summary
+
+The owner UI/UX audit of 2026-12-19 found words and formats that slow an owner down or say
+something untrue. Money boxes in the builders have no "$". Confirmations are all titled "Are you
+sure?". A check payment reads "Check Check #1042". Save buttons don't say what they save. The
+Complete dialog calls completing final, but a Reopen button follows it. These are copy and
+format changes only, with no change to what any action does. Triage:
+[owner audit triage](../../audits/owner-ux-audit-triage.md) (Q-4a, I-2c, S-4a, I-1b, I-3b,
+I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
+
+## User stories
+
+- As an owner, I want every box and button to say what it holds or does, so I don't stop to
+  work it out.
+
+## Acceptance criteria
+
+- [ ] Every money amount typed in the quote, invoice and change-order builders shows the
+      business's currency symbol, as Record a payment does. A discount shows the symbol when
+      it's an amount and "%" when it's a percentage.
+- [ ] Estimated hours on the visit form shows its unit beside the number.
+- [ ] Each confirmation dialog has a title naming its action (for example "Create the
+      invoice?"), not "Are you sure?".
+- [ ] A recorded payment's method and reference read once on the invoice page, the job page and
+      the receipt email: "Check #1042" stays "Check #1042". The reference's
+      hint shows an example without the method.
+- [ ] Every save button names what it saves: the Business, Documents and Request form tabs,
+      and the built-in email templates (today "Save changes" and "Save").
+- [ ] The Complete dialog's words agree with Reopen (see Open questions).
+- [ ] The invoice builder doesn't say a quote discount is "not applied yet" when the draft
+      already applies all of it.
+- [ ] Everything above reads the same at 360 px.
+
+## Out of scope
+
+- Which button is primary, and where actions sit (PLT-27, PLT-29).
+- Payment method defaults: PAY-05 decided there's none.
+
+## Open questions
+
+- Complete dialog: JOB-09 decided "Completing is final" (the quantities), yet a job reopens
+  until it's invoiced. Keep the sentence, or add "You can reopen it until it's invoiced"?
+- "Tick", "ticked" and "untick" appear across the app. Change them to "check", "checked" and
+  "uncheck" everywhere, or keep them?
+- The quote discount label is 07-payments D6's wording. When the draft applies all of it,
+  should the field hide, or say "Quote discount applied"?
+- Names for the save buttons: "Save business details", "Save documents", "Save request form",
+  "Save email template"?

@@ -68,6 +68,10 @@ users, which conflicts with the "clients never sign in" principle.
 - **R17** A per-client timeline of events (request received, quote sent/viewed/approved, visit
   completed, invoice paid, notes) gives anyone answering the phone full context.
 
+### Owner UI/UX audit (2026-12-19)
+- **R21** Adding a client is quick and its address reads in the country's own wording, and
+  the client list helps you reach a client.
+
 ## Decisions
 
 | # | Decision | Rationale |
@@ -91,6 +95,7 @@ users, which conflicts with the "clients never sign in" principle.
 | [CLI-05](../specs/clients/CLI-05-client-timeline.md) | Client timeline | M4 | CLI-01, QTE-06, JOB-01, PAY-01 |
 | [CLI-06](../specs/clients/CLI-06-client-import.md) | Client CSV import | M5 | CLI-01 |
 | [CLI-07](../specs/clients/CLI-07-request-assignment.md) | Assign and schedule requests | M6 | CLI-04, JOB-02, NTF-02 |
+| [CLI-08](../specs/clients/CLI-08-faster-client-entry.md) | Clients: faster entry and a fuller list | M1 | CLI-01, CLI-02 |
 
 ## Backlog (M6)
 
