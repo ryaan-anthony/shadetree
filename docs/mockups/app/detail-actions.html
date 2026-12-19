@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Each action once (PLT-29 proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: PLT-29 "Detail pages: each action once, and risky ones apart" (owner audit, 2026-12-19).
+    Drawn from today's job, invoice and quote pages, changing only what the owner decided
+    (owner, 2026-12-19):
+      - "Cancel job" and "Void" move into a "More actions" menu, as a red item. Their dialogs are
+        unchanged.
+      - "Void" is Destructive, like "Cancel job".
+      - "Create invoice" on a completed job makes the draft straight away, with no confirmation
+        and no dialog. The discount note shows on the draft instead, with the quote discount field
+        (07-payments D6). An invoice that doesn't finish the quote asks "how much to apply now" in
+        that field on the draft, not in a dialog.
+      - The draft's quote discount field is never hidden (PLT-25, owner 2026-12-19): when all of it
+        applies, "Remaining unapplied quote discount: $0.00" shows read-only under it.
+      - Of a doubled action (Send again, Create invoice, Schedule visit), the header's copy stays.
+        For "Create invoice" that's the one at the top of the page, in the "Completed" banner;
+        the Invoices card's copy goes.
+    Technicians don't open job, invoice or quote pages (office only), so they see none of this.
+    The state switcher at the top is for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+    .mock-note { margin: -6px 0 18px; padding: 10px 12px; border-left: 3px solid var(--canopy); background: var(--canopy-50); border-radius: 0 var(--r) var(--r) 0; font-size: 12.5px; color: var(--text-2); }
+    .mock-note strong { color: var(--ink); }
+    .page-head { align-items: flex-start; }
+    .page-head .lede a { color: var(--ink); font-weight: 600; }
+    .more-wrap { position: relative; }
+    .more-wrap .pop { right: 0; top: 40px; }
+    .menu-item.danger, .menu-item.danger .i { color: var(--red); }
+    .menu-item.danger:hover { background: var(--red-50); color: var(--red); }
+    .figures { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+    .figures > div { padding: 16px 18px; }
+    .figures > div + div { border-left: 1px solid var(--line); }
+    .figures dt { font-size: 12.5px; color: var(--muted); }
+    .figures dd { margin: 6px 0 0; font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .figures dd.small { font-size: 12.5px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+    .visit { display: grid; grid-template-columns: 48px 1fr auto; gap: 14px; padding: 14px 18px; }
+    .datebox { width: 48px; border: 1px solid var(--line); border-radius: var(--r); text-align: center; background: #fff; padding: 2px 0; }
+    .datebox .m { font-size: 11px; font-weight: 700; color: var(--red); }
+    .datebox .d { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+    .empty-line { padding: 14px 18px; font-size: 13px; color: var(--muted); }
+    .lines td .sub { display: block; font-size: 12.5px; color: var(--muted); }
+    .tot { padding: 12px 18px; border-top: 1px solid var(--line); }
+    .tot .totals .tr { padding: 3px 0; font-size: 13.5px; }
+    .tot .totals .tr.grand { font-size: 15px; }
+    .banner .grow { flex: 1; }
+    .disc { padding: 12px 18px; border-top: 1px solid var(--line); }
+    .readonly-line { margin-top: 8px; font-size: 13px; color: var(--text-2); }
+    .disc-note { display: flex; gap: 6px; align-items: flex-start; }
+    .sent-card .row-s { padding: 12px 18px; font-size: 13px; }
+    .sent-card .row-s + .row-s { border-top: 1px solid var(--line-2); }
+    .gone { margin-top: 8px; padding: 6px 10px; border: 1px dashed #cbd5e1; border-radius: var(--r-sm); font-size: 12px; color: var(--muted); background: var(--slate-50); }
+    @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .figures { grid-template-columns: 1fr 1fr; }
+      .figures > div:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
+      .figures > div:nth-child(4) { border-top: 1px solid var(--line); }
+      .page-head .actions { width: 100%; }
+      .more-wrap .pop { right: 0; }
+    }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="jobs" data-crumbs="Jobs:jobs.html|J-0025">
+<main class="content">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup state:</span>
+    <div class="seg" id="state-seg">
+      <button type="button" class="is-active" data-state-to="unbooked">Job, nothing booked</button>
+      <button type="button" data-state-to="booked">Job, visit booked</button>
+      <button type="button" data-state-to="completed">Job, completed</button>
+      <button type="button" data-state-to="draft">The draft it makes</button>
+      <button type="button" data-state-to="draftpart">Draft, quote not finished</button>
+      <button type="button" data-state-to="invoice">Invoice, sent</button>
+      <button type="button" data-state-to="quote">Quote, sent</button>
+    </div>
+  </div>
+
+  <!-- What changed, per state (mockup only) -->
+  <p class="mock-note" data-only="unbooked"><strong>Schedule visit shows once:</strong> the header's green one stays, and the Visits card says where it is instead of repeating it. <strong>Cancel job</strong> moves into More actions (⋯) as a red item; its dialog is unchanged.</p>
+  <p class="mock-note" data-only="booked">Once a visit is booked, <strong>Complete</strong> is the Primary (PLT-14) and the Visits card's <strong>Schedule visit</strong> books the next one (the header doesn't have it, so it isn't doubled). <strong>Cancel job</strong> sits in More actions, away from Complete. Open ⋯ to see it.</p>
+  <p class="mock-note" data-only="completed"><strong>Create invoice shows once:</strong> in the Completed banner at the top. The Invoices card no longer repeats it. Pressing it makes the draft straight away, with no "Are you sure?". The note that was in that confirmation is on the draft (next state). An invoice that doesn't finish the quote is made straight away too (the state after).</p>
+  <p class="mock-note" data-only="draft">The draft opens at once. The quote discount field stays visible (PLT-25), with "Remaining unapplied quote discount: $0.00" under it, and the note the confirmation used to show sits with it. Delete draft stays in More actions if it was a mistake.</p>
+  <p class="mock-note" data-only="draftpart">When the quote's work is split across jobs, this invoice doesn't finish it. It's still created straight away: the "how much of the discount to apply now" question is the draft's field instead of a dialog. It starts at $0.00, "apply later", as the dialog's empty field did. Type an amount or press Apply all.</p>
+  <p class="mock-note" data-only="invoice"><strong>Void</strong> moves from beside PDF into More actions (⋯), as a red item, like Cancel job. Its dialog (a reason, then the solid red "Void invoice") is unchanged. While a sent invoice is being revised, Void goes into the builder's own More actions menu the same way.</p>
+  <p class="mock-note" data-only="quote"><strong>Send again shows once:</strong> the header's stays, and the Sent card keeps only the history of what was sent. Mark approved and the Primary are QTE-11's (a sent quote still has no Primary).</p>
+
+  <!-- ===================== JOB (unbooked, booked, completed) ===================== -->
+  <section data-only="unbooked booked completed" aria-label="Job">
+    <div class="page-head">
+      <div>
+        <h1>Spring cleanup</h1>
+        <p class="lede">J-0025 for <a href="#">Maria Lopez</a> · from <a href="#">Q-0016</a>: 3 of 3 services <span class="tag">Main location</span></p>
+      </div>
+      <div class="actions">
+        <span data-only="unbooked booked"><button class="btn btn-secondary"><i data-i="edit"></i>Edit</button></span>
+        <span data-only="unbooked"><button class="btn btn-primary"><i data-i="calendar"></i>Schedule visit</button></span>
+        <span data-only="unbooked"><button class="btn btn-secondary"><i data-i="repeat"></i>Repeat</button></span>
+        <span data-only="unbooked"><button class="btn btn-secondary" data-state-to="completed"><i data-i="check"></i>Complete</button></span>
+        <span data-only="booked"><button class="btn btn-primary" data-state-to="completed"><i data-i="check"></i>Complete</button></span>
+        <span data-only="completed"><button class="btn btn-secondary" data-toast="J-0025 reopened"><i data-i="refresh"></i>Reopen</button></span>
+        <div class="more-wrap" data-only="unbooked booked">
+          <button class="btn btn-secondary btn-icon" data-pop="job-more" aria-label="More actions" aria-haspopup="menu"><i data-i="more"></i></button>
+          <div class="pop" id="job-more" role="menu">
+            <button class="menu-item danger" role="menuitem" data-open="job-cancel"><i data-i="x"></i>Cancel job</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="banner banner-success mb-16" data-only="completed"><i data-i="check-circle"></i>
+      <p class="grow">Completed Dec 19, 2026, 4:10 PM by Dana Whitaker. Ready to invoice.</p>
+      <button class="btn btn-primary btn-sm" data-state-to="draft"><i data-i="invoice"></i>Create invoice</button>
+    </div>
+
+    <div class="layout">
+      <div class="stack-lg">
+        <section class="panel" aria-label="Summary">
+          <dl class="figures">
+            <div><dt>Status</dt><dd><span data-only="unbooked" class="badge b-slate">Unscheduled</span><span data-only="booked" class="badge b-blue">Scheduled</span><span data-only="completed" class="badge b-green">Completed</span></dd></div>
+            <div><dt>Created</dt><dd>Dec 19, 2026</dd></div>
+            <div><dt>Value</dt><dd class="money">$831.19</dd><dd class="small">After the quote's discount</dd></div>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Visits</h2>
+            <span data-only="booked"><button class="btn btn-secondary btn-sm"><i data-i="plus"></i>Schedule visit</button></span>
+          </div>
+          <div data-only="unbooked">
+            <p class="empty-line">Nothing booked yet. Schedule visit, at the top, books the first one.</p>
+          </div>
+          <div class="visit" data-only="booked completed">
+            <div class="datebox"><div class="m">DEC</div><div class="d">19</div></div>
+            <div><div class="t-strong">Sat, arrive 8–10 am <span class="badge b-green" data-only="completed">Completed</span></div><div class="t-sm t-muted">About 3 h</div>
+              <div class="row mt-8"><span class="avatar avatar-sm av-1">DW</span><span class="t-sm"><strong class="t-ink">Dana Whitaker</strong> <span class="t-muted">Owner</span></span></div></div>
+            <button class="btn btn-secondary btn-icon btn-sm" aria-label="Visit actions"><i data-i="more"></i></button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Invoices</h2>
+            <span data-only="unbooked booked"><button class="btn btn-ghost btn-sm"><i data-i="dollar"></i>Take a deposit</button></span>
+          </div>
+          <p class="empty-line" data-only="unbooked booked">Not invoiced yet. Once it's completed, Create invoice bills what was done.</p>
+          <p class="empty-line" data-only="completed">Not invoiced yet. Create invoice, in the banner above, bills what was done.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><div><h2>Work to do</h2><div class="sub">Copied from quote Q-0016.</div></div><span data-only="unbooked booked"><button class="btn btn-secondary btn-sm">Edit items</button></span></div>
+          <table class="table lines">
+            <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+              <tr><td class="primary">Spring cleanup<span class="sub">1 × $450.00</span></td><td class="num money">$450.00</td></tr>
+              <tr><td class="primary">Mulch install<span class="sub">3 × $85.00</span></td><td class="num money">$255.00</td></tr>
+              <tr><td class="primary">Edging<span class="sub">1 × $120.00</span></td><td class="num money">$120.00</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <aside class="stack-lg">
+        <section class="panel">
+          <div class="panel-head"><h2>Client and property</h2></div>
+          <div class="panel-body t-sm stack-sm">
+            <div class="t-strong">Maria Lopez</div>
+            <div>12 Elm St, Asheville, NC 28801</div>
+            <div class="row gap-4"><i data-i="phone" class="i-sm t-muted"></i>(555) 380-1200</div>
+            <div class="row gap-4"><i data-i="mail" class="i-sm t-muted"></i>maria@lopez.example.com</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== DRAFT INVOICE (made by Create invoice) ===================== -->
+  <section data-only="draft draftpart" aria-label="Draft invoice">
+    <div class="page-head">
+      <div><h1>Invoice INV-0011</h1><p class="lede">Draft for Maria Lopez. Changes save as you go.</p></div>
+      <div class="actions">
+        <button class="btn btn-secondary"><i data-i="eye"></i>Preview as client</button>
+        <button class="btn btn-secondary"><i data-i="dollar"></i>Record a payment</button>
+        <button class="btn btn-primary"><i data-i="send"></i>Send invoice</button>
+        <span class="t-sm t-muted" style="align-self:center">Saved</span>
+        <div class="more-wrap">
+          <button class="btn btn-secondary btn-icon" data-pop="draft-more" aria-label="More actions" aria-haspopup="menu"><i data-i="more"></i></button>
+          <div class="pop" id="draft-more" role="menu">
+            <button class="menu-item" role="menuitem"><i data-i="download"></i>Download PDF</button>
+            <button class="menu-item danger" role="menuitem"><i data-i="trash"></i>Delete draft</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-head"><div><h2>Items</h2><div class="sub">From job J-0025</div></div></div>
+        <table class="table lines">
+          <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+            <tr><td class="primary">Spring cleanup<span class="sub">1 × $450.00</span></td><td class="num money">$450.00</td></tr>
+            <tr><td class="primary">Mulch install<span class="sub">3 × $85.00</span></td><td class="num money">$255.00</td></tr>
+            <tr data-only="draft"><td class="primary">Edging<span class="sub">1 × $120.00</span></td><td class="num money">$120.00</td></tr>
+          </tbody>
+        </table>
+        <!-- PAY-08's quote discount field, never hidden (PLT-25, owner 2026-12-19); the note sits with it -->
+        <div class="disc" id="quote-discount">
+          <label class="label" for="disc-input">Quote discount not applied yet: $50.00. Apply now</label>
+          <div class="row"><input class="input money" id="disc-input" inputmode="decimal" placeholder="0.00" style="text-align:right;max-width:160px"><button class="btn btn-secondary btn-sm" type="button" id="apply-all">Apply all</button></div>
+          <p class="readonly-line" data-only="draft">Remaining unapplied quote discount: <strong class="money">$0.00</strong></p>
+          <p class="help disc-note" data-only="draft"><i data-i="info" class="i-sm"></i><span>This invoice finishes quote <a href="#">Q-0016</a>, so it applies the rest of its discount, <strong>$50.00</strong>. Anything billed earlier as progress is taken off too.</span></p>
+          <p class="help" data-only="draftpart">$0 applies it later. What isn't used carries forward, and the last invoice takes the rest; the draft shows any minimum the work left needs.</p>
+        </div>
+        <div class="tot"><div class="totals" data-only="draft">
+          <div class="tr"><span>Subtotal</span><span class="money">$825.00</span></div>
+          <div class="tr"><span>Quote discount</span><span class="money">−$50.00</span></div>
+          <div class="tr"><span>State sales tax (6.25%)</span><span class="money">$48.44</span></div>
+          <div class="tr"><span>County (1%)</span><span class="money">$7.75</span></div>
+          <div class="tr grand"><span>Total</span><span class="money">$831.19</span></div>
+        </div><div class="totals" data-only="draftpart">
+          <div class="tr"><span>Subtotal</span><span class="money">$705.00</span></div>
+          <div class="tr"><span>State sales tax (6.25%)</span><span class="money">$44.06</span></div>
+          <div class="tr"><span>County (1%)</span><span class="money">$7.05</span></div>
+          <div class="tr grand"><span>Total</span><span class="money">$756.11</span></div>
+        </div></div>
+      </section>
+      <aside class="panel">
+        <div class="panel-head"><h2>Details</h2></div>
+        <div class="panel-body stack">
+          <div class="field"><label class="label">Client</label><input class="input" value="Maria Lopez" readonly></div>
+          <div class="field"><label class="label">Due</label><select class="select"><option>Within 14 days</option></select></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== INVOICE (sent) ===================== -->
+  <section data-only="invoice" aria-label="Invoice">
+    <div class="page-head">
+      <div><h1>Invoice INV-0010</h1><p class="lede">For <a href="#">Maria Lopez</a> <span class="tag">Main location</span></p></div>
+      <div class="actions">
+        <button class="btn btn-primary"><i data-i="dollar"></i>Record payment</button>
+        <button class="btn btn-secondary"><i data-i="edit"></i>Revise</button>
+        <button class="btn btn-secondary"><i data-i="eye"></i>View as client</button>
+        <button class="btn btn-secondary"><i data-i="download"></i>PDF</button>
+        <div class="more-wrap">
+          <button class="btn btn-secondary btn-icon" data-pop="inv-more" aria-label="More actions" aria-haspopup="menu"><i data-i="more"></i></button>
+          <div class="pop" id="inv-more" role="menu">
+            <button class="menu-item danger" role="menuitem" data-open="invoice-void"><i data-i="x"></i>Void</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="layout">
+      <div class="stack-lg">
+        <section class="panel sent-card">
+          <div class="panel-head"><div><h2>Sent</h2><div class="sub">Dec 19, 2026, 9:32 AM by Dana Whitaker</div></div><button class="btn btn-secondary btn-sm"><i data-i="send"></i>Send again</button></div>
+          <div class="row-s row between"><span>Link copied</span><span class="t-muted">Dec 19, 2026, 9:32 AM by Dana Whitaker</span></div>
+        </section>
+        <section class="panel" aria-label="Summary">
+          <dl class="figures" style="--n:4">
+            <div><dt>Status</dt><dd><span class="badge b-blue">Sent</span></dd></div>
+            <div><dt>Issued</dt><dd>Dec 19, 2026</dd></div>
+            <div><dt>Due</dt><dd>Jan 2, 2027</dd><dd class="small">Within 14 days</dd></div>
+            <div><dt>Balance</dt><dd class="money">$831.19</dd></div>
+          </dl>
+        </section>
+      </div>
+      <aside class="stack-lg">
+        <section class="panel"><div class="panel-head"><h2>Payments</h2></div><div class="panel-body row between t-sm"><strong class="t-ink">Paid</strong><strong class="t-ink money">$0.00</strong></div></section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== QUOTE (sent) ===================== -->
+  <section data-only="quote" aria-label="Quote">
+    <div class="page-head">
+      <div><h1>Weekly mowing, spring</h1><p class="lede">Q-0002 for <a href="#">Sam Okafor</a>, 9 Oak Ave, Asheville, NC 28801 <span class="tag">Main location</span></p></div>
+      <div class="actions">
+        <button class="btn btn-secondary"><i data-i="edit"></i>Revise</button>
+        <button class="btn btn-secondary"><i data-i="send"></i>Send again</button>
+        <button class="btn btn-secondary"><i data-i="eye"></i>View as client</button>
+        <button class="btn btn-secondary"><i data-i="link"></i>Copy client link</button>
+        <div class="more-wrap">
+          <button class="btn btn-secondary btn-icon" data-pop="q-more" aria-label="More actions" aria-haspopup="menu"><i data-i="more"></i></button>
+          <div class="pop" id="q-more" role="menu">
+            <button class="menu-item" role="menuitem"><i data-i="download"></i>Download PDF</button>
+            <button class="menu-item" role="menuitem"><i data-i="copy"></i>Duplicate</button>
+            <button class="menu-item" role="menuitem"><i data-i="users"></i>Duplicate for another client</button>
+            <button class="menu-item" role="menuitem"><i data-i="archive"></i>Archive</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="layout">
+      <div class="stack-lg">
+        <section class="panel" aria-label="Summary">
+          <dl class="figures" style="--n:4">
+            <div><dt>Status</dt><dd><span class="badge b-blue">Sent</span></dd></div>
+            <div><dt>Sent</dt><dd>Dec 19, 2026</dd></div>
+            <div><dt>Valid until</dt><dd>Jan 18, 2027</dd></div>
+            <div><dt>Total</dt><dd class="money">$257.40</dd></div>
+          </dl>
+        </section>
+        <section class="panel"><div class="panel-head"><h2>Client response</h2><button class="btn btn-secondary btn-sm"><i data-i="check"></i>Mark approved</button></div></section>
+      </div>
+      <aside class="stack-lg">
+        <section class="panel sent-card">
+          <div class="panel-head"><div><h2>Sent</h2><div class="sub">Dec 19, 2026, 9:25 AM by Dana Whitaker</div></div></div>
+          <div class="row-s"><div>Emailed to client@example.com</div><div class="t-muted">Dec 19, 2026, 9:25 AM by Dana Whitaker</div></div>
+          <div class="row-s"><div>Link copied</div><div class="t-muted">Dec 19, 2026, 9:25 AM by Dana Whitaker</div></div>
+          <div class="row-s"><div class="gone">"Send again" was here too. It's in the header now, once.</div></div>
+        </section>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- Dialogs: unchanged from today -->
+<div class="modal" id="job-cancel" role="dialog" aria-labelledby="job-cancel-title">
+  <div class="modal-head"><div><h2 id="job-cancel-title">Cancel J-0025?</h2><p>It moves to Cancelled, with any open visits. You can reopen it later.</p></div><button class="icon-btn" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="modal-body">
+    <div class="field"><label class="label" for="reason">Reason <span class="opt">(optional)</span></label><input class="input" id="reason" placeholder="Client changed their mind"></div>
+    <fieldset class="field" style="border:0;padding:0;margin-top:16px"><legend class="label">What happens to its work?</legend>
+      <label class="check"><input type="radio" name="work" checked><span><span class="t-strong">Rebook later</span><br><span class="t-sm t-muted">It's back to do on quote Q-0016, for another job.</span></span></label>
+      <label class="check mt-8"><input type="radio" name="work"><span><span class="t-strong">Not going ahead</span><br><span class="t-sm t-muted">The client's quote page shows it won't be done.</span></span></label>
+    </fieldset>
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" data-close>Keep job</button><button class="btn btn-primary" style="background:var(--red);box-shadow:none" data-close data-toast="Job J-0025 cancelled.">Cancel job</button></div>
+</div>
+
+<div class="modal" id="invoice-void" role="dialog" aria-labelledby="void-title">
+  <div class="modal-head"><div><h2 id="void-title">Void INV-0010?</h2><p>It stays on record as Void and can't be paid. To bill again, create a new invoice.</p></div><button class="icon-btn" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="modal-body"><div class="field"><label class="label" for="void_reason">Reason</label><input class="input" id="void_reason" placeholder="Billed twice" required></div></div>
+  <div class="modal-foot"><button class="btn btn-ghost" data-close>Keep invoice</button><button class="btn btn-primary" style="background:var(--red);box-shadow:none" data-close data-toast="INV-0010 voided.">Void invoice</button></div>
+</div>
+
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup only: states.
+  const STATES = [...document.querySelectorAll("#state-seg [data-state-to]")].map((b) => b.dataset.stateTo);
+  const CRUMBS = { unbooked: ["Jobs", "J-0025"], booked: ["Jobs", "J-0025"], completed: ["Jobs", "J-0025"], draft: ["Invoices", "INV-0011"], draftpart: ["Invoices", "INV-0011"], invoice: ["Invoices", "INV-0010"], quote: ["Quotes", "Q-0002"] };
+  function apply(state) {
+    document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(state); });
+    document.querySelectorAll("#state-seg button").forEach((x) => x.classList.toggle("is-active", x.dataset.stateTo === state));
+    const nav = document.querySelector(".crumbs");
+    if (nav) { nav.querySelector("a").textContent = CRUMBS[state][0]; nav.querySelector(".here").textContent = CRUMBS[state][1]; }
+    document.querySelectorAll(".side-nav a").forEach((a) => { a.classList.toggle("is-active", a.textContent.trim().startsWith(CRUMBS[state][0])); });
+    const disc = document.getElementById("disc-input"); if (disc) disc.value = state === "draft" ? "50.00" : "";
+    history.replaceState(null, "", `#${state}`);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-state-to]");
+    if (!b) return;
+    if (window.mockClose) window.mockClose();
+    apply(b.dataset.stateTo);
+    if (b.closest("main") && !b.closest(".mock-states")) window.mockToast && window.mockToast(b.dataset.stateTo === "draft" ? "Draft INV-0011 created." : "Job J-0025 completed.");
+  });
+  document.getElementById("apply-all").addEventListener("click", () => { document.getElementById("disc-input").value = "50.00"; });
+  const s = location.hash.slice(1);
+  apply(STATES.includes(s) ? s : "unbooked");
+  document.addEventListener("DOMContentLoaded", () => apply(STATES.includes(s) ? s : "unbooked"));
+</script>
+</body>
+</html>
