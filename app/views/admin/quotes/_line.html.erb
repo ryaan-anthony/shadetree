@@ -13,8 +13,14 @@
       <label class="sr-only" for="line-name-<%= line.key %>">Item</label>
       <input type="text" id="line-name-<%= line.key %>" name="<%= base %>[name]" value="<%= line.name %>" data-field="name" maxlength="200"
              class="input font-semibold" placeholder="Item or service" autocomplete="off" <%= "readonly" if locked %>>
-      <details class="quote-line-more" <%= "open" if line.description.present? %>>
-        <summary class="cursor-pointer text-sm2 text-muted">Description</summary>
+      <details class="quote-line-more" <%= "open" if line.description.present? %> <%= "data-filled" if line.description.present? %>
+               data-controller="filled" data-action="input->filled#update">
+        <%# PLT-26: a marker that turns as it opens, and "Add a description" until more than spaces
+            is written (filled_controller.js). %>
+        <summary class="quote-line-more-toggle"><%= icon "chevron-right", class: "size-3.5" %>
+          <span class="quote-line-more-empty"><%= locked ? "Description" : "Add a description" %></span>
+          <span class="quote-line-more-filled">Description <span class="text-muted">· added</span></span>
+        </summary>
         <label class="sr-only" for="line-description-<%= line.key %>">Description</label>
         <textarea id="line-description-<%= line.key %>" name="<%= base %>[description]" data-field="description" rows="2" maxlength="2000"
                   class="textarea mt-1.5 min-h-16" placeholder="What's included (shown to the client)" <%= "readonly" if locked %>><%= line.description %></textarea>

@@ -56,7 +56,7 @@
       <div data-controller="template-picker" class="mt-4 space-y-4">
         <% if @template_choices.to_a.any? %><%= render "admin/shared/template_picker", choices: @template_choices %><% end %>
         <%= f.field :subject, required: true, data: { template_picker_target: "subject" } %>
-        <%= f.field :message, as: :textarea, optional: true, rows: 8, data: { template_picker_target: "message" } %>
+        <%= f.field :message, as: :textarea, optional: true, rows: 8, data: { template_picker_target: "message", controller: "autogrow", action: "autogrow#resize resize@window->autogrow#resize" } %>
       </div>
       <%= f.submit_button(@invoice.revising? ? "Send revision" : (@invoice.draft? ? "Send invoice" : "Send again"), class: "mt-4 w-full sm:w-auto", disabled: !can_send) %>
     <% end %>

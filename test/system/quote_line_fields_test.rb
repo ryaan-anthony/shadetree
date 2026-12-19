@@ -31,7 +31,7 @@ class QuoteLineFieldsTest < ApplicationSystemTestCase
           return c.measureText(this.value).width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth) })()
       JS
       assert_operator text_width, :<=, value.evaluate_script("this.offsetWidth"), "At #{width} px \"125.00\" doesn't fit its box"
-      find("summary", text: "Description").click
+      find("summary", text: "Add a description").click
       assert_operator find_field("Description").evaluate_script("this.getBoundingClientRect().height"), :>=, 56, "At #{width} px the description box is one line"
     end
   ensure
