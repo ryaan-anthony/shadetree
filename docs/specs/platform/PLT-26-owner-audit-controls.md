@@ -33,13 +33,13 @@ C-5a, C-5b, I-4b).
 - [x] Every icon-only button on staff pages shows its name on hover and on keyboard focus:
       Help and Notifications in the top bar, and a line's Move up, Move down and Remove in
       the builders. The kit makes this the default for icon-only buttons.
-- [ ] A card that stays in place while the page scrolls stops below the top bar. This covers
+- [x] A card that stays in place while the page scrolls stops below the top bar. This covers
       the quote, invoice and change-order builders' Totals and Branding's preview, at 1280 px.
-- [ ] A line's Description looks like something that opens (a marker or "Add a description")
+- [x] A line's Description looks like something that opens (a marker or "Add a description")
       and says when it's filled in.
-- [ ] Message boxes on the Send pages grow with their text, so the last line is never cut
+- [x] Message boxes on the Send pages grow with their text, so the last line is never cut
       off, at 1280 and 360 px.
-- [ ] On the Clients list, the Sort select lines up with the search box, with or without a
+- [x] On the Clients list, the Sort select lines up with the search box, with or without a
       visible label.
 - [x] Lists that fit on one page follow one rule for the pager (see Decisions), the same
       on Clients, Quotes, Jobs, Invoices, Requests and Support.

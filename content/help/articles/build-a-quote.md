@@ -3,7 +3,7 @@ title: Build a quote
 summary: Add your services and prices, discounts and tax, a message and photos, and check it as your client will see it.
 category: quotes
 topics: [quote_builder]
-reviewed: 2026-12-12
+reviewed: 2026-12-19
 screenshots:
   - name: quote-builder
     path: /admin/quotes/:quote/edit
@@ -37,7 +37,8 @@ until then, so take your time.
    and you can change any of them on this quote. A service marked **Billed as used** shows as
    **As used** at its price each and adds nothing to the total: a job bills what it uses.
 4. For something you don't keep as a service, press **Add a line** and type it in
-   **Item or service**. Every line needs a name before the quote can be sent.
+   **Item or service**. Every line needs a name before the quote can be sent. To say what's
+   included, press **Add a description** under the line's name. Your client sees it.
 5. Set **Qty**, **Unit** and **Price** for each line. Use **Discount** on a line for money off
    that line, as a percent or an amount.
 6. Untick **Taxed** on any line that shouldn't have tax.
