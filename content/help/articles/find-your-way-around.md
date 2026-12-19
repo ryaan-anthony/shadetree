@@ -52,7 +52,7 @@ Want to see what your clients get before you send to one? At the bottom of the c
 2. Press **Send quote**.
 3. Open the email in your inbox and press the button to see the quote, just as a client would.
 4. Press **Approve quote** and sign with your name, then **Back to Shadetree: schedule the job**.
-   The checklist ticks **Get a quote approved**, and you carry on from the job to the payment.
+   The checklist checks off **Get a quote approved**, and you carry on from the job to the payment.
 
 With **Quotes** off, the test is a job booked for today and its invoice, ready to send to yourself.
 
@@ -61,7 +61,7 @@ If you haven't confirmed your email yet, the checklist says so first, with **Res
 You can also press **Send a test quote to yourself** on the send page of your very first quote:
 it sends you a copy of that quote, and the real one waits until you're ready.
 
-A test client works like any client: it ticks **Add a client**, counts toward your plan's clients
+A test client works like any client: it checks off **Add a client**, counts toward your plan's clients
 served, and shows on Home and the schedule. Lists mark it **Test**. When you're done, press **Archive
 test client** at the bottom of the checklist, or on the test client's page. The test client and
 its quotes go to **Archived**. Jobs and invoices stay as they are.

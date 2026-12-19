@@ -124,7 +124,7 @@ class Client::QuoteResponsesTest < ActionDispatch::IntegrationTest
     approve(name: " ", terms: "0")
     assert_response :unprocessable_content
     assert_select "[data-modal-open-value=true] #quote-approve"
-    assert_select "#quote-approve", /Type your full name to sign\..*Tick the box to confirm that you agree\./m
+    assert_select "#quote-approve", /Type your full name to sign\..*Check the box to confirm that you agree\./m
     assert_equal "sent", fresh.status
     assert_empty responses
   end

@@ -18,14 +18,14 @@ visit is booked outside them. Until you set them, the schedule says "Your hours 
 ## Your weekly hours
 
 1. Open **Settings**, then **Hours**.
-2. Under **Weekly hours**, tick the days you're open and set when you open and close. Untick a
+2. Under **Weekly hours**, check the days you're open and set when you open and close. Uncheck a
    day you're closed.
    **Set Mon–Fri, 8 am–5 pm** fills in a typical week to start from. Or set Monday and press
    **Copy to weekdays** to give Tuesday to Friday the same hours. Saturday and Sunday stay as
    they are.
 3. Press **Save hours**.
 
-If you untick every day, Shadetree asks if you're sure: with every day closed, clients can't book
+If you uncheck every day, Shadetree asks if you're sure: with every day closed, clients can't book
 you. Press **Save hours anyway** if you meant it.
 
 ## Holidays and days off
@@ -36,8 +36,8 @@ Add the days you know you're closed, like Thanksgiving or a week's vacation:
 2. Give it a reason your team will recognize, like "Thanksgiving", and its date. For more than one
    day, add the last day too. Clients see the reason too, on your request form and in emails
    asking them to reschedule, so keep it general.
-3. Tick **Only part of the day** for something like closing at noon on Christmas Eve.
-4. Tick **Every year** for a holiday on the same date each year, like Christmas Day. (Not for
+3. Check **Only part of the day** for something like closing at noon on Christmas Eve.
+4. Check **Every year** for a holiday on the same date each year, like Christmas Day. (Not for
    holidays that move, like Thanksgiving.)
 5. Press **Save closure**.
 

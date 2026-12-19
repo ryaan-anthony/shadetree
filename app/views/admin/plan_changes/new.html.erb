@@ -31,8 +31,8 @@
     <%= card title: "People", id: "plan-change-people", data: { controller: "tick-count", tick_count_max_value: room },
              subtitle: "#{@plan.name} includes #{pluralize(summary.team_limit, "person")}, counting owners and invitations not yet accepted. You have #{pluralize(summary.members.size, "person")}#{" and #{pluralize(team.withdraw.size, "invitation")}" if team.withdraw.any?}." do %>
       <% if others.any? && room.positive? %>
-        <p class="text-sm text-subtle">Tick who stays: up to <%= pluralize(room, "person") %> besides the owners. Anyone you don't tick is deactivated when <%= @plan.name %> starts, and the visits nobody else is on are left unassigned. If you don't choose, the people who joined most recently go first.</p>
-        <p class="mt-2 text-sm2 font-medium text-ink" id="plan-change-ticked" aria-live="polite" data-tick-count-target="output" data-over-class="text-danger"><%= kept.size %> of <%= room %> places ticked</p>
+        <p class="text-sm text-subtle">Check who stays: up to <%= pluralize(room, "person") %> besides the owners. Anyone you don't check is deactivated when <%= @plan.name %> starts, and the visits nobody else is on are left unassigned. If you don't choose, the people who joined most recently go first.</p>
+        <p class="mt-2 text-sm2 font-medium text-ink" id="plan-change-ticked" aria-live="polite" data-tick-count-target="output" data-over-class="text-danger"><%= kept.size %> of <%= room %> places checked</p>
       <% elsif others.any? %>
         <p class="text-sm text-subtle">Your owners alone fill <%= @plan.name %>'s places, so everyone else is deactivated when it starts, and new quotes and visits wait until there's room.</p>
       <% end %>

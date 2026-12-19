@@ -21,8 +21,8 @@ now** to keep every step on.
 ## Change how you work
 
 1. Open **Settings**, then **Workflow**. **How you work** opens first.
-2. Tick or untick **Clients ask through a request form** (Requests).
-3. Tick or untick **I send quotes before the work** (Quotes).
+2. Check or uncheck **Clients ask through a request form** (Requests).
+3. Check or uncheck **I send quotes before the work** (Quotes).
 4. Press **Save**.
 
 ## What changes when a step is off

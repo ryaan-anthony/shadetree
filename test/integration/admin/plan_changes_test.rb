@@ -138,7 +138,7 @@ class Admin::PlanChangesTest < ActionDispatch::IntegrationTest
     post admin_plan_change_path, params: { plan: "pro", interval: "monthly", keep: people.map(&:uid) }
 
     assert_response :unprocessable_content
-    assert_equal "Pro includes 5 people, counting the owners. Untick 2 more people to choose who stays.", flash[:alert]
+    assert_equal "Pro includes 5 people, counting the owners. Uncheck 2 more people to choose who stays.", flash[:alert]
     assert_select "#plan-change-people input[checked]", 6, "the ticks stay as they were sent"
     assert_equal({}, @business.reload.downgrade_choices)
   end

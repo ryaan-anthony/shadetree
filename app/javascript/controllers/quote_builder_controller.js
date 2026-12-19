@@ -70,12 +70,12 @@ export default class extends Controller {
     this.schedule()
   }
 
-  // Ticked job photos are added by the "Add ticked photos" button; until
+  // Ticked job photos are added by the "Add checked photos" button; until
   // then the button is live, the status says so and leaving the page asks first.
   photoTicked() {
     const ticked = this.photosTicked()
     this.element.querySelectorAll("[data-photos-add]").forEach((button) => { button.disabled = !ticked })
-    if (ticked) this.setStatus("Ticked photos aren't added yet")
+    if (ticked) this.setStatus("Checked photos aren't added yet")
     else if (!this.dirty && !this.saving) this.setStatus("Saved")
   }
 

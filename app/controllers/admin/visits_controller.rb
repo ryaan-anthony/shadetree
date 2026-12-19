@@ -93,7 +93,7 @@ class Admin::VisitsController < Admin::BaseController
   # all or none. One finished meanwhile is skipped and said so.
   def complete_ticked
     ticked = @job.visits.where(uid: Array(params[:visit_ids]).grep(String).compact_blank).in_order.to_a
-    return redirect_to(after_visit_path(anchor: "visits"), alert: "Tick the visits to mark done.") if ticked.empty?
+    return redirect_to(after_visit_path(anchor: "visits"), alert: "Check the visits to mark done.") if ticked.empty?
 
     done = Visit.transaction { ticked.select(&:open?).count { mark_done(_1) } }
     left = ticked.size - done

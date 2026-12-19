@@ -13,7 +13,7 @@
       <% if open_visits.any? %><%# #643: ticked by default when under way or dated today or earlier; the rest aren't needed %>
         <fieldset class="space-y-2" id="job-complete-visits">
           <legend class="text-sm font-semibold text-ink">Visits</legend>
-          <p class="text-sm2 text-muted">Ticked visits are marked done. The others are marked not needed.</p>
+          <p class="text-sm2 text-muted">Checked visits are marked done. The others are marked not needed.</p>
           <% open_visits.each do |visit| %>
             <% chosen = asked&.dig("visits", visit.id.to_s) %>
             <%= hidden_field_tag "visits[#{visit.uid}]", "not_needed", id: nil %>

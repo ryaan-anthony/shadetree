@@ -30,7 +30,7 @@ sent.
 ## Let some quotes go without a check
 
 For simple, fixed-price work you can let technicians send quotes themselves. In
-**Services & prices**, open a service and tick **Technicians can send without review**. A
+**Services & prices**, open a service and check **Technicians can send without review**. A
 technician's quote made only of those services, at their prices, can be sent by them straight
 away. Before it goes, they confirm who it's going to and the total. Anything else still comes to
 the office for review: the draft says "Your role can't send quotes to clients without the

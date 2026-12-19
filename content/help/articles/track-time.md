@@ -27,7 +27,7 @@ This is time on client work only. It isn't a timesheet or payroll.
 ## Start and stop your timer
 
 1. Open the visit in **My day**.
-2. Press **Start visit**. **Start my timer too** is ticked, so your timer starts with it. Or press
+2. Press **Start visit**. **Start my timer too** is checked, so your timer starts with it. Or press
    **Start timer** under **Time** at any point.
 3. When you're done, press **Stop timer**. **Complete visit** stops it too.
 

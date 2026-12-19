@@ -3,7 +3,7 @@ title: Turn an approved quote into a job
 summary: What happens when your client approves, how to record an approval they gave you by phone, and how a job takes the work from quote to invoice.
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-12
+reviewed: 2026-12-19
 screenshots:
   - name: job-page
     path: /admin/jobs/:job
@@ -41,11 +41,11 @@ job is made too (unless it needs a property, see above).
 ## Split a quote's work among jobs
 
 Press **Create job** on a quote and you choose what this job will do. Every service still to do
-is ticked, with how much of it is left, like "4 of 10 to do".
+is checked, with how much of it is left, like "4 of 10 to do".
 
-![Create a job: untick what this job won't do, or lower a quantity](job-picker)
+![Create a job: uncheck what this job won't do, or lower a quantity](job-picker)
 
-1. Untick a service this job won't do.
+1. Uncheck a service this job won't do.
 2. To do only part of a service, lower its number. Six of ten trees this week, say.
 3. Press **Create job**.
 
@@ -81,8 +81,8 @@ which quote it came from.
 ## Plans change
 
 - **Complete** lists the job's visits that are still open. Visits under way, or dated today or
-  earlier, are ticked **Done**, even if nobody tapped Start. Later ones aren't ticked, and are
-  marked "Not needed: job completed". Change any tick before you press **Complete job**. The
+  earlier, are checked **Done**, even if nobody tapped Start. Later ones aren't checked, and are
+  marked "Not needed: job completed". Change any of them before you press **Complete job**. The
   client isn't emailed about visits that weren't needed.
 - **Cancel job** stops a job the client no longer wants, with a reason. Its open visits are
   cancelled too. For a job from a quote, choose what happens to its work: **Rebook later** puts it
