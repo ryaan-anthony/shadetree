@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form actions and errors (PLT-27) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: PLT-27 Forms: actions in reach, one order, and errors as you go. The owner's answers
+    (2026-12-19):
+      - One order for form actions: Cancel | Primary, right-aligned.
+      - Show the sticky action bar whenever the form's natural submit buttons are scrolled out of
+        view. Here the form's own action row is the bar: it sticks to the bottom of the screen
+        while the end of the form is below it, and settles back in place at the end, so it never
+        covers the last field. A form that fits on the screen never shows it.
+      - An empty required field shows its error only on submit; bad formats show on leaving the
+        field.
+    Add client stands in for the long forms (Edit client, Settings → Business, Documents and
+    Request form, Schedule a visit). The state switcher at the top is for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+    .mock-note { font-size: 12.5px; color: var(--muted); margin: -8px 0 16px; }
+    .form-col .panel + .panel { margin-top: 16px; }
+    .section-title { font-size: 13.5px; font-weight: 650; color: var(--ink); margin: 18px 0 4px; }
+    .contact { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; align-items: start; }
+    .contact + .contact { margin-top: 10px; }
+    .contact .kind { height: 36px; display: flex; align-items: center; font-size: 13px; color: var(--muted); }
+    .field.has-error .label { color: var(--red); }
+    .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: #ef9a9a; box-shadow: 0 0 0 3px rgba(185,28,28,.1); }
+    .group-error { margin-top: 8px; }
+
+    /* The form's own action row; it sticks while the end of the form is out of view. */
+    .form-actions { position: sticky; bottom: 0; z-index: 20; display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 16px; padding: 12px 0; }
+    .form-actions.is-stuck { background: rgba(255,255,255,.96); backdrop-filter: blur(6px); border-top: 1px solid var(--line); box-shadow: 0 -6px 16px -12px rgba(15,23,42,.35); margin-left: -24px; margin-right: -24px; padding: 12px 24px; }
+    .stick-sentinel { height: 1px; }
+
+    .order-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .order-table th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 8px 18px; border-bottom: 1px solid var(--line); background: var(--slate-50); }
+    .order-table td { padding: 12px 18px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
+    .order-table tr:last-child td { border-bottom: 0; }
+    .btn-row { display: flex; gap: 8px; justify-content: flex-end; }
+    .btn-row.was { justify-content: flex-start; opacity: .55; }
+    .demo-modal { position: static; transform: none; display: block; width: 100%; max-width: 460px; margin: 0 auto; box-shadow: var(--sh-pop); }
+
+    @media (max-width: 960px) {
+      .form-actions.is-stuck { margin-left: -12px; margin-right: -12px; padding: 10px 12px; }
+    }
+    @media (max-width: 720px) {
+      .contact { grid-template-columns: 1fr; gap: 4px; }
+      .contact .kind { height: auto; }
+      .order-table thead { display: none; }
+      .order-table tr { display: grid; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--line-2); }
+      .order-table td { padding: 0; border: 0; }
+      .order-table td:nth-child(2)::before { content: "Today"; display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+      .order-table td:nth-child(3)::before { content: "After"; display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+      .btn-row.was { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="clients" data-crumbs="Clients:clients.html|Add client">
+<main class="content">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup state:</span>
+    <div class="seg" id="state-seg">
+      <button type="button" class="is-active" data-state-to="long">Long form</button>
+      <button type="button" data-state-to="submit">Submitted with gaps</button>
+      <button type="button" data-state-to="server">Server error</button>
+      <button type="button" data-state-to="short">Short form</button>
+      <button type="button" data-state-to="order">One order everywhere</button>
+    </div>
+  </div>
+
+  <!-- Add client: the long form -->
+  <section data-view="client">
+    <p class="mock-note" id="note-long">Scroll: Cancel and Add client stay at the bottom of the screen until the end of the form reaches them. Type “bob@” in Email and leave the field to see a format error. Press Add client with the name empty to see the errors on submit.</p>
+    <p class="mock-note" id="note-submit" hidden>After pressing Add client with no name and no way to reach them: each problem shows under its field, the first one gets the focus, and a screen reader hears “2 things to fix before saving.” The browser’s own bubble never shows.</p>
+    <p class="mock-note" id="note-server" hidden>A problem only the server can find shows as it does today: the banner at the top of the form, and the field’s own error where there is one.</p>
+
+    <div class="page-head">
+      <div><h1>Add client</h1><p class="lede">Who they are and how to reach them. Only the name, or a company, is needed.</p></div>
+    </div>
+
+    <form class="form-col" id="client-form" novalidate>
+      <div class="banner banner-danger" role="alert" id="server-banner" hidden style="margin-bottom:16px"><i data-i="alert"></i>
+        <div><p class="t-strong">One thing to fix before saving.</p><ul style="margin:4px 0 0;padding-left:18px"><li>Only one email can be the one invoices go to.</li></ul></div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-body">
+          <div class="grid-2">
+            <div class="field" style="margin:0" data-field="name">
+              <label class="label" for="c-name">Name</label>
+              <input class="input" id="c-name" placeholder="Maria Lopez" aria-describedby="c-name-help" data-required="Name can't be blank. Give a name or a company">
+              <p class="help" id="c-name-help">A person or a business. With only a company, leave this empty.</p>
+            </div>
+            <div class="field" style="margin:0">
+              <label class="label" for="c-company">Company <span class="opt">(optional)</span></label>
+              <input class="input" id="c-company">
+            </div>
+          </div>
+
+          <h2 class="section-title">How to reach them</h2>
+          <p class="t-sm t-muted" id="contact-rule" style="margin-bottom:10px">Email or phone (at least one)</p>
+          <div data-field="contact">
+            <div class="contact">
+              <span class="kind"><label for="c-email">Email</label></span>
+              <div class="field" style="margin:0" data-field="email">
+                <input class="input" id="c-email" type="email" inputmode="email" aria-describedby="contact-rule" data-format="email">
+                <label class="check mt-8"><input type="checkbox" id="c-send" checked><span class="t-sm">Send invoices to this email</span></label>
+              </div>
+            </div>
+            <div class="contact" id="c-email2-row" hidden>
+              <span class="kind"><label for="c-email2">Email</label></span>
+              <div class="field" style="margin:0">
+                <input class="input" id="c-email2" type="email" inputmode="email" value="accounts@brooksfamily.example">
+                <label class="check mt-8"><input type="checkbox" checked><span class="t-sm">Send invoices to this email</span></label>
+              </div>
+            </div>
+            <div class="contact">
+              <span class="kind"><label for="c-phone">Phone</label></span>
+              <div class="field" style="margin:0"><input class="input" id="c-phone" type="tel" inputmode="tel" aria-describedby="contact-rule"></div>
+            </div>
+          </div>
+          <div class="row gap-8 mt-12">
+            <button type="button" class="btn btn-ghost btn-sm"><i data-i="plus"></i>Add email</button>
+            <button type="button" class="btn btn-ghost btn-sm"><i data-i="plus"></i>Add phone</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Properties</h2><div class="sub">Where the work happens. Add as many as they have.</div></div></div>
+        <div class="panel-body">
+          <div class="field"><label class="label" for="p-street">Street</label><input class="input" id="p-street"></div>
+          <div class="field"><label class="label" for="p-street2">Apartment, unit or suite <span class="opt">(optional)</span></label><input class="input" id="p-street2"></div>
+          <div class="grid-3" style="margin-top:16px">
+            <div class="field" style="margin:0"><label class="label" for="p-city">City</label><input class="input" id="p-city"></div>
+            <div class="field" style="margin:0"><label class="label" for="p-state">State</label><select class="select" id="p-state"><option>Connecticut</option><option>New York</option></select></div>
+            <div class="field" style="margin:0"><label class="label" for="p-zip">ZIP code</label><input class="input" id="p-zip" inputmode="numeric"></div>
+          </div>
+          <div class="field" style="margin-top:16px"><label class="label" for="p-notes">Access notes <span class="opt">(optional)</span></label><textarea class="textarea" id="p-notes" rows="2" placeholder="Gate code, parking, pets"></textarea><p class="help">Your team sees these on each visit here.</p></div>
+          <label class="check mt-12"><input type="checkbox" checked><span>Billing address</span></label>
+          <div class="mt-12"><button type="button" class="btn btn-ghost btn-sm"><i data-i="plus"></i>Add property</button></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Details</h2></div>
+        <div class="panel-body">
+          <div class="field"><label class="label" for="d-tags">Tags <span class="opt">(optional)</span></label><input class="input" id="d-tags" placeholder="commercial, weekly"><p class="help">Short words to group clients and find them later in the list. Separate them with commas. Only your team sees them.</p></div>
+          <div class="field"><label class="label" for="d-notes">Notes <span class="opt">(optional)</span></label><textarea class="textarea" id="d-notes" rows="3"></textarea><p class="help">Only your team sees notes.</p></div>
+          <label class="check mt-16"><input type="checkbox"><span><span class="t-strong">Tax exempt</span><br><span class="t-sm t-muted">No tax is added to their quotes and invoices.</span></span></label>
+        </div>
+      </section>
+
+      <div class="form-actions" id="client-actions">
+        <a class="btn btn-ghost" href="clients.html">Cancel</a>
+        <button type="submit" class="btn btn-primary">Add client</button>
+      </div>
+      <div class="stick-sentinel" aria-hidden="true"></div>
+      <p class="sr-only" role="status" aria-live="polite" id="client-live"></p>
+    </form>
+  </section>
+
+  <!-- Short form: actions stay where they are -->
+  <section data-view="short" hidden>
+    <p class="mock-note">A form that fits on the screen keeps its actions after the last field, in the same order: Cancel, then the Primary on the right. No bar. (Today this form puts Send first, on the left.)</p>
+    <div class="page-head"><div><h1>Ask for help</h1><p class="lede">Tell us what's going on. We'll see which page you came from, and your browser, so you don't need to.</p></div></div>
+    <form class="form-col" id="short-form" novalidate>
+      <section class="panel"><div class="panel-body">
+        <div class="field" data-field="subject"><label class="label" for="s-subject">Subject</label><input class="input" id="s-subject" placeholder="e.g. How do I take tax off one invoice?" data-required="Subject can't be blank"></div>
+        <div class="field"><label class="label" for="s-cat">Category</label><select class="select" id="s-cat"><option>A question</option><option>Something isn't working</option><option>An idea</option></select></div>
+        <div class="field" data-field="body"><label class="label" for="s-body">Message</label><textarea class="textarea" id="s-body" rows="4" data-required="Message can't be blank"></textarea></div>
+        <div class="form-actions" style="position:static;padding-bottom:0">
+          <a class="btn btn-ghost" href="#">Cancel</a>
+          <button type="submit" class="btn btn-primary">Send</button>
+        </div>
+      </div></section>
+      <p class="sr-only" role="status" aria-live="polite" id="short-live"></p>
+    </form>
+  </section>
+
+  <!-- One order everywhere -->
+  <section data-view="order" hidden>
+    <p class="mock-note">Every staff form and dialog: Cancel, then the Primary, on the right. These five change; every other form and dialog already does this.</p>
+    <div class="page-head"><div><h1>One order for form actions</h1><p class="lede">Cancel | Primary, right-aligned.</p></div></div>
+    <section class="panel">
+      <table class="order-table">
+        <thead><tr><th>Form</th><th>Today</th><th>After</th></tr></thead>
+        <tbody>
+          <tr><td class="t-strong">Email template</td>
+            <td><div class="btn-row was"><span class="btn btn-primary btn-sm">Save</span><span class="btn btn-ghost btn-sm">Cancel</span></div></td>
+            <td><div class="btn-row"><span class="btn btn-ghost btn-sm">Cancel</span><span class="btn btn-primary btn-sm">Save email template</span></div></td></tr>
+          <tr><td class="t-strong">Role</td>
+            <td><div class="btn-row was"><span class="btn btn-primary btn-sm">Save role</span><span class="btn btn-ghost btn-sm">Cancel</span></div></td>
+            <td><div class="btn-row"><span class="btn btn-ghost btn-sm">Cancel</span><span class="btn btn-primary btn-sm">Save role</span></div></td></tr>
+          <tr><td class="t-strong">Automation</td>
+            <td><div class="btn-row was"><span class="btn btn-primary btn-sm">Save automation</span><span class="btn btn-ghost btn-sm">Cancel</span></div></td>
+            <td><div class="btn-row"><span class="btn btn-ghost btn-sm">Cancel</span><span class="btn btn-primary btn-sm">Save automation</span></div></td></tr>
+          <tr><td class="t-strong">Your profile</td>
+            <td><div class="btn-row was"><span class="btn btn-primary btn-sm">Save profile</span><span class="btn btn-ghost btn-sm">Cancel</span></div></td>
+            <td><div class="btn-row"><span class="btn btn-ghost btn-sm">Cancel</span><span class="btn btn-primary btn-sm">Save profile</span></div></td></tr>
+          <tr><td class="t-strong">Ask for help</td>
+            <td><div class="btn-row was"><span class="btn btn-primary btn-sm">Send</span><span class="btn btn-ghost btn-sm">Cancel</span></div></td>
+            <td><div class="btn-row"><span class="btn btn-ghost btn-sm">Cancel</span><span class="btn btn-primary btn-sm">Send</span></div></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <p class="t-sm t-muted mt-16">Button words are the forms’ own today (and PLT-25’s “Save email template”); only the order and alignment change. A design-system check fails any form or dialog that breaks the order.</p>
+
+    <h2 class="mt-24" style="font-size:15px;margin-bottom:10px">Dialogs follow the same order</h2>
+    <div class="modal demo-modal" role="dialog" aria-labelledby="demo-title">
+      <div class="modal-head" style="padding-bottom:18px"><div><h2 id="demo-title">Complete this job?</h2><p>Completing is final. You can reopen it until it's invoiced.</p></div></div>
+      <div class="modal-foot"><button class="btn btn-ghost">Cancel</button><button class="btn btn-primary">Complete job</button></div>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  // Mockup behaviour only: the sticky action row, and errors on leaving a field or on submit.
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const errId = (el) => el.id + "-error";
+
+  function showError(field, input, message) {
+    clearError(field, input);
+    field.classList.add("has-error");
+    input.setAttribute("aria-invalid", "true");
+    const p = document.createElement("p");
+    p.className = "error-text"; p.id = errId(input);
+    p.innerHTML = '<i data-i="alert"></i><span></span>';
+    p.querySelector("span").textContent = message;
+    input.insertAdjacentElement("afterend", p);
+    input.setAttribute("aria-describedby", [p.id, input.dataset.describedby || input.getAttribute("aria-describedby")].filter(Boolean).join(" "));
+    renderIcons(p);
+  }
+  function clearError(field, input) {
+    field.classList.remove("has-error");
+    input.removeAttribute("aria-invalid");
+    const old = document.getElementById(errId(input)); if (old) old.remove();
+    if (input.dataset.describedby !== undefined) input.setAttribute("aria-describedby", input.dataset.describedby);
+  }
+  document.querySelectorAll("input, textarea").forEach((el) => { el.dataset.describedby = el.getAttribute("aria-describedby") || ""; });
+
+  function formatProblem(input) {
+    if (input.dataset.format === "email" && input.value.trim() && !EMAIL.test(input.value.trim())) return "Email isn't an email address";
+    return null;
+  }
+  // Bad formats: on leaving the field. Empty required fields: not until submit.
+  document.addEventListener("focusout", (e) => {
+    const input = e.target.closest("[data-format]"); if (!input) return;
+    const problem = formatProblem(input);
+    problem ? showError(input.closest(".field"), input, problem) : clearError(input.closest(".field"), input);
+  });
+  // Once shown, an error clears as soon as the field is right.
+  document.addEventListener("input", (e) => {
+    const input = e.target; if (input.getAttribute("aria-invalid") !== "true") return;
+    const field = input.closest(".field");
+    if (input.dataset.format) { if (!formatProblem(input)) clearError(field, input); }
+    else if (input.value.trim()) clearError(field, input);
+    if (input.id === "c-email" || input.id === "c-phone") clearContactError();
+  });
+
+  const contactBox = document.querySelector('[data-field="contact"]');
+  function clearContactError() {
+    const g = document.getElementById("contact-error"); if (g) g.remove();
+    ["c-email", "c-phone"].forEach((id) => { const i = document.getElementById(id); if (!formatProblem(i)) i.removeAttribute("aria-invalid"); });
+  }
+  function validateClient() {
+    const problems = [];
+    const name = document.getElementById("c-name"), company = document.getElementById("c-company");
+    if (!name.value.trim() && !company.value.trim()) { showError(name.closest(".field"), name, name.dataset.required); problems.push(name); }
+    const email = document.getElementById("c-email"), phone = document.getElementById("c-phone");
+    const bad = formatProblem(email);
+    if (bad) { showError(email.closest(".field"), email, bad); problems.push(email); }
+    clearContactError();
+    if (!email.value.trim() && !phone.value.trim()) {
+      const p = document.createElement("p");
+      p.className = "error-text group-error"; p.id = "contact-error";
+      p.innerHTML = '<i data-i="alert"></i><span>Add an email or a phone number so you can reach this client.</span>';
+      contactBox.appendChild(p); renderIcons(p);
+      [email, phone].forEach((i) => { i.setAttribute("aria-invalid", "true"); i.setAttribute("aria-describedby", "contact-error contact-rule"); });
+      problems.push(email);
+    }
+    return problems;
+  }
+  function announce(id, problems) {
+    const n = problems.length;
+    document.getElementById(id).textContent = n === 1 ? "One thing to fix before saving." : n + " things to fix before saving.";
+  }
+  document.getElementById("client-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const problems = validateClient();
+    if (problems.length) { announce("client-live", problems); problems[0].focus(); return; }
+    mockToast("Client added");
+  });
+  document.getElementById("short-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const problems = [];
+    e.target.querySelectorAll("[data-required]").forEach((i) => {
+      const f = i.closest(".field");
+      if (!i.value.trim()) { showError(f, i, i.dataset.required); problems.push(i); } else clearError(f, i);
+    });
+    if (problems.length) { announce("short-live", problems); problems[0].focus(); return; }
+    mockToast("Sent");
+  });
+
+  // The action row is "stuck" while the end of the form is below the screen.
+  const actions = document.getElementById("client-actions");
+  const sentinel = document.querySelector(".stick-sentinel");
+  new IntersectionObserver(([entry]) => {
+    actions.classList.toggle("is-stuck", !entry.isIntersecting && entry.boundingClientRect.top > 0);
+  }, { threshold: 0 }).observe(sentinel);
+
+  // Mockup state switcher.
+  function resetClient() {
+    document.getElementById("client-form").reset();
+    document.querySelectorAll("#client-form .field").forEach((f) => f.querySelectorAll("input, textarea").forEach((i) => clearError(f, i)));
+    clearContactError();
+    document.getElementById("server-banner").hidden = true;
+    document.getElementById("c-email2-row").hidden = true;
+  }
+  function setState(state) {
+    document.querySelectorAll("[data-state-to]").forEach((b) => b.classList.toggle("is-active", b.dataset.stateTo === state));
+    const view = ["long", "submit", "server"].includes(state) ? "client" : state;
+    document.querySelectorAll("[data-view]").forEach((v) => (v.hidden = v.dataset.view !== view));
+    ["long", "submit", "server"].forEach((s) => (document.getElementById("note-" + s).hidden = s !== state));
+    const crumbs = document.querySelector(".crumbs");
+    if (crumbs) crumbs.innerHTML = view === "short" ? '<span class="here">Ask for help</span>' : view === "order" ? '<span class="here">Form actions</span>' : '<a href="clients.html">Clients</a><i class="i" data-i="chevron-right"></i><span class="here truncate">Add client</span>';
+    if (crumbs) renderIcons(crumbs);
+    if (view !== "client") return;
+    resetClient();
+    if (state === "submit") { validateClient(); announce("client-live", [1, 2]); }
+    if (state === "server") {
+      document.getElementById("c-name").value = "Hannah Brooks";
+      document.getElementById("c-email").value = "hannah.brooks@email.com";
+      document.getElementById("server-banner").hidden = false;
+      document.getElementById("c-email2-row").hidden = false;
+    }
+    window.scrollTo(0, 0);
+  }
+  document.getElementById("state-seg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-state-to]"); if (b) { history.replaceState(null, "", "#" + b.dataset.stateTo); setState(b.dataset.stateTo); }
+  });
+  const start = location.hash.slice(1);
+  if (document.querySelector(`[data-state-to="${start}"]`)) document.addEventListener("DOMContentLoaded", () => setState(start));
+</script>
+</body>
+</html>
