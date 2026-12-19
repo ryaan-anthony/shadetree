@@ -59,3 +59,9 @@ I-3c, S-3a, S-3b, I-2a, P-1b, P-3b).
   hides: the totals already show the "Quote discount" line (owner, 2026-12-19).
 - The save buttons are named "Save business details", "Save documents", "Save request form" and
   "Save email template" (owner, 2026-12-19).
+
+## Open questions
+
+- With the quote discount field hidden, a draft that applies all that's left can't be lowered
+  to apply some of it later (PAY-08's "Apply later"). Is that fine, or should the draft keep a
+  way to change it?
