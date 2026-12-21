@@ -55,11 +55,12 @@ class Admin::QuoteApprovalsTest < ActionDispatch::IntegrationTest
   test "Mark approved offers the business's choices, and a link to edit them for those who can" do
     sign_in_owner
     get admin_quote_path(@quote)
-    assert_select "#approval-choices-list button.note-choice[aria-pressed=false]", 3
+    assert_select "#approval-choices-list button.note-choice:not([data-picked])", 3
     assert_equal [ "By phone", "In person", "By email" ], css_select("#approval-choices-list button.note-choice").map { _1.text.squish }
     assert_select "#approval-choices-edit[href=?]", edit_admin_workflow_path(anchor: "approval-choices")
     assert_select "#quote-mark-approved textarea[name='quote_response[message]'][required][data-note-choices-target=note]"
-    assert_select ".card .btn-primary", 0, "a sent quote has no Primary, and Mark approved stays Secondary"
+    assert_select ".page-head .btn-primary", 0, "a sent quote has no Primary"
+    assert_select "section[aria-labelledby=responses-h] button.btn-secondary[aria-haspopup=dialog]", /Mark approved/
 
     @business.update!(approval_choices: [])
     get admin_quote_path(@quote)

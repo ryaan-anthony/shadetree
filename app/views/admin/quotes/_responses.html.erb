@@ -22,7 +22,7 @@
                 <% if choices.any? %>
                   <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="How they approved: choose one, then edit the note if you like" id="approval-choices-list">
                     <% choices.each do |choice| %>
-                      <button type="button" class="<%= button_classes(:secondary, :sm) %> note-choice" aria-pressed="false" data-action="note-choices#pick" data-note-choices-target="choice"><%= choice %></button>
+                      <button type="button" class="<%= button_classes(:secondary, :sm) %> note-choice" data-action="note-choices#pick" data-note-choices-target="choice"><%= choice %></button>
                     <% end %>
                     <% if can?(:business_settings) %><%= link_to "Edit choices", edit_admin_workflow_path(anchor: "approval-choices"), class: "ml-1 text-sm2 font-medium text-ink underline-offset-2 hover:underline", id: "approval-choices-edit" %><% end %>
                   </div>

@@ -26,21 +26,21 @@ and show each line's work in one place. Triage:
 
 ## Acceptance criteria
 
-- [ ] "Mark approved" stays a Secondary in the Client response card; a sent quote has no
+- [x] "Mark approved" stays a Secondary in the Client response card; a sent quote has no
       Primary (PLT-14).
-- [ ] Mark approved offers one-tap choices. A choice fills in the note, which can still be
+- [x] Mark approved offers one-tap choices. A choice fills in the note, which can still be
       edited. The note stays required (QTE-05). With no choices, it asks for a note as today.
-- [ ] The business edits its choices (add, rename, reorder, remove) in Settings → Workflow, in
+- [x] The business edits its choices (add, rename, reorder, remove) in Settings → Workflow, in
       a "Recording an approval" card under How you work, and the dialog links there for people
       who can change settings. A new business starts with "By phone", "In person" and "By email".
-- [ ] An approved quote shows each line's job and progress in the Progress card, with the
+- [x] An approved quote shows each line's job and progress in the Progress card, with the
       quote's jobs and their status. The Jobs card goes. The client document below keeps its
       line list, and nothing else is repeated (PLT-20).
-- [ ] The one card keeps everything Jobs and Progress show today: each line's job links, done,
+- [x] The one card keeps everything Jobs and Progress show today: each line's job links, done,
       to do, "Not going ahead", billed and still expected.
-- [ ] Quotes split across jobs, change orders and quotes with nothing done yet read correctly.
-- [ ] At 360 px the card stacks and nothing is cut off.
-- [ ] Technicians see what they see today (QTE-07); the cross-tenant check still holds.
+- [x] Quotes split across jobs, change orders and quotes with nothing done yet read correctly.
+- [x] At 360 px the card stacks and nothing is cut off.
+- [x] Technicians see what they see today (QTE-07); the cross-tenant check still holds.
 
 ## Out of scope
 

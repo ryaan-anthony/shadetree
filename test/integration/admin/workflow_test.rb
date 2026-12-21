@@ -19,7 +19,7 @@ class Admin::WorkflowTest < ActionDispatch::IntegrationTest
   test "Recording an approval: a new business's three choices, renamed, reordered, removed and added in one save" do
     get edit_admin_workflow_path
     assert_select "#approval-choices h2", "Recording an approval"
-    assert_equal [ "By phone", "In person", "By email" ], css_select("#approval-choices input[name='business[approval_choices][]']").map { _1["value"] }
+    assert_equal [ "By phone", "In person", "By email" ], css_select("#approval-choices ol input[name='business[approval_choices][]']").map { _1["value"] }
     assert_select "#approval-choices template input[name='business[approval_choices][]']"
 
     patch admin_approval_choices_path, params: { business: { approval_choices: [ "In person", " By phone call ", "", "by PHONE CALL", "On site" ] } }

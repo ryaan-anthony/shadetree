@@ -222,8 +222,8 @@
     .form-split-lg > :not(.form-split-aside) { grid-column: 1; grid-row: 1; }
   }
 
-  /* QTE-11: Mark approved's one-tap choices; the one picked shows pressed. */
-  .staff .note-choice[aria-pressed="true"] { border-color: var(--color-canopy); background: var(--color-canopy-50); color: var(--color-canopy); }
+  /* QTE-11: Mark approved's one-tap choices; the one picked is marked. */
+  .staff .note-choice[data-picked] { border-color: var(--color-canopy); background: var(--color-canopy-50); color: var(--color-canopy); }
 
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.875rem 1.125rem; border-bottom: 1px solid var(--color-line); }
