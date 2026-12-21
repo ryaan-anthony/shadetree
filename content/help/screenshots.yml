@@ -129,7 +129,7 @@ progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-02'
 quote-builder:
-  digest: 24257c4b9a7a74e796cae376ac788de70cf0fa5d6a643312ff192e820c6cc9e1
+  digest: befaf5ee5e5e6cb681cf867ed3d08f905d3e1b10b5ed48f7c1ab1316f28c6e0e
   captured_on: '2026-12-21'
 quote-changes-card:
   digest: 6eca780f3ae1a8c19f00b32086bff340dee3b01bd12246c91fb2190830ae527d
@@ -144,7 +144,7 @@ quote-progress-card:
   digest: 7588fcf16a5348c4be8d29e33a19096144b881bbe66e8a9a45431ad729df8afd
   captured_on: '2026-12-19'
 quote-ready-for-review:
-  digest: 2b6462d4c514b3355de20cce37df0df84953d330fc36041842276e275b2fad50
+  digest: d3fc1ec0e76cd2092f5b1c97d9f4c375b7feac0c1435a45ef8a343372c468669
   captured_on: '2026-12-21'
 quote-repeat-card:
   digest: 5e58397cb9904649791bd11b977e67b61103719954cbd3dbc0cf2ce0ddf1d2f6
