@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { clearFieldError } from "field_errors"
 
 // Choose a client by searching (CLI-02), or add one: "New client" asks the page's quick-create
 // modal to open (a cancelable "client-picker:new" carrying this picker's id) and takes the
@@ -168,6 +169,7 @@ export default class extends Controller {
   select(client) {
     this.valueTarget.value = client.uid
     this.inputTarget.setCustomValidity("")
+    clearFieldError(this.inputTarget) // PLT-27: its "Choose a client" error, once one is chosen
     this.chosenNameTarget.textContent = client.company ? `${client.name} · ${client.company}` : client.name
     this.chosenDetailTarget.textContent = [client.contact, client.property].filter(Boolean).join(" · ")
     this.chosenTarget.hidden = false

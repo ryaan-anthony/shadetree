@@ -31,6 +31,18 @@ module ComponentsHelper
     tag.span(text, class: classes.compact.join(" "), **attributes)
   end
 
+  # PLT-27: a form's actions, Cancel then the Primary, on the right (owner, 2026-12-19). On a long
+  # form they stay in reach: the row sticks to the bottom of the screen while the end of the form
+  # is below it, and settles back in place at the end (form_actions_controller.js); a form that
+  # fits on the screen keeps its row where it is.
+  #   <%= form_actions do %><%= link_to "Cancel", … %><%= f.submit_button "Save client" %><% end %>
+  def form_actions(**attributes, &block)
+    data = attributes.delete(:data).to_h
+    classes = attributes.delete(:class)
+    tag.div(**attributes, class: token_list("form-actions", classes),
+                          data: data.merge(controller: token_list("form-actions", data[:controller])), &block)
+  end
+
   def card(title: nil, subtitle: nil, actions: nil, flush: false, footer: nil, **attributes, &block)
     render "components/card", title:, subtitle:, actions:, flush:, footer:, attributes:, body: capture(&block)
   end

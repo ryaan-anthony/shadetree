@@ -129,10 +129,10 @@
     <% end %>
 
     <%= render "admin/shared/booked_visits_review", visits: @booked_visits, title: "The new time zone moves", zone_change: @zone_change, follow_ups: @follow_ups.to_i, outcome: "They keep their clock times in the new time zone: 9 am stays 9 am, so the moment each happens changes. Check that still works for each one." %>
-    <div class="flex items-center justify-end gap-2">
+    <%= form_actions do %>
       <%= link_to "Cancel", admin_root_path, class: button_classes(:tertiary) %>
       <% save = { "documents" => "Save documents", "request_form" => "Save request form" }.fetch(tab, "Save business details") %><%# PLT-25 (owner, 2026-12-19) %>
       <%= f.submit_button "#{save}#{" anyway" if @booked_visits.present?}" %>
-    </div>
+    <% end %>
   <% end %>
 <% end %>
