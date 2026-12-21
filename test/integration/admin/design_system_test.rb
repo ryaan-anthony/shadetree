@@ -16,7 +16,7 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
   # PLT-14: labels that are always Destructive. Menus keep their own items: Archive in the
   # quote, service, location, tax-rate and client menus, and Delete in the client, draft quote
   # and draft invoice menus (owner, 2026-11-22), so only kit buttons are checked.
-  DESTRUCTIVE = /\A(Cancel job|Disconnect|Deactivate|Archive|Delete)\b/
+  DESTRUCTIVE = /\A(Cancel job|Disconnect|Deactivate|Archive|Delete|Void)\b/ # PLT-29: Void too (owner, 2026-12-19)
   DISMISS = '[data-action~="modal#close"], button[value=cancel]'.freeze
 
   def label(node) = node.text.squish.presence || node["value"].to_s.squish.presence || node["aria-label"].to_s
@@ -58,6 +58,18 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     kit_buttons(html).select { _1.matches?(DISMISS) || label(_1) == "Cancel" }
                      .reject { classes(_1).include?("btn-tertiary") }
                      .map { "#{label(_1).inspect} dismisses but is #{_1["class"]}" }
+  end
+
+  # PLT-29 (owner, 2026-12-19): on a detail page each action shows once. A button or menu item with
+  # the same words going to the same place as another is a double (Send again on the Sent card as
+  # well as the header, say). Dialogs and templates hold copies by design.
+  def action_target(node) = node["href"] || node.ancestors("form").first&.[]("action")
+
+  check :each_action_once, if: :detail?.to_proc do |_page, html|
+    (kit_buttons(html) + html.css(".menu-item")).reject { _1.ancestors("dialog, template").any? }
+      .group_by { [ label(_1), action_target(_1) ] }
+      .select { |(words, target), nodes| words.present? && target && nodes.size > 1 }
+      .map { |(words, _), nodes| "#{words.inspect} shows #{nodes.size} times" }
   end
 
   check :destructive_labels do |_page, html|
@@ -544,6 +556,18 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     assert_empty run.(%(<button aria-label="Move up">#{svg}</button><a href="/">#{svg}<span class="sr-only">Help</span></a>))
     assert_empty run.(%(<button>#{svg} Remove</button><a href="/"><img alt="Shadetree"></a><button data-tour-target="next"></button>))
     assert_equal 1, run.(%(<button aria-label="Forest (#2f6b3a)" title="Forest"></button>)).size
+  end
+
+  test "PLT-29: the each-action-once check flags a double, not two actions or a dialog's copy" do
+    _, block = CHECKS.fetch(:each_action_once)
+    page = StaffPages::Page.new(key: :demo, name: "Demo", path: "/", kind: :detail)
+    run = ->(body) { instance_exec(page, Nokogiri::HTML5("<body>#{body}</body>"), &block) }
+    send = %(<a class="btn btn-secondary" href="/quotes/1/send/new">Send again</a>)
+    create = %(<form action="/jobs/1/invoices" method="post"><button class="btn btn-primary">Create invoice</button></form>)
+    assert_equal [ %("Send again" shows 2 times) ], run.(send + send)
+    assert_equal 1, run.(create + create.sub("btn btn-primary", "menu-item")).size
+    assert_empty run.(send + create + %(<a class="btn btn-secondary" href="/quotes/1/preview">View as client</a>))
+    assert_empty run.(send + "<dialog>#{send}</dialog>")
   end
 
   test "PLT-23: the card check flags hand-built cards and cards that undo their ring, not previews" do

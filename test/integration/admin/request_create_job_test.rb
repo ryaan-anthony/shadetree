@@ -110,7 +110,7 @@ class Admin::RequestCreateJobTest < ActionDispatch::IntegrationTest
     as_business(@business) { job.update_columns(status: "completed") }
     get admin_job_path(job)
     assert_no_match(/Once it's completed/, response.body)
-    assert_match(/Not invoiced yet\. Create invoice bills what was done\./, response.body)
+    assert_match(/Not invoiced yet\. Create invoice, in the banner above, bills what was done\./, response.body)
   end
 
   test "the setup checklist is the Owner's: an Admin doesn't see it on Home or in the tour" do

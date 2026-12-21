@@ -2,9 +2,11 @@
 <%# JOB-02: the job's visits, in date order, with what changed and who changed it. %>
 <% visits = job.visits.includes(:assignees, events: :user, notes: :user, photos_attachments: :blob).in_order.to_a %>
 <% can_schedule = can?(:schedule) %>
+<%# PLT-29 (owner, 2026-12-19): with nothing booked, Schedule visit is the header's; the card says where it is. %>
+<% unbooked = visits.none? { _1.status != "cancelled" } %>
 <% tick = can_schedule && visits.count(&:open?) > 1 %><%# #518: tick several open visits, then Mark done once %>
 <%= card title: "Visits", flush: true, id: "visits",
-         actions: (link_to(new_admin_job_visit_path(job), class: button_classes(:secondary, :sm)) { icon("plus") + " Schedule visit" } if can_schedule && job.open?) do %>
+         actions: (link_to(new_admin_job_visit_path(job), class: button_classes(:secondary, :sm)) { icon("plus") + " Schedule visit" } if can_schedule && job.open? && !unbooked) do %>
   <% if can_schedule && job.open? && current_business.entitlements.over_team_limit? %><%# #579: why booking waits, e.g. for a quote approved during the freeze %>
     <p class="border-b border-line px-5 py-3 text-sm2 text-danger" id="visits-held"><%= TeamLimit.frozen_message(current_business) %></p>
   <% end %>
@@ -12,7 +14,9 @@
     <p class="border-b border-line px-5 py-3 text-sm2 text-warning" id="visits-location-inactive"><%= job.location.not_taking_work_message("a new visit") %></p>
   <% end %>
   <% if visits.empty? %>
-    <p class="px-5 py-4 text-sm2 text-muted"><%= job.open? ? "Nothing booked yet. Schedule a visit to put this job on the calendar." : "No visits." %></p>
+    <p class="px-5 py-4 text-sm2 text-muted"><%= if !job.open? then "No visits."
+                                            elsif can_schedule then "Nothing booked yet. Schedule visit, at the top, books the first one."
+                                            else "Nothing booked yet." end %></p>
   <% else %>
     <div data-controller="<%= "check-all" if tick %>"><%# Mark done waits for a tick %>
     <ul class="list">
