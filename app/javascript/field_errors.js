@@ -43,7 +43,8 @@ function problem(input, withMissing) {
   if (validity.valid) return null
   const words = template().dataset
   const values = { label: labelText(input) }
-  if (validity.customError) return input.validationMessage
+  // A missing choice a control reports itself (the client picker's): like an empty field.
+  if (validity.customError) return "fieldRequired" in input.dataset && !withMissing ? null : input.validationMessage
   if (validity.valueMissing) return withMissing ? fill(words.blank, values) : null
   if (validity.typeMismatch && input.type === "email") return fill(words.email, values)
   if (validity.typeMismatch && input.type === "url") return fill(words.url, values)
@@ -56,7 +57,7 @@ function problem(input, withMissing) {
 }
 
 function errorId(input) {
-  return `${input.id || input.name}_error`
+  return `${input.type === "radio" ? input.name : input.id || input.name}_error` // a radio group has one
 }
 
 function describe(input, id, add) {
@@ -93,12 +94,16 @@ export function clearFieldError(input) {
   describe(input, error.id, false)
 }
 
-function announce(count) {
+function say(text) {
   const status = document.getElementById("field-errors-status")
   if (!status) return
-  const words = template().dataset
   status.textContent = ""
-  requestAnimationFrame(() => { status.textContent = count === 1 ? words.one : fill(words.other, { count }) })
+  requestAnimationFrame(() => { status.textContent = text })
+}
+
+function announce(count) {
+  const words = template().dataset
+  say(count === 1 ? words.one : fill(words.other, { count }))
 }
 
 // The browser blocks a submit with problems and fires "invalid" on each, in order: show them all.
@@ -122,8 +127,10 @@ document.addEventListener("invalid", (event) => {
 document.addEventListener("focusout", ({ target }) => {
   if (!staffControl(target) || !target.willValidate) return
   const text = problem(target, false)
-  if (text) show(target, text)
-  else if (target.validity.valid) clearFieldError(target)
+  if (text && document.getElementById(errorId(target))?.textContent !== text) {
+    show(target, text)
+    say(text) // the field's described by it too, but the focus has moved on
+  } else if (!text && target.validity.valid) clearFieldError(target)
 })
 
 // Once shown, an error goes as soon as the field is right.

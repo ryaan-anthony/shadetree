@@ -23,9 +23,10 @@ class FormActionsTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1400)
   end
 
-  test "a short form keeps its actions where they are" do
-    visit new_admin_tax_rate_path
-    assert_button "Add rate"
+  test "a short form keeps its actions where they are, Cancel first" do
+    visit new_admin_support_ticket_path
+    assert_selector ".form-actions a + input[type=submit][value=Send]"
+    assert_equal "Cancel", find(".form-actions a").text
     assert_no_selector ".form-actions.is-stuck"
   end
 
@@ -41,6 +42,19 @@ class FormActionsTest < ApplicationSystemTestCase
     email.fill_in(with: "bob@example.com")
     assert_no_selector ".error-text", text: "isn't an email address"
     assert_nil email["aria-invalid"]
+  end
+
+  test "Add client with no name and no way to reach them: both say so under their fields, before it's sent" do
+    visit new_admin_client_path
+    click_on "Add client"
+    assert_selector ".field .error-text", text: "Name can't be blank. Give a name or a company"
+    assert_selector ".field .error-text", text: "Add an email or a phone number so you can reach this client."
+    assert_selector "#field-errors-status", text: "2 things to fix before saving.", visible: :all
+    assert_current_path new_admin_client_path
+
+    fill_in "client_company_name", with: "Brooks Family Trust"
+    find_field("Phone", match: :first).fill_in(with: "5550100100")
+    assert_no_selector ".error-text"
   end
 
   test "an empty required field says so only on submit, under the field, with the focus on it" do

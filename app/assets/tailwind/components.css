@@ -225,15 +225,14 @@
   /* PLT-27: a form's actions (form_actions, which lays them out: Cancel then the Primary, on the
      right). On staff pages the row sticks to the bottom of the screen while the end of the form
      is below it and settles back in place at the end, so it never covers the last field;
-     .is-stuck (form_actions_controller.js) gives it the bar's look while it rides. Its padding is
-     the same either way, so nothing moves when it sticks. */
-  .staff .form-actions { position: sticky; bottom: 0; z-index: 20; padding-block: 0.625rem; }
+     .is-stuck (form_actions_controller.js) gives it the bar's look while it rides; 1px past the
+     edge is how it tells. Its padding is the same either way, so nothing moves when it sticks. */
+  .staff .form-actions { position: sticky; bottom: -1px; z-index: 20; padding-block: 0.625rem; }
   .staff .form-actions.is-stuck {
     margin-inline: -0.75rem; padding-inline: 0.75rem;
     background: color-mix(in srgb, var(--color-surface) 96%, transparent); backdrop-filter: blur(6px);
     border-top: 1px solid var(--color-line);
   }
-  .staff .form-actions-end { height: 1px; }
 
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.875rem 1.125rem; border-bottom: 1px solid var(--color-line); }
