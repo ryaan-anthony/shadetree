@@ -1,0 +1,9 @@
+<%# locals: (choice:) -%>
+<%# QTE-11: one of Mark approved's choices: its words, moved up or down, or removed (list_editor_controller.js). %>
+<li class="flex items-center gap-2" data-list-editor-target="item">
+  <%= text_field_tag "business[approval_choices][]", choice, id: nil, class: "input min-w-0 flex-1", maxlength: Business::APPROVAL_CHOICE_LENGTH,
+                     placeholder: "By text message", aria: { label: "Choice" }, data: { list_editor_target: "field" } %>
+  <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="list-editor#up" aria-label="Move up"><%= icon "arrow-up" %></button>
+  <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="list-editor#down" aria-label="Move down"><%= icon "arrow-down" %></button>
+  <button type="button" class="<%= button_classes(:tertiary, :sm, :icon) %>" data-action="list-editor#remove" aria-label="Remove"><%= icon "x" %></button>
+</li>

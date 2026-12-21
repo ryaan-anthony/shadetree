@@ -16,8 +16,20 @@
                           url: admin_quote_approval_path(quote), class: "space-y-4" do |f| %>
               <%= hidden_field_tag :from, "setup", id: nil if from_setup? %><%# #618: from the checklist, back Home %>
               <%= f.field :signer_name, label: "Who approved", maxlength: 120, required: true %>
-              <%= f.field :message, as: :textarea, label: "How they approved", rows: 3, maxlength: QuoteResponse::MESSAGE_MAX, required: true,
-                          placeholder: "e.g. Approved on the phone on Tuesday" %>
+              <%# QTE-11 (owner, 2026-12-19): one-tap choices fill in the note, which can still be edited; it stays required (QTE-05). %>
+              <% choices = current_business.approval_choices %>
+              <div data-controller="note-choices" class="space-y-2">
+                <% if choices.any? %>
+                  <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="How they approved: choose one, then edit the note if you like" id="approval-choices-list">
+                    <% choices.each do |choice| %>
+                      <button type="button" class="<%= button_classes(:secondary, :sm) %> note-choice" aria-pressed="false" data-action="note-choices#pick" data-note-choices-target="choice"><%= choice %></button>
+                    <% end %>
+                    <% if can?(:business_settings) %><%= link_to "Edit choices", edit_admin_workflow_path(anchor: "approval-choices"), class: "ml-1 text-sm2 font-medium text-ink underline-offset-2 hover:underline", id: "approval-choices-edit" %><% end %>
+                  </div>
+                <% end %>
+                <%= f.field :message, as: :textarea, label: "How they approved", rows: 3, maxlength: QuoteResponse::MESSAGE_MAX, required: true,
+                            placeholder: "e.g. Approved on the phone on Tuesday", data: { note_choices_target: "note", action: "input->note-choices#typed" } %>
+              </div>
               <div class="flex justify-end gap-2">
                 <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Cancel</button>
                 <%= f.submit_button "Mark approved" %>

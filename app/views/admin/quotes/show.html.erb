@@ -161,8 +161,9 @@
         <p><%= Quote::JOB_NEEDS_PROPERTY %> <%= link_to "Create job", new_admin_quote_job_path(quote), class: "font-semibold underline" %></p></div>
     <% end %>
     <% if quote.approved? && quote.recurring? %><%= render "admin/quotes/series", quote:, series: quote.series %>
-    <% elsif quote.approved? && jobs.any? %><%= render "admin/quotes/jobs", quote:, jobs: %><% end %>
-    <% if quote.shows_progress? %><%= render "admin/quotes/progress", quote:, progress: quote.progress(ledger:) %><% end %>
+    <% end %>
+    <%# QTE-11 (owner, 2026-12-19): one card for the work: Progress holds the quote's jobs and each line's job links (the Jobs card went). %>
+    <% if quote.shows_progress? %><%= render "admin/quotes/progress", quote:, progress: quote.progress(ledger:), jobs: %><% end %>
     <% if quote.change_orders.any? || (quote.approved? && quote.shortfall_rows.any?) %><%= render "admin/quotes/change_orders", quote: %><% end %>
     <% if deposits&.any? %><%= render "admin/quotes/deposits", quote:, deposits: %><% end %>
     <%= render "admin/quotes/responses", quote:, sends_by_revision: @sends_by_revision %>

@@ -15,6 +15,34 @@ class Admin::WorkflowTest < ActionDispatch::IntegrationTest
 
   def workflow(requests:, quotes:, **params) = patch(admin_workflow_path, params: { business: { requests_enabled: requests ? "1" : "0", quotes_enabled: quotes ? "1" : "0" }, **params })
 
+  # QTE-11 (owner, 2026-12-19): the choices Mark approved offers, under How you work.
+  test "Recording an approval: a new business's three choices, renamed, reordered, removed and added in one save" do
+    get edit_admin_workflow_path
+    assert_select "#approval-choices h2", "Recording an approval"
+    assert_equal [ "By phone", "In person", "By email" ], css_select("#approval-choices input[name='business[approval_choices][]']").map { _1["value"] }
+    assert_select "#approval-choices template input[name='business[approval_choices][]']"
+
+    patch admin_approval_choices_path, params: { business: { approval_choices: [ "In person", " By phone call ", "", "by PHONE CALL", "On site" ] } }
+    assert_redirected_to edit_admin_workflow_path(anchor: "approval-choices")
+    assert_equal [ "In person", "By phone call", "On site" ], @business.reload.approval_choices
+
+    patch admin_approval_choices_path, params: {}
+    assert_equal [], @business.reload.approval_choices, "all removed: Mark approved just asks for a note"
+
+    patch admin_approval_choices_path, params: { business: { approval_choices: Array.new(9) { "Choice #{_1}" } } }
+    assert_response :unprocessable_content
+    assert_select "#approval-choices-error", /at most 8/
+    assert_equal [], @business.reload.approval_choices
+
+    as_business(@business) { @business.update!(quotes_enabled: false) }
+    get edit_admin_workflow_path
+    assert_select "#approval-choices", 0, "with Quotes off there's nothing to approve"
+  end
+
+  test "only those who change settings edit the choices" do
+    assert_permission_matrix(owner: true, admin: true, technician: false) { patch admin_approval_choices_path, params: { business: { approval_choices: [ "By phone" ] } } }
+  end
+
   test "setup asks how they work after naming the business; skipping keeps everything on" do
     post admin_business_path, params: { business: { name: "Fresh Start Lawns", industry: "landscaping" } }
     assert_redirected_to edit_admin_workflow_path(from: "setup")
