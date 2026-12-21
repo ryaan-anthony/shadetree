@@ -51,7 +51,8 @@ class Admin::InvoiceSendsController < Admin::BaseController
 
   private
 
-  def mailer_for_preview = InvoiceMailer.with(invoice_id: @invoice.id)
+  def mailer_for_preview = InvoiceMailer
+  def preview_params = { invoice_id: @invoice.id }
   def preview_document = @invoice
 
   def set_invoice = @invoice = Invoice.includes(:client, :line_items).find_by_param!(params[:invoice_id])

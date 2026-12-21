@@ -58,7 +58,8 @@ class Admin::QuoteSendsController < Admin::BaseController
 
   private
 
-  def mailer_for_preview = QuoteMailer.with(quote_id: @quote.id)
+  def mailer_for_preview = QuoteMailer
+  def preview_params = { quote_id: @quote.id }
   def preview_document = @quote
 
   # BIL-03, #615: a quote's first send serves its client; at the plan's limit, a quote for a client

@@ -48,7 +48,7 @@
 <% elsif zero_total? && !zero_total_confirmed? %>
   <%# #289: a $0.00 quote waits for "Send it at $0.00" (above). %>
 <% else %>
-<div class="form-split form-split-send" data-controller="email-preview"><%# PLT-30: the email follows the form %>
+<div class="form-split form-split-send" data-controller="email-preview" data-email-preview-retyped-value="<%= request.post? %>"><%# PLT-30: the email follows the form %>
   <%= card title: "Email it", subtitle: "Your message, a button to the quote page, and the PDF attached. Replies come to you." do %>
     <%= form_with model: @form, scope: :quote_send, url: admin_quote_send_path(@quote), method: :post,
                   data: { turbo_confirm_title: confirm_title.(" by email"), turbo_confirm: confirm_send.(" by email"), turbo_confirm_button: ("Send quote" if confirm_send.("")) }.compact do |f| %>
@@ -70,13 +70,13 @@
         <%= f.field :subject, required: true, data: { template_picker_target: "subject", email_preview_target: "subjectField", action: "input->email-preview#update" } %>
         <%= f.field :message, as: :textarea, optional: true, rows: 8, data: { template_picker_target: "message", email_preview_target: "messageField", controller: "autogrow", action: "autogrow#resize resize@window->autogrow#resize input->email-preview#update" } %>
       </div>
-      <%= render "admin/sends/email_preview", document: @quote, form: @form, place: "narrow" %>
+      <%= render "admin/sends/email_preview", document: @quote, place: "narrow" %>
       <%= f.submit_button(@quote.draft? ? "Send quote" : (@quote.approved? ? "Send a copy" : "Send again"), class: "mt-4 w-full sm:w-auto", disabled: !can_send) %>
     <% end %>
   <% end %>
 
   <div class="form-split-aside space-y-4">
-    <%= render "admin/sends/email_preview", document: @quote, form: @form, place: "wide" %><%# PLT-30 (owner, 2026-12-21): beside the form when wide %>
+    <%= render "admin/sends/email_preview", document: @quote, place: "wide" %><%# PLT-30 (owner, 2026-12-21): beside the form when wide %>
     <% unless test_send?(@quote) %><%# #618: a test has no link to hand out %>
     <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone.#{" Getting the link counts the quote as sent." unless @quote.approved?}" do %>
       <% if @link %>

@@ -1,11 +1,10 @@
-<%# locals: (document:, form:, place:) -%>
+<%# locals: (document:, place:) -%>
 <%# PLT-30 (owner, 2026-12-21): the email as the client will get it: the real email (its template
     and layout, EmailPreviewing) in a sandboxed frame, following To, Subject and Message as they're
     typed (email_preview_controller.js). Beside the form on a wide screen (place: "wide"), inside it
     above Send otherwise ("narrow"): one shows at a time. %>
 <% sender = document.details.business %>
 <% path = document.is_a?(Quote) ? email_preview_admin_quote_send_path(document) : email_preview_admin_invoice_send_path(document) %>
-<% src = "#{path}?#{{ to: form.to, subject: form.subject, message: form.message }.compact_blank.to_query}" %>
 <section class="email-preview-<%= place %> <%= place == "wide" ? "card" : "mt-4 border-t border-line pt-4" %>" aria-labelledby="email-preview-h-<%= place %>" id="email-preview-<%= place %>">
   <div class="<%= "card-head" if place == "wide" %>"><%= content_tag(place == "wide" ? :h2 : :h3, "The email", class: place == "wide" ? "card-title" : "section-title", id: "email-preview-h-#{place}") %></div>
   <div class="<%= place == "wide" ? "card-body" : "mt-3" %> space-y-3">
@@ -14,8 +13,13 @@
       <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">To</dt><dd class="min-w-0 break-all text-ink" data-email-preview-target="to"></dd></div>
       <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">Subject</dt><dd class="min-w-0 font-semibold text-ink" data-email-preview-target="subject"></dd></div>
     </dl>
-    <iframe class="email-preview-frame" src="<%= src %>" data-src="<%= path %>" data-email-preview-target="frame" sandbox loading="lazy"
+    <iframe class="email-preview-frame" src="<%= path %>" name="email-preview-frame-<%= place %>" data-email-preview-target="frame" sandbox loading="lazy"
             title="The email's body, as <%= document.client.display_name %> gets it" id="email-preview-frame-<%= place %>"></iframe>
+    <% if place == "wide" %><%# what's typed goes by POST, so it stays out of logs and addresses (outside the Send form: no nesting) %>
+      <%= form_with url: path, method: :post, scope: :quote_send, data: { turbo: false, email_preview_target: "poster" }, hidden: true, id: "email-preview-poster" do |f| %>
+        <%= f.hidden_field :subject, id: nil %><%= f.hidden_field :message, id: nil %>
+      <% end %>
+    <% end %>
     <p class="help">The <%= document.is_a?(Quote) ? "quote" : "invoice" %>'s PDF goes with it. Links in the email work once it's sent.</p>
   </div>
 </section>

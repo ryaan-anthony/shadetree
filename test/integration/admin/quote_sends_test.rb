@@ -38,25 +38,29 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     assert_select ".form-split-aside > #email-preview-wide", 1, "beside the form"
     %w[narrow wide].each do |place|
       assert_select "#email-preview-#{place}", /#{@business.name} via Shadetree/
-      assert_select "#email-preview-#{place} iframe[sandbox][data-email-preview-target=frame][data-src=?]", email_preview_admin_quote_send_path(@quote)
+      assert_select "#email-preview-#{place} iframe[sandbox][data-email-preview-target=frame][src=?]", email_preview_admin_quote_send_path(@quote)
     end
-    src = css_select("#email-preview-frame-wide").first["src"]
-    assert_includes src, "subject="
+    assert_select "#email-preview-wide form#email-preview-poster[method=post][action=?] input[name='quote_send[message]']", email_preview_admin_quote_send_path(@quote)
+    assert_select "form form", 0, "the poster isn't inside the Send form"
 
-    get src
+    get email_preview_admin_quote_send_path(@quote) # the usual wording, to start with
     assert_response :success
     assert_match "Spring cleanup", response.body
     assert_match ">View quote<", response.body
     assert_no_match(/href=/, response.body, "nothing in the preview goes anywhere")
     policy = response.headers["Content-Security-Policy"]
     assert_match(/style-src[^;]*'unsafe-inline'/, policy)
+    assert_no_match(/style-src[^;]*nonce/, policy, "a nonce would switch 'unsafe-inline' off")
     assert_match(/script-src 'none'/, policy)
     assert_match(/frame-ancestors 'self'/, policy)
 
+    # What's typed comes by POST, under names the logs filter.
     assert_no_difference -> { ActionMailer::Base.deliveries.size + as_business(@business) { EmailMessage.count } } do
-      get email_preview_admin_quote_send_path(@quote, message: "Thanks for walking the yard with me.", subject: "Your quote")
+      post email_preview_admin_quote_send_path(@quote), params: { quote_send: { subject: "Your quote", message: "Thanks for walking the yard with me." } }
     end
     assert_match "Thanks for walking the yard with me.", response.body
+    get new_admin_quote_send_path(@quote)
+    assert_match(/frame-src 'self'/, response.headers["Content-Security-Policy"])
   end
 
   test "the send page prefills the client's email, the subject and a message" do

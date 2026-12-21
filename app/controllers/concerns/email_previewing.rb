@@ -15,10 +15,13 @@ module EmailPreviewing
     before_action(only: :email_preview) { request.content_security_policy_nonce_directives = [] }
   end
 
+  # GET draws it with the usual wording (the Send page's to start with); POST with what's typed,
+  # under quote_send[...], a name the logs filter (config/initializers/filter_parameter_logging.rb).
   def email_preview
-    message = mailer_for_preview.with(business_id: current_business.id, preview: true, logo_path: preview_logo_path,
-                                      **params.permit(:to, :subject, :message).to_h.symbolize_keys).sent.message
-    html = (message.html_part || message).body.decoded
+    subject, message = request.post? ? params.fetch(:quote_send, {}).permit(:subject, :message).values_at(:subject, :message) : usual_wording
+    mail = mailer_for_preview.with(**preview_params, business_id: current_business.id, preview: true, logo_path: preview_logo_path,
+                                   subject:, message:).sent.message
+    html = (mail.html_part || mail).body.decoded
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     render html: html.gsub(/\shref="[^"]*"/, "").html_safe, layout: false # rubocop:disable Rails/OutputSafety -- our own mail template
   end
