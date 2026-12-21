@@ -1,0 +1,8 @@
+<%# locals: (total:) -%>
+<%# PLT-28 (owner, 2026-12-19): on a phone, the total and Send stay in a bar at the bottom while you
+    scroll the builder. The total follows the Totals card (quote_builder_controller.js). %>
+<div class="builder-bar" id="builder-bar" data-quote-builder-target="bar">
+  <p class="min-w-0"><span class="block text-sm2 text-muted">Total</span>
+    <span class="money text-lg font-bold text-ink" data-quote-builder-target="barTotal"><%= money(total) %></span></p>
+  <div class="builder-bar-action"><%= yield %></div>
+</div>

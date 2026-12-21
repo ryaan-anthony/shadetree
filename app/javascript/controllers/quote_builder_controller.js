@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
+import { documentTotals, formatMoney, decimal } from "pricing"
 
 // The document builder: quotes (QTE-01) and invoices (PAY-01, scope "invoice"). Lines are rows
 // of the one form; their field names carry their position (quote[lines][3][name]) and are
@@ -20,9 +21,24 @@ import { Turbo } from "@hotwired/turbo-rails"
 // Browsers refuse keepalive bodies over 64 KiB; leave room for headers.
 const KEEPALIVE_LIMIT = 60 * 1024
 
+// PLT-28: a price as the server reads it (Money.parse): "45", "1,250.00", "$12.5"; null for what
+// it would refuse (a decimal comma, letters), so the totals wait for the save to say why.
+function priceCents(text, exponent) {
+  const plain = String(text || "").trim().replace(/^\$/, "").replace(/\s/g, "")
+  if (plain === "") return 0n
+  if (plain.includes(",") && !/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(plain)) return null
+  const value = decimal(plain.replace(/,/g, ""))
+  if (!value) return null
+  const [n, d] = value
+  const scaled = n * 10n ** BigInt(exponent)
+  const sign = scaled < 0n ? -1n : 1n
+  const a = scaled < 0n ? -scaled : scaled
+  return sign * ((2n * a + d) / (2n * d))
+}
+
 export default class extends Controller {
-  static targets = ["form", "line", "lines", "template", "empty", "status", "property", "fallback"]
-  static values = { propertyUrl: String, delay: { type: Number, default: 700 }, scope: { type: String, default: "quote" } }
+  static targets = ["form", "line", "lines", "template", "empty", "status", "property", "fallback", "bar", "barTotal"]
+  static values = { propertyUrl: String, delay: { type: Number, default: 700 }, scope: { type: String, default: "quote" }, pricing: Object }
 
   connect() {
     this.dirty = false
@@ -49,6 +65,136 @@ export default class extends Controller {
       event.returnValue = ""
     }
     window.addEventListener("beforeunload", this.onBeforeUnload)
+    this.keepSaved()
+  }
+
+  // PLT-28 (owner, 2026-12-19; bug #728): the totals keep up with typing, worked out here with the
+  // server's own rules (pricing.js), before the save returns. The save's answer replaces them: the
+  // saved figures win. A refused save puts back the last saved ones (#493). What can't be read
+  // yet (a half-typed price) leaves the figures as they are.
+  liveTotals() {
+    if (!this.hasPricingValue || !this.pricingValue.currency) return
+    const pricing = this.pricingValue
+    const field = (name) => this.formTarget.elements.namedItem(`${this.scopeValue}[${name}]`)
+    const exponent = pricing.currency.exponent
+    const lines = []
+    const keys = []
+    for (const row of this.lineTargets) {
+      const get = (name) => row.querySelector(`[data-field="${name}"]:not([type=hidden])`) || row.querySelector(`[data-field="${name}"]`)
+      const quantity = (get("quantity")?.value || "").trim().replace(/,/g, "")
+      const unitPrice = priceCents(get("unit_price")?.value, exponent)
+      if (!decimal(quantity) || unitPrice === null || unitPrice < 0n || decimal(quantity)[0] < 0n) return
+      const kind = get("discount_kind")?.value
+      const rawDiscount = (get("discount_value")?.value || "").trim()
+      let discount = null
+      if (kind === "percent" && rawDiscount) {
+        if (!decimal(rawDiscount)) return
+        discount = { kind, value: rawDiscount }
+      } else if (kind === "amount" && rawDiscount) {
+        const cents = priceCents(rawDiscount, exponent)
+        if (cents === null) return
+        discount = { kind, value: cents }
+      }
+      const taxable = row.querySelector('input[type=checkbox][data-field="taxable"]')
+      const key = row.dataset.key
+      lines.push({ quantity, unitPrice, discount, share: pricing.lineShares?.[key] || 0, taxRates: taxable?.checked ? (pricing.lineRates?.[key] || pricing.taxRates) : [] })
+      keys.push(key)
+    }
+    for (const credit of pricing.credits || []) lines.push({ ...credit, credit: true })
+
+    let documentDiscount = null
+    const kind = field("discount_kind")?.value
+    const raw = (field("discount_value")?.value || "").trim()
+    if (kind === "percent" && raw) {
+      if (!decimal(raw)) return
+      documentDiscount = { kind, value: raw }
+    } else if (kind === "amount" && raw) {
+      const cents = priceCents(raw, exponent)
+      if (cents === null) return
+      documentDiscount = { kind, value: cents }
+    }
+    const includes = this.formTarget.querySelector(`input[type=checkbox][name="${this.scopeValue}[prices_include_tax]"]`)
+    const pricesIncludeTax = includes ? includes.checked : pricing.pricesIncludeTax
+
+    const rates = Object.fromEntries(Object.entries(pricing.rates || {}).map(([key, rate]) => [key, rate.percent]))
+    let totals
+    try {
+      totals = documentTotals({ lines, discount: documentDiscount, pricesIncludeTax, share: pricing.share || [], prior: pricing.prior || {}, rates })
+    } catch {
+      return
+    }
+    keys.forEach((key, index) => {
+      const cell = document.getElementById(`line-total-${key}`)
+      if (cell) cell.textContent = formatMoney(totals.lines[index].subtotal, pricing.currency)
+    })
+    this.renderTotals(totals, pricesIncludeTax)
+  }
+
+  // As admin/quotes/_totals renders them for staff.
+  renderTotals(totals, pricesIncludeTax) {
+    const list = document.getElementById("quote_totals")
+    if (!list) return
+    const pricing = this.pricingValue
+    const money = (cents) => formatMoney(cents, pricing.currency)
+    const back = BigInt(pricing.chargeBack || 0)
+    const rows = [["Subtotal", money(totals.subtotal)]]
+    const own = totals.discount - totals.share
+    if (own > 0n) rows.push(["Discount", `−${money(own)}`])
+    const share = (totals.share + back < totals.discount + back) ? totals.share + back : totals.discount + back
+    if (share > 0n) rows.push(["Quote discount", `−${money(share)}`])
+    if (back > 0n) rows.push(["Quote discount adjusted for work not done", `+${money(back)}`])
+    const byLabel = new Map()
+    for (const credit of pricing.credits || []) byLabel.set(credit.label, (byLabel.get(credit.label) || 0n) + BigInt(credit.amount))
+    for (const [label, amount] of byLabel) rows.push([label, `−${money(amount)}`, "quote-totals-credit"])
+    for (const tax of totals.taxes) {
+      const rate = pricing.rates[tax.key]
+      const percent = String(rate.percent).includes(".") ? String(rate.percent).replace(/\.?0+$/, "") : String(rate.percent)
+      rows.push([`${rate.name} (${percent}%)${pricesIncludeTax ? " included" : ""}`, money(tax.amount)])
+    }
+    let total = totals.charged
+    for (const credit of pricing.afterTax || []) {
+      rows.push([credit.label, `${credit.sign}${money(BigInt(credit.amount))}`, "quote-totals-credit quote-totals-deposit"])
+      total += BigInt(credit.signed)
+    }
+    rows.push(["Total", money(total), "quote-totals-total"])
+    list.replaceChildren(...rows.map(([term, value, className]) => {
+      const row = document.createElement("div")
+      if (className) row.className = className
+      const dt = document.createElement("dt")
+      dt.textContent = term
+      const dd = document.createElement("dd")
+      dd.className = "money"
+      dd.textContent = value
+      row.append(dt, dd)
+      return row
+    }))
+    this.syncBar()
+  }
+
+  // The phone bar's total is the Totals card's.
+  syncBar() {
+    const total = document.querySelector("#quote_totals .quote-totals-total dd")
+    if (total && this.hasBarTotalTarget) this.barTotalTarget.textContent = total.textContent
+  }
+
+  // The figures as last saved, to put back after a refused save (#493).
+  keepSaved() {
+    const list = document.getElementById("quote_totals")
+    this.saved = list && {
+      totals: list.cloneNode(true),
+      lines: Object.fromEntries(this.lineTargets.map((row) => [row.dataset.key, document.getElementById(`line-total-${row.dataset.key}`)?.textContent]))
+    }
+    this.syncBar()
+  }
+
+  restoreSaved() {
+    if (!this.saved) return
+    document.getElementById("quote_totals")?.replaceWith(this.saved.totals.cloneNode(true))
+    for (const [key, text] of Object.entries(this.saved.lines)) {
+      const cell = document.getElementById(`line-total-${key}`)
+      if (cell && text !== undefined) cell.textContent = text
+    }
+    this.syncBar()
   }
 
   disconnect() {
@@ -67,6 +213,7 @@ export default class extends Controller {
     const target = event.target
     if (target.name?.endsWith("[job_photos][]")) return this.photoTicked()
     if (target.type === "file" || !target.name || target.closest("[data-controller~=catalog-picker]")) return
+    this.liveTotals()
     this.schedule()
   }
 
@@ -211,6 +358,7 @@ export default class extends Controller {
 
   afterRowsChanged(focus) {
     this.renumber()
+    this.liveTotals()
     this.emptyTarget.hidden = this.lineTargets.length > 0
     if (focus) focus.focus()
     this.schedule()
@@ -284,6 +432,16 @@ export default class extends Controller {
       // The builder may have been left meanwhile (another quote has the same target ids).
       if (!formElement.isConnected) return
       if (stream && isStream && !response.redirected) Turbo.renderStreamMessage(stream)
+      // PLT-28: the saved figures, once the stream has drawn them, are the ones to keep; typed on
+      // meanwhile, the live ones follow again. A refused save puts the last saved back.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (response.ok && isStream && !response.redirected) {
+          this.keepSaved()
+          if (this.dirty) this.liveTotals()
+        } else if (response.status === 422) {
+          this.restoreSaved()
+        }
+      }))
       this.conflict = response.status === 409
       this.failed = !response.ok && !this.conflict
       if (response.ok && isStream && !response.redirected) {

@@ -1,0 +1,9 @@
+<%# locals: (quote:, suffix: "") -%>
+<%# PLT-28: the quote builder's Send (or a technician's own action, QTE-07/08), under the total and,
+    on a phone, in the bar at the bottom (suffix: "-bar"). %>
+<% if !own_quotes_only? || can?(:send_own_quotes) %><%# QTE-07: their own drafts, if their role sends them %>
+  <%= link_to new_admin_quote_send_path(quote, from: ("setup" if from_setup?)), class: button_classes(:primary, extra: "w-full"),
+              data: { action: "quote-builder#saveAndGo" } do %><%= icon "send" %> Send quote<% end %><%# #289: the same words as the send page's button %>
+<% else %>
+  <%= render "admin/quotes/review_state", quote:, suffix: %>
+<% end %>

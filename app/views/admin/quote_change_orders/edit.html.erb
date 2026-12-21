@@ -5,7 +5,7 @@
 <% quote = @quote %>
 <% totals = order.totals %>
 <% lines = order.current_line_items %>
-<div data-controller="quote-builder" data-quote-builder-scope-value="change_order" data-quote-builder-property-url-value="<%= property_options_admin_quotes_path %>">
+<div data-controller="quote-builder" data-quote-builder-scope-value="change_order" data-quote-builder-pricing-value="<%= builder_pricing(order).to_json %>" data-quote-builder-property-url-value="<%= property_options_admin_quotes_path %>">
 <% lede = order.work_done? ? "Work #{order.job.number} did beyond quote #{quote.number}, for #{quote.client.display_name} to approve. Changes save as you go." :
                              "A change to #{quote.client.display_name}'s approved quote. Changes save as you go; nothing changes for the client until you send or apply it." %>
 <%= page_header (order.work_done? ? "Extra work done on #{order.job.number}" : "Change quote #{quote.number}"), lede: safe_join([ lede, " ", learn_more(:change_orders, new_tab: true) ]) do %>
