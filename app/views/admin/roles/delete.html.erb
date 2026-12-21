@@ -15,10 +15,10 @@
         <p class="text-sm text-subtle">Nobody has this role. Pending invitations with it become Technician invitations.</p>
         <%= hidden_field_tag :replacement, "technician", id: nil %>
       <% end %>
-      <div class="flex gap-2">
-        <%= submit_tag "Delete role", class: button_classes(:destructive), name: nil %>
+      <%= form_actions do %>
         <%= link_to "Cancel", admin_roles_path, class: button_classes(:tertiary) %>
-      </div>
+        <%= submit_tag "Delete role", class: button_classes(:destructive), name: nil %>
+      <% end %>
     <% end %>
   <% end %>
 </div>

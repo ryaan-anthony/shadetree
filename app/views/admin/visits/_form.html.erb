@@ -94,9 +94,9 @@
     </div>
   <% end %>
   <%= render "admin/visits/notify_client", job: @job, kind: visit.new_record? ? "scheduled" : "changed", id: "notify-client" %>
-  <div class="flex items-center justify-end gap-2">
+  <%= form_actions do %>
     <%# #518: on Change visit, not to be taken for Cancel this visit %>
     <%= link_to (visit.persisted? && !from_schedule? ? "Back to the job" : "Cancel"), (from_schedule? ? back_to_schedule(date: visit.scheduled_on) : admin_job_path(@job)), class: button_classes(:tertiary) %>
     <%= f.submit_button "#{visit.new_record? ? "Schedule" : "Save"} #{@warnings.present? ? "anyway" : "visit"}" %>
-  </div>
+  <% end %>
 <% end %>

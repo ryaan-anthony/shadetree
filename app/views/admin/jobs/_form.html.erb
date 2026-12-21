@@ -65,10 +65,10 @@
   <% end %>
   <%# JOB-13: with Quotes off, the job can repeat (weekly mowing agreed by phone). %>
   <%= render "admin/quotes/series_fields", job: @job, series: @series if @job.repeatable? %>
-  <div class="flex items-center justify-end gap-2">
+  <%= form_actions do %>
     <%= link_to "Cancel", (new_job ? admin_jobs_path : admin_job_path(@job)), class: button_classes(:tertiary) %>
     <%= f.submit_button new_job ? "Create job" : "Save job" %>
-  </div>
+  <% end %>
 <% end %>
 
 <%= render "admin/clients/quick_create", button: false if new_job %>

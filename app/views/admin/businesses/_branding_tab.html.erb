@@ -69,10 +69,10 @@
       </ul>
     <% end %>
 
-    <div class="flex items-center justify-end gap-2">
+    <%= form_actions do %>
       <%= link_to "Cancel", edit_admin_business_path(tab: "branding"), class: button_classes(:tertiary) %>
       <%= f.submit_button "Save branding" %>
-    </div>
+    <% end %>
   </div>
 
   <aside class="form-split-aside sticky-aside" aria-label="Preview">

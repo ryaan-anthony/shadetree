@@ -20,3 +20,16 @@ en:
       confirm: "Confirm"
     field:
       optional: "(optional)"
+    # PLT-27: the kit's error under a field, written in the browser (field_errors.js). %{label}
+    # is the field's label; one and other are what a screen reader hears on submit.
+    field_error:
+      blank: "%{label} can't be blank"
+      email: "%{label} isn't an email address"
+      url: "%{label} isn't a web address"
+      min: "%{label} must be %{count} or more"
+      max: "%{label} must be %{count} or less"
+      too_short: "%{label} is too short (at least %{count} characters)"
+      too_long: "%{label} is too long (at most %{count} characters)"
+      invalid: "%{label} isn't valid"
+      one: "One thing to fix before saving."
+      other: "%{count} things to fix before saving."
