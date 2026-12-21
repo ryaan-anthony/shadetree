@@ -21,8 +21,8 @@ business-details:
   digest: 16f07e96a8f9230c0f4d49dc15719ba369910f5380240539252ff0443ce1bc76
   captured_on: '2026-12-21'
 change-order-builder:
-  digest: cd7681216ed4360ee5f8926bab339227ee22046c10d0c462a275ba8beda93fe5
-  captured_on: '2026-12-19'
+  digest: 66eac189f0937fc00b27fb1b1f8e99604abc81bf0ef18a25c8651aa214f6fa32
+  captured_on: '2026-12-21'
 change-order-client:
   digest: '0832572edc9b1affd52e084d015849da3beab507eb30e504d4c1d9713f226c33'
   captured_on: '2026-12-12'
@@ -57,8 +57,8 @@ erase-client:
   digest: 3c71650897c537bd8f1a0788ed94c2c9ba243dc2024c95af5ff27137b580a5e5
   captured_on: '2026-12-02'
 final-invoice-credit:
-  digest: 0fca8aea77efc07fcec93776cdc641539213ada6b769129dd130db544624ab20
-  captured_on: '2026-12-19'
+  digest: a6c3b2541d66a224e6dd210365a8d42928c037913ce578d81622e711dd842b23
+  captured_on: '2026-12-21'
 home-get-set-up:
   digest: c6960c53e0f3d219d21f1f8944bf12aa245cc7104da5828a4bde568aafe1df12
   captured_on: '2026-12-09'
@@ -72,8 +72,8 @@ import-clients:
   digest: '06175547913c4119e13f88e7e265bc7c88e10eb5558573256a6de01006a1945f'
   captured_on: '2026-12-02'
 invoice-draft:
-  digest: 59ad6e4c9938162b08a725cbf13b3c384c2fd3eef62b5cb2e07a8ceb9e639088
-  captured_on: '2026-12-19'
+  digest: a7abe8b29a29c30994637ceb19679191089bf3aa6d6c5ea18697aa16f08411fc
+  captured_on: '2026-12-21'
 invoice-payments:
   digest: 21ffa179594b5913377974cd979fba0657299019d00a5594bb8290057bf545d2
   captured_on: '2026-12-02'
@@ -129,8 +129,8 @@ progress-summary:
   digest: 25898fe2e0202ce72c0bcdb532ed9041273005daf0303cab3be2201c661b1042
   captured_on: '2026-12-02'
 quote-builder:
-  digest: 9fd18a242d39709939c1371cbf805349f2ecc63f72f7e4986701c3d94434cd68
-  captured_on: '2026-12-19'
+  digest: b0391aa88c93ad0d0c9256bd181ffc0b623b7e36840582014f329cbc1744c843
+  captured_on: '2026-12-21'
 quote-changes-card:
   digest: 6eca780f3ae1a8c19f00b32086bff340dee3b01bd12246c91fb2190830ae527d
   captured_on: '2026-12-02'
@@ -144,8 +144,8 @@ quote-progress-card:
   digest: 7588fcf16a5348c4be8d29e33a19096144b881bbe66e8a9a45431ad729df8afd
   captured_on: '2026-12-19'
 quote-ready-for-review:
-  digest: 78580eb5c25d4d07d95aa76752eebe39285834955ad4bd3853aea78c9aee31a5
-  captured_on: '2026-12-19'
+  digest: 5519310d373f4acb02851bf37ca1cfd7f0f432e2ce237a6daa7a7dd1eaa06113
+  captured_on: '2026-12-21'
 quote-repeat-card:
   digest: 5e58397cb9904649791bd11b977e67b61103719954cbd3dbc0cf2ce0ddf1d2f6
   captured_on: '2026-12-02'
