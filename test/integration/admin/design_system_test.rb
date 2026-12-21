@@ -75,6 +75,7 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
       .map { |(words, _), nodes| "#{words.inspect} shows #{nodes.size} times" }
   end
 
+
   # PLT-27: one order for a form's or a dialog's actions, Cancel then the Primary (or the
   # confirming red button), right-aligned (owner, 2026-12-19). A Cancel with no such button
   # beside it (a dialog's close icon, say) has no order to break.
@@ -590,6 +591,7 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     assert_empty run.(send + create + %(<a class="btn btn-secondary" href="/quotes/1/preview">View as client</a>))
     assert_empty run.(send + "<dialog>#{send}</dialog>")
   end
+
 
   test "PLT-27: the action order check flags Save before Cancel and a row on the left, not a lone Cancel" do
     _, block = CHECKS.fetch(:form_action_order)

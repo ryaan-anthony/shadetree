@@ -56,4 +56,25 @@
     <p>Switching a step off hides it from the menu, Home, the setup checklist, the tour and the buttons for new work. Nothing is deleted, and links to existing requests and quotes still work.</p>
     <% unless setup %><p class="mt-2">With Requests off, your public request page stops taking requests. Automations that start on a switched-off step are paused. <%= learn_more(:workflow) %></p><% end %>
   </aside>
+  <% if !setup && current_business.quotes_on? %>
+    <%# QTE-11 (owner, 2026-12-19): Mark approved's one-tap choices, under How you work. %>
+    <% choices = @business.errors[:approval_choices].any? ? @business.approval_choices : current_business.approval_choices %>
+    <%= form_with url: admin_approval_choices_path, method: :patch, scope: :business, class: "mt-4", id: "approval-choices",
+                  data: { controller: "list-editor", list_editor_max_value: Business::APPROVAL_CHOICES_MAX } do |f| %>
+      <%= card title: "Recording an approval", subtitle: "When a client says yes by phone or in person, Mark approved offers these as one-tap notes. You can still edit the note." do %>
+        <% if @business.errors[:approval_choices].any? %>
+          <p class="error-text mb-3" id="approval-choices-error"><%= icon "alert-circle" %>Choices <%= @business.errors[:approval_choices].to_sentence %></p>
+        <% end %>
+        <ol class="space-y-2" data-list-editor-target="list" aria-label="Choices">
+          <% choices.each do |choice| %><%= render "admin/workflows/approval_choice", choice: %><% end %>
+        </ol>
+        <p class="text-sm2 text-muted" data-list-editor-target="empty" <%= "hidden" if choices.any? %>>No choices: Mark approved asks for a note.</p>
+        <template data-list-editor-target="template"><%= render "admin/workflows/approval_choice", choice: "" %></template>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" class="<%= button_classes(:tertiary, :sm) %>" data-action="list-editor#add" data-list-editor-target="adder"><%= icon "plus" %> Add a choice</button>
+          <%= f.submit_button "Save choices" %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
 </div>

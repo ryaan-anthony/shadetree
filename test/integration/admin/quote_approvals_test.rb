@@ -51,6 +51,31 @@ class Admin::QuoteApprovalsTest < ActionDispatch::IntegrationTest
     assert_select "button", { text: /Mark approved/, count: 0 }
   end
 
+  # QTE-11 (owner, 2026-12-19): one-tap choices fill in the note; Settings → Workflow edits them.
+  test "Mark approved offers the business's choices, and a link to edit them for those who can" do
+    sign_in_owner
+    get admin_quote_path(@quote)
+    assert_select "#approval-choices-list button.note-choice:not([data-picked])", 3
+    assert_equal [ "By phone", "In person", "By email" ], css_select("#approval-choices-list button.note-choice").map { _1.text.squish }
+    assert_select "#approval-choices-edit[href=?]", edit_admin_workflow_path(anchor: "approval-choices")
+    assert_select "#quote-mark-approved textarea[name='quote_response[message]'][required][data-note-choices-target=note]"
+    assert_empty css_select(".page-head .btn-primary").reject { _1.ancestors("dialog").any? }, "a sent quote has no Primary (a dialog's own submit aside)"
+    assert_select "section[aria-labelledby=responses-h] button.btn-secondary[aria-haspopup=dialog]", /Mark approved/
+
+    @business.update!(approval_choices: [])
+    get admin_quote_path(@quote)
+    assert_select "#approval-choices-list", 0, "no choices: it asks for a note as today"
+    assert_select "#quote-mark-approved textarea[required]"
+
+    admin = member_with_role(:admin)
+    @business.update!(approval_choices: [ "By text" ])
+    sign_in admin
+    post switch_admin_business_path, params: { business: @business.uid }
+    get admin_quote_path(@quote)
+    assert_select "#approval-choices-list button", "By text"
+    assert_select "#approval-choices-edit", 1, "Admins change settings too"
+  end
+
   test "a note is required, and an answered quote can't be marked approved" do
     sign_in_owner
     mark_approved(note: "")

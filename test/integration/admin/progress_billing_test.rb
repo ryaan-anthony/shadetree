@@ -457,7 +457,7 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     other = as_business(@business) { Job.from_quote!(@quote.reload, picks: { @quote.line_items.sole.id => "4" }) }
     as_business(@business) { other.reload.complete!(by: users(:one), done: { other.line_items.sole.id => "2" }) }
     get admin_quote_path(@quote)
-    assert_select "#quote-line-jobs td", /#{job.number} 1 \(unscheduled\), #{other.number} 2 of 4 visits done/
+    assert_select "#quote-progress-lines", /In #{job.number}: 1 \(unscheduled\), #{other.number}: 2 of 4 visits done/ # QTE-11
   end
 
   # Review of #571: values, the summary, the percent box and the notices at their edges.

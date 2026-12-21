@@ -8,7 +8,7 @@
 <%= page_header (quote.title || "Quote #{quote.number}"), lede: safe_join([ "#{quote.number} for ", link_to(quote.client.display_name, admin_client_path(quote.client), class: "font-medium text-ink hover:underline"), (" (#{quote.client.company_name})" if quote.client.company_name.present? && quote.client.company_name != quote.client.display_name), (", #{quote.property.one_line}" if quote.property), test_badge(quote.client), location_badge(quote) ].compact) do %>
   <%# PLT-14: the Primary is the next step, then Create invoice; links to them are Secondary.
       JOB-09: Create job opens the picker while work is to do; the jobs are linked, several
-      through the Jobs card. PAY-06's order below. %>
+      through the Progress card (QTE-11). PAY-06's order below. %>
   <% job = jobs.first %>
   <% if quote.recurring? && jobs.any? %><%# JOB-10: the series card lists them %>
     <%= link_to "#series", class: button_classes(:secondary), id: "quote-jobs-link" do %><%= icon "job" %> Visits (<%= jobs.size %>)<% end %>
@@ -163,8 +163,9 @@
         <p><%= Quote::JOB_NEEDS_PROPERTY %> <%= link_to "Create job", new_admin_quote_job_path(quote), class: "font-semibold underline" %></p></div>
     <% end %>
     <% if quote.approved? && quote.recurring? %><%= render "admin/quotes/series", quote:, series: quote.series %>
-    <% elsif quote.approved? && jobs.any? %><%= render "admin/quotes/jobs", quote:, jobs: %><% end %>
-    <% if quote.shows_progress? %><%= render "admin/quotes/progress", quote:, progress: quote.progress(ledger:) %><% end %>
+    <% end %>
+    <%# QTE-11 (owner, 2026-12-19): one card for the work: Progress holds the quote's jobs and each line's job links (the Jobs card went). %>
+    <% if quote.shows_progress? %><%= render "admin/quotes/progress", quote:, progress: quote.progress(ledger:), jobs: %><% end %>
     <% if quote.change_orders.any? || (quote.approved? && quote.shortfall_rows.any?) %><%= render "admin/quotes/change_orders", quote: %><% end %>
     <% if deposits&.any? %><%= render "admin/quotes/deposits", quote:, deposits: %><% end %>
     <%= render "admin/quotes/responses", quote:, sends_by_revision: @sends_by_revision %>

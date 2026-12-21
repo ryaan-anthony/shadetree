@@ -3,7 +3,7 @@ module JobsHelper
   # #496: a visit closed by completing its job reads "Not needed", not "Cancelled".
   def visit_status_badge(visit) = status_badge(:visit, visit.status, ("Not needed" if visit.ended_by_job?))
 
-  # JOB-09: what a job holds of a quote line, on the quote's Jobs card: "10 (scheduled)"; a job
+  # JOB-09: what a job holds of a quote line, on the quote's Progress card (QTE-11): "10 (scheduled)"; a job
   # completed short, what was done of it, with the line's unit (PLT-18): "2 of 10 visits done" (#473).
   def claim_quantity(claim, job, quote_line)
     held = claim.quantity.to_d

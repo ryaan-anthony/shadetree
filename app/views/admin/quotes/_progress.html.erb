@@ -1,13 +1,31 @@
-<%# locals: (quote:, progress: quote.progress) -%>
+<%# locals: (quote:, progress: quote.progress, jobs: []) -%>
 <%# QTE-09: where each line's work stands, in the words the client's page uses, and the work staff
-    mark "Not going ahead" (with a note the client sees) or put back to do. %>
+    mark "Not going ahead" (with a note the client sees) or put back to do.
+    QTE-11 (owner, 2026-12-19): the one card for the work. The quote's jobs, with their status, sit
+    at the top (#jobs, where the header's Jobs link goes), and each line says which jobs hold its
+    work (JOB-09: "J-0002: 6, J-0003: 4"; a job completed short says what was done, #473). %>
+<% claims = JobClaim.where(job_id: jobs.map(&:id)).includes(:job_line_item).group_by(&:quote_line_item_id) %>
+<% by_id = jobs.index_by(&:id) %>
 <%= card title: "Progress", subtitle: (quote.closed? ? "Closed: all done or not going ahead" : progress.done_label), id: "progress", flush: true do %>
+  <% if jobs.any? %>
+    <p class="px-4.5 pt-3 text-sm2 font-semibold text-muted" id="jobs-label">Jobs (<%= jobs.size %>)</p>
+    <ul class="list border-b border-line" aria-labelledby="jobs-label" id="jobs">
+      <% jobs.each do |job| %>
+        <li><%= link_to job.number, admin_job_path(job), class: "font-medium text-ink underline-offset-2 hover:underline" %>
+          <span class="min-w-0 flex-1 truncate text-sm2 text-subtle"><%= job.title %></span><%= job_status_badge(job) %></li>
+      <% end %>
+    </ul>
+  <% end %>
   <ul class="list" aria-label="Where each service stands" id="quote-progress-lines">
     <% progress.rows.each do |row| %>
       <% line = row.line %>
       <li class="items-start" id="progress-line-<%= line.key %>">
         <div class="min-w-0 flex-1">
           <p class="font-medium text-ink"><%= line.name.presence || "Item" %> <span class="text-sm2 font-normal text-muted"><%= work_quantity(line) %></span></p>
+          <% held = Array(claims[line.id]).sort_by(&:job_id).filter_map { |claim| (job = by_id[claim.job_id]) && [ claim, job ] } %>
+          <% if held.any? %>
+            <p class="text-sm2 text-subtle" id="progress-line-<%= line.key %>-jobs">In <%= safe_join(held.map { |claim, job| safe_join([ link_to(job.number, admin_job_path(job), class: "text-ink underline"), ": #{claim_quantity(claim, job, line)}" ]) }, ", ") %></p>
+          <% end %>
           <%= render "client/quotes/progress_parts", row:, progress:, staff: true %>
         </div>
         <% if can?(:office) %>
