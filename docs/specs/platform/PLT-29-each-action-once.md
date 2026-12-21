@@ -29,20 +29,20 @@ I-4a, I-4c). Mockup: [detail-actions](../../mockups/app/detail-actions.html).
 
 ## Acceptance criteria
 
-- [ ] On the quote, job, invoice and client pages each action appears once. Of today's
+- [x] On the quote, job, invoice and client pages each action appears once. Of today's
       doubles, the header's copy stays: "Send again" in the header (not the Sent card),
       "Create invoice" in the Completed banner at the top (not the Invoices card) and
       "Schedule visit" in the header (not the Visits card, which says where it is).
-- [ ] "Void" is Destructive, like "Cancel job"; its dialog is unchanged.
-- [ ] "Cancel job" and "Void" are red items in a "More actions" menu, at 1280 and 360 px,
+- [x] "Void" is Destructive, like "Cancel job"; its dialog is unchanged.
+- [x] "Cancel job" and "Void" are red items in a "More actions" menu, at 1280 and 360 px,
       including Void in the invoice builder while a sent invoice is being revised.
-- [ ] "Create invoice" on a completed job makes the draft straight away, with no confirmation
+- [x] "Create invoice" on a completed job makes the draft straight away, with no confirmation
       and no dialog, whether or not it finishes the quote. How much of the quote's discount to
       apply now is asked on the draft, in its quote discount field. When the draft finishes the
       quote, the field says it applies the rest of the discount and takes off anything billed
       earlier as progress.
-- [ ] Office roles keep these actions; technicians still don't see them.
-- [ ] A design-system check fails when a page shows the same action twice.
+- [x] Office roles keep these actions; technicians still don't see them.
+- [x] A design-system check fails when a page shows the same action twice.
 
 ## Out of scope
 
