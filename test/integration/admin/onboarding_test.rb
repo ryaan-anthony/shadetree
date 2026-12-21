@@ -30,6 +30,27 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "#setup-payments a[href=?]", admin_payment_account_path, "Set up payments"
   end
 
+  # ACC-12 (owner, 2026-12-19): progress and the next step, with the card's green button; "All
+  # steps" holds the rest (and the card's foot); the tour offer's button is Secondary.
+  test "the checklist leads with the next step; All steps opens the rest" do
+    post admin_business_path, params: { business: { name: "Fresh Start Lawns", industry: "landscaping" } }
+    get admin_root_path
+    assert_select "#setup-progress-text", "0 of 6 done"
+    assert_select "#setup-next[data-setup-next=setup-services]", /Next step.*Add your services and prices/m
+    assert_select "#setup-next form[action=?] button.btn-primary", admin_catalog_presets_path, /Add \d+ starter services/
+    assert_select "#setup-checklist details#setup-all-steps:not([open]) summary", /All steps\s*6 to get started, 3 optional/
+    assert_select "#setup-all-steps li.setup-step-next#setup-services .badge", "Next"
+    assert_select "#setup-all-steps #setup-services form button.btn-secondary"
+    assert_select "#setup-all-steps li.setup-step-next", 1
+    assert_select "#tour-offer [data-tour-start].btn-secondary"
+    assert_select ".page-head .btn-primary", 0, "Home still has no page Primary"
+
+    as_business(Business.find_by!(name: "Fresh Start Lawns")) { CatalogItem.create!(name: "Mowing", unit_price: "40") }
+    get admin_root_path
+    assert_select "#setup-next[data-setup-next=setup-client] a.btn-primary[href=?]", new_admin_client_path(from: "setup"), "Add a client"
+    assert_select "#setup-all-steps #setup-services .sr-only", "Done:"
+  end
+
   test "each step opens the real feature and comes back" do
     @business.update!(email: nil)
     get admin_root_path

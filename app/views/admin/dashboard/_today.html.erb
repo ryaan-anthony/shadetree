@@ -34,8 +34,14 @@
            actions: safe_join([ (link_to("Schedule", admin_schedule_path, class: button_classes(:tertiary, :sm)) if can?(:schedule)),
                                 (link_to(admin_my_day_path, class: button_classes(:tertiary, :sm), id: "your-day-link") { safe_join([ "Your day", icon("arrow-right") ], " ") } if can?(:field_work)) ].compact) do %>
     <% if dashboard.todays_visits.empty? %>
-      <%= empty_state title: "Nothing booked today", level: 3, icon: "calendar",
-                      text: (can?(:schedule) ? "Visits booked for today show up here, by person. Book one from the schedule." : "Visits booked for today show up here, by person.") %>
+      <%# ACC-12 (owner, 2026-12-19): a Secondary that opens the schedule, for members who can book. %>
+      <% if can?(:schedule) %>
+        <%= empty_state title: "Nothing booked today", level: 3, icon: "calendar", text: "Visits booked for today show up here, by person." do %>
+          <%= link_to admin_schedule_path, class: button_classes(:secondary), id: "today-schedule-visit" do %><%= icon "plus" %> Schedule a visit<% end %>
+        <% end %>
+      <% else %>
+        <%= empty_state title: "Nothing booked today", level: 3, icon: "calendar", text: "Visits booked for today show up here, by person." %>
+      <% end %>
     <% else %>
       <%# PLT-23: as many people across as fit the card (it may sit beside money owed). %>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
