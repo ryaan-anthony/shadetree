@@ -51,6 +51,7 @@ class SubmitFeedbackTest < ApplicationSystemTestCase
 
     visit new_admin_client_path
     fill_in "Name", with: "Maria Lopez"
+    find_field("Phone", match: :first).fill_in(with: "5550100100") # PLT-27: a way to reach them, or it isn't sent
     execute_script("[...document.querySelectorAll('[type=submit]')].find((b) => (b.value || b.textContent).trim() === 'Add client').setAttribute('data-turbo-submits-with', 'Hang on…')")
     hold_next_submit
     click_on "Add client"

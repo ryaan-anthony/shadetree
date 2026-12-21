@@ -18,3 +18,15 @@ es:
       confirm: "Confirmar"
     field:
       optional: "(opcional)"
+    # PLT-27: the kit's error under a field, written in the browser (field_errors.js).
+    field_error:
+      blank: "%{label} no puede estar vacío"
+      email: "%{label} no es una dirección de correo electrónico"
+      url: "%{label} no es una dirección web"
+      min: "%{label} debe ser %{count} o más"
+      max: "%{label} debe ser %{count} o menos"
+      too_short: "%{label} es demasiado corto (mínimo %{count} caracteres)"
+      too_long: "%{label} es demasiado largo (máximo %{count} caracteres)"
+      invalid: "%{label} no es válido"
+      one: "Hay una cosa que corregir antes de guardar."
+      other: "Hay %{count} cosas que corregir antes de guardar."
