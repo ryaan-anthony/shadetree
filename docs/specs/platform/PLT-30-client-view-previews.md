@@ -31,18 +31,18 @@ Extend the preview pattern to these. Triage:
 
 ## Acceptance criteria
 
-- [ ] Settings → Request form shows a preview beside the fields (below them at 360 px) that
+- [x] Settings → Request form shows a preview beside the fields (below them at 360 px) that
       follows unsaved changes to the intro, and a link that opens the public page.
-- [ ] A draft quote's preview shows the client's Approve and Decline, inert, as a sent quote's
+- [x] A draft quote's preview shows the client's Approve and Decline, inert, as a sent quote's
       preview already does.
-- [ ] A draft quote's preview opens in the same tab as the builder and has a bar, kept in
+- [x] A draft quote's preview opens in the same tab as the builder and has a bar, kept in
       view, with "Back to the quote" (the builder) and "Send quote" (the Send page). With no
       lines, Send quote is off and says why.
-- [ ] The quote and invoice Send pages show the email as the client will get it (the
+- [x] The quote and invoice Send pages show the email as the client will get it (the
       business's branded email with the message, summary, button and PDF), following unsaved
       changes to To, Subject and Message. At 360 px it sits above the Send button.
-- [ ] The preview never records a view, an approval or anything else as the client's.
-- [ ] Empty states: a request form with no intro and a quote with no lines preview as clients
+- [x] The preview never records a view, an approval or anything else as the client's.
+- [x] Empty states: a request form with no intro and a quote with no lines preview as clients
       would see them.
 
 ## Out of scope

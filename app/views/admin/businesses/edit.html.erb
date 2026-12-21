@@ -5,6 +5,7 @@
 <% if tab == "branding" %>
   <%= render "branding_tab" %>
 <% else %>
+  <% settings_form = capture do %>
   <%= form_with model: @business, url: admin_business_path(tab:), method: :patch, class: "form-split space-y-4" do |f| %>
   <%= hidden_field_tag :from, "setup", id: nil if from_setup? %>
   <%= hidden_field_tag :back, back_path, id: nil if back_path %>
@@ -134,5 +135,15 @@
       <% save = { "documents" => "Save documents", "request_form" => "Save request form" }.fetch(tab, "Save business details") %><%# PLT-25 (owner, 2026-12-19) %>
       <%= f.submit_button "#{save}#{" anyway" if @booked_visits.present?}" %>
     <% end %>
+  <% end %>
+  <% end %>
+  <% if tab == "request_form" %>
+    <%# PLT-30 (owner audit, 2026-12-19): the preview beside every card, kept in view, as Branding's (below them on a phone). %>
+    <div class="form-split form-split-lg" data-controller="live-text">
+      <div><%= settings_form %></div>
+      <aside class="form-split-aside sticky-aside" aria-label="Preview"><%= render "request_form_preview", url: public_request_url(@business.handle_was.presence || @business.handle) %></aside>
+    </div>
+  <% else %>
+    <%= settings_form %>
   <% end %>
 <% end %>

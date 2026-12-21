@@ -38,7 +38,7 @@
 <%= render "admin/sends/zero_total", document: @invoice, noun: "invoice", edit_path: edit_admin_invoice_path(@invoice),
            confirm_path: new_admin_invoice_send_path(@invoice, zero_total: ZeroTotalGuard::CONFIRMED) %>
 <% unless zero_total? && !zero_total_confirmed? %><%# #289: a $0.00 invoice waits for "Send it at $0.00" (above) %>
-<div class="form-split">
+<div class="form-split form-split-send" data-controller="email-preview" data-email-preview-retyped-value="<%= request.post? %>"><%# PLT-30: the email follows the form %>
   <%= card title: "Email it", subtitle: "Your message, a button to the invoice page, and the PDF attached. Replies come to you." do %>
     <%= form_with model: @form, scope: :invoice_send, url: admin_invoice_send_path(@invoice), method: :post do |f| %>
       <%= hidden_field_tag :from, "setup", id: nil if from_setup? %>
@@ -47,22 +47,25 @@
         <p class="mb-3 text-sm2 font-medium text-danger" role="alert"><%= error %></p>
       <% end %>
       <% if test_send?(@invoice) %><%# #618: a test goes only to the member's own sign-in email %>
-        <%= f.field :to, as: :email, label: "To", required: true, readonly: true, value: current_user.email, help: "A test goes only to your own sign-in email." %>
+        <%= f.field :to, as: :email, label: "To", required: true, readonly: true, value: current_user.email, help: "A test goes only to your own sign-in email.",
+                  data: { email_preview_target: "toField" } %>
       <% else %>
-      <%= f.field :to, as: :email, label: "To", required: true, autocomplete: "off",
+      <%= f.field :to, as: :email, label: "To", required: true, autocomplete: "off", data: { email_preview_target: "toField", action: "input->email-preview#update" },
                   help: ("#{@invoice.client.display_name} has no email address yet." if @invoice.client.invoice_email.nil?) %>
       <%= f.field :cc, label: "CC", optional: true, help: "Up to #{QuoteSendForm::MAX_CC} addresses, separated by commas." %>
       <% end %>
       <div data-controller="template-picker" class="mt-4 space-y-4">
         <% if @template_choices.to_a.any? %><%= render "admin/shared/template_picker", choices: @template_choices %><% end %>
-        <%= f.field :subject, required: true, data: { template_picker_target: "subject" } %>
-        <%= f.field :message, as: :textarea, optional: true, rows: 8, data: { template_picker_target: "message", controller: "autogrow", action: "autogrow#resize resize@window->autogrow#resize" } %>
+        <%= f.field :subject, required: true, data: { template_picker_target: "subject", email_preview_target: "subjectField", action: "input->email-preview#update" } %>
+        <%= f.field :message, as: :textarea, optional: true, rows: 8, data: { template_picker_target: "message", email_preview_target: "messageField", controller: "autogrow", action: "autogrow#resize resize@window->autogrow#resize input->email-preview#update" } %>
       </div>
+      <%= render "admin/sends/email_preview", document: @invoice, place: "narrow" %>
       <%= f.submit_button(@invoice.revising? ? "Send revision" : (@invoice.draft? ? "Send invoice" : "Send again"), class: "mt-4 w-full sm:w-auto", disabled: !can_send) %>
     <% end %>
   <% end %>
 
   <div class="form-split-aside space-y-4">
+    <%= render "admin/sends/email_preview", document: @invoice, place: "wide" %><%# PLT-30 (owner, 2026-12-21): beside the form when wide %>
     <% unless test_send?(@invoice) %><%# #618: a test has no link to hand out %>
     <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone. Getting the link counts the invoice as sent." do %>
       <% if @link %>

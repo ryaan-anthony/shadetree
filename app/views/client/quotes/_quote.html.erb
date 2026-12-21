@@ -9,6 +9,7 @@
 <%# #581: the business and client as sent (the live records for a draft's preview) %>
 <% details = quote.details(live: preview && quote.draft?) %>
 <% state = quote.client_state %>
+<% state = :awaiting if preview && state.in?(%i[draft revising]) %><%# PLT-30: a draft previews as the client will get it, with Approve and Decline (inert) %>
 <% totals = quote.totals %>
 <% if state == :revising && !preview %>
   <%# QTE-06: a new revision is being prepared; its unfinished edits are never shown. %>
@@ -90,7 +91,7 @@
 <% if quote.approved? && quote.recurring? && quote.persisted? %><%= render "client/quotes/series", quote: %><% end %><%# JOB-10 %>
 
 <article class="client-card quote-doc p-5 sm:p-8">
-  <%= render "client/quotes/document", quote:, totals:, details: %>
+  <%= render "client/quotes/document", quote:, totals:, details:, status: (Quote::STATUS_LABELS.fetch("sent") if preview && quote.editable?) %><%# PLT-30: as the client will see it once sent %>
 </article>
 
 <%= render "client/documents/files", document: quote, file_path: client_link && ->(file, size) { client_quote_file_path(client_link.token, file, size:) } %>

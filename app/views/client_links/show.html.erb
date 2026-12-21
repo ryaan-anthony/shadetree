@@ -7,12 +7,33 @@
       <%= link_to "Back to setup", admin_root_path, class: "font-semibold underline-offset-2 hover:underline" %></p>
   </div>
 <% elsif @preview %>
+  <% if @document.is_a?(Quote) && @document.editable? %>
+    <%# PLT-30 (owner, 2026-12-19): a draft's preview opens in the builder's tab, with a bar kept in
+        view: back to the builder, or on to sending. With no lines there's nothing to send yet. %>
+    <% sendable = @document.line_items.any? %>
+    <% can_send = !own_quotes_only? || can?(:send_own_quotes) %><%# QTE-07: someone whose role doesn't send sees only the way back %>
+    <%# Owner, 2026-12-21: the blue Preview banner itself is the bar (the mockup's), not a second strip. %>
+    <div class="sticky top-0 z-20 -mx-5 mb-4 border-b px-5 py-3 banner-info" id="preview-bar" role="region" aria-label="Preview">
+      <p class="text-sm2"><span class="font-semibold">Preview.</span> This is what your client sees. Previews aren't counted as views.
+        <% if can_send && !sendable %><span id="preview-send-why">Add a line to send it.</span><% end %></p>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <%= link_to edit_admin_quote_path(@document), class: button_classes(:secondary), id: "preview-back" do %><%= icon "arrow-left" %> Back to the quote<% end %>
+        <% if !can_send %>
+        <% elsif sendable %>
+          <%= link_to new_admin_quote_send_path(@document), class: button_classes(:primary), id: "preview-send" do %><%= icon "send" %> Send quote<% end %>
+        <% else %>
+          <button type="button" class="<%= button_classes(:primary) %>" disabled aria-describedby="preview-send-why"><%= icon "send" %> Send quote</button>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
   <div class="banner banner-info mb-4" role="status">
     <%= icon "eye" %>
     <p class="flex-1"><span class="font-semibold">Preview.</span> This is what your client sees. Previews aren't counted as views.
       <% if @document.is_a?(Quote) && !@document.editable? %><%= link_to "Back to the quote", admin_quote_path(@document), class: "font-semibold underline-offset-2 hover:underline" %>
       <% elsif @document.is_a?(Invoice) %><%= link_to "Back to the invoice", @document.editable? ? edit_admin_invoice_path(@document) : admin_invoice_path(@document), class: "font-semibold underline-offset-2 hover:underline" %><% end %></p>
   </div>
+  <% end %>
 <% elsif test_member_viewer? %>
   <%# #618: the member trying it on themselves, as their own client; once answered, back to the checklist's next step. %>
   <% step, label = if @document.is_a?(Quote) && @document.approved? then [ "setup-schedule", "Back to Shadetree: schedule the job" ]
