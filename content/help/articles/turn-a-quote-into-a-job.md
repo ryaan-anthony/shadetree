@@ -79,7 +79,7 @@ and, for each service, which jobs hold its work; each job says which quote it ca
   until it's invoiced. If your crew added something on site, give it a price here. Anything the
   quote doesn't have is listed under **Added during the work** and isn't billed until your client
   approves it in a change order (see [Change a quote after it's approved](change-orders)).
-- Then **Create invoice** bills what was done. See
+- Then **Create invoice**, in the banner that says the job is completed, bills what was done. See
   [Invoice finished work and record a payment](invoice-finished-work).
 
 ## Plans change
@@ -88,7 +88,7 @@ and, for each service, which jobs hold its work; each job says which quote it ca
   earlier, are checked **Done**, even if nobody tapped Start. Later ones aren't checked, and are
   marked "Not needed: job completed". Change any of them before you press **Complete job**. The
   client isn't emailed about visits that weren't needed.
-- **Cancel job** stops a job the client no longer wants, with a reason. Its open visits are
+- **Cancel job**, in the **···** menu, stops a job the client no longer wants, with a reason. Its open visits are
   cancelled too. For a job from a quote, choose what happens to its work: **Rebook later** puts it
   back to do on the quote, and **Not going ahead** marks it as work that won't be done, with a note
   your client sees. See [Show your client how the work is going](quote-progress). You can **Reopen**

@@ -3,7 +3,7 @@ title: Invoice finished work and record a payment
 summary: Bill finished work, send the invoice, record cash and check payments, and fix or take tax off an invoice.
 category: invoices-payments
 topics: [invoices]
-reviewed: 2026-12-19
+reviewed: 2026-12-21
 screenshots:
   - name: invoice-draft
     path: /admin/invoices/:invoice/edit
@@ -21,7 +21,7 @@ what you're paid.
 
 ## Make the invoice
 
-1. Open the finished job and press **Create invoice**. It bills what was done: the amounts you
+1. Open the finished job and press **Create invoice** in the banner at the top. It bills what was done: the amounts you
    confirmed when you completed the job, and anything added on site. If a teammate added a service
    on site at its usual price, the job lists it under **Added during the work**, so
    check it first. On a job from a quote, anything the quote doesn't have is only billed once
@@ -86,7 +86,7 @@ The invoice's **Balance** goes down. When it reaches zero, the invoice is **Paid
 
 - **Revise** reopens a sent invoice as a draft to correct. Until you send the new version, your
   client's link says the invoice is being updated. Press **Send revision** when it's right.
-- **Void** cancels an invoice that shouldn't exist, with a reason. An invoice with payments can't
+- **Void**, in the **···** menu, cancels an invoice that shouldn't exist, with a reason. An invoice with payments can't
   be voided or have its items changed. To change one, first press **Edit payment** under the
   payment to change or delete it, or issue a new invoice for the difference. Your client's page
   shows a deleted payment as removed, and if they'd been emailed a receipt for it, they're told.
