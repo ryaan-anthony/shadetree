@@ -30,6 +30,17 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "#setup-payments a[href=?]", admin_payment_account_path, "Set up payments"
   end
 
+  # PLT-30 (owner audit, 2026-12-19): the request form's settings preview the top of the page,
+  # following the intro as it's typed, with a link to the page itself.
+  test "Settings → Request form previews the page beside the fields" do
+    @business.update!(request_form_intro: "We reply within a day.")
+    get edit_admin_business_path(tab: "request_form")
+    assert_select "form.form-split-wide .request-form-split #request-form-preview", /Request a quote.*We reply within a day\./m
+    assert_select "#business_request_form_intro[data-live-text-target=source]"
+    assert_select "#request-form-preview [data-live-text-target=preview][data-default=?]", "Tell us what you need and #{@business.name} will get back to you."
+    assert_select "#request-preview-open[target=_blank][href=?]", public_request_url(@business.handle)
+  end
+
   test "each step opens the real feature and comes back" do
     @business.update!(email: nil)
     get admin_root_path

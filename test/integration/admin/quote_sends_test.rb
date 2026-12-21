@@ -26,6 +26,20 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     post admin_quote_send_path(@quote), params: { quote_send: { to: "maria@example.com", subject: "Your quote", message: "Hi Maria" }.merge(fields) }
   end
 
+  # PLT-30 (owner, 2026-12-19): the email as the client gets it, above Send, following the form.
+  test "the Send page shows the email: from, to, subject and message from the form, the summary, the button and the PDF" do
+    get new_admin_quote_send_path(@quote)
+    assert_select ".form-split[data-controller~=email-preview]"
+    assert_select "#quote_send_to[data-email-preview-target=toField]"
+    assert_select "#quote_send_subject[data-email-preview-target=subjectField]"
+    assert_select "#quote_send_message[data-email-preview-target=messageField][data-action*='input->email-preview#update']"
+    assert_select "form #email-preview + input[type=submit], form #email-preview ~ input[type=submit]"
+    assert_select "#email-preview", /#{@business.name} via Shadetree/
+    assert_select "#email-preview", /Quote #{@quote.number} · Spring cleanup.*\$180\.00/m
+    assert_select "#email-preview .email-preview-button", "View quote"
+    assert_select "#email-preview", /also attached as a PDF/
+  end
+
   test "the send page prefills the client's email, the subject and a message" do
     get new_admin_quote_send_path(@quote)
     assert_response :success

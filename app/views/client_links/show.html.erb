@@ -7,6 +7,20 @@
       <%= link_to "Back to setup", admin_root_path, class: "font-semibold underline-offset-2 hover:underline" %></p>
   </div>
 <% elsif @preview %>
+  <% if @document.is_a?(Quote) && @document.editable? %>
+    <%# PLT-30 (owner, 2026-12-19): a draft's preview opens in the builder's tab, with a bar kept in
+        view: back to the builder, or on to sending. With no lines there's nothing to send yet. %>
+    <% sendable = @document.line_items.any? %>
+    <div class="sticky top-0 z-20 -mx-4 mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6" id="preview-bar">
+      <%= link_to edit_admin_quote_path(@document), class: "inline-flex items-center gap-1.5 text-sm2 font-semibold text-ink underline-offset-2 hover:underline", id: "preview-back" do %><%= icon "arrow-left", class: "size-4" %> Back to the quote<% end %>
+      <% if sendable %>
+        <%= link_to new_admin_quote_send_path(@document), class: button_classes(:primary), id: "preview-send" do %><%= icon "send" %> Send quote<% end %>
+      <% else %>
+        <span class="flex items-center gap-2"><span class="text-sm2 text-muted" id="preview-send-why">Add a line to send it.</span>
+          <button type="button" class="<%= button_classes(:primary) %>" disabled aria-describedby="preview-send-why"><%= icon "send" %> Send quote</button></span>
+      <% end %>
+    </div>
+  <% end %>
   <div class="banner banner-info mb-4" role="status">
     <%= icon "eye" %>
     <p class="flex-1"><span class="font-semibold">Preview.</span> This is what your client sees. Previews aren't counted as views.

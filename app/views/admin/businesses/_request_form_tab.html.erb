@@ -27,6 +27,8 @@
   <% end %>
 <% end %>
 
+<%# PLT-30 (owner audit, 2026-12-19): a preview beside the fields (below them on a phone) that follows the unsaved intro. %>
+<div class="request-form-split" data-controller="live-text">
 <%= card title: "Request form" do %>
   <div data-controller="dependent">
     <%= f.check :request_form_enabled, label: "Take requests online", hint: "When it's off, the page shows your phone and email instead.",
@@ -38,10 +40,13 @@
   <div class="mt-4">
     <%= f.field :request_form_intro, as: :textarea, label: "Intro", optional: true, rows: 3, maxlength: 500,
                 placeholder: "Tell us what you need and #{@business.name} will get back to you.",
-                help: "Shown at the top of the form. Say how fast you reply, or what to include." %>
+                help: "Shown at the top of the form. Say how fast you reply, or what to include.",
+                data: { live_text_target: "source", action: "input->live-text#update" } %>
   </div>
   <div class="mt-4"><%= f.field :handle, label: "Link name", maxlength: 40, autocapitalize: "none", spellcheck: false,
               help: "Your link is #{public_request_url("name").delete_suffix("name")}<name>. Changing it stops the old link working." %></div>
   <p class="mt-3 text-sm2 text-muted">Services on the form are the ones marked "Show on your request form".
     <%= link_to "Edit services", admin_catalog_items_path, class: "font-medium text-ink underline-offset-2 hover:underline" %></p>
 <% end %>
+<%= render "admin/businesses/request_form_preview", url: %>
+</div>
