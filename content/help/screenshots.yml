@@ -66,8 +66,8 @@ hours-page:
   digest: 2a66daeab012b6d6084d30092b648988472d641bd6a7b805e16bb9d1a4f867e0
   captured_on: '2026-12-19'
 how-you-work:
-  digest: 971cf2c3cb5cf409fba3c5b444ad9af4c47aa5f1c60fa865297c0408bcca8ab6
-  captured_on: '2026-12-09'
+  digest: a456973611ef20899506405814b30149258a304df81484919b37951887b4a7d6
+  captured_on: '2026-12-21'
 import-clients:
   digest: '06175547913c4119e13f88e7e265bc7c88e10eb5558573256a6de01006a1945f'
   captured_on: '2026-12-02'
@@ -135,14 +135,14 @@ quote-changes-card:
   digest: 6eca780f3ae1a8c19f00b32086bff340dee3b01bd12246c91fb2190830ae527d
   captured_on: '2026-12-02'
 quote-changes-requested:
-  digest: fc26b3240b1949b9698c23d128a1e22c039b014c4335849ea515821b9c9c4558
-  captured_on: '2026-12-19'
+  digest: 29973d6e0ac77198c34afb6be16b70160b641dce3a04980a0190206da8f77e75
+  captured_on: '2026-12-21'
 quote-deposits-card:
   digest: 3d71f3c7e0349070be4e3d0cc89e67ef044634c6f4446843b2b4b2c134069aa9
   captured_on: '2026-12-02'
 quote-progress-card:
-  digest: 7588fcf16a5348c4be8d29e33a19096144b881bbe66e8a9a45431ad729df8afd
-  captured_on: '2026-12-19'
+  digest: 1d44c19011e4913ddb1c2b1754a01a21bde5ecbadc4ce3a80f6d96f09e93c4cc
+  captured_on: '2026-12-21'
 quote-ready-for-review:
   digest: 78580eb5c25d4d07d95aa76752eebe39285834955ad4bd3853aea78c9aee31a5
   captured_on: '2026-12-19'
