@@ -40,7 +40,8 @@ class ChangeOrdersSystemTest < ApplicationSystemTestCase
     assert_text "Send change order"
     assert_fits "the send page"
     click_on "Get the link"
-    assert_text "marked as sent"
+    # Its toast goes after 10 seconds, which a slow run can outlast: the link to copy is what stays.
+    assert_button "Copy link"
     link = as_business(@business) { @quote.reload.client_link! }
 
     Capybara.reset_sessions!

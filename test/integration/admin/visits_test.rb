@@ -60,7 +60,10 @@ class Admin::VisitsTest < ActionDispatch::IntegrationTest
 
   test "scheduling a visit from the job page" do
     get admin_job_path(@job)
-    assert_select "#visits a[href=?]", new_admin_job_visit_path(@job), /Schedule visit/
+    # PLT-29 (owner, 2026-12-19): with nothing booked it's the header's, and the card says so.
+    assert_select ".page-head a[href=?]", new_admin_job_visit_path(@job), /Schedule visit/
+    assert_select "#visits a[href=?]", new_admin_job_visit_path(@job), count: 0
+    assert_select "#visits", /Schedule visit, at the top, books the first one/
     get new_admin_job_visit_path(@job)
     assert_select "input#timing-window[checked]"
     assert_select "input[name='visit[duration_hours]'][value='1']"

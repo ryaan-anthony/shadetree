@@ -49,7 +49,9 @@ class Admin::MoneyTrustTest < ActionDispatch::IntegrationTest
     quote = approve(quote_for("Grace Chen"))
     job = as_business(@business) { Job.find_by!(quote:).tap { _1.complete!(by: @owner) } }
     get admin_job_path(job)
-    assert_select "#invoices form[action=?]:not([data-turbo-confirm]) button", admin_job_invoices_path(job), text: /Create invoice/
+    # PLT-29 (owner, 2026-12-19): once, in the Completed banner, with no confirmation
+    assert_select ".banner-success form[action=?]:not([data-turbo-confirm]) button", admin_job_invoices_path(job), text: /Create invoice/
+    assert_select "#invoices form[action=?]", admin_job_invoices_path(job), 0
     as_business(@business) { Invoice.from_job!(job, by: @owner) }
     get admin_job_path(job)
     assert_select "#invoices form[action=?]", admin_job_invoices_path(job), 0

@@ -14,7 +14,12 @@
   <%= link_to preview_admin_invoice_path(invoice), class: button_classes(:secondary), target: "_blank", rel: "noopener" do %><%= icon "eye" %> View as client<% end %>
   <%= render "admin/sends/copy_client_link", document: invoice %>
   <%= link_to pdf_admin_invoice_path(invoice), class: button_classes(:secondary), data: { turbo: false } do %><%= icon "download" %> PDF<% end %>
-  <%= render "void", invoice: invoice if invoice.voidable? %>
+  <% if invoice.voidable? %>
+    <div class="contents" data-controller="modal">
+      <%= menu label: "More actions", class: "menu-boxed", button: { data: { modal_target: "return" } } do %><%= render "void_item" %><% end %>
+      <%= render "void", invoice: %>
+    </div>
+  <% end %>
 <% end %>
 
 <% if invoice.credited_later? && !invoice.payments? %><%# PAY-08: Void waits for the invoice that credits it %>
