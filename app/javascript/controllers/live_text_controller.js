@@ -6,6 +6,7 @@ export default class extends Controller {
   static targets = ["source", "preview"]
 
   update() {
+    if (!this.hasPreviewTarget) return // requests off: the preview shows phone and email
     const text = this.sourceTarget.value.trim()
     this.previewTarget.textContent = text || this.previewTarget.dataset.default
   }

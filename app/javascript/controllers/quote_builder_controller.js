@@ -149,7 +149,7 @@ export default class extends Controller {
     if (!custom) fixed.querySelector("#invoice_due_text").textContent = "…"
   }
 
-  // Preview as client: save first, so the preview shows the latest. The tab opens at once
+  // Preview as client: save first, so the preview shows the latest. A new tab opens at once
   // (popup blockers allow that only during the click) and is pointed at the preview after.
   // Saves first, then opens the preview: in a new tab when the link says so (an invoice), else in
   // this one (PLT-30: a quote's, whose bar comes back here).
@@ -161,7 +161,7 @@ export default class extends Controller {
     if (this.dirty) this.save()
     await this.saving
     if (tab) tab.location = href
-    else window.location = href
+    else if (!this.dirty && !this.conflict && !this.failed) { this.leaving = true; Turbo.visit(href) } // as saveAndGo
   }
 
   addFromCatalog(event) {

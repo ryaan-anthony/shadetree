@@ -3,7 +3,8 @@
     Send button: the business's branded email with the message, the summary, the button and
     the PDF. To, Subject and Message follow what's typed (email_preview_controller.js); the rest
     is what the email puts there (quote_mailer/sent, invoice_mailer/sent). %>
-<% branding = current_business.branding %>
+<% sender = document.details.business %><%# as the email shows it: the business as the document was sent (#581) %>
+<% branding = sender.branding %>
 <% quote = document.is_a?(Quote) %>
 <% amount, meta = if quote
      [ document.totals.total, ("Valid until #{l(document.expires_on)}" if document.expires_on && !document.approved?) ]
@@ -11,17 +12,17 @@
      [ document.balance, ("#{document.payments? ? "Balance due" : "Due"} #{l(document.due_on)}" if document.shows_due_date?) ]
    end %>
 <section class="mt-4 space-y-3 border-t border-line pt-4" aria-labelledby="email-preview-h" id="email-preview">
-  <h3 class="text-sm2 font-semibold text-ink" id="email-preview-h">The email</h3>
+  <h3 class="section-title" id="email-preview-h">The email</h3>
   <div class="space-y-3">
     <dl class="text-sm2">
-      <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">From</dt><dd class="min-w-0 text-ink"><%= current_business.name %> via Shadetree</dd></div>
+      <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">From</dt><dd class="min-w-0 text-ink"><%= sender.name %> via Shadetree</dd></div>
       <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">To</dt><dd class="min-w-0 break-all text-ink" data-email-preview-target="to"></dd></div>
       <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">Subject</dt><dd class="min-w-0 font-semibold text-ink" data-email-preview-target="subject"></dd></div>
     </dl>
     <div class="email-preview" aria-label="The email's body, as the client sees it" role="group">
       <div class="email-preview-head">
         <% if branding.logo? %>
-          <%= image_tag url_for(branding.logo(:email)), alt: current_business.name, class: "h-8 w-auto" %>
+          <%= image_tag url_for(branding.logo(:email)), alt: sender.name, class: "h-8 w-auto" %>
         <% else %>
           <span class="email-preview-initials <%= inline_style("background: #{branding.button_color}; color: #{branding.button_ink}") %>"><%= branding.initials %></span>
         <% end %>
@@ -30,12 +31,13 @@
         <div class="space-y-3" data-email-preview-target="message" data-empty="(No message: the summary and the button follow.)"></div>
         <div class="rounded-control border border-line p-3">
           <p class="text-sm2 text-muted"><%= quote ? "Quote" : document.kind_label %> <%= document.number %><%= " · #{document.title}" if document.title %></p>
-          <p class="mt-1 text-xl font-bold text-ink"><%= money(amount) %></p>
+          <p class="figure mt-1"><%= money(amount) %></p>
           <% if meta %><p class="text-sm2 text-muted"><%= meta %></p><% end %>
         </div>
-        <span class="email-preview-button <%= inline_style("background: #{branding.button_color}; color: #{branding.button_ink}") %>">View <%= quote ? "quote" : document.kind_label.downcase %></span>
-        <p class="text-sm2 text-muted">The <%= quote ? "quote" : document.kind_label.downcase %> is also attached as a PDF.</p>
+        <span class="email-preview-button <%= inline_style("background: #{branding.button_color}; color: #{branding.button_ink}") %>"><%= quote ? "View quote" : (document.online_payable? ? "View and pay" : "View invoice") %></span>
+        <p class="text-sm2 text-muted">The <%= quote ? "quote" : "invoice" %> is also attached as a PDF.</p>
       </div>
     </div>
   </div>
 </section>
+<%= inline_styles_tag %>

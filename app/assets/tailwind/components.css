@@ -224,9 +224,6 @@
 
   /* PLT-30: Settings → Request form: the fields with a live preview beside them from 1024px,
      below them on a phone; the form widens to make room. */
-  .staff .form-split.form-split-wide { max-width: 64rem; }
-  .staff .request-form-split { display: grid; gap: 1rem; align-items: start; }
-  @media (min-width: 64rem) { .staff .request-form-split { grid-template-columns: minmax(0, 1fr) 20rem; } }
 
   /* PLT-30: the Send page's email preview, laid out like the client's email (layouts/mailer_client). */
   .staff .email-preview { border-radius: var(--radius-card); background: var(--color-sunken); padding: 0.75rem; }

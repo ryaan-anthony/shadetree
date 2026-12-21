@@ -35,7 +35,7 @@ class Admin::OnboardingTest < ActionDispatch::IntegrationTest
   test "Settings → Request form previews the page beside the fields" do
     @business.update!(request_form_intro: "We reply within a day.")
     get edit_admin_business_path(tab: "request_form")
-    assert_select "form.form-split-wide .request-form-split #request-form-preview", /Request a quote.*We reply within a day\./m
+    assert_select ".form-split-lg[data-controller=live-text] > aside.sticky-aside #request-form-preview", /Request a quote.*We reply within a day\./m
     assert_select "#business_request_form_intro[data-live-text-target=source]"
     assert_select "#request-form-preview [data-live-text-target=preview][data-default=?]", "Tell us what you need and #{@business.name} will get back to you."
     assert_select "#request-preview-open[target=_blank][href=?]", public_request_url(@business.handle)
