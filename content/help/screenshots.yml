@@ -159,7 +159,7 @@ record-a-payment:
   digest: 5789b3d837f20b416d4a2ffefccb4557f578568dcf6241a803e4113d3505d6a7
   captured_on: '2026-12-19'
 request-form-settings:
-  digest: 3b4eb638d153a79ded746209bc7d5454276721d6146587f7190ef5b025753cd3
+  digest: 58d93fe572cf24bf3809afe10eb0fdfd9032914db147a20e0da6882445618928
   captured_on: '2026-12-21'
 request-page:
   digest: 20bf9083f10a98bec72baaab988d2b210292bf6a65a15c347ca2089725aa84b1
