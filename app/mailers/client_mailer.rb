@@ -56,7 +56,7 @@ class ClientMailer < ApplicationMailer
     @sender = @details.business
     @branding = @sender.branding
     @contact = @details.contact
-    @link = ClientLink.new(token: "preview")
+    @link = Struct.new(:token).new("preview") # a stand-in: the preview has no link (its links are removed)
     @logo_url = params[:logo_path]
     @note = params[:message].to_s
     mail(to: params[:to].presence || "client", subject: params[:subject].presence || self.class.default_subject(document))
