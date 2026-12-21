@@ -43,7 +43,7 @@
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
   <div class="min-w-0 space-y-6">
-    <% if invoice.sends.any? %><%= render "sent_panel", invoice: %><% end %>
+    <% if invoice.sends.any? %><%= render "sent_panel", invoice:, resend_in_warning: undelivered.present? && invoice.sendable? && can?(:office) %><% end %>
     <%# PLT-23: the summary as a figure strip, what it bills under it (#434). %>
     <section class="card" aria-label="Summary">
       <dl class="figures figures-pairs" id="invoice-summary">

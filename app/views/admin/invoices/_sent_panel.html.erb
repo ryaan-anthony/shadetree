@@ -1,4 +1,4 @@
-<%# locals: (invoice:) -%>
+<%# locals: (invoice:, resend_in_warning: false) -%>
 <%# A sent invoice, for staff (PAY-02): when and how it went out, what became of each email, send
     again. An undelivered latest email is warned about above the page (admin/sends/_delivery_warning). %>
 <section class="card card-body" aria-labelledby="sent-panel-h">
@@ -10,7 +10,8 @@
         <p class="mt-0.5 text-sm2 text-muted" id="sent-panel-when"><%= local_time(invoice.sent_at) if invoice.sent_at %><%= " by #{invoice.sent_by.full_name}" if invoice.sent_by %></p>
       <% end %>
     </div>
-    <% if invoice.sendable? %>
+    <%# Owner, 2026-12-21: while the latest email bounced, Resend in its warning is the way to send again. %>
+    <% if invoice.sendable? && !resend_in_warning %>
       <%= link_to new_admin_invoice_send_path(invoice), class: button_classes(:secondary, :sm) do %><%= icon "send" %> Send again<% end %>
     <% end %>
   </div>
