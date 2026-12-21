@@ -59,7 +59,7 @@ class Admin::QuoteApprovalsTest < ActionDispatch::IntegrationTest
     assert_equal [ "By phone", "In person", "By email" ], css_select("#approval-choices-list button.note-choice").map { _1.text.squish }
     assert_select "#approval-choices-edit[href=?]", edit_admin_workflow_path(anchor: "approval-choices")
     assert_select "#quote-mark-approved textarea[name='quote_response[message]'][required][data-note-choices-target=note]"
-    assert_select ".page-head .btn-primary", 0, "a sent quote has no Primary"
+    assert_empty css_select(".page-head .btn-primary").reject { _1.ancestors("dialog").any? }, "a sent quote has no Primary (a dialog's own submit aside)"
     assert_select "section[aria-labelledby=responses-h] button.btn-secondary[aria-haspopup=dialog]", /Mark approved/
 
     @business.update!(approval_choices: [])
