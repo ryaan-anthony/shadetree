@@ -3,6 +3,7 @@
 class InvoiceMailer < ClientMailer
   def sent
     @invoice = Invoice.find(params[:invoice_id])
+    return preview_document(@invoice) if preview? # PLT-30
     subject = params[:subject].presence || self.class.default_subject(@invoice)
     # Revised or voided before it went out: never email unfinished edits or a void invoice.
     if @invoice.draft? || @invoice.void? || (params[:revision] && params[:revision] != @invoice.revision)

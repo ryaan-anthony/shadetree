@@ -308,6 +308,27 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
     assert_select "body", /Thanks!/
   end
 
+  # PLT-30 (owner, 2026-12-19): a draft previews as the client gets it, Approve and Decline inert,
+  # with a bar back to the builder or on to Send; with no lines, Send says why it's off.
+  test "a draft's preview has the client's buttons (inert) and a bar back to the quote or on to Send" do
+    quote = draft
+    get preview_admin_quote_path(quote)
+    assert_select "#preview-bar #preview-back[href=?]", edit_admin_quote_path(quote), /Back to the quote/
+    assert_select "#preview-bar button.btn-primary[disabled][aria-describedby=preview-send-why]", /Send quote/
+    assert_select "#preview-send-why", "Add a line to send it."
+    # Owner, 2026-12-21: the blue Preview banner is the bar: one strip, not two.
+    assert_select "#preview-bar.banner-info[role=region][aria-label=Preview]", /Preview\. This is what your client sees/
+    assert_select ".banner", { text: /Previews aren't counted/, count: 0 }
+
+    patch admin_quote_path(quote), params: builder_params(quote, lines: [ { key: "k1", name: "Mowing", quantity: "1", unit_price: "45" } ])
+    get preview_admin_quote_path(quote)
+    assert_select "#preview-bar a#preview-send.btn-primary[href=?]", new_admin_quote_send_path(quote), /Send quote/
+    assert_select "#quote-actions [inert]", /Approve/
+    assert_select "#quote-actions [inert]", /Decline/
+    get edit_admin_quote_path(quote)
+    assert_select "a[href=?]:not([target])", preview_admin_quote_path(quote), /Preview as client/
+  end
+
   test "deleting a draft" do
     quote = draft
     delete admin_quote_path(quote)

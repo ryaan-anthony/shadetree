@@ -159,7 +159,7 @@ record-a-payment:
   digest: 5789b3d837f20b416d4a2ffefccb4557f578568dcf6241a803e4113d3505d6a7
   captured_on: '2026-12-19'
 request-form-settings:
-  digest: 24bc079fd7b84956c546088a33e9c47dc88f328427875234e706c176d670137e
+  digest: 58d93fe572cf24bf3809afe10eb0fdfd9032914db147a20e0da6882445618928
   captured_on: '2026-12-21'
 request-page:
   digest: 20bf9083f10a98bec72baaab988d2b210292bf6a65a15c347ca2089725aa84b1
@@ -177,8 +177,8 @@ schedule-week:
   digest: 92a3f4c3ce539e47059e77bc40f2b4b4e99b93803467d2aea4cbaa443fd9101a
   captured_on: '2026-12-21'
 send-quote-page:
-  digest: 696c22faa5126867e67cfcbf3e912271d476106fccc9e73236338544870ed10b
-  captured_on: '2026-12-19'
+  digest: a09b9b8716f01f091d0617c42cacf541fba7480a5ac8edea8ab3e84f1f8404f1
+  captured_on: '2026-12-21'
 services-list:
   digest: 16ac71af779727b4e07f87020846d8e673cabbbfec26f88b716f09f22850f7e4
   captured_on: '2026-12-12'

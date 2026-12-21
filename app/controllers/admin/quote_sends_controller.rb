@@ -8,6 +8,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   include ZeroTotalGuard
   include ClientAllowance
   include TestSendGuard
+  include EmailPreviewing
 
   requires_permission :office
   include OwnQuoteAccess
@@ -56,6 +57,10 @@ class Admin::QuoteSendsController < Admin::BaseController
   end
 
   private
+
+  def mailer_for_preview = QuoteMailer
+  def preview_params = { quote_id: @quote.id }
+  def preview_document = @quote
 
   # BIL-03, #615: a quote's first send serves its client; at the plan's limit, a quote for a client
   # not yet served this period waits. Resends and revisions of quotes already sent never count.

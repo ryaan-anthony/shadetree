@@ -83,7 +83,8 @@ and set how often. Price the quote for one visit. See [Repeat work on a schedule
 ## Check it, then send it
 
 - The word **Saved** at the top tells you your changes are kept.
-- **Preview as client** opens the quote exactly as your client will see it, in a new tab.
+- **Preview as client** opens the quote exactly as your client will see it, with **Approve** and
+  **Decline** shown but off. A bar at the top takes you **Back to the quote**, or on to **Send quote**.
 - The **···** menu has **Download PDF**, and **Delete draft** if you don't need it.
 
 When it's ready, press **Send quote**. See
