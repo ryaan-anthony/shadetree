@@ -71,7 +71,8 @@ class GuidedTourBrowserTest < ApplicationSystemTestCase
 
     assert_selector "#tour-pointing", text: "Pointing at: Set up your business", visible: :all
     page.send_keys(:f6) # into the checklist: its first link, never Hide
-    assert evaluate_script("document.activeElement.closest('#setup-services') !== null"), "the first step's link or button (#289: services first)"
+    # ACC-12: the first step's button is the checklist's Next step, out in the open.
+    assert evaluate_script("document.activeElement.closest('[data-setup-next=setup-services]') !== null"), "the first step's link or button (#289: services first)"
     page.send_keys(:f6)
     assert_equal "tour", focused_id
 
@@ -97,7 +98,7 @@ class GuidedTourBrowserTest < ApplicationSystemTestCase
     tab_to "Next: Add your services and prices"
     page.send_keys(:enter)
     assert_no_selector "#tour", visible: true
-    assert evaluate_script("document.activeElement.closest('#setup-services') !== null"), "focus lands on the step (#289: services first)"
+    assert evaluate_script("document.activeElement.closest('[data-setup-next=setup-services]') !== null"), "focus lands on the step (#289: services first; ACC-12: its Next step)"
     wait_for_status "finished"
     assert_equal "settings", @membership.tour_stop
   end
@@ -171,6 +172,7 @@ class GuidedTourBrowserTest < ApplicationSystemTestCase
     assert_equal "H1", evaluate_script("document.activeElement.tagName"), "started with the page, so focus goes to its heading"
 
     start_from_help
+    find("#setup-all-steps > summary").click # ACC-12: the other steps are under All steps
     within("#setup-client") { click_on "Add a client" } # nothing covers or blocks the page
     assert_current_path new_admin_client_path(from: "setup")
   end
