@@ -13,7 +13,8 @@ class FormActionsTest < ApplicationSystemTestCase
     page.current_window.resize_to(360, 640)
     visit new_admin_client_path
     bar = find(".form-actions.is-stuck")
-    assert_operator evaluate_script("arguments[0].getBoundingClientRect().bottom", bar), :<=, evaluate_script("window.innerHeight")
+    # It rides 1px past the screen's edge (that's how it tells it's riding).
+    assert_in_delta evaluate_script("window.innerHeight") + 1, evaluate_script("arguments[0].getBoundingClientRect().bottom", bar), 1
     assert_equal [ "Cancel", "Add client" ], bar.all("a, button, input[type=submit]").map { _1.text.presence || _1.value }
 
     execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
