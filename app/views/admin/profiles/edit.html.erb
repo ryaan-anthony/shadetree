@@ -45,8 +45,8 @@
     </div>
   <% end %>
 
-  <div class="flex flex-wrap gap-2">
-    <%= f.submit_button "Save profile" %>
+  <%= form_actions do %>
     <%= link_to "Cancel", (own ? admin_root_path : admin_team_path), class: button_classes(:tertiary) %>
-  </div>
+    <%= f.submit_button "Save profile" %>
+  <% end %>
 <% end %>

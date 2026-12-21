@@ -27,20 +27,20 @@ S-4b, P-3a, P-3c, C-2c, Q-5b). Mockup:
 
 ## Acceptance criteria
 
-- [ ] Whenever a staff form's own actions are scrolled out of view, its actions stay in view
+- [x] Whenever a staff form's own actions are scrolled out of view, its actions stay in view
       in a bar at the bottom, at 1280 and 360 px, and never cover the last field or the help
       text. This covers at least Add and Edit client, Settings → Business, Documents and
       Request form, and Schedule a visit.
-- [ ] A short form keeps its actions where they are today.
-- [ ] Every staff form and dialog puts its actions in one order and alignment, Cancel then the
+- [x] A short form keeps its actions where they are today.
+- [x] Every staff form and dialog puts its actions in one order and alignment, Cancel then the
       Primary on the right, including the email template, role, automation, profile and
       support forms.
-- [ ] A field with a bad format (an email, say) shows the kit's error under the field when you
+- [x] A field with a bad format (an email, say) shows the kit's error under the field when you
       leave it. An empty required field shows its error only on submit. On submit, every
       problem, including an empty required field, shows the kit's error under its field. The
       browser's own bubble never shows. Errors are announced to screen readers.
-- [ ] Server-side errors still show as they do today, in the same place.
-- [ ] A design-system check fails when a form's actions break the order.
+- [x] Server-side errors still show as they do today, in the same place.
+- [x] A design-system check fails when a form's actions break the order.
 
 ## Out of scope
 
