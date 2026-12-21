@@ -66,6 +66,7 @@
     <% if (tour = guided_tour_here) %><%= render "layouts/app/tour", tour: %><% end %><%# ACC-08 %>
     <%= flash_toasts %>
     <%= render "components/confirm_dialog" %>
+    <%= render "components/field_error" %>
     <%= inline_styles_tag %>
   </body>
 </html>

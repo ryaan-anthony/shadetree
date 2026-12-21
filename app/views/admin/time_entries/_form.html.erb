@@ -36,8 +36,8 @@
       <p class="help mt-0">Times in <%= time_zone_label(zone) %>.<% if (fix = time_zone_fix(zone)) %> <%= fix %><% end %><%= " Hours only: the office sees what they bill." unless office %></p>
     </div>
   <% end %>
-  <div class="flex flex-wrap justify-end gap-2">
+  <%= form_actions do %>
     <%= link_to "Cancel", (office && params[:back] != "visit" ? admin_job_path(job, anchor: "job-time") : admin_my_visit_path(entry.visit || job.visits.first, anchor: "visit-time")), class: button_classes(:tertiary) %>
     <%= f.submit_button(entry.new_record? ? "Add time" : "Save changes") %>
-  </div>
+  <% end %>
 <% end %>

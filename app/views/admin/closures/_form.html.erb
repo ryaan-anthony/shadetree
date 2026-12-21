@@ -23,8 +23,8 @@
       <% if (error = @closure.errors.full_messages_for(:repeats_yearly).first) %><p class="error-text"><%= icon "alert-circle" %><%= error %></p><% end %>
     </div>
   <% end %>
-  <div class="flex items-center justify-end gap-2">
+  <%= form_actions do %>
     <%= link_to "Cancel", hours_path, class: button_classes(:tertiary) %>
     <%= f.submit_button "#{@closure.persisted? ? "Save closure" : "Add closure"}#{" anyway" if @booked_visits.present?}" %>
-  </div>
+  <% end %>
 <% end %>

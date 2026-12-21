@@ -1,0 +1,7 @@
+<%# PLT-27: field_errors.js puts this icon and these words in the kit's error under a field, and says how many there are in the status. %>
+<template id="field-error"
+          data-blank="<%= t(".blank") %>" data-email="<%= t(".email") %>" data-url="<%= t(".url") %>"
+          data-min="<%= t(".min") %>" data-max="<%= t(".max") %>" data-too-short="<%= t(".too_short") %>"
+          data-too-long="<%= t(".too_long") %>" data-invalid="<%= t(".invalid") %>"
+          data-one="<%= t(".one") %>" data-other="<%= t(".other") %>"><%= icon "alert-circle" %></template>
+<p id="field-errors-status" class="sr-only" role="status" aria-live="polite"></p>

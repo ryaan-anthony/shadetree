@@ -56,10 +56,10 @@
       <%= render "admin/request_follow_ups/fields", f: ff, follow_up: @follow_up, optional: true %>
     <% end %>
   <% end %>
-  <div class="flex justify-end gap-2">
+  <%= form_actions do %>
     <%= link_to "Cancel", admin_service_requests_path, class: button_classes(:tertiary) %>
     <%= f.submit_button "Log request#{" anyway" if @warnings.present?}" %>
-  </div>
+  <% end %>
 <% end %>
 <%# #289: what happens next, beside the form on wide screens (after it on phones: it's guidance, not data) %>
 <aside class="form-split-aside" aria-labelledby="request-next-h">
