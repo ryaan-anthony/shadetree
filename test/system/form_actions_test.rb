@@ -10,22 +10,22 @@ class FormActionsTest < ApplicationSystemTestCase
   end
 
   test "a long form's actions ride at the bottom of the screen until the end of the form reaches them" do
-    resize_to(360, 640)
+    page.current_window.resize_to(360, 640)
     visit new_admin_client_path
     bar = find(".form-actions.is-stuck")
     assert_operator evaluate_script("arguments[0].getBoundingClientRect().bottom", bar), :<=, evaluate_script("window.innerHeight")
-    assert_equal [ "Cancel", "Add client" ], bar.all("a, button").map(&:text)
+    assert_equal [ "Cancel", "Add client" ], bar.all("a, button, input[type=submit]").map { _1.text.presence || _1.value }
 
     execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
     assert_no_selector ".form-actions.is-stuck"
     assert_selector ".form-actions", text: "Add client"
   ensure
-    resize_to(1400, 1400)
+    page.current_window.resize_to(1400, 1400)
   end
 
   test "a short form keeps its actions where they are" do
     visit new_admin_tax_rate_path
-    assert_selector "form .btn-primary", text: "Add rate"
+    assert_button "Add rate"
     assert_no_selector ".form-actions.is-stuck"
   end
 

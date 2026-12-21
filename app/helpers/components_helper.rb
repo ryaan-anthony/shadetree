@@ -39,7 +39,7 @@ module ComponentsHelper
   def form_actions(**attributes, &block)
     data = attributes.delete(:data).to_h
     classes = attributes.delete(:class)
-    tag.div(**attributes, class: token_list("form-actions", classes),
+    tag.div(**attributes, class: token_list("form-actions flex flex-wrap items-center justify-end gap-2", classes),
                           data: data.merge(controller: token_list("form-actions", data[:controller])), &block)
   end
 
