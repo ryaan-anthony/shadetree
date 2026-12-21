@@ -287,7 +287,7 @@ export default class extends Controller {
     const lock = this.formTarget.querySelector(`#${this.scopeValue}_lock_version`)
     if (lock && form.elements.lock_version) form.elements.lock_version.value = lock.value
     this.leaving = true // #289: saved; the page this submit leads to isn't held by the leave guard
-    form.requestSubmit(button)
+    form.requestSubmit(button.isConnected ? button : undefined) // a save may have drawn the button again meanwhile
   }
 
   // Download PDF: save first, so the PDF has the latest.

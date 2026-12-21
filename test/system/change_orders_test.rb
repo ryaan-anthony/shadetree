@@ -36,7 +36,7 @@ class ChangeOrdersSystemTest < ApplicationSystemTestCase
     fill_in "line-qty-t", with: "12"
     within("#change-order-what") { assert_text "10 to 12" }
     assert_fits "the change builder"
-    click_on "Send to client"
+    within("#builder-bar") { click_on "Send to client" } # PLT-28: on a phone, in the bar with the total
     assert_text "Send change order"
     assert_fits "the send page"
     click_on "Get the link"
