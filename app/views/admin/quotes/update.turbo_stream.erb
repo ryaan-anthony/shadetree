@@ -7,6 +7,8 @@
     <%= turbo_stream.update "line-name-note-#{line.key}", "" if line.name.present? %><%# #493: named now %>
   <% end %>
   <%= turbo_stream.remove_all("[data-flash=line-names]") if @quote.unnamed_lines_problem.nil? %><%# #590: the refused send's toast goes once every line is named %>
+  <%= turbo_stream.update "builder-send" do %><%= render "builder_send", quote: @quote %><% end %><%# PLT-28: on once there's a line %>
+  <%= turbo_stream.update "builder-send-bar" do %><%= render "builder_send", quote: @quote, suffix: "-bar" %><% end %>
   <%= turbo_stream.replace "discount_note" do %><%= render "admin/quotes/discount_note", document: @quote, totals: %><% end %>
 <% end %>
 <% if @location_changed %><%# CAT-08 %>

@@ -69,10 +69,12 @@
           </div>
         </div>
         <div class="border-t border-line pt-3"><%= render "admin/quotes/totals", quote: order, totals: %></div>
+        <div class="builder-send" id="builder-send"><%= render "action", order:, quote: %></div>
       </div>
     <% end %>
     <%= f.submit_button "Save", class: "w-full", data: { quote_builder_target: "fallback" } %>
   </aside>
 <% end %>
+<%= render "admin/quotes/builder_bar", total: totals.total do %><%= render "action", order:, quote:, suffix: "-bar" %><% end %>
 </div>
 <%= form_with url: apply_admin_quote_change_order_path(quote, order), method: :post, id: "change-order-apply-form", class: "hidden", data: { turbo: false } do %><%= hidden_field_tag :lock_version, order.lock_version, id: nil %><% end %>

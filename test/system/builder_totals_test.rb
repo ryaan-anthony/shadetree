@@ -90,12 +90,12 @@ class BuilderTotalsTest < ApplicationSystemTestCase
     find("#line-qty-a").fill_in(with: "3")
     find("#line-price-a").fill_in(with: "19.99")
     assert_selector "#line-total-a", text: "$59.97"
-    assert_selector "#quote_totals .quote-totals-total", text: "$59.97"
+    assert_selector "#quote_totals[aria-live=off] .quote-totals-total", text: "$59.97" # quiet while typing (owner, 2026-12-21)
     assert_equal 90_00, Tenancy.with_business(@business) { @quote.reload.totals.total.cents }, "not saved yet"
 
     execute_script("document.querySelector('[data-controller~=quote-builder]').dataset.quoteBuilderDelayValue = '10'")
     find("#line-qty-a").fill_in(with: "4")
-    assert_selector "#quote_totals .quote-totals-total", text: "$79.96"
+    assert_selector "#quote_totals[aria-live=polite] .quote-totals-total", text: "$79.96" # the saved figures are heard
     assert_selector "#save_status", text: "Saved", visible: :all
     assert_equal 79_96, Tenancy.with_business(@business) { @quote.reload.totals.total.cents }
 
@@ -118,5 +118,18 @@ class BuilderTotalsTest < ApplicationSystemTestCase
     end
   ensure
     page.current_window.resize_to(1400, 1400)
+  end
+
+  # Owner, 2026-12-21: nothing to send yet, so Send is off and says why; a saved line turns it on.
+  test "an empty quote's Send is off until a line is saved" do
+    empty = Tenancy.with_business(@business) { Quote.start(client: @quote.client).tap(&:save!) }
+    visit edit_admin_quote_path(empty)
+    assert_selector "#builder-send button[disabled][aria-describedby=builder-send-why]", text: "Send quote"
+    assert_selector "#builder-send-why", text: "Add a line to send it."
+    click_on "Add a line"
+    find("[data-field=name]", match: :first).fill_in(with: "Mowing")
+    find("[data-field=unit_price]:not([type=hidden])", match: :first).fill_in(with: "45")
+    assert_selector "#builder-send a.btn-primary", text: "Send quote"
+    assert_no_selector "#builder-send-why"
   end
 end

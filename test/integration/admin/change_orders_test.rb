@@ -56,6 +56,9 @@ class Admin::ChangeOrdersTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Stump grinding added (2)", response.body
     assert_match "Send to client", response.body
+    # PLT-28 (owner, 2026-12-21): under the total, and in the phone bar, refreshed by each save.
+    assert_match %r{<turbo-stream action="update" target="builder-send">.*id="change-order-send"}m, response.body
+    assert_match %r{<turbo-stream action="update" target="builder-send-bar">.*id="change-order-send-bar"}m, response.body
 
     post admin_quote_change_orders_path(@quote)
     assert_redirected_to edit_admin_quote_change_order_path(@quote, order), "the waiting draft opens again"

@@ -170,6 +170,9 @@ export default class extends Controller {
       total += BigInt(credit.signed)
     }
     rows.push(["Total", money(total), "quote-totals-total"])
+    // Quiet while typing (owner, 2026-12-21): screen readers hear the saved figures, when the
+    // save's list (aria-live polite) replaces this one.
+    list.setAttribute("aria-live", "off")
     list.replaceChildren(...rows.map(([term, value, className]) => {
       const row = document.createElement("div")
       if (className) row.className = className

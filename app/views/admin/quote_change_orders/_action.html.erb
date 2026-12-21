@@ -1,0 +1,15 @@
+<%# locals: (order:, quote:, suffix: "") -%>
+<%# QTE-10: what happens next: sent to the client (anything added or raised) or applied at once (only
+    lower). PLT-28 (owner, 2026-12-21): under the total, and on a phone in the bar ("-bar": the
+    button alone; the card says why). %>
+<% problems = order.problems %>
+<% if problems.empty? && order.needs_approval? %>
+  <p class="mb-2 text-sm2 text-muted" <%= "hidden" if suffix.present? %>>Something is added or raised, so <%= quote.client.display_name %> approves it first. Until then the quote stays as it is.</p>
+  <%= link_to new_admin_quote_change_order_send_path(quote, order), class: button_classes(:primary, extra: "w-full"), id: "change-order-send#{suffix}",
+              data: { action: "quote-builder#saveAndGo" } do %><%= icon "send" %> Send to client<% end %>
+<% elsif problems.empty? && order.reduction? %>
+  <p class="mb-2 text-sm2 text-muted" <%= "hidden" if suffix.present? %>>This only lowers the quote, so it applies now and <%= quote.client.display_name %> is emailed the new total.</p>
+  <button type="submit" form="change-order-apply-form" class="<%= button_classes(:primary, extra: "w-full") %>" id="change-order-apply<%= suffix %>"
+          data-action="quote-builder#saveAndSubmit">
+    <%= icon "check" %> Apply and tell the client</button>
+<% end %>
