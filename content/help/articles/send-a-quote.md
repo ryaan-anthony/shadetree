@@ -29,7 +29,9 @@ Your client needs a way to reach you, so add your business **Phone** or **Busine
 3. Change the **Subject** and **Message** if you like. If you wrote a **Message to client** on
    the quote, it goes just after the greeting ("Hi Maria,") of your usual wording. If you've added your own
    templates, pick one under **Start from** to fill them in.
-4. Press **Send quote**.
+4. Check **The email**: it's the email itself, as your client will get it, and it follows what you
+   type. On a wide screen it's beside the form; on a phone, just above **Send quote**.
+5. Press **Send quote**.
 
 Your client gets your message, a button to open the quote and the quote as a PDF. If they reply,
 the reply comes to you.
