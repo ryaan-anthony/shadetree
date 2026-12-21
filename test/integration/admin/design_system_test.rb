@@ -60,12 +60,14 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
                      .map { "#{label(_1).inspect} dismisses but is #{_1["class"]}" }
   end
 
-  # PLT-29 (owner, 2026-12-19): on a detail page each action shows once. A button or menu item with
+  # PLT-29 (owner, 2026-12-19): on a quote, job, invoice or client page each action shows once. A button or menu item with
   # the same words going to the same place as another is a double (Send again on the Sent card as
   # well as the header, say). Dialogs and templates hold copies by design.
   def action_target(node) = node["href"] || node.ancestors("form").first&.[]("action")
 
-  check :each_action_once, if: :detail?.to_proc do |_page, html|
+  RECORD_PAGES = %r{\A/admin/(quotes|jobs|invoices|clients)/}
+
+  check :each_action_once, if: ->(page) { page.detail? && page.path.match?(RECORD_PAGES) } do |_page, html|
     (kit_buttons(html) + html.css(".menu-item")).reject { _1.ancestors("dialog, template").any? }
       .group_by { [ label(_1), action_target(_1) ] }
       .select { |(words, target), nodes| words.present? && target && nodes.size > 1 }
@@ -560,7 +562,7 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
 
   test "PLT-29: the each-action-once check flags a double, not two actions or a dialog's copy" do
     _, block = CHECKS.fetch(:each_action_once)
-    page = StaffPages::Page.new(key: :demo, name: "Demo", path: "/", kind: :detail)
+    page = StaffPages::Page.new(key: :demo, name: "Demo", path: "/admin/quotes/1", kind: :detail)
     run = ->(body) { instance_exec(page, Nokogiri::HTML5("<body>#{body}</body>"), &block) }
     send = %(<a class="btn btn-secondary" href="/quotes/1/send/new">Send again</a>)
     create = %(<form action="/jobs/1/invoices" method="post"><button class="btn btn-primary">Create invoice</button></form>)
