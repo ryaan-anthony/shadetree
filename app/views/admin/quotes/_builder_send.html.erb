@@ -1,0 +1,14 @@
+<%# locals: (quote:, suffix: "") -%>
+<%# PLT-28: the quote builder's Send (or a technician's own action, QTE-07/08), under the total and,
+    on a phone, in the bar at the bottom (suffix: "-bar"). %>
+<% if !own_quotes_only? || can?(:send_own_quotes) %><%# QTE-07: their own drafts, if their role sends them %>
+  <% if quote.current_line_items.none? %><%# PLT-28 (owner, 2026-12-21): nothing to send yet; on once a line is saved %>
+    <button type="button" class="<%= button_classes(:primary, extra: "w-full") %>" disabled aria-describedby="builder-send-why<%= suffix %>"><%= icon "send" %> Send quote</button>
+    <p class="help mt-1 text-center" id="builder-send-why<%= suffix %>">Add a line to send it.</p>
+  <% else %>
+    <%= link_to new_admin_quote_send_path(quote, from: ("setup" if from_setup?)), class: button_classes(:primary, extra: "w-full"),
+                data: { action: "quote-builder#saveAndGo" } do %><%= icon "send" %> Send quote<% end %><%# #289: the same words as the send page's button %>
+  <% end %>
+<% else %>
+  <%= render "admin/quotes/review_state", quote:, suffix: %>
+<% end %>

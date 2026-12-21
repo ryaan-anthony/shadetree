@@ -115,7 +115,7 @@ module Pricing
 
         gross = Money.sum(indexes.map { |i| taxable[i] }, currency)
         combined = rates.sum(&:percent)
-        net = Money.new((BigDecimal(gross.cents) / (1 + (combined / 100))).round(0, Money::ROUNDING).to_i, currency)
+        net = Money.new((Rational(gross.cents) / (1 + (combined.to_r / 100))).round(half: :up).to_i, currency) # exact, as pricing.js
         (gross - net).allocate(rates.map(&:percent)).zip(rates).each do |share, rate|
           amounts[rate] += share
           bases[rate] += net

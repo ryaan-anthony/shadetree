@@ -32,6 +32,13 @@ class MoneyTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Money.new(100, "USD") * 1.1 }
   end
 
+  # ADR 0013 (owner, 2026-12-21): exact fractions, so a tie is a tie and goes to the first part.
+  test "allocates leftover cents by exact fractions, first on a tie" do
+    assert_equal [ 1, 0, 0 ], Money.new(1, "USD").allocate([ "0.1", "0.1", "0.1" ]).map(&:cents)
+    assert_equal [ 34, 33, 33 ], Money.new(100, "USD").allocate([ "6.25", "6.25", "6.25" ]).map(&:cents)
+    assert_equal [ 1, 1, 0 ], Money.new(2, "USD").allocate([ 7, 7, 7 ]).map(&:cents)
+  end
+
   test "allocates without losing a cent" do
     parts = Money.new(1000, "USD").allocate([ 1, 1, 1 ])
     assert_equal [ 334, 333, 333 ], parts.map(&:cents)

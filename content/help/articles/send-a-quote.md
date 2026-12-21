@@ -14,7 +14,7 @@ screenshots:
     quote: Weekly mowing, spring
 ---
 
-When your quote is ready, press **Send quote** at the top of it. You choose how it gets to your
+When your quote is ready, press **Send quote** under its total (on a phone, in the bar at the bottom). You choose how it gets to your
 client: by email from Shadetree, or by a link you send yourself.
 
 Your client needs a way to reach you, so add your business **Phone** or **Business email** in

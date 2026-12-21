@@ -3,7 +3,7 @@ title: Change a quote after it's approved
 summary: When the work changes, change the quote. Your client approves anything added or raised from their phone; a lower price applies straight away and they're told.
 category: quotes
 topics: [change_orders]
-reviewed: 2026-12-19
+reviewed: 2026-12-21
 screenshots:
   - name: change-order-builder
     path: /admin/quotes/:quote/changes/:change_order/edit
@@ -42,8 +42,8 @@ still to do, use **Not going ahead** on the quote instead (see
 their names; you change how many and how much.
 
 3. Write a short note under **Why it changed** if it helps. Your client sees it with the change.
-4. Press **Send to client** (when something was added or raised) or **Apply and tell the client**
-   (when it only lowers the quote).
+4. Under the total (on a phone, in the bar at the bottom), press **Send to client** (when
+   something was added or raised) or **Apply and tell the client** (when it only lowers the quote).
 
 Sending works like sending a quote: email it, or get the link to text it yourself. A change order
 doesn't count toward your plan's quotes. It's valid for your usual number of days from when you

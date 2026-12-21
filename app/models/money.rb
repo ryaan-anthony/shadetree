@@ -108,7 +108,9 @@ class Money
     total = weights.sum
     return weights.map { self.class.zero(currency) } if total.zero?
 
-    shares = weights.map { |w| (BigDecimal(cents) * w / total) }
+    # Exact fractions (owner, 2026-12-21): a BigDecimal quotient is cut off, so a tie for the
+    # leftover cent could fall either way; the builder's live totals (pricing.js) are exact too.
+    shares = weights.map { |w| Rational(cents) * w.to_r / total.to_r }
     floors = shares.map { |s| s.floor.to_i }
     remainder = cents - floors.sum
     order = shares.each_with_index.sort_by { |share, index| [ -(share - share.floor), index ] }.map(&:last)

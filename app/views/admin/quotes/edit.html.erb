@@ -1,8 +1,13 @@
+<%# PLT-28: Send's two places, worked out before the line template below (a new line built for it
+    joins the quote's lines, which would read as an unnamed line). %>
+<% send_here = render("builder_send", quote: @quote) %>
+<% send_in_bar = render("builder_send", quote: @quote, suffix: "-bar") %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <% totals = @quote.totals %>
 <% lines = @quote.current_line_items %>
 <%# The controller wraps the header too, so its save status and Preview are in scope. %>
-<div data-controller="quote-builder" data-quote-builder-property-url-value="<%= property_options_admin_quotes_path %>">
+<div data-controller="quote-builder" data-quote-builder-property-url-value="<%= property_options_admin_quotes_path %>"
+     data-quote-builder-pricing-value="<%= builder_pricing(@quote).to_json %>"><%# PLT-28: totals as you type %>
 <% lede = if @quote.revising?
      "Revision #{@quote.revision} for #{sentence_end(@quote.client.display_name)} Changes save as you go; your client sees it's being updated until you send it."
    else
@@ -14,12 +19,6 @@
   <%= link_to preview_admin_quote_path(@quote), class: button_classes(:secondary),
               data: { action: "quote-builder#preview" } do %><%= icon "eye" %> Preview as client<% end %>
   <%= render "admin/usage/clients" if @quote.counts_toward_usage? %>
-  <% if !own_quotes_only? || can?(:send_own_quotes) %><%# QTE-07: their own drafts, if their role sends them %>
-  <%= link_to new_admin_quote_send_path(@quote, from: ("setup" if from_setup?)), class: button_classes(:primary),
-              data: { action: "quote-builder#saveAndGo" } do %><%= icon "send" %> Send quote<% end %><%# #289: the same words as the send page's button %>
-  <% else %>
-    <%= render "review_state", quote: @quote %>
-  <% end %>
   <%= menu label: "More actions" do %>
     <%= link_to pdf_admin_quote_path(@quote), class: "menu-item", data: { turbo: false, action: "quote-builder#download" } do %><%= icon "download" %> Download PDF<% end %>
     <% unless @quote.revising? || own_quotes_only? %>
@@ -167,16 +166,19 @@
         <%= render "admin/quotes/discount_note", document: @quote, totals: %>
         <%= render "tax_rates", quote: @quote %>
         <div class="border-t border-line pt-3"><%= render "totals", quote: @quote, totals: %></div>
+        <%# PLT-28 (owner, 2026-12-19): Send under the total (and in the phone bar), not in the header. %>
+        <div class="builder-send" id="builder-send"><%= send_here %></div>
       </div>
     <% end %>
     <%# #289: one way to save: as you go. The status repeats here (the header's is read out), so a
         failure isn't missed on a long draft. The button only shows if autosave isn't running. %>
     <%= f.submit_button "Save draft", class: "w-full", data: { quote_builder_target: "fallback" } %>
     <p class="text-center text-sm2 text-muted" id="autosave-note">Changes save as you go: <span class="save-status" data-quote-builder-target="status" aria-hidden="true">Saved</span>.
-      <%= if without_review_check(@quote) then "When it’s done, send it from the top of the page if you can, or mark it ready for review." # QTE-08
-        elsif own_quotes_only? && !can?(:send_own_quotes) then "Mark it ready for review from the top of the page when it’s done."
-        else "Send it from the top of the page when it’s ready."
-        end %></p><%# QTE-07 %>
+      <%= if without_review_check(@quote) then "When it’s done, send it from under the total if you can, or mark it ready for review." # QTE-08
+        elsif own_quotes_only? && !can?(:send_own_quotes) then "Mark it ready for review under the total when it’s done."
+        else "Send it from under the total when it’s ready."
+        end %></p><%# QTE-07; PLT-28: Send is under the total %>
+    <%= render "admin/quotes/builder_bar", total: totals.total do %><%= send_in_bar %><% end %>
   </aside>
 <% end %>
 </div>

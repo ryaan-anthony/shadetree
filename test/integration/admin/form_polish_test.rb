@@ -60,7 +60,7 @@ class Admin::FormPolishTest < ActionDispatch::IntegrationTest
     assert_select "#autosave-note", /Changes save as you go: Saved/
     assert_select "#autosave-note [data-quote-builder-target=status][aria-hidden=true]"
     assert_select "input[type=submit][value='Save draft'][data-quote-builder-target=fallback]"
-    assert_select "a[href^=?]", new_admin_quote_send_path(quote), /Send quote/
+    assert_select "#builder-send button[disabled]", /Send quote/ # nothing to send yet (owner, 2026-12-21)
 
     invoice = as_business(@business) { Invoice.start(client: @maria).tap(&:save!) }
     get edit_admin_invoice_path(invoice)

@@ -28,7 +28,10 @@ stores a price or a date yet, so this is the cheapest moment to settle them.
   launch currencies are USD, CAD, GBP, EUR and AUD. Display uses English number formatting with
   each currency's symbol (`$1,250.00`, `CA$12.00`, `€4.10`).
 - **Rounding:** half-up (away from zero) to the cent, applied at each step that produces an
-  amount: line amount, each discount, each tax rate.
+  amount: line amount, each discount, each tax rate. Splitting an amount (a discount across
+  lines, extracted tax across rates) uses exact fractions: whole cents by share, and the leftover
+  cents to the largest fractions, the first line on a tie (owner, 2026-12-21, PLT-28: the server
+  and the builder's live totals must give the same cent to the same line).
 - **Tax:** calculated **once per rate on the sum of the lines that carry it**, then rounded. Not
   per line, which would make totals depend on how lines are split. Rates on one line apply side
   by side, never compounded. Tax-inclusive pricing extracts the tax from each group of lines

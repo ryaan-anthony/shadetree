@@ -17,7 +17,7 @@ from a request they followed up, and the office checks it before it goes to the 
 
 1. A technician marks their follow-up done and presses **Create quote**. A draft opens with the
    request's client and services, and what the client wrote in its **Internal notes**.
-2. They add what they found and the prices, then press **Ready for review**.
+2. They add what they found and the prices, then press **Ready for review**, under the total.
 3. The office gets a notification under the bell ("A quote is ready to check"), and finds it in
    **Quotes**, marked **Ready for review**. The draft says who marked it ready, and when.
 4. Someone in the office checks it, changes anything that needs it, and presses **Send quote**.

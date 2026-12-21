@@ -28,21 +28,21 @@ is also bug #728 against QTE-01. Mockup:
 
 ## Acceptance criteria
 
-- [ ] Line amounts, subtotal, discounts, tax and total keep up with typing, before the save
+- [x] Line amounts, subtotal, discounts, tax and total keep up with typing, before the save
       returns, in all three builders.
-- [ ] The saved figures always win: if they differ from what was shown, the page shows the
+- [x] The saved figures always win: if they differ from what was shown, the page shows the
       saved ones. A refused save still leaves the totals as last saved (QTE-01, #493).
-- [ ] The figures shown before the save returns match the saved ones in tests for:
+- [x] The figures shown before the save returns match the saved ones in tests for:
       percent and amount discounts, mixed tax rates, a tax-exempt client, change-order lines,
       a quote discount spread over invoices (PAY-08), progress billed earlier coming off a
       finishing invoice (07-payments D6), deposits, and rounding at each step (ADR 0013).
-- [ ] The Totals card has the builder's Send (or Send for review) under the total, and the
+- [x] The Totals card has the builder's Send (or Send for review) under the total, and the
       page header no longer has Send.
-- [ ] On a phone, a bar at the bottom shows the total and Send while you scroll, at 360 px.
-- [ ] The footer no longer sends you to the top of the page.
-- [ ] A technician's builder shows the same, with its own action (QTE-07) in the Totals card
+- [x] On a phone, a bar at the bottom shows the total and Send while you scroll, at 360 px.
+- [x] The footer no longer sends you to the top of the page.
+- [x] A technician's builder shows the same, with its own action (QTE-07) in the Totals card
       and the phone bar only, not in the page header.
-- [ ] Empty builder: the bar shows $0.00 and Send is unavailable, as today.
+- [x] Empty builder: the bar shows $0.00 and Send is unavailable, as today.
 
 ## Out of scope
 
