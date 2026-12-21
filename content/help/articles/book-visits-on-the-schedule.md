@@ -3,7 +3,7 @@ title: Book visits on the schedule
 summary: See your crew's week, book a visit for a job, choose who's going and when, and tell the client.
 category: schedule-jobs
 topics: [schedule]
-reviewed: 2026-12-19
+reviewed: 2026-12-21
 screenshots:
   - name: schedule-week
     path: /admin/schedule
@@ -21,6 +21,9 @@ the visits they're on in **My day** on their phone.
 
 - **Today** and the arrows move between weeks (or days). **Day** and **Week** switch the view.
   On a phone, the schedule is a list, day by day; press **New visit** to book.
+- A visit with an arrival window is drawn from the window's start to its latest finish: the
+  window's end plus the work. The window is the hatched part at the top, above a dashed line;
+  the line above the calendar says which is which. Point at a visit to read all of it.
 - **Crew** lists your team with the hours booked for each. Choose a person to see only their
   visits, or **Not assigned** for visits nobody has yet.
 - When visits from today on have no one assigned, a line above the schedule says how many and
