@@ -26,16 +26,16 @@ and today's work easier to reach. Triage:
 
 ## Acceptance criteria
 
-- [ ] The checklist marks the first step that isn't done as the next one, and that step stands
+- [x] The checklist marks the first step that isn't done as the next one, and that step stands
       out from the others with a green button (see Decisions).
-- [ ] The checklist shows its progress and the next step; "All steps" opens the rest. Home's
+- [x] The checklist shows its progress and the next step; "All steps" opens the rest. Home's
       order stays: checklist, then today (see Decisions). Nothing is cut off at 360 px.
-- [ ] Every step stays reachable under "All steps", with its done state and its action, as
+- [x] Every step stays reachable under "All steps", with its done state and its action, as
       today (ACC-05).
-- [ ] "Nothing booked today" offers a button to schedule a visit for members who can schedule,
+- [x] "Nothing booked today" offers a button to schedule a visit for members who can schedule,
       and only the text for those who can't.
-- [ ] A technician's Home doesn't change.
-- [ ] Hiding the checklist and the tour work as today (ACC-05, ACC-08), and the tour still
+- [x] A technician's Home doesn't change.
+- [x] Hiding the checklist and the tour work as today (ACC-05, ACC-08), and the tour still
       finds the checklist.
 
 ## Out of scope

@@ -74,7 +74,9 @@
     <%= button_to revise_admin_quote_path(quote), class: button_classes(:secondary),
                   form: { class: "contents", data: { turbo_confirm_title: "Revise #{quote.number}?", turbo_confirm: "Until you send the new version, #{quote.client.display_name}'s link says the quote is being updated, and they can't answer it. Sending it again unchanged also restores it.", turbo_confirm_button: "Revise" } } do %><%= icon "edit-3" %> Revise<% end %>
   <% end %>
-  <% if quote.sendable? || quote.copy_sendable? %>
+  <%# Owner, 2026-12-21: when the latest email bounced, Resend in its warning is the way to send again. %>
+  <% resend_in_warning = quote.undelivered_email && quote.sendable? && can?(:office) %>
+  <% if (quote.sendable? || quote.copy_sendable?) && !resend_in_warning %>
     <%= link_to new_admin_quote_send_path(quote), class: button_classes(:secondary) do %><%= icon "send" %> Send again<% end %>
   <% end %>
   <%= link_to preview_admin_quote_path(quote), class: button_classes(:secondary), target: "_blank", rel: "noopener" do %><%= icon "eye" %> View as client<% end %>
