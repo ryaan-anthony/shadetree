@@ -52,7 +52,7 @@ gem "csv"
 gem "rqrcode", "~> 3.1"
 
 # Stripe: plans and subscriptions (BIL-04) and client payments through Connect (PAY-03, PAY-04)
-gem "stripe", "~> 21.1"
+gem "stripe", "~> 22.0"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
