@@ -91,6 +91,25 @@ class Admin::ScheduleTest < ActionDispatch::IntegrationTest
     assert_select "#next-visit", text: /Nothing booked this week/ # PLT-21: one line on every screen
   end
 
+  # JOB-14 (owner, 2026-12-19): a window visit's block runs to its latest finish with the arrival
+  # window shaded at its top; screen readers hear the window and the length; the legend says so.
+  test "a window visit's block shades its arrival window and says the window and the length" do
+    week
+    assert_select "#schedule-legend[aria-hidden=true]", /Arrival window.*Work/m
+    block = css_select("#cal-visit-#{@nobody.uid}").first
+    assert_includes block["class"], "cal-has-window"
+    window = block.at_css(".cal-window[aria-hidden=true]")
+    assert window, "the window's shade"
+    assert_match "height: 112px", css_select("style").map(&:text).join[/\.#{window["class"].split.last}\{[^}]*\}/], "two hours of window at 56px an hour"
+    assert_match(/Arriving 1–3 pm Maria Lopez, Thursday, November 26, 1 hour of work/, block.at_css(".cal-head").text.squish)
+    assert_equal "1–3 pm Maria Lopez · Spring cleanup, Asheville · Not assigned", block["title"]
+
+    timed = css_select("#cal-visit-#{@timed.uid}").first
+    assert_not_includes timed["class"], "cal-has-window"
+    assert_nil timed.at_css(".cal-window")
+    assert_no_match(/Arriving|of work/, timed.text)
+  end
+
   test "filter by member, or the visits nobody's on yet; colors by person or status" do
     week(member: @tech.id)
     assert_select "#schedule-grid [id^=cal-visit-]", 1

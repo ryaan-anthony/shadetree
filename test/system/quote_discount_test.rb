@@ -1,8 +1,8 @@
 require "application_system_test_case"
 
 # PAY-08 (owner, 2026-11-23): billing part of a quote with a discount asks how much of it to apply
-# now. Enter in the create dialog's field sends the amount typed; "Apply all" applies all it can,
-# in the dialog and in the builder (which saves it as if typed).
+# now. PLT-29 (owner, 2026-12-19): the job's Create invoice makes the draft at once, and the draft
+# asks, in its quote discount field; "Apply all" there applies all it can (saved as if typed).
 class QuoteDiscountSystemTest < ApplicationSystemTestCase
   setup do
     @business = businesses(:one)
@@ -30,26 +30,29 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     Timeout.timeout(Capybara.default_max_wait_time * 3) { sleep 0.1 until Tenancy.with_business(@business) { invoice.reload.quote_discount_chosen_cents } == cents }
   end
 
-  test "Enter in the create dialog's field sends the amount typed" do
+  # PLT-29 (owner, 2026-12-19): Create invoice makes the draft straight away, with no dialog; how
+  # much of the discount applies is asked on the draft, in its quote discount field.
+  test "Create invoice makes the draft at once, and the draft asks how much of the discount to apply" do
     visit admin_job_path(@deck)
     find("#job-banner-invoice").click
-    within("#job-banner-invoice-dialog") do
-      assert_text "Quote discount not applied yet: $300.00. Apply now" # the create dialog: nothing's applied yet
-      fill_in "job-banner-invoice-discount", with: "250"
-      find_field("job-banner-invoice-discount").send_keys(:enter)
-    end
     assert_selector "#quote_discount_field"
-    assert_equal 250_00, applied
+    assert_no_selector "dialog[open]"
+    assert_field "invoice_quote_discount_applied", with: "200.00" # the least it can take: only $100 of work is left
+    invoice = Tenancy.with_business(@business) { Invoice.where(kind: "work").last }
+    find_field("invoice_quote_discount_applied").fill_in(with: "250")
+    saved(invoice, 250_00)
   end
 
-  test "Apply all in the create dialog, and in the builder" do
-    visit admin_job_path(@deck)
+  test "an invoice that finishes the quote says it applies the rest of the discount" do
+    Tenancy.with_business(@business) { @steps.complete!(by: @owner) }
+    Tenancy.with_business(@business) { Invoice.from_job!(@deck.reload, by: @owner).tap { _1.mark_sent!(by: @owner, channel: "link") } }
+    visit admin_job_path(@steps)
     find("#job-banner-invoice").click
-    within("#job-banner-invoice-dialog") { click_on "Apply all" }
-    assert_selector "#quote_discount_field"
-    assert_equal 300_00, applied
+    assert_selector "#quote_discount_hint", text: /This invoice finishes quote Q-\d+, so it applies the rest of its discount, \$\d+\.\d\d\. Anything billed earlier as progress is taken off too\./
+  end
 
-    invoice = Tenancy.with_business(@business) { Invoice.where(kind: "work").last }
+  test "Apply all in the builder" do
+    invoice = Tenancy.with_business(@business) { Invoice.from_job!(@deck.reload, by: @owner) }
     Tenancy.with_business(@business) { invoice.update!(quote_discount_applied: "0") }
     visit edit_admin_invoice_path(invoice)
     assert_field "invoice_quote_discount_applied", with: "200.00" # the minimum: only $100 of work is left
@@ -58,15 +61,7 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     assert_equal 300_00, applied
   end
 
-  test "the dialog's buttons read and tab in the order shown; a clamped amount keeps the builder field focused" do
-    visit admin_job_path(@deck)
-    find("#job-banner-invoice").click
-    within("#job-banner-invoice-dialog") do
-      assert_equal [ "Cancel", "Apply all", "Create invoice" ], all("form button").map(&:text)
-      find_field("job-banner-invoice-discount").send_keys(:tab)
-    end
-    assert_equal "Cancel", page.evaluate_script("document.activeElement.textContent.trim()")
-
+  test "a clamped amount keeps the builder field focused" do
     invoice = Tenancy.with_business(@business) { Invoice.from_job!(@deck.reload, by: @owner) }
     visit edit_admin_invoice_path(invoice)
     field = find_field("invoice_quote_discount_applied")
@@ -90,22 +85,6 @@ class QuoteDiscountSystemTest < ApplicationSystemTestCase
     field.send_keys(:tab)
     assert_field "invoice_quote_discount_applied", with: "250.00"
     assert_equal 250_00, Tenancy.with_business(@business) { invoice.reload.quote_discount_share_cents }
-  end
-
-  test "the create dialog's field: focused on open, empty with a 0.00 placeholder, and a click then typing gives what's typed" do
-    visit admin_job_path(@deck)
-    find("#job-banner-invoice").click
-    within("#job-banner-invoice-dialog") do
-      assert_equal "job-banner-invoice-discount", page.evaluate_script("document.activeElement.id"), "focus lands in the field"
-      field = find_field("job-banner-invoice-discount", with: "")
-      assert_equal "0.00", field[:placeholder]
-      field.click
-      field.send_keys("250")
-      assert_field "job-banner-invoice-discount", with: "250"
-      field.send_keys(:enter)
-    end
-    assert_selector "#quote_discount_field"
-    assert_equal 250_00, applied
   end
 
   # PLT-25 (owner, 2026-12-19): applying all of it keeps the field, and where you were, with what's

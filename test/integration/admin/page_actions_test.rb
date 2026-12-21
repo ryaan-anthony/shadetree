@@ -50,14 +50,16 @@ class Admin::PageActionsTest < ActionDispatch::IntegrationTest
   end
 
   # Owner, 2026-11-22: with nothing booked, Schedule visit; once a visit is booked, Complete.
-  test "the job page: Schedule visit, then Complete; Cancel job is Destructive" do
+  # PLT-29 (owner, 2026-12-19): Cancel job is a red item in More actions, its dialog unchanged.
+  test "the job page: Schedule visit, then Complete; Cancel job is a red item in More actions" do
     visit_page(:job_unbooked)
     assert_equal [ "Schedule visit" ], header_primaries
     assert_select ".page-head button.btn-secondary", "Complete"
 
     visit_page(:job)
     assert_equal [ "Complete" ], header_primaries
-    assert_select ".page-head button.btn-destructive", "Cancel job"
+    assert_select ".page-head button.btn", text: "Cancel job", count: 0
+    assert_select ".page-head [data-controller~=menu] button.menu-item.text-danger[aria-haspopup=dialog]", "Cancel job"
     assert_select "dialog#job-cancel input.btn-destructive-solid[value='Cancel job']"
     assert_select "dialog#job-cancel button.btn-tertiary", "Keep job"
   end

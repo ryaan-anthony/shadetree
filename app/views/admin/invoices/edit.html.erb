@@ -7,8 +7,6 @@
      data-quote-builder-property-url-value="<%= property_options_admin_quotes_path(name: "invoice[property]") %>">
 <% lede = @invoice.revising? ? "Revision #{@invoice.revision} for #{sentence_end(@invoice.client.display_name)} Changes save as you go." : "Draft for #{sentence_end(@invoice.client.display_name)} Changes save as you go." %>
 <%= page_header "#{@invoice.kind_label} #{@invoice.number}", lede: do %>
-  <%# A sent invoice being revised can still be voided instead of re-sent. %>
-  <%= render "void", invoice: @invoice if @invoice.voidable? %>
   <%= link_to preview_admin_invoice_path(@invoice), class: button_classes(:secondary), target: "_blank", rel: "noopener",
               data: { action: "quote-builder#preview" } do %><%= icon "eye" %> Preview as client<% end %>
   <%# #653: paid at the door is as common as sending, so it's beside Send, not under "…". %>
@@ -17,7 +15,8 @@
                 data: { action: "quote-builder#saveAndGo" } do %><%= icon "dollar-sign" %> Record a payment<% end %>
   <% end %>
   <span class="save-status" id="save_status" role="status" data-quote-builder-target="status">Saved</span>
-  <%= menu label: "More actions" do %>
+  <%= tag.div(class: "contents", data: { controller: ("modal" if @invoice.voidable?) }) do %>
+  <%= menu label: "More actions", button: { data: { modal_target: ("return" if @invoice.voidable?) } } do %>
     <%= link_to pdf_admin_invoice_path(@invoice), class: "menu-item", data: { turbo: false, action: "quote-builder#download" } do %><%= icon "download" %> Download PDF<% end %>
     <% if @invoice.revising? %>
       <%= button_to discard_revision_admin_invoice_path(@invoice), class: "menu-item",
@@ -31,6 +30,10 @@
         <%= icon "trash" %> Delete draft
       <% end %>
     <% end %>
+    <%# A sent invoice being revised can still be voided instead of re-sent (PLT-29: here, red). %>
+    <% if @invoice.voidable? %><%= render "void_item" %><% end %>
+  <% end %>
+  <%= render "void", invoice: @invoice if @invoice.voidable? %>
   <% end %>
 <% end %>
 

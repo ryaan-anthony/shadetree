@@ -98,8 +98,9 @@
     <% next_visits = Visit.open.in_order.where(job_id: jobs.map(&:id)).includes(:business).group_by(&:job_id).transform_values(&:first) %>
     <%= card title: "Work", flush: true,
              actions: (unless @client.archived?
-                         safe_join([ link_to(new_admin_job_path(client: @client.uid), class: button_classes(:secondary, :sm)) { icon("plus") + " New job" },
-                                     link_to(new_admin_invoice_path(client: @client.uid), class: button_classes(:secondary, :sm)) { icon("plus") + " New invoice" } ], " ")
+                         # PLT-29: with Quotes off, New job is the header's Primary, so the card doesn't repeat it.
+                         safe_join([ (link_to(new_admin_job_path(client: @client.uid), class: button_classes(:secondary, :sm)) { icon("plus") + " New job" } if current_business.quotes_on?),
+                                     link_to(new_admin_invoice_path(client: @client.uid), class: button_classes(:secondary, :sm)) { icon("plus") + " New invoice" } ].compact, " ")
                        end) do %>
       <ul class="list">
         <% if requests.any? %>

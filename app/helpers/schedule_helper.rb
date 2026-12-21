@@ -81,6 +81,22 @@ module ScheduleHelper
   # Where a block sits on the grid. #518: a squeezed group (more at once than fits) leaves a
   # narrow lane on the right for its "+N more".
   MORE_LANE = "2.25rem"
+  # JOB-14 (owner, 2026-12-19): a window visit's block runs to its latest finish (the window's end
+  # plus the work, JOB-03); its top part, the arrival window, is shaded. A class for that part's
+  # height, or nil for a visit without a window.
+  def schedule_window_style(placed, schedule, date)
+    visit = placed.visit
+    return unless visit.is_a?(Visit) && visit.window? && visit.window_ends_at && visit.starts_at
+
+    inline_style("height: #{schedule.window_px(visit, date).clamp(0, placed.height)}px")
+  end
+
+  # JOB-14: a visit's length in words, for screen readers ("3 hours", "1 hour 30 minutes").
+  def schedule_work_words(visit)
+    hours, minutes = visit.duration_minutes.to_i.divmod(60)
+    [ (pluralize(hours, "hour") if hours.positive?), (pluralize(minutes, "minute") if minutes.positive?) ].compact.join(" ")
+  end
+
   def schedule_block_style(placed)
     left, width = if !placed.squeezed
       share = 100.0 / placed.columns

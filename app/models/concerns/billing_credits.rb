@@ -525,7 +525,7 @@ module BillingCredits
       short = bounds.any? { |group, b| b[:over] > (outstanding[group] - (work[group] - owed[group] + own.fetch(group, 0)).clamp(0..)).clamp(0..) }
     end
     refuse = short && (progress? || discount_kind.present?)
-    { left:, min:, max:, applied:, work_left: [ room, 0 ].max, short: refuse, charge: net.values.sum,
+    { left:, min:, max:, applied:, work_left: [ room, 0 ].max, short: refuse, charge: net.values.sum, last:, # PLT-29: it finishes the quote
       unused: ledger.unused_discount_cents, plan:, back:, owed: owed_by_group.values.sum, owed_by_group:, charge_back: -back.sum { _1["cents"] } }
   end
 

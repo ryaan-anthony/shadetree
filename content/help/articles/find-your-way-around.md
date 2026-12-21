@@ -3,7 +3,7 @@ title: Find your way around Shadetree
 summary: Your first steps, what's on Home, where everything lives in the menu, and how to get help on any page.
 category: getting-started
 topics: []
-reviewed: 2026-12-09
+reviewed: 2026-12-21
 screenshots:
   - name: home-get-set-up
     path: /admin
@@ -17,6 +17,9 @@ approves, visits on the schedule, an invoice, and the payment.
 
 A new business starts on **Home** with **Set up your business**: the steps that take you from nothing
 to your first quote sent, approved, scheduled and paid.
+
+The checklist shows how many steps are done and the **Next step**, with its green button. **All
+steps** opens the full list: each step, done or not, with its own button.
 
 ![Home for a new business: work through the Set up your business steps, from adding services to getting paid](home-get-set-up)
 
@@ -43,8 +46,8 @@ it**, **Send the invoice** and **Record a payment** instead. See
 
 ## Try it on yourself first
 
-Want to see what your clients get before you send to one? At the bottom of the checklist, press
-**Send a test quote to yourself** (**Send a test invoice to yourself** if Quotes are off).
+Want to see what your clients get before you send to one? Open **All steps** in the checklist and
+press **Send a test quote to yourself** (**Send a test invoice to yourself** if Quotes are off).
 
 1. Shadetree adds a client that is you, with your name and the email you sign in with, and makes a
    quote from your prices. It opens the usual send page, with your email in **To**. A test only
@@ -56,14 +59,14 @@ Want to see what your clients get before you send to one? At the bottom of the c
 
 With **Quotes** off, the test is a job booked for today and its invoice, ready to send to yourself.
 
-If you haven't confirmed your email yet, the checklist says so first, with **Resend confirmation**.
+If you haven't confirmed your email yet, **All steps** says so first, with **Resend confirmation**.
 
 You can also press **Send a test quote to yourself** on the send page of your very first quote:
 it sends you a copy of that quote, and the real one waits until you're ready.
 
 A test client works like any client: it checks off **Add a client**, counts toward your plan's clients
 served, and shows on Home and the schedule. Lists mark it **Test**. When you're done, press **Archive
-test client** at the bottom of the checklist, or on the test client's page. The test client and
+test client** under **All steps** in the checklist, or on the test client's page. The test client and
 its quotes go to **Archived**. Jobs and invoices stay as they are.
 
 ## Optional steps

@@ -7,7 +7,8 @@
     <p class="text-sm2 text-muted"><%= t("guidance.tour.offer.text") %></p>
   </div>
   <div class="flex shrink-0 gap-2">
-    <button type="button" class="<%= button_classes %>" data-tour-start><%= t("guidance.tour.offer.start") %></button>
+    <%# ACC-12 (owner, 2026-12-19): Secondary, so the checklist's next step is the one green button. %>
+    <button type="button" class="<%= button_classes(:secondary) %>" data-tour-start><%= t("guidance.tour.offer.start") %></button>
     <% unless impersonation %><%# support can't answer the offer for them %>
       <%= button_to t("guidance.tour.offer.skip"), admin_tour_path, method: :patch, params: { event: "end", stop: GuidedTour::OFFER },
                     class: button_classes(:secondary), form: { class: "contents" } %>
