@@ -222,6 +222,24 @@
     .form-split-lg > :not(.form-split-aside) { grid-column: 1; grid-row: 1; }
   }
 
+  /* ACC-12 (owner, 2026-12-19): the setup checklist's next step, with the card's own green button,
+     and "All steps", a disclosure holding the rest. A phone gives the button the row's width. */
+  .staff .setup-next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 0.875rem; margin: 0.75rem 1.25rem 0.875rem; padding: 0.875rem 1rem;
+    border: 1px solid var(--color-canopy-100); border-radius: var(--radius-control); background: var(--color-canopy-50); }
+  .staff .setup-next-action { flex: 1 1 100%; }
+  .staff .setup-next-action .btn { width: 100%; justify-content: center; }
+  @media (min-width: 40rem) {
+    .staff .setup-next-action { flex: none; }
+    .staff .setup-next-action .btn { width: auto; }
+  }
+  .staff .setup-all-toggle { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--color-line);
+    font-size: var(--type-small); cursor: pointer; list-style: none; }
+  .staff .setup-all-toggle::-webkit-details-marker { display: none; }
+  .staff .setup-all-toggle:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+  .staff .setup-all[open] .setup-all-chevron { transform: rotate(180deg); }
+  .staff .setup-all[open] > .setup-all-toggle { border-bottom: 1px solid var(--color-line); }
+  .staff .setup-step-next { background: var(--color-canopy-50); }
+
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.875rem 1.125rem; border-bottom: 1px solid var(--color-line); }
   /* PLT-15: section and card titles are one step (--type-title); so are the empty state's, a dialog's and the tour's. */

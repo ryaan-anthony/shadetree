@@ -19,25 +19,48 @@
     <%= render "setup_try_it", checklist: %>
   <% end %>
 <% else %>
-<%= card title: "Set up your business", subtitle: tag.span("#{done} of #{total} done", id: "setup-progress-text"), actions: hide,
+<%# ACC-12 (owner, 2026-12-19): progress and the next step, with the card's own green button (Home
+    still has no page Primary); "All steps" opens the rest, with the card's foot. %>
+<% next_step = checklist.required.find { !_1.done } %>
+<%= card title: "Set up your business", actions: hide,
          flush: true, id: "setup-checklist", tabindex: "-1", data: { tour: "checklist" } do %>
-  <div class="px-5 pb-1 pt-3">
-    <progress class="meter" max="<%= total %>" value="<%= done %>" aria-labelledby="setup-progress-text"></progress>
+  <div class="flex items-center gap-3 px-5 pt-3">
+    <progress class="meter flex-1" max="<%= total %>" value="<%= done %>" aria-labelledby="setup-progress-text"></progress>
+    <span class="whitespace-nowrap text-sm2 text-muted" id="setup-progress-text"><%= done %> of <%= total %> done</span>
   </div>
-  <ol class="list">
-    <% checklist.required.each do |step| %>
-      <%= render "setup_step", step:, checklist:, latest_draft: %>
-    <% end %>
-  </ol>
-  <%# #482, #498, #502: optional steps, apart and out of the count. %>
-  <% if checklist.optional.any? %>
-    <p class="border-t border-line px-5 pb-1 pt-3 text-sm2 font-semibold text-muted" id="setup-optional">Optional, when you're ready</p>
-    <ul class="list" aria-labelledby="setup-optional">
-      <% checklist.optional.each do |step| %>
-        <%= render "setup_step", step:, checklist:, latest_draft: %>
-      <% end %>
-    </ul>
+  <% if next_step %>
+    <div class="setup-next" id="setup-next" role="group" data-setup-next="setup-<%= next_step.key %>" aria-labelledby="setup-next-title">
+      <div class="min-w-0 flex-1 basis-52">
+        <p class="text-sm2 font-semibold text-canopy">Next step</p>
+        <h3 class="section-title" id="setup-next-title"><%= next_step.title %></h3>
+        <p class="text-sm2 text-muted"><%= next_step.text %></p>
+      </div>
+      <div class="setup-next-action">
+        <%= render "setup_step_action", step: next_step, checklist:, latest_draft:, kind: button_classes(:primary) %>
+      </div>
+    </div>
   <% end %>
-  <%= render "setup_try_it", checklist: %>
+  <details class="setup-all" id="setup-all-steps">
+    <summary class="setup-all-toggle">
+      <span class="font-semibold text-ink">All steps</span>
+      <span class="text-muted"><%= "#{total} to get started#{", #{checklist.optional.size} optional" if checklist.optional.any?}" %></span>
+      <%= icon "chevron-down", class: "setup-all-chevron ml-auto size-4" %>
+    </summary>
+    <ol class="list">
+      <% checklist.required.each do |step| %>
+        <%= render "setup_step", step:, checklist:, latest_draft:, next_step: step == next_step %>
+      <% end %>
+    </ol>
+    <%# #482, #498, #502: optional steps, apart and out of the count. %>
+    <% if checklist.optional.any? %>
+      <p class="border-t border-line px-5 pb-1 pt-3 text-sm2 font-semibold text-muted" id="setup-optional">Optional, when you're ready</p>
+      <ul class="list" aria-labelledby="setup-optional">
+        <% checklist.optional.each do |step| %>
+          <%= render "setup_step", step:, checklist:, latest_draft: %>
+        <% end %>
+      </ul>
+    <% end %>
+    <%= render "setup_try_it", checklist: %>
+  </details>
 <% end %>
 <% end %>
