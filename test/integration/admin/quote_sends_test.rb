@@ -311,6 +311,7 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
       assert_select "#quote-delivery-problem", /The email to maria@example.com on .* didn't arrive. The receiving mail server says this address doesn't exist/
       assert_select "#quote-delivery-problem", /Mail server code: 550 5.1.1/
       assert_select "#quote-delivery-problem a[href=?]", new_admin_quote_send_path(@quote), text: "Resend"
+      assert_select ".page-head a", { text: /Send again/, count: 0 }, "Resend in the warning is the way to send again (owner, 2026-12-21)"
       get admin_quotes_path
       assert_select "#quote-#{@quote.uid}", /Email not delivered/
       assert_equal "sent", fresh.status # the client's link still works (owner decision)
