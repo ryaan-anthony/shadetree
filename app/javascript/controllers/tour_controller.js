@@ -298,9 +298,8 @@ export default class extends Controller {
     this.index = null
     this.hide()
     this.useDrawer(false)
-    // ACC-12: a step folded away under "All steps" is the checklist's Next step, out in the open.
-    let stepElement = nextStep && document.getElementById(nextStep.id)
-    if (stepElement && !stepElement.getClientRects().length) stepElement = document.querySelector(`[data-setup-next="${nextStep.id}"]`) || stepElement
+    // ACC-12: the checklist's Next step, out in the open, when it's that step; else the step itself.
+    const stepElement = nextStep && (document.querySelector(`[data-setup-next="${nextStep.id}"]`) || document.getElementById(nextStep.id))
     const step = stepElement && this.firstControl(stepElement)
     const opener = this.opener !== document.body && this.opener?.isConnected && this.opener.getClientRects().length ? this.opener : null
     const fallback = document.querySelector("#main h1")
