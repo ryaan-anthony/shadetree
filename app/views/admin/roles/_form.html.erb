@@ -23,8 +23,8 @@
       </fieldset>
     </fieldset>
   <% end %>
-  <div class="mt-4 flex gap-2">
-    <%= f.submit_button(role.persisted? ? "Save role" : "Create role") %>
+  <%= form_actions class: "mt-4" do %>
     <%= link_to "Cancel", admin_roles_path, class: button_classes(:tertiary) %>
-  </div>
+    <%= f.submit_button(role.persisted? ? "Save role" : "Create role") %>
+  <% end %>
 <% end %>

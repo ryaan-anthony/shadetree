@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { clearFieldError } from "field_errors"
 
 // Choose a client by searching (CLI-02), or add one: "New client" asks the page's quick-create
 // modal to open (a cancelable "client-picker:new" carrying this picker's id) and takes the
@@ -19,6 +20,7 @@ export default class extends Controller {
     this.form = this.element.closest("form")
     this.guard = (event) => this.checkChosen(event)
     this.form?.addEventListener("submit", this.guard, true)
+    this.markMissing()
     // Focused before this controller loaded (slow phone, cold cache): search what's typed, or
     // show recent clients for an empty box.
     if (document.activeElement === this.inputTarget) this.search()
@@ -29,12 +31,21 @@ export default class extends Controller {
     this.form?.removeEventListener("submit", this.guard, true)
   }
 
-  // A hidden field can't be `required`, so block the host form's submit here instead.
+  // A hidden field can't be `required`, so the search box carries the problem while no client is
+  // chosen (PLT-27): the browser counts it with the form's other problems on submit, and
+  // field_errors.js treats it as a missing value (data-field-required), shown only on submit.
+  markMissing() {
+    if (!this.requiredValue || this.valueTarget.value) return
+    this.inputTarget.setCustomValidity("Choose a client, or add a new one.")
+    this.inputTarget.dataset.fieldRequired = ""
+  }
+
+  // A form that skips the browser's checks still can't submit without a client.
   checkChosen(event) {
     if (!this.requiredValue || this.valueTarget.value) return
     event.preventDefault()
     event.stopImmediatePropagation()
-    this.inputTarget.setCustomValidity("Choose a client, or add a new one.")
+    this.markMissing()
     this.inputTarget.reportValidity()
   }
 
@@ -168,6 +179,7 @@ export default class extends Controller {
   select(client) {
     this.valueTarget.value = client.uid
     this.inputTarget.setCustomValidity("")
+    clearFieldError(this.inputTarget) // PLT-27: its "Choose a client" error, once one is chosen
     this.chosenNameTarget.textContent = client.company ? `${client.name} · ${client.company}` : client.name
     this.chosenDetailTarget.textContent = [client.contact, client.property].filter(Boolean).join(" · ")
     this.chosenTarget.hidden = false
@@ -180,6 +192,7 @@ export default class extends Controller {
 
   change() {
     this.valueTarget.value = ""
+    this.markMissing()
     this.chosenTarget.hidden = true
     this.searchBoxTarget.hidden = false
     this.inputTarget.focus()

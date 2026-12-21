@@ -60,6 +60,24 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
                      .map { "#{label(_1).inspect} dismisses but is #{_1["class"]}" }
   end
 
+  # PLT-27: one order for a form's or a dialog's actions, Cancel then the Primary (or the
+  # confirming red button), right-aligned (owner, 2026-12-19). A Cancel with no such button
+  # beside it (a dialog's close icon, say) has no order to break.
+  CONFIRMS = ".btn-primary, .btn-destructive, .btn-destructive-solid".freeze
+  RIGHT = %w[form-actions modal-foot justify-end].freeze
+
+  check :form_action_order do |_page, html|
+    kit_buttons(html).select { label(_1) == "Cancel" || _1.matches?(DISMISS) }.flat_map do |cancel|
+      row = cancel.parent
+      confirm = row.css(CONFIRMS).find { kit_buttons(row).include?(_1) }
+      next [] unless confirm
+
+      pair = "#{label(cancel).inspect} | #{label(confirm).inspect}"
+      [ ("#{label(confirm).inspect} comes before Cancel: #{pair}" if (confirm <=> cancel).negative?),
+        ("the actions aren't on the right (form_actions): #{pair}" unless classes(row).intersect?(RIGHT)) ].compact
+    end
+  end
+
   check :destructive_labels do |_page, html|
     kit_buttons(html).select { label(_1).match?(DESTRUCTIVE) }
                      .reject { (classes(_1) & %w[btn-destructive btn-destructive-solid]).any? }
@@ -544,6 +562,19 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
     assert_empty run.(%(<button aria-label="Move up">#{svg}</button><a href="/">#{svg}<span class="sr-only">Help</span></a>))
     assert_empty run.(%(<button>#{svg} Remove</button><a href="/"><img alt="Shadetree"></a><button data-tour-target="next"></button>))
     assert_equal 1, run.(%(<button aria-label="Forest (#2f6b3a)" title="Forest"></button>)).size
+  end
+
+  test "PLT-27: the action order check flags Save before Cancel and a row on the left, not a lone Cancel" do
+    _, block = CHECKS.fetch(:form_action_order)
+    page = StaffPages::Page.new(key: :demo, name: "Demo", path: "/", kind: :form)
+    run = ->(body) { instance_exec(page, Nokogiri::HTML5("<body>#{body}</body>"), &block) }
+    cancel = %(<a class="btn btn-tertiary" href="/">Cancel</a>)
+    save = %(<button class="btn btn-primary">Save</button>)
+    assert_empty run.(%(<div class="form-actions">#{cancel}#{save}</div><div class="modal-foot">#{cancel}<form><button class="btn btn-destructive-solid">Delete</button></form></div>))
+    assert_equal 1, run.(%(<div class="form-actions">#{save}#{cancel}</div>)).size
+    assert_equal 1, run.(%(<div class="flex gap-2">#{cancel}#{save}</div>)).size
+    assert_equal 2, run.(%(<div class="flex gap-2">#{save}#{cancel}</div>)).size
+    assert_empty run.(%(<div class="modal-head"><button class="btn btn-tertiary" data-action="modal#close">Cancel</button></div>))
   end
 
   test "PLT-23: the card check flags hand-built cards and cards that undo their ring, not previews" do
