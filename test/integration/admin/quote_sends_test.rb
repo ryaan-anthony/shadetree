@@ -315,6 +315,10 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
       get admin_quotes_path
       assert_select "#quote-#{@quote.uid}", /Email not delivered/
       assert_equal "sent", fresh.status # the client's link still works (owner decision)
+      send_email # sent again and delivered: the warning goes, and Send again is back in the header
+      get admin_quote_path(@quote)
+      assert_select "#quote-delivery-problem", 0
+      assert_select ".page-head a[href=?]", new_admin_quote_send_path(@quote), /Send again/
     end
   end
 
