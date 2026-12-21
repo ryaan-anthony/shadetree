@@ -3,7 +3,7 @@ title: Choose how you work
 summary: Use requests and quotes, or go straight to jobs and invoices. Switch steps off and on any time in Settings, and nothing is deleted.
 category: settings-team
 topics: [workflow]
-reviewed: 2026-12-09
+reviewed: 2026-12-21
 screenshots:
   - name: how-you-work
     path: /admin/workflow/edit

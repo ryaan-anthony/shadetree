@@ -222,6 +222,9 @@
     .form-split-lg > :not(.form-split-aside) { grid-column: 1; grid-row: 1; }
   }
 
+  /* QTE-11: Mark approved's one-tap choices; the one picked is marked. */
+  .staff .note-choice[data-picked] { border-color: var(--color-canopy); background: var(--color-canopy-50); color: var(--color-canopy); }
+
   /* PLT-30 (owner, 2026-12-21): the Send page: its email preview beside the form from 1100px, inside
      the form above Send below that (one of the two shows). */
   .staff .email-preview-wide { display: none; }

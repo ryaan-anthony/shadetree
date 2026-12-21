@@ -33,10 +33,14 @@ own, one per visit. See [Repeat work on a schedule](repeat-work).
 ## They said yes by phone?
 
 Open the quote and press **Mark approved**. It's there even if they asked for changes or
-declined first, as long as the quote hasn't expired. Type **Who approved** and **How they approved**, like
-"Approved on the phone on Tuesday", and press **Mark approved**. It's recorded with your name and
+declined first, as long as the quote hasn't expired. Type **Who approved**, then press one of the
+choices, like **By phone**, to fill in **How they approved** (add to it if you like, such as "on
+Tuesday"), or type your own note. Press **Mark approved**. It's recorded with your name and
 your note, and the quote shows **Approved**. If **Make a job when a quote is approved** is on, the
 job is made too (unless it needs a property, see above).
+
+Your choices are in **Settings**, **Workflow**, under **Recording an approval**: add, rename,
+reorder or remove them. A new business starts with **By phone**, **In person** and **By email**.
 
 ## Split a quote's work among jobs
 
@@ -50,8 +54,8 @@ is checked, with how much of it is left, like "4 of 10 to do".
 3. Press **Create job**.
 
 What you leave out stays to do. Press **Create job** again for the next job. If you ask for more
-than is left, you're told which job already has it. The quote lists its jobs, and each job says
-which quote it came from.
+than is left, you're told which job already has it. The quote's **Progress** card lists its jobs
+and, for each service, which jobs hold its work; each job says which quote it came from.
 
 ## Work through the job
 

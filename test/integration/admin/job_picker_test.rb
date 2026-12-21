@@ -66,8 +66,9 @@ class Admin::JobPickerTest < ActionDispatch::IntegrationTest
     first, second = jobs
     get admin_quote_path(@quote)
     assert_select "a[href='#jobs']", "Jobs (2)"
-    assert_select "#jobs h2", "Jobs (2)"
-    assert_select "#quote-line-jobs tbody tr:nth-child(1)", /Tree removal.*#{first.number} 6 \(unscheduled\), #{second.number} 4 \(unscheduled\).*0/m
+    # QTE-11 (owner, 2026-12-19): one card for the work: Progress lists the jobs and each line's.
+    assert_select "#progress ul#jobs li", 2
+    assert_select "#quote-progress-lines li:nth-child(1)", /Tree removal.*In #{first.number}: 6 \(unscheduled\), #{second.number}: 4 \(unscheduled\)/m
     assert_select "a[href=?]", new_admin_quote_job_path(@quote), count: 0, message: "nothing left to do"
     assert_select "form[action=?]", admin_quote_invoices_path(@quote), count: 0, message: "no completed work yet: nothing to bill (PAY-06)"
     as_business(@business) { first.complete!(by: users(:one)) }

@@ -3,7 +3,7 @@ title: Show your client how the work is going
 summary: What your client sees on their quote page once the work starts, how to mark work that won't be done, and when a quote closes.
 category: quotes
 topics: []
-reviewed: 2026-12-19
+reviewed: 2026-12-21
 screenshots:
   - name: client-quote-progress
     path: /admin/quotes/:quote/preview
@@ -74,7 +74,8 @@ Your client decided to keep the old shed? Mark it **Not going ahead**.
 
 ![The quote's Progress card: each service's progress, with Not going ahead beside work still to do](quote-progress-card)
 
-1. Open the quote. The **Progress** card lists each service.
+1. Open the quote. The **Progress** card lists each service, and under it the job its work is in
+   and how far that job has got. The card's **Jobs** list links each job.
 2. Press **Not going ahead** beside the service.
 3. To drop only part of it, lower **How many**. Work already in a job stays there.
 4. Type a **Note for the client** if you like, such as "You decided to wait until spring". They

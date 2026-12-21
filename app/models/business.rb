@@ -108,6 +108,19 @@ class Business < ApplicationRecord
   attr_accessor :remove_logo
   before_save { logo.purge_later if ActiveModel::Type::Boolean.new.cast(remove_logo) && attachment_changes["logo"].nil? && logo.attached? }
   validates :currency, inclusion: { in: Money::CURRENCIES.keys }, allow_blank: true
+
+  # QTE-11 (owner, 2026-12-19): Mark approved's one-tap choices, each filling in the note.
+  # Settings → Workflow edits them; none is fine (the dialog then just asks for a note).
+  APPROVAL_CHOICES_MAX = 8
+  APPROVAL_CHOICE_LENGTH = 60
+  normalizes :approval_choices, with: ->(choices) { Array(choices).map { _1.to_s.squish }.compact_blank.uniq(&:downcase) }
+  validate do
+    if approval_choices.size > APPROVAL_CHOICES_MAX
+      errors.add(:approval_choices, "can be at most #{APPROVAL_CHOICES_MAX}")
+    elsif (long = approval_choices.find { _1.length > APPROVAL_CHOICE_LENGTH })
+      errors.add(:approval_choices, "must each be #{APPROVAL_CHOICE_LENGTH} characters or fewer (“#{long.truncate(20)}”)")
+    end
+  end
   validate :timezone_must_be_known
   validate { hours.problems.each { errors.add(:weekly_hours, :invalid, message: _1) } }
   validates :industry, inclusion: { in: ->(_) { Industry.keys }, message: "isn't one we know" }, allow_blank: true
