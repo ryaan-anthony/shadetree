@@ -262,6 +262,14 @@ class Admin::InvoiceSendsTest < ActionDispatch::IntegrationTest
       assert_select "#invoice-delivery-problem", /The email to maria@example.com on .* didn't arrive. The receiving mail server says this address doesn't exist/
       assert_select "#invoice-delivery-problem", /Mail server code: 550 5.1.1/
       assert_select "#invoice-delivery-problem a[href=?]", new_admin_invoice_send_path(@invoice), text: "Resend"
+      # Owner, 2026-12-21 (as quotes, PLT-29): Resend in the warning is the way to send again.
+      assert_select "section[aria-labelledby=sent-panel-h] a[href=?]", new_admin_invoice_send_path(@invoice), count: 0
+
+      send_email # sent again: the latest email is no longer the bounced one, so the warning goes and Send again is back
+      assert_response :redirect
+      get admin_invoice_path(@invoice)
+      assert_select "#invoice-delivery-problem", 0
+      assert_select "section[aria-labelledby=sent-panel-h] a[href=?]", new_admin_invoice_send_path(@invoice), /Send again/
     end
   end
 

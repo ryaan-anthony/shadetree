@@ -58,7 +58,8 @@ I-4a, I-4c). Mockup: [detail-actions](../../mockups/app/detail-actions.html).
   (owner, 2026-12-19).
 - Of a doubled action (Send again, Create invoice, Schedule visit), the header's copy stays
   (owner, 2026-12-19). Except: while a quote's latest email bounced, Resend in its warning is the
-  way to send again, and the header's Send again steps aside (owner, 2026-12-21).
+  way to send again, and the header's Send again steps aside; the same for an invoice's Send again
+  on its Sent card (owner, 2026-12-21).
 - An invoice that doesn't finish the quote is also created straight away; "how much of the
   quote's discount to apply now" is asked on the draft instead of in a dialog. The draft's
   discount note sits with its quote discount field, which PLT-25 keeps visible
