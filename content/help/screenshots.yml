@@ -177,7 +177,7 @@ schedule-week:
   digest: a31cc0b375b0486582c1e558b6f739dd524d33febc179791b64bf9f95c698502
   captured_on: '2026-12-12'
 send-quote-page:
-  digest: 2e4a6857f3be12f2db64d1b13967d78f633479a8fdd4e3a4f692cf8b3de450e2
+  digest: a09b9b8716f01f091d0617c42cacf541fba7480a5ac8edea8ab3e84f1f8404f1
   captured_on: '2026-12-21'
 services-list:
   digest: 16ac71af779727b4e07f87020846d8e673cabbbfec26f88b716f09f22850f7e4
