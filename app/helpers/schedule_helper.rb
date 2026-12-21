@@ -84,12 +84,11 @@ module ScheduleHelper
   # JOB-14 (owner, 2026-12-19): a window visit's block runs to its latest finish (the window's end
   # plus the work, JOB-03); its top part, the arrival window, is shaded. A class for that part's
   # height, or nil for a visit without a window.
-  def schedule_window_style(placed)
+  def schedule_window_style(placed, schedule, date)
     visit = placed.visit
     return unless visit.is_a?(Visit) && visit.window? && visit.window_ends_at && visit.starts_at
 
-    px = ((visit.window_ends_at - visit.starts_at) / 1.hour * ScheduleView::HOUR_PX).round
-    inline_style("height: #{px.clamp(0, placed.height)}px")
+    inline_style("height: #{schedule.window_px(visit, date).clamp(0, placed.height)}px")
   end
 
   # JOB-14: a visit's length in words, for screen readers ("3 hours", "1 hour 30 minutes").
