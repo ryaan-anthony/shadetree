@@ -3,7 +3,7 @@ title: Book visits on the schedule
 summary: See your crew's week, book a visit for a job, choose who's going and when, and tell the client.
 category: schedule-jobs
 topics: [schedule]
-reviewed: 2026-12-19
+reviewed: 2026-12-21
 screenshots:
   - name: schedule-week
     path: /admin/schedule
