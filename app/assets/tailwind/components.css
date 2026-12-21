@@ -845,7 +845,20 @@
      lets them wrap at spaces, so the start time and the name's first word stay readable. */
   .staff .cal-visit { display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 1rem; container-type: inline-size; }
   .staff .cal-visit > * { width: 100%; flex: none; }
-  .staff .cal-head { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* JOB-14 (owner, 2026-12-19): the heading (time and client) and the job each wrap to two lines
+     before cutting; the full text is on hover (the block's title) and in the visit panel. */
+  .staff .cal-head, .staff .cal-job { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  /* JOB-14: a window visit's arrival window, at the top of its block: hatched and closed by a
+     dashed line, so colour isn't the only cue. The lines sit on the block's own colour (only as
+     wide as their words), so the hatch never runs through letters. */
+  .staff .cal-window { position: absolute; top: 0; left: 0; right: 0; border-bottom: 1.5px dashed currentColor;
+    background-image: repeating-linear-gradient(-45deg, transparent 0 5px, color-mix(in srgb, var(--color-ink) 12%, transparent) 5px 6px); }
+  .staff .cal-has-window > :not(.cal-window) { position: relative; width: fit-content; max-width: 100%; background-color: inherit; }
+  .staff .cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.5rem 0.875rem; border-bottom: 1px solid var(--color-line); font-size: var(--type-small); color: var(--color-muted); }
+  .staff .cal-legend > span { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .staff .cal-legend i { display: inline-block; width: 1.25rem; height: 0.75rem; border-radius: 0.1875rem; border: 1px solid var(--color-line-strong); background: var(--color-cal-sky); }
+  .staff .cal-legend .cal-legend-window { border-bottom: 1.5px dashed var(--color-ink);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, var(--color-ink) 18%, transparent) 3px 4px); }
   @container (max-width: 4rem) {
     .staff .cal-head { white-space: normal; overflow: visible; } /* a word may run into the padding, as before */
     .staff .cal-time, .staff .cal-who { display: block; }
