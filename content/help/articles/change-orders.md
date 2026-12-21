@@ -42,8 +42,8 @@ still to do, use **Not going ahead** on the quote instead (see
 their names; you change how many and how much.
 
 3. Write a short note under **Why it changed** if it helps. Your client sees it with the change.
-4. Press **Send to client** (when something was added or raised) or **Apply and tell the client**
-   (when it only lowers the quote).
+4. Under the total (on a phone, in the bar at the bottom), press **Send to client** (when
+   something was added or raised) or **Apply and tell the client** (when it only lowers the quote).
 
 Sending works like sending a quote: email it, or get the link to text it yourself. A change order
 doesn't count toward your plan's quotes. It's valid for your usual number of days from when you
