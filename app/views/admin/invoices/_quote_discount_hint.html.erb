@@ -10,8 +10,10 @@
       elsif free.zero? then "None of it can come off here: what this invoice charges is all credited for progress. A later invoice takes it."
       else "None of it can come off here: what's left is the #{range[:plan].outstanding.keys.first&.any? ? "taxed" : "untaxed"} work's part, and this invoice has none. A later invoice takes it."
       end %>
-<% elsif range[:min] == range[:left] %><%# PLT-29: the note Create invoice's confirmation used to give (owner, 2026-12-19) %>
+<% elsif range[:min] == range[:left] && range[:last] %><%# PLT-29: the note Create invoice's confirmation used to give (owner, 2026-12-19) %>
   This invoice finishes quote <%= invoice.quote.number %>, so it applies the rest of its discount, <%= amount.(range[:left]) %>. Anything billed earlier as progress is taken off too.
+<% elsif range[:min] == range[:left] %>
+  All of it now: no work is left after this invoice to take any.
 <% elsif range[:min].positive? %>
   At least <%= amount.(range[:min]) %> now: the work left after this invoice can take only <%= amount.(range[:left] - range[:min]) %>.
 <% else %>

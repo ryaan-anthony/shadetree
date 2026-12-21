@@ -17,8 +17,8 @@
   <%= link_to new_admin_invoice_send_path(@invoice), class: button_classes(:primary),
               data: { action: "quote-builder#saveAndGo" } do %><%= icon "send" %> <%= @invoice.revising? ? "Send revision" : "Send invoice" %><% end %>
   <span class="save-status" id="save_status" role="status" data-quote-builder-target="status">Saved</span>
-  <div class="contents" data-controller="modal">
-  <%= menu label: "More actions", button: { data: { modal_target: "return" } } do %>
+  <%= tag.div(class: "contents", data: { controller: ("modal" if @invoice.voidable?) }) do %>
+  <%= menu label: "More actions", button: { data: { modal_target: ("return" if @invoice.voidable?) } } do %>
     <%= link_to pdf_admin_invoice_path(@invoice), class: "menu-item", data: { turbo: false, action: "quote-builder#download" } do %><%= icon "download" %> Download PDF<% end %>
     <% if @invoice.revising? %>
       <%= button_to discard_revision_admin_invoice_path(@invoice), class: "menu-item",
@@ -36,7 +36,7 @@
     <% if @invoice.voidable? %><%= render "void_item" %><% end %>
   <% end %>
   <%= render "void", invoice: @invoice if @invoice.voidable? %>
-  </div>
+  <% end %>
 <% end %>
 
 <div id="builder_banner"></div>

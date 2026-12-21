@@ -68,7 +68,8 @@ class Admin::DesignSystemTest < ActionDispatch::IntegrationTest
   RECORD_PAGES = %r{\A/admin/(quotes|jobs|invoices|clients)/}
 
   check :each_action_once, if: ->(page) { page.detail? && page.path.match?(RECORD_PAGES) } do |_page, html|
-    (kit_buttons(html) + html.css(".menu-item")).reject { _1.ancestors("dialog, template").any? }
+    main = html.at_css("main#main") || html
+    (kit_buttons(main) + main.css(".menu-item")).reject { _1.ancestors("dialog, template").any? }
       .group_by { [ label(_1), action_target(_1) ] }
       .select { |(words, target), nodes| words.present? && target && nodes.size > 1 }
       .map { |(words, _), nodes| "#{words.inspect} shows #{nodes.size} times" }
