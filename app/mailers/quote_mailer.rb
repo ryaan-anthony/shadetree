@@ -3,6 +3,7 @@
 class QuoteMailer < ClientMailer
   def sent
     @quote = Quote.find(params[:quote_id])
+    return preview_document(@quote) if preview? # PLT-30
     subject = params[:subject].presence || self.class.default_subject(@quote)
     # Revised before it went out: never email unfinished edits (QTE-06).
     if @quote.draft? || (params[:revision] && params[:revision] != @quote.revision)

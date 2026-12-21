@@ -316,6 +316,9 @@ class Admin::QuotesTest < ActionDispatch::IntegrationTest
     assert_select "#preview-bar #preview-back[href=?]", edit_admin_quote_path(quote), /Back to the quote/
     assert_select "#preview-bar button.btn-primary[disabled][aria-describedby=preview-send-why]", /Send quote/
     assert_select "#preview-send-why", "Add a line to send it."
+    # Owner, 2026-12-21: the blue Preview banner is the bar: one strip, not two.
+    assert_select "#preview-bar.banner-info[role=region][aria-label=Preview]", /Preview\. This is what your client sees/
+    assert_select ".banner", { text: /Previews aren't counted/, count: 0 }
 
     patch admin_quote_path(quote), params: builder_params(quote, lines: [ { key: "k1", name: "Mowing", quantity: "1", unit_price: "45" } ])
     get preview_admin_quote_path(quote)

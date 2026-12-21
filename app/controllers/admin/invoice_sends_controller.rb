@@ -9,6 +9,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
   include ZeroTotalGuard
   include ClientAllowance
   include TestSendGuard
+  include EmailPreviewing
 
   requires_permission :office
   # Emails per business per hour (shared with quotes' limit), and per invoice per day.
@@ -49,6 +50,9 @@ class Admin::InvoiceSendsController < Admin::BaseController
   end
 
   private
+
+  def mailer_for_preview = InvoiceMailer.with(invoice_id: @invoice.id)
+  def preview_document = @invoice
 
   def set_invoice = @invoice = Invoice.includes(:client, :line_items).find_by_param!(params[:invoice_id])
 

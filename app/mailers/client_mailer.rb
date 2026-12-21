@@ -46,6 +46,22 @@ class ClientMailer < ApplicationMailer
 
   private
 
+  # PLT-30 (owner, 2026-12-21): the Send page shows the real email, as it would go now, before
+  # anything is sent: the same template and layout, with what's typed. Builds the message only:
+  # nothing is recorded, attached or delivered, and the link and report addresses are stand-ins.
+  def preview? = params[:preview].present?
+
+  def preview_document(document)
+    @details = document.details
+    @sender = @details.business
+    @branding = @sender.branding
+    @contact = @details.contact
+    @link = ClientLink.new(token: "preview")
+    @logo_url = params[:logo_path]
+    @note = params[:message].to_s
+    mail(to: params[:to].presence || "client", subject: params[:subject].presence || self.class.default_subject(document))
+  end
+
   # NTF-03: the business's own subject for this email, filled in, with its opening text in
   # @intro for the views; nil (and the default wording) when it hasn't customized the message.
   def custom_subject(kind, values)

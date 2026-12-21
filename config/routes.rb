@@ -267,7 +267,9 @@ Rails.application.routes.draw do
         get "revisions/:number", action: :revision, as: :revision, constraints: { number: /\d+/ }
       end
       resources :attachments, only: :destroy, controller: "quote_attachments"
-      resource :send, only: %i[new create], controller: "quote_sends" # QTE-04
+      resource :send, only: %i[new create], controller: "quote_sends" do # QTE-04
+        get :email_preview # PLT-30
+      end
       resource :approval, only: :create, controller: "quote_approvals" # QTE-05: on the client's behalf
       resource :job, only: %i[new create], controller: "quote_jobs" # JOB-01: an approved quote becomes a job; JOB-09: its picker
       resources :invoices, only: :create, controller: "quote_invoices" # PAY-01: an approved quote, billed
@@ -297,7 +299,9 @@ Rails.application.routes.draw do
     resources :invoices, only: %i[index new create show edit update destroy] do
       get :preview, on: :member # PAY-02
       get :pdf, on: :member
-      resource :send, only: %i[new create], controller: "invoice_sends" # PAY-02
+      resource :send, only: %i[new create], controller: "invoice_sends" do # PAY-02
+        get :email_preview # PLT-30
+      end
       resources :payments, only: %i[new create edit update destroy], controller: "invoice_payments" # PAY-05
       post :search, on: :collection # POST keeps client names out of URLs
       member do

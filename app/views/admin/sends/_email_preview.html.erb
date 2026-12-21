@@ -1,43 +1,21 @@
-<%# locals: (document:) -%>
-<%# PLT-30 (owner, 2026-12-19): the email as the client will get it, in the Send form above the
-    Send button: the business's branded email with the message, the summary, the button and
-    the PDF. To, Subject and Message follow what's typed (email_preview_controller.js); the rest
-    is what the email puts there (quote_mailer/sent, invoice_mailer/sent). %>
-<% sender = document.details.business %><%# as the email shows it: the business as the document was sent (#581) %>
-<% branding = sender.branding %>
-<% quote = document.is_a?(Quote) %>
-<% amount, meta = if quote
-     [ document.totals.total, ("Valid until #{l(document.expires_on)}" if document.expires_on && !document.approved?) ]
-   else
-     [ document.balance, ("#{document.payments? ? "Balance due" : "Due"} #{l(document.due_on)}" if document.shows_due_date?) ]
-   end %>
-<section class="mt-4 space-y-3 border-t border-line pt-4" aria-labelledby="email-preview-h" id="email-preview">
-  <h3 class="section-title" id="email-preview-h">The email</h3>
-  <div class="space-y-3">
+<%# locals: (document:, form:, place:) -%>
+<%# PLT-30 (owner, 2026-12-21): the email as the client will get it: the real email (its template
+    and layout, EmailPreviewing) in a sandboxed frame, following To, Subject and Message as they're
+    typed (email_preview_controller.js). Beside the form on a wide screen (place: "wide"), inside it
+    above Send otherwise ("narrow"): one shows at a time. %>
+<% sender = document.details.business %>
+<% path = document.is_a?(Quote) ? email_preview_admin_quote_send_path(document) : email_preview_admin_invoice_send_path(document) %>
+<% src = "#{path}?#{{ to: form.to, subject: form.subject, message: form.message }.compact_blank.to_query}" %>
+<section class="email-preview-<%= place %> <%= place == "wide" ? "card" : "mt-4 border-t border-line pt-4" %>" aria-labelledby="email-preview-h-<%= place %>" id="email-preview-<%= place %>">
+  <div class="<%= "card-head" if place == "wide" %>"><%= content_tag(place == "wide" ? :h2 : :h3, "The email", class: place == "wide" ? "card-title" : "section-title", id: "email-preview-h-#{place}") %></div>
+  <div class="<%= place == "wide" ? "card-body" : "mt-3" %> space-y-3">
     <dl class="text-sm2">
       <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">From</dt><dd class="min-w-0 text-ink"><%= sender.name %> via Shadetree</dd></div>
       <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">To</dt><dd class="min-w-0 break-all text-ink" data-email-preview-target="to"></dd></div>
       <div class="flex gap-2"><dt class="w-16 shrink-0 text-muted">Subject</dt><dd class="min-w-0 font-semibold text-ink" data-email-preview-target="subject"></dd></div>
     </dl>
-    <div class="email-preview" aria-label="The email's body, as the client sees it" role="group">
-      <div class="email-preview-head">
-        <% if branding.logo? %>
-          <%= image_tag url_for(branding.logo(:email)), alt: sender.name, class: "h-8 w-auto" %>
-        <% else %>
-          <span class="email-preview-initials <%= inline_style("background: #{branding.button_color}; color: #{branding.button_ink}") %>"><%= branding.initials %></span>
-        <% end %>
-      </div>
-      <div class="email-preview-body <%= inline_style("border-top-color: #{branding.color}") %>">
-        <div class="space-y-3" data-email-preview-target="message" data-empty="(No message: the summary and the button follow.)"></div>
-        <div class="rounded-control border border-line p-3">
-          <p class="text-sm2 text-muted"><%= quote ? "Quote" : document.kind_label %> <%= document.number %><%= " · #{document.title}" if document.title %></p>
-          <p class="figure mt-1"><%= money(amount) %></p>
-          <% if meta %><p class="text-sm2 text-muted"><%= meta %></p><% end %>
-        </div>
-        <span class="email-preview-button <%= inline_style("background: #{branding.button_color}; color: #{branding.button_ink}") %>"><%= quote ? "View quote" : (document.online_payable? ? "View and pay" : "View invoice") %></span>
-        <p class="text-sm2 text-muted">The <%= quote ? "quote" : "invoice" %> is also attached as a PDF.</p>
-      </div>
-    </div>
+    <iframe class="email-preview-frame" src="<%= src %>" data-src="<%= path %>" data-email-preview-target="frame" sandbox loading="lazy"
+            title="The email's body, as <%= document.client.display_name %> gets it" id="email-preview-frame-<%= place %>"></iframe>
+    <p class="help">The <%= document.is_a?(Quote) ? "quote" : "invoice" %>'s PDF goes with it. Links in the email work once it's sent.</p>
   </div>
 </section>
-<%= inline_styles_tag %>

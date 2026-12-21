@@ -26,18 +26,37 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
     post admin_quote_send_path(@quote), params: { quote_send: { to: "maria@example.com", subject: "Your quote", message: "Hi Maria" }.merge(fields) }
   end
 
-  # PLT-30 (owner, 2026-12-19): the email as the client gets it, above Send, following the form.
-  test "the Send page shows the email: from, to, subject and message from the form, the summary, the button and the PDF" do
+  # PLT-30 (owner, 2026-12-19; 2026-12-21: the real email, beside the form when wide): the email as
+  # the client gets it, following the form.
+  test "the Send page shows the email: from, to and subject from the form, and the real email in a frame" do
     get new_admin_quote_send_path(@quote)
-    assert_select ".form-split[data-controller~=email-preview]"
+    assert_select ".form-split.form-split-send[data-controller~=email-preview]"
     assert_select "#quote_send_to[data-email-preview-target=toField]"
     assert_select "#quote_send_subject[data-email-preview-target=subjectField]"
     assert_select "#quote_send_message[data-email-preview-target=messageField][data-action*='input->email-preview#update']"
-    assert_select "form #email-preview + input[type=submit], form #email-preview ~ input[type=submit]"
-    assert_select "#email-preview", /#{@business.name} via Shadetree/
-    assert_select "#email-preview", /Quote #{@quote.number} · Spring cleanup.*\$180\.00/m
-    assert_select "#email-preview .email-preview-button", "View quote"
-    assert_select "#email-preview", /also attached as a PDF/
+    assert_select "form #email-preview-narrow ~ input[type=submit]", 1, "inside the form, above Send"
+    assert_select ".form-split-aside > #email-preview-wide", 1, "beside the form"
+    %w[narrow wide].each do |place|
+      assert_select "#email-preview-#{place}", /#{@business.name} via Shadetree/
+      assert_select "#email-preview-#{place} iframe[sandbox][data-email-preview-target=frame][data-src=?]", email_preview_admin_quote_send_path(@quote)
+    end
+    src = css_select("#email-preview-frame-wide").first["src"]
+    assert_includes src, "subject="
+
+    get src
+    assert_response :success
+    assert_match "Spring cleanup", response.body
+    assert_match ">View quote<", response.body
+    assert_no_match(/href=/, response.body, "nothing in the preview goes anywhere")
+    policy = response.headers["Content-Security-Policy"]
+    assert_match(/style-src[^;]*'unsafe-inline'/, policy)
+    assert_match(/script-src 'none'/, policy)
+    assert_match(/frame-ancestors 'self'/, policy)
+
+    assert_no_difference -> { ActionMailer::Base.deliveries.size + as_business(@business) { EmailMessage.count } } do
+      get email_preview_admin_quote_send_path(@quote, message: "Thanks for walking the yard with me.", subject: "Your quote")
+    end
+    assert_match "Thanks for walking the yard with me.", response.body
   end
 
   test "the send page prefills the client's email, the subject and a message" do
