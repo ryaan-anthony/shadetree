@@ -172,7 +172,10 @@ class GuidedTourBrowserTest < ApplicationSystemTestCase
     assert_equal "H1", evaluate_script("document.activeElement.tagName"), "started with the page, so focus goes to its heading"
 
     start_from_help
-    find("#setup-all-steps > summary").click # ACC-12: the other steps are under All steps
+    # ACC-12: the other steps are under All steps. Opened from the keyboard: a click can land
+    # where the summary was while the tour's first stop is still scrolling the page.
+    find("#setup-all-steps > summary").send_keys(:enter)
+    assert_selector "#setup-all-steps[open]"
     within("#setup-client") { click_on "Add a client" } # nothing covers or blocks the page
     assert_current_path new_admin_client_path(from: "setup")
   end
