@@ -19,7 +19,7 @@ class FormActionsTest < ApplicationSystemTestCase
 
     execute_script("window.scrollTo(0, document.documentElement.scrollHeight)")
     assert_no_selector ".form-actions.is-stuck"
-    assert_selector ".form-actions", text: "Add client"
+    assert_selector ".form-actions input[type=submit][value=\"Add client\"]"
   ensure
     page.current_window.resize_to(1400, 1400)
   end
