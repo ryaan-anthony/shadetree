@@ -10,7 +10,8 @@
    end %>
 <%= page_header "Quote #{@quote.number}", lede: do %>
   <span class="save-status" id="save_status" role="status" data-quote-builder-target="status">Saved</span>
-  <%= link_to preview_admin_quote_path(@quote), class: button_classes(:secondary), target: "_blank", rel: "noopener",
+  <%# PLT-30 (owner, 2026-12-19): in this tab; the preview's bar comes back here or goes on to Send. %>
+  <%= link_to preview_admin_quote_path(@quote), class: button_classes(:secondary),
               data: { action: "quote-builder#preview" } do %><%= icon "eye" %> Preview as client<% end %>
   <%= render "admin/usage/clients" if @quote.counts_toward_usage? %>
   <% if !own_quotes_only? || can?(:send_own_quotes) %><%# QTE-07: their own drafts, if their role sends them %>
