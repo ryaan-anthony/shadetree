@@ -35,9 +35,18 @@ export default class extends Controller {
     if (!other) return
     step < 0 ? other.before(item) : other.after(item)
     button.focus()
+    this.refresh()
   }
 
+  // Each row is named by its place ("Choice 2", "Move choice 2 up"), so a screen reader can tell them apart.
   refresh() {
+    this.itemTargets.forEach((item, index) => {
+      const n = index + 1
+      item.querySelector("input")?.setAttribute("aria-label", `Choice ${n}`)
+      for (const [action, words] of [["up", `Move choice ${n} up`], ["down", `Move choice ${n} down`], ["remove", `Remove choice ${n}`]]) {
+        item.querySelector(`[data-action$="#${action}"]`)?.setAttribute("aria-label", words)
+      }
+    })
     const count = this.itemTargets.length
     if (this.hasEmptyTarget) this.emptyTarget.hidden = count > 0
     if (this.hasAdderTarget) this.adderTarget.disabled = count >= this.maxValue

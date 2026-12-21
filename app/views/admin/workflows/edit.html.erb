@@ -52,6 +52,10 @@
       </div>
     <% end %>
   <% end %>
+  <aside class="mt-4 text-sm2 text-muted">
+    <p>Switching a step off hides it from the menu, Home, the setup checklist, the tour and the buttons for new work. Nothing is deleted, and links to existing requests and quotes still work.</p>
+    <% unless setup %><p class="mt-2">With Requests off, your public request page stops taking requests. Automations that start on a switched-off step are paused. <%= learn_more(:workflow) %></p><% end %>
+  </aside>
   <% if !setup && current_business.quotes_on? %>
     <%# QTE-11 (owner, 2026-12-19): Mark approved's one-tap choices, under How you work. %>
     <% choices = @business.errors[:approval_choices].any? ? @business.approval_choices : current_business.approval_choices %>
@@ -73,8 +77,4 @@
       <% end %>
     <% end %>
   <% end %>
-  <aside class="mt-4 text-sm2 text-muted">
-    <p>Switching a step off hides it from the menu, Home, the setup checklist, the tour and the buttons for new work. Nothing is deleted, and links to existing requests and quotes still work.</p>
-    <% unless setup %><p class="mt-2">With Requests off, your public request page stops taking requests. Automations that start on a switched-off step are paused. <%= learn_more(:workflow) %></p><% end %>
-  </aside>
 </div>

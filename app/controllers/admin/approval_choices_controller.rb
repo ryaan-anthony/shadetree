@@ -7,7 +7,8 @@ class Admin::ApprovalChoicesController < Admin::BaseController
 
   def update
     @business = current_business
-    if @business.update(approval_choices: Array(params.fetch(:business, {}).permit(approval_choices: [])[:approval_choices]))
+    given = params[:business].is_a?(ActionController::Parameters) ? params[:business].permit(approval_choices: [])[:approval_choices] : nil
+    if @business.update(approval_choices: Array(given))
       redirect_to edit_admin_workflow_path(anchor: "approval-choices"), notice: "Saved the choices for recording an approval."
     else
       render "admin/workflows/edit", status: :unprocessable_content

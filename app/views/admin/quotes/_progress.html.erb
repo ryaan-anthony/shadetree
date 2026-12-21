@@ -8,7 +8,8 @@
 <% by_id = jobs.index_by(&:id) %>
 <%= card title: "Progress", subtitle: (quote.closed? ? "Closed: all done or not going ahead" : progress.done_label), id: "progress", flush: true do %>
   <% if jobs.any? %>
-    <ul class="list border-b border-line" aria-label="Jobs from this quote" id="jobs">
+    <p class="px-4.5 pt-3 text-sm2 font-semibold text-muted" id="jobs-label">Jobs (<%= jobs.size %>)</p>
+    <ul class="list border-b border-line" aria-labelledby="jobs-label" id="jobs">
       <% jobs.each do |job| %>
         <li><%= link_to job.number, admin_job_path(job), class: "font-medium text-ink underline-offset-2 hover:underline" %>
           <span class="min-w-0 flex-1 truncate text-sm2 text-subtle"><%= job.title %></span><%= job_status_badge(job) %></li>
