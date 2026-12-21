@@ -36,6 +36,17 @@ function priceCents(text, exponent) {
   return sign * ((2n * a + d) / (2n * d))
 }
 
+// The server keeps quantities and percents to 4 places (half up); the live figures use the same.
+function fourPlaces(text) {
+  const value = decimal(text)
+  if (!value) return null
+  const [n, d] = value
+  const a = n < 0n ? -n : n
+  const scaled = (2n * a * 10000n + d) / (2n * d)
+  const digits = scaled.toString().padStart(5, "0")
+  return `${n < 0n ? "-" : ""}${digits.slice(0, -4)}.${digits.slice(-4)}`
+}
+
 export default class extends Controller {
   static targets = ["form", "line", "lines", "template", "empty", "status", "property", "fallback", "bar", "barTotal"]
   static values = { propertyUrl: String, delay: { type: Number, default: 700 }, scope: { type: String, default: "quote" }, pricing: Object }
@@ -81,15 +92,17 @@ export default class extends Controller {
     const keys = []
     for (const row of this.lineTargets) {
       const get = (name) => row.querySelector(`[data-field="${name}"]:not([type=hidden])`) || row.querySelector(`[data-field="${name}"]`)
-      const quantity = (get("quantity")?.value || "").trim().replace(/,/g, "")
+      const typed = (get("quantity")?.value || "").trim()
+      if (typed.includes(",")) return // the server reads a comma its own way; the save says
+      const quantity = fourPlaces(typed)
       const unitPrice = priceCents(get("unit_price")?.value, exponent)
-      if (!decimal(quantity) || unitPrice === null || unitPrice < 0n || decimal(quantity)[0] < 0n) return
+      if (quantity === null || unitPrice === null || quantity.startsWith("-")) return // a negative quantity is refused (#493)
       const kind = get("discount_kind")?.value
       const rawDiscount = (get("discount_value")?.value || "").trim()
       let discount = null
       if (kind === "percent" && rawDiscount) {
-        if (!decimal(rawDiscount)) return
-        discount = { kind, value: rawDiscount }
+        if (!fourPlaces(rawDiscount)) return
+        discount = { kind, value: fourPlaces(rawDiscount) }
       } else if (kind === "amount" && rawDiscount) {
         const cents = priceCents(rawDiscount, exponent)
         if (cents === null) return
@@ -106,8 +119,8 @@ export default class extends Controller {
     const kind = field("discount_kind")?.value
     const raw = (field("discount_value")?.value || "").trim()
     if (kind === "percent" && raw) {
-      if (!decimal(raw)) return
-      documentDiscount = { kind, value: raw }
+      if (!fourPlaces(raw)) return
+      documentDiscount = { kind, value: fourPlaces(raw) }
     } else if (kind === "amount" && raw) {
       const cents = priceCents(raw, exponent)
       if (cents === null) return
@@ -437,7 +450,7 @@ export default class extends Controller {
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (response.ok && isStream && !response.redirected) {
           this.keepSaved()
-          if (this.dirty) this.liveTotals()
+          if (this.dirty || this.saving) this.liveTotals() // typed on since: what's on screen leads
         } else if (response.status === 422) {
           this.restoreSaved()
         }

@@ -3,7 +3,7 @@ title: Invoice finished work and record a payment
 summary: Bill finished work, send the invoice, record cash and check payments, and fix or take tax off an invoice.
 category: invoices-payments
 topics: [invoices]
-reviewed: 2026-12-19
+reviewed: 2026-12-21
 screenshots:
   - name: invoice-draft
     path: /admin/invoices/:invoice/edit
@@ -51,8 +51,8 @@ On the draft, uncheck **Taxed** on the lines that shouldn't have tax, or uncheck
 ## Send it
 
 Every line needs a name first: if one has none, you're taken back to the draft, which marks it.
-Press **Send invoice**. As with a quote, you can **Email it** (your message, a button to the
-invoice and the PDF) or **Get the link** to send yourself. The message starts with the invoice's
+Press **Send invoice**, under the total. As with a quote, you can **Email it** (your message, a
+button to the invoice and the PDF) or **Get the link** to send yourself. The message starts with the invoice's
 **Message to client**, if it has one. The due date comes from **Days to pay,
 after it's issued** in **Settings**; change it for one invoice under **Payment terms** on the
 draft. As with quotes, your business phone or email needs to be in **Settings** first.
@@ -69,7 +69,7 @@ When you're paid by cash, check, card on your own reader, a payment app or bank 
 ![A sent invoice: press Record payment when you're paid by cash, check or transfer](invoice-sent)
 
 1. Open the invoice and press **Record payment**. Paid on the spot, before you've sent it? On the
-   draft, press **Record a payment**, next to **Send invoice**. Recording it also marks the invoice
+   draft, press **Record a payment** at the top. Recording it also marks the invoice
    as sent.
 2. Enter the **Amount** and the **Date received**.
 3. Choose **How they paid**: **Cash**, **Check**, **Card (in person)**, the payment app they

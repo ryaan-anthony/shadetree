@@ -1,3 +1,7 @@
+<%# PLT-28: Send's two places, worked out before the line template below (a new line built for it
+    joins the quote's lines, which would read as an unnamed line). %>
+<% send_here = render("builder_send", quote: @quote) %>
+<% send_in_bar = render("builder_send", quote: @quote, suffix: "-bar") %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <% totals = @quote.totals %>
 <% lines = @quote.current_line_items %>
@@ -162,7 +166,7 @@
         <%= render "tax_rates", quote: @quote %>
         <div class="border-t border-line pt-3"><%= render "totals", quote: @quote, totals: %></div>
         <%# PLT-28 (owner, 2026-12-19): Send under the total (and in the phone bar), not in the header. %>
-        <div class="builder-send" id="builder-send"><%= render "builder_send", quote: @quote %></div>
+        <div class="builder-send" id="builder-send"><%= send_here %></div>
       </div>
     <% end %>
     <%# #289: one way to save: as you go. The status repeats here (the header's is read out), so a
@@ -173,7 +177,7 @@
         elsif own_quotes_only? && !can?(:send_own_quotes) then "Mark it ready for review under the total when it’s done."
         else "Send it from under the total when it’s ready."
         end %></p><%# QTE-07; PLT-28: Send is under the total %>
-    <%= render "admin/quotes/builder_bar", total: totals.total do %><%= render "builder_send", quote: @quote, suffix: "-bar" %><% end %>
+    <%= render "admin/quotes/builder_bar", total: totals.total do %><%= send_in_bar %><% end %>
   </aside>
 <% end %>
 </div>
