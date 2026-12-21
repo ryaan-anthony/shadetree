@@ -29,9 +29,9 @@
     <span class="whitespace-nowrap text-sm2 text-muted" id="setup-progress-text"><%= done %> of <%= total %> done</span>
   </div>
   <% if next_step %>
-    <div class="setup-next" id="setup-next" role="group" data-setup-next="setup-<%= next_step.key %>" aria-labelledby="setup-next-title">
+    <div class="setup-next" id="setup-next" role="group" data-setup-next="setup-<%= next_step.key %>" aria-labelledby="setup-next-label setup-next-title">
       <div class="min-w-0 flex-1 basis-52">
-        <p class="text-sm2 font-semibold text-canopy">Next step</p>
+        <p class="text-sm2 font-semibold text-canopy" id="setup-next-label">Next step</p>
         <h3 class="section-title" id="setup-next-title"><%= next_step.title %></h3>
         <p class="text-sm2 text-muted"><%= next_step.text %></p>
       </div>
@@ -40,7 +40,7 @@
       </div>
     </div>
   <% end %>
-  <details class="setup-all" id="setup-all-steps">
+  <details class="setup-all" id="setup-all-steps" data-controller="open-for-hash">
     <summary class="setup-all-toggle">
       <span class="font-semibold text-ink">All steps</span>
       <span class="text-muted"><%= "#{total} to get started#{", #{checklist.optional.size} optional" if checklist.optional.any?}" %></span>
