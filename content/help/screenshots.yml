@@ -174,8 +174,8 @@ schedule-a-visit:
   digest: 39af473514693e1f9c3d9b1eae99a8ba6fa8f584156e20c224db2354fa5b1c9f
   captured_on: '2026-12-21'
 schedule-week:
-  digest: a31cc0b375b0486582c1e558b6f739dd524d33febc179791b64bf9f95c698502
-  captured_on: '2026-12-12'
+  digest: 92a3f4c3ce539e47059e77bc40f2b4b4e99b93803467d2aea4cbaa443fd9101a
+  captured_on: '2026-12-21'
 send-quote-page:
   digest: 696c22faa5126867e67cfcbf3e912271d476106fccc9e73236338544870ed10b
   captured_on: '2026-12-19'

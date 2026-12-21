@@ -350,6 +350,10 @@ class ScheduleView
   # The grid's clock: the filtered location's time zone (CAT-07), else the business's.
   def place = @location || business
 
+
+  # JOB-14: a window visit's arrival window in pixels, on the grid's own clock (a daylight-saving
+  # day's hours are drawn as the clock shows them).
+  def window_px(visit, date) = px_between(visit.starts_at, visit.window_ends_at, date)
   private
 
   def by_date = @by_date ||= items.group_by(&:scheduled_on)

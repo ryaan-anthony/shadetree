@@ -24,14 +24,14 @@ title be read. Triage: [owner audit triage](../../audits/owner-ux-audit-triage.m
 
 ## Acceptance criteria
 
-- [ ] A window visit's block draws the full span, with its arrival window shaded apart from
+- [x] A window visit's block draws the full span, with its arrival window shaded apart from
       its work (see Decisions), in the week and day views at 1280 px.
-- [ ] Overlap warnings, dragging and the crew's hours stay as JOB-02 and JOB-03 define them.
-- [ ] A block shows the time, the client and the job on up to two lines before cutting
+- [x] Overlap warnings, dragging and the crew's hours stay as JOB-02 and JOB-03 define them.
+- [x] A block shows the time, the client and the job on up to two lines before cutting
       text, and the full text on hover and in the visit panel.
-- [ ] Anytime and timed visits look as they do today.
-- [ ] The phone agenda (360 px) is unchanged; it doesn't cut text today.
-- [ ] Color isn't the only way the window shows, and the block's screen-reader text says
+- [x] Anytime and timed visits look as they do today.
+- [x] The phone agenda (360 px) is unchanged; it doesn't cut text today.
+- [x] Color isn't the only way the window shows, and the block's screen-reader text says
       the window and the length.
 
 ## Out of scope
