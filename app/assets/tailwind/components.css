@@ -225,6 +225,36 @@
   /* QTE-11: Mark approved's one-tap choices; the one picked is marked. */
   .staff .note-choice[data-picked] { border-color: var(--color-canopy); background: var(--color-canopy-50); color: var(--color-canopy); }
 
+  /* ACC-12 (owner, 2026-12-19): the setup checklist's next step, with the card's own green button,
+     and "All steps", a disclosure holding the rest. A phone gives the button the row's width. */
+  .staff .setup-next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 0.875rem; margin: 0.75rem 1.25rem 0.875rem; padding: 0.875rem 1rem;
+    border: 1px solid var(--color-canopy-100); border-radius: var(--radius-control); background: var(--color-canopy-50); }
+  .staff .setup-next-action { flex: 1 1 100%; }
+  .staff .setup-next-action .btn { width: 100%; justify-content: center; }
+  @media (min-width: 40rem) {
+    .staff .setup-next-action { flex: none; }
+    .staff .setup-next-action .btn { width: auto; }
+  }
+  .staff .setup-all-toggle { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--color-line);
+    font-size: var(--type-small); cursor: pointer; list-style: none; }
+  .staff .setup-all-toggle::-webkit-details-marker { display: none; }
+  .staff .setup-all-toggle:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; }
+  .staff .setup-all[open] .setup-all-chevron { transform: rotate(180deg); }
+  .staff .setup-all[open] > .setup-all-toggle { border-bottom: 1px solid var(--color-line); }
+  .staff .setup-step-next { background: var(--color-canopy-50); }
+
+  /* PLT-27: a form's actions (form_actions, which lays them out: Cancel then the Primary, on the
+     right). On staff pages the row sticks to the bottom of the screen while the end of the form
+     is below it and settles back in place at the end, so it never covers the last field;
+     .is-stuck (form_actions_controller.js) gives it the bar's look while it rides; 1px past the
+     edge is how it tells. Its padding is the same either way, so nothing moves when it sticks. */
+  .staff .form-actions { position: sticky; bottom: -1px; z-index: 20; padding-block: 0.625rem; }
+  .staff .form-actions.is-stuck {
+    margin-inline: -0.75rem; padding-inline: 0.75rem;
+    background: color-mix(in srgb, var(--color-surface) 96%, transparent); backdrop-filter: blur(6px);
+    border-top: 1px solid var(--color-line);
+  }
+
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.875rem 1.125rem; border-bottom: 1px solid var(--color-line); }
   /* PLT-15: section and card titles are one step (--type-title); so are the empty state's, a dialog's and the tour's. */
@@ -849,8 +879,36 @@
   .staff .cal-visit { display: flex; flex-flow: column wrap; align-content: flex-start; column-gap: 1rem; container-type: inline-size; }
   .staff .cal-visit > * { width: 100%; flex: none; }
   .staff .cal-head { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* JOB-14 (owner, 2026-12-19): on a visit's block, the heading (time and client) and the job each
+     wrap to two lines before cutting; the full text is on hover (the block's title) and in the
+     visit panel. Lines stay the block's width, so #438's hidden second column stays outside it. */
+  .staff .cal-visit:not(.cal-request) > :is(.cal-head, .cal-job) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: break-word; }
+  /* JOB-14: a window visit's arrival window, at the top of its block: hatched and closed by a
+     dashed line, so colour isn't the only cue. The words sit on the block's own colour (each
+     colour's --cal-bg), so the hatch and the line never run through letters. */
+  .staff .cal-window { position: absolute; top: 0; left: 0; right: 0; border-bottom: 1.5px dashed currentColor;
+    background-image: repeating-linear-gradient(-45deg, transparent 0 5px, color-mix(in srgb, var(--color-ink) 12%, transparent) 5px 6px); }
+  .staff .cal-has-window > :not(.cal-window) { position: relative; }
+  .staff .cal-has-window :is(.cal-time, .cal-who, .cal-ink) { background: var(--cal-bg); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .staff .cal-sky, .staff .cal-status-scheduled { --cal-bg: var(--color-cal-sky); }
+  .staff .cal-violet { --cal-bg: var(--color-cal-violet); }
+  .staff .cal-amber { --cal-bg: var(--color-cal-amber); }
+  .staff .cal-rose { --cal-bg: var(--color-cal-rose); }
+  .staff .cal-teal { --cal-bg: var(--color-cal-teal); }
+  .staff .cal-lime { --cal-bg: var(--color-cal-lime); }
+  .staff .cal-indigo { --cal-bg: var(--color-cal-indigo); }
+  .staff .cal-orange { --cal-bg: var(--color-cal-orange); }
+  .staff .cal-none { --cal-bg: var(--color-neutral-tint); }
+  .staff .cal-status-in-progress { --cal-bg: var(--color-info-300); }
+  .staff .cal-status-completed { --cal-bg: var(--color-cal-done); }
+  .staff .cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.5rem 0.875rem; border-bottom: 1px solid var(--color-line); font-size: var(--type-small); color: var(--color-muted); }
+  .staff .cal-legend > span { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .staff .cal-legend i { display: inline-block; width: 1.25rem; height: 0.75rem; border-radius: 0.1875rem; border: 1px solid var(--color-line-strong); background: var(--color-cal-sky); }
+  .staff .cal-legend .cal-legend-window { border-bottom: 1.5px dashed var(--color-ink);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, var(--color-ink) 18%, transparent) 3px 4px); }
   @container (max-width: 4rem) {
     .staff .cal-head { white-space: normal; overflow: visible; } /* a word may run into the padding, as before */
+    .staff .cal-visit:not(.cal-request) > .cal-head { display: block; -webkit-line-clamp: none; overflow: visible; overflow-wrap: normal; } /* JOB-14: as before here */
     .staff .cal-time, .staff .cal-who { display: block; }
   }
   .staff .cal-more:hover, .staff .cal-more:focus-visible { filter: brightness(0.97); outline: 2px solid var(--color-ink); outline-offset: -2px; z-index: 2; }

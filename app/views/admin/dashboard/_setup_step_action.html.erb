@@ -1,0 +1,54 @@
+<%# locals: (step:, checklist:, latest_draft:, kind:) -%>
+<%# ACC-05: the button that opens a setup step's real feature. kind: its button classes: a Secondary
+    in the list, the checklist card's green Primary on the next step (ACC-12). %>
+<% case step.key %>
+<% when "services" %>
+  <% if checklist.unpriced_services? %>
+    <%# #483: straight to the one page that prices them all, which comes back Home; with only
+        $0 prices left there's nothing for it to list, so the Services list instead %>
+    <%= link_to step.action, checklist.services_without_price? ? admin_catalog_prices_path(from: "setup") : admin_catalog_items_path, class: kind %>
+  <% elsif (preset = checklist.preset) %>
+    <%= button_to step.action, admin_catalog_presets_path, params: { industry: preset.industry, from: "setup", names: preset.item_list.map(&:name) },
+                  class: kind, form: { class: "contents" } %>
+  <% else %>
+    <%= link_to step.action, admin_catalog_presets_path(from: "setup"), class: kind %>
+  <% end %>
+<% when "client" %>
+  <%= link_to step.action, new_admin_client_path(from: "setup"), class: kind %>
+<% when "quote" %>
+  <% path = if !checklist.details? then edit_admin_business_path(from: "setup", anchor: "contact-details")
+            elsif latest_draft then edit_admin_quote_path(latest_draft, from: "setup")
+            else new_admin_quote_path(from: "setup") end %>
+  <%= link_to step.action, path, class: kind %>
+<%# #621: with Quotes off, the first job from creation to payment %>
+<% when "job" %>
+  <%= link_to step.action, new_admin_job_path, class: kind %>
+<%# #618: with Quotes on, the quote waiting for an answer, then the approved quote's job. Each
+    passes from=setup, so saving there comes back Home; "Invoice the job" carries on on the job
+    page, where the invoice is made. %>
+<% when "approved" %>
+  <% quote = checklist.quote_waiting %>
+  <%= link_to step.action, quote ? admin_quote_path(quote, from: "setup") : admin_quotes_path, class: kind %>
+<% when "schedule" %>
+  <% job, quote = checklist.job_to_schedule, checklist.quote_to_book %>
+  <%= link_to step.action, if job then new_admin_job_visit_path(job, from: "setup")
+                           elsif quote then new_admin_quote_job_path(quote, from: "setup")
+                           else admin_jobs_path end, class: kind %>
+<% when "invoice" %>
+  <% invoice, job = checklist.invoice_to_send, checklist.job_to_invoice %>
+  <%= link_to step.action, invoice ? new_admin_invoice_send_path(invoice, from: "setup") : (job ? admin_job_path(job) : new_admin_invoice_path), class: kind %>
+<% when "payment" %>
+  <% to_pay, to_send = checklist.invoice_to_pay, (checklist.invoice_to_send if checklist.quotes?) %>
+  <% job = checklist.job_to_invoice if checklist.quotes? %>
+  <%= link_to step.action, if to_pay then new_admin_invoice_payment_path(to_pay, from: "setup")
+                           elsif to_send then new_admin_invoice_send_path(to_send, from: "setup")
+                           elsif job then admin_job_path(job)
+                           else admin_invoices_path end, class: kind %>
+<% when "payments" %><%# only Owners see the checklist (F2, #655) %>
+  <%= link_to step.action, admin_payment_account_path, class: kind %>
+<% when "requests" %>
+  <%= button_to step.action, admin_business_path, method: :patch, params: { tab: "request_form", from: "setup", business: { request_form_enabled: "1" } },
+                class: kind, form: { class: "contents" } %>
+<% when "hours" %>
+  <%= link_to step.action, admin_hours_path(from: "setup"), class: kind %>
+<% end %>

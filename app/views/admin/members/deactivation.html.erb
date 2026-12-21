@@ -35,10 +35,10 @@
         <p class="text-sm text-subtle">They aren't on any visits that still need doing.</p>
         <%= hidden_field_tag :open_visits, "unassign", id: nil %>
       <% end %>
-      <div class="flex flex-wrap gap-2">
-        <%= submit_tag "Deactivate #{@member.user.first_name.presence || name}", class: button_classes(:destructive_solid), name: nil %>
+      <%= form_actions do %>
         <%= link_to "Cancel", admin_team_path, class: button_classes(:tertiary) %>
-      </div>
+        <%= submit_tag "Deactivate #{@member.user.first_name.presence || name}", class: button_classes(:destructive_solid), name: nil %>
+      <% end %>
     <% end %>
   <% end %>
 </div>

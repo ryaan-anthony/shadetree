@@ -138,8 +138,8 @@
     </div>
   <% end %>
 
-  <div class="flex flex-wrap items-center gap-2">
-    <%= f.submit_button rule.persisted? ? "Save automation" : "Turn on automation", disabled: !current_user.can_send_to_clients? %>
+  <%= form_actions do %>
     <%= link_to "Cancel", admin_automations_path, class: button_classes(:tertiary) %>
-  </div>
+    <%= f.submit_button rule.persisted? ? "Save automation" : "Turn on automation", disabled: !current_user.can_send_to_clients? %>
+  <% end %>
 <% end %>

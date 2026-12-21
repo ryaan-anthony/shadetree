@@ -41,6 +41,7 @@ class Admin::EmptyStatesTest < ActionDispatch::IntegrationTest
   test "Home, My day and the data log: an empty card is the kit's empty state, and the tour targets stay" do
     get admin_root_path
     assert_select "#todays-visits .empty .empty-title", "Nothing booked today"
+    assert_select "#todays-visits .empty a.btn-secondary[href=?]", admin_schedule_path, /Schedule a visit/ # ACC-12
     assert_select "[data-tour=checklist]"
 
     get admin_my_day_path
