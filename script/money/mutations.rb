@@ -41,7 +41,7 @@ MUTATIONS = [
   [ "L25", "app/models/owed_to_client.rb", "@ledger.takes_discount_left?(item)", "true" ],
   [ "L26", "app/models/owed_to_client.rb", "elsif unpaid.any? then :refund_later", "" ],
   [ "L19", "app/models/billing_ledger.rb", "return fraction if kept.empty?", "return fraction" ],
-  [ "B90", "app/models/concerns/billing_credits.rb", "    max = most_keeping_credits(ledger, finals, plan, back, min, max) if over&.any?\n", "" ],
+  [ "B90", "app/models/concerns/billing_credits.rb", "    max = most_keeping_credits(ledger, finals, plan, back, min, max) if !progress? && ledger.progress.any?\n", "" ],
   [ "L20", "app/models/billing_ledger.rb", "(home = home_quote_line(_1)) && group_of(home) == group", "group_of(home_quote_line(_1)) == group" ],
   [ "L21", "app/models/billing_ledger.rb", ": claim.invoice_line_item&.quantity.to_d", ": claim.quantity.to_d" ],
   [ "L22", "app/models/billing_ledger.rb", "all_done? && nothing_worth_billing? &&", "all_done? && nothing_left_to_bill? &&" ],

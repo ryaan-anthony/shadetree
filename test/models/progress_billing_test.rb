@@ -616,6 +616,22 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal [ 150_00, 150_00 ], [ final.reload.quote_discount_share_cents, over.call ]
   end
 
+  test "#762: the same when only the minimum pushes a line's own credit onto the others" do
+    approved_quote([ [ "a", "Mowing", 2, "103.87" ], [ "b", "Edging", 2, "199.42" ], [ "c", "Labour", 3, "297.69" ] ], tax: "6.25", inclusive: true, untaxed: %w[c], percent: "8", line_percents: { "b" => "16.14" })
+    job, other = make(a: 1, b: 2, c: 3), make(a: 1)
+    send!(lower(progress(@quote), "Mowing" => "51.55", "Edging" => "129.02", "Labour" => "410.81"))
+    send!(lower(progress(job), "Mowing" => "32.48", "Edging" => "64.72", "Labour" => "294.41"))
+    send!(lower(progress(other), "Mowing" => "88.03"))
+    final = bill_job(complete(job))
+    as_business(@business) { final.reload.tap { _1.set_discount("percent", "20") }.save! } # a staff discount leaves little room
+    credited = -> { as_business(@business) { final.reload.credits.sum(&:amount_cents) } }
+    at_min = credited.call
+    range = as_business(@business) { final.reload.quote_discount_range }
+    assert_equal [ 99_92, 114_35 ], range.values_at(:min, :max), "$114.82 would cut 47 cents of credit"
+    as_business(@business) { final.reload.update!(quote_discount_applied: "all") }
+    assert_equal at_min, credited.call
+  end
+
   # The reviewer's invariant (owner, 2026-11-23): across a job's progress and final invoices, the
   # client pays the work's value, within a cent per tax rate per invoice, and each "Credit from"
   # equals what that progress invoice charged.

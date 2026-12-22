@@ -513,7 +513,7 @@ module BillingCredits
     plan = QuoteDiscountPlan.new(outstanding:, slots:, needs: bounds.transform_values { _1[:need] }, maxes: bounds.transform_values { _1[:max] })
     min = bounds.values.sum { _1[:need] }
     max = bounds.values.sum { _1[:max] }
-    max = most_keeping_credits(ledger, finals, plan, back, min, max) if over&.any?
+    max = most_keeping_credits(ledger, finals, plan, back, min, max) if !progress? && ledger.progress.any?
     applied = (quote_discount_chosen_cents || 0).clamp(min, max)
     short = bounds.values.any? { _1[:over].positive? }
     # Only a staff discount leaving too little refuses a work invoice (R4); progress always leaves room.
@@ -530,9 +530,9 @@ module BillingCredits
       unused: ledger.unused_discount_cents, plan:, back:, owed: owed_by_group.values.sum, owed_by_group:, charge_back: -back.sum { _1["cents"] } }
   end
 
-  # #762: the most of the discount that keeps the credits the minimum left. Over-billing's room is set
-  # aside above before the minimums are known, and one can fill the lines it was counted on: so it's
-  # checked against the credits themselves.
+  # #762: the most of the discount that keeps the credits the minimum left. Room for them is set aside
+  # above before the minimums are known. A minimum can fill the lines it was counted on, or push a
+  # line's own credit onto the others (as over-billing), so it's checked against the credits themselves.
   def most_keeping_credits(ledger, finals, plan, back, min, max)
     return max unless max > min
 
