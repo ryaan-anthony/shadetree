@@ -33,11 +33,12 @@ was for, and only that decision changes what's due or what a quote owes the clie
       date, invoice and what its quote owes the client.
 - [ ] While any of it needs review the invoice isn't overdue or in overdue totals, no reminder goes
       out for it (one already scheduled is skipped), and the client's page shows the refund with
-      nothing to pay for it.
+      nothing to pay for it. The client's other invoices keep their reminders.
 - [ ] The card offers, for all or part of the refund:
       - **It was owed back**: makes a credit on this invoice for that amount. It lowers what's due,
         and what the quote shows as Owed to the client.
-      - **Keep it separate**: no credit; the quote is unchanged (see the open question for what's due).
+      - **They still owe it**: no credit; the quote is unchanged. The amount is due again, so it asks
+        for a new due date, and reminders start from that date.
       - **It's part of a dispute**: no credit; it's marked so. A dispute the provider reports is
         already on the payment, so the card says so rather than asking.
 - [ ] Nothing else changes what a quote owes. Each decision records who, when and why, on the
@@ -70,9 +71,10 @@ was for, and only that decision changes what's due or what a quote owes the clie
   (owner, 2026-12-22).
 - Collecting again after a wrong refund happens on the same invoice, with the first payment still
   shown (owner's check, 2026-12-22).
+- Keeping a refund separate from the quote makes the money due again, with a new due date, and the
+  button says so: "They still owe it" (owner, 2026-12-22).
+- A refund or dispute pauses reminders for its own invoice only (owner, 2026-12-22).
 
 ## Open questions
 
-- **(blocking)** After **Keep it separate**, is the refunded money due again? Proposed: yes, with a new
-  due date, and the button reads "They still owe it", so nobody chooses it without knowing.
-- Do reminders pause for this invoice, or for all of the client's? Proposed: this invoice only.
+- None.
