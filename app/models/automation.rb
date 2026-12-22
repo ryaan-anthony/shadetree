@@ -66,6 +66,10 @@ module Automation
   # off, as above) gets a skipped run for it, unless one already ran. Reuses the same "no run
   # yet" rule as overdue_without_run, for this one invoice, whatever its due date.
   def skip_overdue_for(invoice, detail)
+    AutomationRun.where(subject: invoice, trigger: "invoice_overdue", status: "scheduled").find_each do |run| # one already waiting
+      run.note!("run", "skipped", detail)
+      run.update!(status: "skipped", finished_at: Time.current)
+    end
     AutomationRule.where(business_id: invoice.business_id, trigger: "invoice_overdue").find_each do |rule|
       next if AutomationRun.exists?(rule:, subject: invoice, round: invoice.reminder_round)
 
@@ -140,9 +144,10 @@ module Automation
     return "The automation now starts on something else." if run.trigger != rule.trigger
     paused = rule.paused_reason(run.business) and return paused # #621
     return "The record no longer exists." unless run.subject
-    if run.subject.is_a?(Invoice) # PAY-09
-      return UNDER_REVIEW if run.subject.refund_review?
-      return "It's due again on a later date." if run.trigger == "invoice_overdue" && run.round != run.subject.reminder_round
+    invoice = run.subject.is_a?(Payment) ? run.subject.invoice : run.subject
+    if invoice.is_a?(Invoice) # PAY-09
+      return UNDER_REVIEW if invoice.refund_review?
+      return "It's due again on a later date." if run.trigger == "invoice_overdue" && run.round != invoice.reminder_round
     end
     return "The client's details were erased." if AutomationActions.client_erased?(run.subject)
     # #495: staff can mark a declined quote approved; a delayed "declined" run no longer applies.

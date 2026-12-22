@@ -50,7 +50,7 @@ class DepositsTest < ActiveSupport::TestCase
   # the deposit no longer has comes back as PAY-07 has it.
   def refund!(deposit, payment, cents)
     as_business(@business) do
-      deposit.reload.reflect_refund!(payment.reload, refunded_cents: cents)
+      report_refunds!(deposit, payment, cents)
       deposit.reload.refunds_under_review.each { |refund| deposit.decide_refund!(refund, kind: "still_owed", by: @owner, due_on: @business.today + 14) }
     end
   end

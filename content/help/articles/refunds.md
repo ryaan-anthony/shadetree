@@ -41,6 +41,8 @@ money, and gets no reminders for that invoice. Their other invoices carry on as 
 2. Press **It was owed back**, **They still owe it** or **It's part of a dispute**. If they still owe
    it, check the **New due date** first.
 
+If part of the invoice is already due, all of it is then due by the new date.
+
 Was it for two things? Lower the **Amount**, choose what that part was for, then do the rest.
 
 **It's part of a dispute** leaves the money due, but sends no reminders. If the payment already has a
@@ -50,6 +52,8 @@ dispute, the card says so instead.
 
 1. Under **Payments**, press **Change refund** under the refund.
 2. Choose what it was for, say why, and press **Save changes**.
+
+Card refunds from before December 2026 can't be marked as owed back.
 
 If they pay again, record it on the same invoice. The first payment and the refund stay on it.
 

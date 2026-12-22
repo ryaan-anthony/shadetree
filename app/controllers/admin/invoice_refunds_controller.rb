@@ -17,10 +17,14 @@ class Admin::InvoiceRefundsController < Admin::BaseController
   end
 
   def create
-    @refund = @invoice.record_refund!(@payment, by: current_user, kind: params[:kind], due_on: params[:due_on], **refund_params)
+    return redirect_to(admin_invoice_path(@invoice), notice: "That refund is already recorded.") if entry && Refund.exists?(uid: entry)
+
+    @refund = @invoice.record_refund!(@payment, by: current_user, kind: params[:kind], due_on: params[:due_on], uid: entry, **refund_params)
     return render(:new, status: :unprocessable_content) if @refund.errors.any?
 
     redirect_to admin_invoice_path(@invoice), notice: "#{helpers.money(@refund.amount)} refund recorded. #{due_notice}"
+  rescue ActiveRecord::RecordNotUnique
+    redirect_to admin_invoice_path(@invoice), notice: "That refund is already recorded."
   rescue InvoiceRefunds::Refused => error
     redirect_to admin_invoice_path(@invoice), alert: error.message
   end
@@ -71,6 +75,9 @@ class Admin::InvoiceRefundsController < Admin::BaseController
   def set_refund = @refund = @invoice.refunds.find_by_param!(params[:id])
   def refund_params = params.expect(refund: %i[amount refunded_on reason]).to_h.symbolize_keys
 
+  # The form's own id, so sending it twice records one refund.
+  def entry = params[:entry].to_s[/\A[1-9A-HJ-NP-Za-km-z]{#{BusinessOwned::UID_LENGTH}}\z/]
+
   # What's typed in the review card's amount: dollars and cents; left as it was, all of it.
   def decided_cents
     text = params[:amount].to_s.strip
@@ -83,6 +90,9 @@ class Admin::InvoiceRefundsController < Admin::BaseController
   def due_notice
     @invoice.reload
     return "#{helpers.money(@invoice.refund_review)} still needs your review." if @invoice.refund_review?
+
+    over = @invoice.amount_paid_cents + @invoice.refund_credit_cents - @invoice.total_cents
+    return "#{@invoice.client.display_name} has now paid #{helpers.money(Money.new(over, @invoice.currency))} too much." if over.positive?
 
     @invoice.balance.positive? ? "#{helpers.money(@invoice.balance)} is due by #{helpers.l(@invoice.due_on)}." : "Nothing is due on invoice #{@invoice.number}."
   end

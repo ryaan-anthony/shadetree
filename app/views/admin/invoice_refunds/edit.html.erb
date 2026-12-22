@@ -9,7 +9,7 @@
       <%= form_with url: admin_invoice_refund_path(@invoice, @refund), method: :patch do %>
         <%= hidden_field_tag :decision, decision.uid, id: nil %>
         <% if @change_error && params[:decision] == decision.uid %><p class="mb-3 text-sm2 font-medium text-danger" role="alert"><%= @change_error %></p><% end %>
-        <%= render "purpose", kinds: RefundDecision::KINDS.keys - [ decision.kind ], chosen: params[:kind] %>
+        <%= render "purpose", kinds: RefundDecision::KINDS.keys - [ decision.kind ], chosen: params[:kind], id: "decision_#{decision.uid}" %>
         <div class="field">
           <label class="label" for="refund_change_reason_<%= decision.uid %>">Why it's changing</label>
           <%= text_field_tag :reason, (params[:reason] if @change_error), id: "refund_change_reason_#{decision.uid}", class: "input", maxlength: 200, required: true %>

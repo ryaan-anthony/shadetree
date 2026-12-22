@@ -44,7 +44,7 @@
       <div id="invoice-collected"><dt>Paid</dt><dd class="money">−<%= money(invoice.amount_collected) %></dd></div>
       <div id="invoice-refunded"><dt>Refunded to you</dt><dd class="money">+<%= money(invoice.amount_refunded) %></dd></div>
       <% if !invoice.void? && invoice.refund_credit_cents.positive? %><div id="invoice-refund-credit"><dt>Credit for your refund</dt><dd class="money">−<%= money(invoice.refund_credit) %></dd></div><% end %>
-      <% if !invoice.void? && invoice.refund_review? %><div id="invoice-refund-review"><dt>Refund, nothing to pay for it</dt><dd class="money">−<%= money(invoice.refund_review) %></dd></div><% end %>
+      <% if !invoice.void? && invoice.refund_review? %><div id="invoice-refund-review"><dt>Refund being checked, nothing to pay</dt><dd class="money">−<%= money(invoice.refund_review) %></dd></div><% end %>
     <% elsif invoice.payments? %>
       <div><dt>Paid</dt><dd class="money">−<%= money(invoice.amount_paid) %></dd></div>
     <% end %>

@@ -15,6 +15,8 @@
           Until you choose, they aren't asked to pay it and get no reminders for this invoice.</p>
         <% if disputed %><p class="mt-2 text-sm text-subtle" id="refund-dispute-<%= refund.uid %>">This payment already has a dispute: <%= Payment::DISPUTE_STATUSES.fetch(disputed).downcase %>.</p><% end %>
         <%= form_with url: decide_admin_invoice_refund_path(invoice, refund), method: :post, class: "mt-4" do %>
+          <%# Enter in a field presses a form's first button: this one does nothing, so nobody decides by accident. %>
+          <button type="submit" disabled hidden></button>
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="field">
               <label class="label" for="refund_amount_<%= refund.uid %>">Amount</label>
@@ -25,6 +27,10 @@
               <label class="label" for="refund_due_<%= refund.uid %>">New due date, if they still owe it</label>
               <%= date_field_tag :due_on, default_refund_due_on.iso8601, id: "refund_due_#{refund.uid}", class: "input", min: current_business.today.iso8601 %>
             </div>
+          </div>
+          <div class="field mt-4">
+            <label class="label" for="refund_note_<%= refund.uid %>">Why <span class="font-normal text-muted">(optional)</span></label>
+            <%= text_field_tag :note, nil, id: "refund_note_#{refund.uid}", class: "input", maxlength: 200 %>
           </div>
           <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <% (RefundDecision::KINDS.keys - (disputed ? [ "dispute" ] : [])).each do |kind| %>

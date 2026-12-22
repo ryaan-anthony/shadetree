@@ -29,5 +29,6 @@ place, so lists and badges stay one query.
 
 - Every screen and list reads the same balance, and the random walk checks it from the entries.
 - Reminders keep a round per invoice, so money due again can be chased again.
-- A decision isn't revisited when the work changes: the quote points it out instead.
+- Notices from the provider can come late, twice or out of order, so each one fetches the payment's
+  refunds by id. That needs read access to refunds if the platform's key is a restricted one.
 - **Cost:** none.

@@ -56,7 +56,7 @@ class StatusHelperTest < ActionView::TestCase
     assert_equal QuoteChangeOrder::LABELS, labels(:change_order) # QTE-10
     assert_equal Job::LABELS, labels(:job)
     assert_equal Visit::LABELS, labels(:visit)
-    assert_equal Invoice::STATUS_LABELS.merge("overdue" => "Overdue"), labels(:invoice)
+    assert_equal Invoice::STATUS_LABELS.merge("overdue" => "Overdue", "refunded" => "Refunded", "partly_refunded" => "Partly refunded", "refund_review" => "Refund to review"), labels(:invoice)
     assert_equal ServiceRequest::LABELS, labels(:request)
     assert_equal AutomationRun::STATUSES.sort, MAP[:automation_run].keys.sort
     assert_equal SupportTicket::STATUSES, labels(:support_ticket)

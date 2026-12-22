@@ -19,7 +19,7 @@ module InvoiceRefunds
 
   included do
     has_many :refunds, -> { order(:refunded_on, :id) }, inverse_of: :invoice, dependent: :restrict_with_exception
-    scope :refunds_to_review, -> { where(refund_review_cents: 1..) }
+    scope :refunds_to_review, -> { where(refund_review_cents: 1..).where.not(status: "void") }
   end
 
   def refunds? = amount_refunded_cents.positive?
@@ -115,48 +115,41 @@ module InvoiceRefunds
     end
   end
 
-  # PAY-04: what the provider says is refunded of a card payment in all (cumulative, so a repeat
-  # changes nothing; one older than what's been applied is ignored). More than before is a new
-  # refund, for a person to review; less is one that didn't go through. Returns what happened:
-  # :refunded, :failed or nil.
-  def reflect_refund!(payment, refunded_cents:, reported_at: nil)
+  # What the provider says now about every refund on a card payment (PaymentGateway#refunds), each
+  # with its own id, so notices can come late, twice or out of order. A new one is for a person to
+  # review; one that failed or was cancelled is marked, and never comes back. Those counted before
+  # refunds were kept (PAY-04's total) are taken on as they were, with nothing to decide. Returns what
+  # happened: any of :refunded, :failed.
+  def sync_refunds!(payment, list)
     transaction do
       lock_with_quote!
       payment.lock!
-      next if reported_at && payment.refunds_reported_at && reported_at < payment.refunds_reported_at
-
-      payment.update!(refunds_reported_at: reported_at) if reported_at
-      change = refunded_cents.clamp(0, payment.amount_cents) - payment.refunded_cents
-      next if change.zero?
-
-      discard_revision!(by: nil) if revising?
-      next take_off_refunds!(payment, -change) if change.negative?
-
-      refund = refunds.new(business:, payment:, currency:, source: "online", amount_cents: change,
-                           refunded_on: (reported_at || Time.current).in_time_zone(business.time_zone).to_date)
-      add_refund!(refund)
-      record!(:payment_refunded, payment: payment.uid, refunded_cents: change, **payment.summary)
-      ClientEvent.record!(client, :payment_refunded, subject: self, **refund.summary.except("detail"))
-      apply_payments!
-      :refunded
-    end
-  end
-
-  # One refund the provider says failed or was cancelled. Reported by two kinds of notice, and
-  # sometimes by the charge's own total first, so it's applied once per refund.
-  def reflect_failed_refund!(payment, refund_id:, amount_cents:, reported_at: nil)
-    transaction do
-      lock_with_quote!
-      payment.lock!
-      next if Refund.exists?(provider_refund_id: refund_id)
-
-      payment.update!(refunds_reported_at: reported_at) if reported_at && (payment.refunds_reported_at.nil? || reported_at > payment.refunds_reported_at)
-      noted = payment.refunds.where(source: "online", provider_refund_id: nil, amount_cents:).where.not(failed_at: nil).order(:id).last
-      next noted.update!(provider_refund_id: refund_id) && nil if noted
-      next if payment.refunded_cents.zero?
+      known = payment.refunds.where(source: "online").includes(:decisions).index_by(&:provider_refund_id)
+      before = payment.refunded_cents - known.values.reject(&:failed?).sum(&:amount_cents)
+      gone = ->(refund) { refund["status"].in?(%w[failed canceled]) }
+      failed = list.select(&gone).filter_map { known[_1["id"]] }.reject(&:failed?)
+      unknown = list.reject { known.key?(_1["id"]) }.sort_by { [ _1["created"].to_i, _1["id"] ] }
+      # The oldest are the ones counted before.
+      kept, fresh = unknown.partition { |refund| before >= refund["amount"].to_i && (before -= refund["amount"].to_i) }
+      lost, kept = kept.partition(&gone)
+      before += lost.sum { _1["amount"].to_i }
+      fresh = fresh.reject(&gone)
+      next [] if failed.empty? && fresh.empty? && kept.empty? && before.zero?
 
       discard_revision!(by: nil) if revising?
-      take_off_refunds!(payment, amount_cents, refund_id:)
+      kept.each { insert_refund!(reported_refund(payment, _1).tap { |refund| refund.settled_cents = refund.amount_cents }) }
+      failed.each { fail!(_1, reason: "The payment provider says it didn't go through.") }
+      if before.positive? # counted before refunds were kept, and not live any more
+        payment.update!(refunded_cents: payment.refunded_cents - before)
+        apply_payments!
+      end
+      fresh.each do |reported|
+        refund = add_refund!(reported_refund(payment, reported))
+        record!(:payment_refunded, payment: payment.uid, refunded_cents: refund.amount_cents, **payment.summary)
+        ClientEvent.record!(client, :payment_refunded, subject: self, **refund.summary.except("detail"))
+        apply_payments!
+      end
+      [ (:refunded if fresh.any?), (:failed if failed.any? || before.positive?) ].compact
     end
   end
 
@@ -198,11 +191,20 @@ module InvoiceRefunds
     ask_again!(due_on) if kind == "still_owed"
     record!(:refund_decided, by:, refund: refund.uid, decision: kind, was:, amount_cents:, currency:, reason: decision.note, due_on: (due_on&.iso8601 if kind == "still_owed"))
     ClientEvent.record!(client, :refund_decided, subject: self, by:, decision: kind, amount_cents:, currency:)
-    close_checkout_later # an open Checkout page asks for what was due before
-    if kind == "dispute" then Automation.skip_overdue_for(self, "A refund on it is part of a dispute.")
-    elsif kind == "owed_back" && outstanding? && !refund_review? then Automation.resume_after_review(self)
+    # Never silences the part they were told to pay again.
+    if kind == "dispute" && Refund.live.where(invoice_id: id).includes(:decisions).none? { |other| other.live_decisions.any? { _1.kind == "still_owed" } }
+      Automation.skip_overdue_for(self, "A refund on it is part of a dispute.")
     end
+    decisions_changed!
     decision
+  end
+
+  # After a decision, or a refund that failed: the quote's drafts credit what's left to credit, an open
+  # Checkout page asks for what was due before, and a reminder the review held back has its turn.
+  def decisions_changed!
+    rework_drafts! if quote_id || job_id
+    close_checkout_later
+    Automation.resume_after_review(self) if outstanding? && !refund_review?
   end
 
   def reverse!(decision, reason:, by:)
@@ -224,46 +226,21 @@ module InvoiceRefunds
     date
   end
 
-  def fail!(refund, reason:, by: nil, refund_id: nil)
+  def fail!(refund, reason:, by: nil)
     refund.live_decisions.each { reverse!(_1, reason:, by:) }
-    refund.update_columns(failed_at: Time.current, failure_reason: reason, provider_refund_id: refund_id || refund.provider_refund_id, updated_at: Time.current)
+    refund.update_columns(failed_at: Time.current, failure_reason: reason, updated_at: Time.current)
     refund.payment.update!(refunded_cents: [ refund.payment.refunded_cents - refund.amount_cents, 0 ].max)
     record!(:refund_failed, by:, refund: refund.uid, reason:, **refund.summary)
     ClientEvent.record!(client, :refund_failed, subject: self, by:, **refund.summary.except("detail"))
     apply_payments!(by:)
-    close_checkout_later
-    :failed
+    decisions_changed!
+    refund
   end
 
-  # The provider's refunds that didn't go through: the one for exactly this much, else the newest
-  # first (two refunds can arrive as one). One only partly undone is split, and what it was for is
-  # asked again if the decisions no longer fit.
-  def take_off_refunds!(payment, cents, refund_id: nil)
-    reason = "The payment provider says it didn't go through."
-    live = payment.refunds.live.where(source: "online").includes(:decisions).order(id: :desc).to_a
-    exact = live.find { _1.amount_cents == cents }
-    return fail!(exact, reason:, refund_id:) if exact
-
-    live.each do |refund|
-      break unless cents.positive?
-
-      refund = split_refund!(refund, cents) if refund.amount_cents > cents
-      cents -= refund.amount_cents
-      fail!(refund, reason:, refund_id: (refund_id unless cents.positive?))
-    end
-    if cents.positive? # from before refunds were kept
-      payment.update!(refunded_cents: [ payment.refunded_cents - cents, 0 ].max)
-      apply_payments!
-    end
-    :failed
-  end
-
-  # Takes `cents` of a refund off it as one of its own, and returns that one.
-  def split_refund!(refund, cents)
-    kept = refund.amount_cents - cents
-    refund.update_columns(amount_cents: kept, settled_cents: [ refund.settled_cents, kept ].min, updated_at: Time.current)
-    refund.live_decisions.each { reverse!(_1, reason: "Part of the refund didn't go through.", by: nil) } if refund.live_decisions.sum(&:amount_cents) > kept - refund.settled_cents
-    insert_refund!(refunds.new(business:, payment: refund.payment, currency:, source: "online", amount_cents: cents, refunded_on: refund.refunded_on))
+  def reported_refund(payment, reported)
+    at = reported["created"] ? Time.zone.at(reported["created"].to_i) : Time.current
+    refunds.new(business:, payment:, currency:, source: "online", provider_refund_id: reported["id"], amount_cents: reported["amount"].to_i,
+                refunded_on: at.in_time_zone(business.time_zone).to_date)
   end
 
   # apply_payments!: what the refunds and their decisions come to, before the status.

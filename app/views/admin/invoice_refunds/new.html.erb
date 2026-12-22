@@ -5,6 +5,7 @@
 <% end %>
 <div class="form-split">
   <%= form_with model: @refund, scope: :refund, url: admin_invoice_payment_refunds_path(@invoice, @payment), method: :post, class: "min-w-0" do |f| %>
+    <%= hidden_field_tag :entry, params[:entry].presence || SecureRandom.base58(BusinessOwned::UID_LENGTH), id: nil %><%# pressed twice, it's recorded once %>
     <%= card do %>
       <% @refund.errors[:base].each do |error| %><p class="mb-3 text-sm2 font-medium text-danger" role="alert"><%= error %></p><% end %>
       <div class="grid gap-4 sm:grid-cols-2">

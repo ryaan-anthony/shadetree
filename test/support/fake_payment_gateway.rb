@@ -61,6 +61,14 @@ class FakePaymentGateway
     payments.fetch(payment_intent_id) { { "charge_id" => "ch_for_#{payment_intent_id}", "brand" => "visa", "last4" => "4242" } }
   end
 
+  # PAY-09: set `refunded["pi_1"]` to the refunds the provider would list.
+  def refunded = @refunded ||= Hash.new { |hash, key| hash[key] = [] }
+
+  def refunds(account_id, payment_intent_id)
+    record(:refunds, account_id, payment_intent_id)
+    refunded[payment_intent_id].map(&:dup)
+  end
+
   private
 
   def record(name, *args, **options)

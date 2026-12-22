@@ -92,12 +92,17 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
     assert_equal 0, Tenancy.across_businesses(reason: "test") { Payment.count }
   end
 
+  # The provider now lists these refunds for the payment (PAY-09).
+  def refunded!(intent, *amounts) = @gateway.refunded[intent] = amounts.each_with_index.map { |cents, i| provider_refund(cents, id: "re_#{intent}_#{i}") }
+
   test "refunds and disputes Stripe reports are reflected on the payment and the invoice" do
     deliver("checkout.session.completed", session)
+    refunded!("pi_1", 5_000)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount: 20_000, amount_refunded: 5_000, refunded: false, currency: "usd" })
     payment = payments.first
     assert_equal [ 5_000, "Partly refunded" ], [ payment.refunded_cents, payment.adjustment_label ]
     assert_equal [ "paid", 15_000, 5_000 ], [ invoice.status, invoice.amount_paid_cents, invoice.refund_review_cents ], "PAY-09: nobody owes it till a person decides"
+    refunded!("pi_1", 5_000)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount_refunded: 5_000 })
     as_business(@business) { assert_equal 1, @invoice.events.where(kind: "payment_refunded").count, "a repeat changes nothing" }
     sign_in users(:one)
@@ -154,6 +159,7 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
   test "a refund waits for a review and isn't chased; a lost dispute reopens the invoice, isn't chased either, and the team is told" do
     rule = as_business(@business) { AutomationRule.create!(name: "Chase", trigger: "invoice_overdue", actions: [ { "type" => "notify_team", "team" => "office" } ]) }
     deliver("checkout.session.completed", session)
+    refunded!("pi_1", 20_000)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount: 20_000, amount_refunded: 20_000, currency: "usd" })
     assert_equal [ "paid", 0, "Refunded" ], [ invoice.status, invoice.amount_paid_cents, payments.first.adjustment_label ]
     as_business(@business) do
@@ -183,6 +189,7 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
 
   test "a refund that arrives before its payment is retried until the payment is in; others' charges are ignored" do
     @gateway.payments["pi_1"] = ours("brand" => "visa", "last4" => "4242", "amount_refunded" => 5_000, "created" => 2.days.ago.to_i)
+    refunded!("pi_1", 5_000)
     payload, signature = signed_connect_event("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount_refunded: 5_000 }, id: "evt_early")
     perform_enqueued_jobs(only: ProcessConnectEventJob) do
       post stripe_connect_webhook_path, params: payload, headers: { "Content-Type" => "application/json", "Stripe-Signature" => signature }
@@ -212,6 +219,7 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
 
   test "totals leave out refunds; the receipt waits for the hourly cap; erasing the client removes the card details" do
     deliver("checkout.session.completed", session)
+    refunded!("pi_1", 5_000)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount_refunded: 5_000 })
     as_business(@business) do
       assert_equal 15_000, Payment.where(invoice: @invoice).counted_sum

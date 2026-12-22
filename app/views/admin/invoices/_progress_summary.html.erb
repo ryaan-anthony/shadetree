@@ -20,7 +20,7 @@
     <% end %>
     <% if summary[:refunded].positive? %><%# PAY-09 %>
       <div id="<%= id %>-refunded"><dt class="text-muted">Refunded, was owed back</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:refunded], currency)) %></dd>
-        <% if summary[:over_refunded] > OwedToClient::ROUNDING %><dd class="text-muted"><%= money(Money.new(summary[:over_refunded], currency)) %> of it is more than you owe them now. If the work is back on, change that refund to “They still owe it”.</dd><% end %></div>
+        <% if summary[:over_refunded] > OwedToClient::ROUNDING %><dd class="text-muted"><%= money(Money.new(summary[:over_refunded], currency)) %> of it is more than you owe them now. If you gave it as goodwill, leave it. If they owe it after all, change that refund to “They still owe it”.</dd><% end %></div>
     <% end %>
     <p class="basis-full text-muted">Amounts include tax.</p>
   </dl>

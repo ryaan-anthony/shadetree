@@ -267,7 +267,7 @@ class Invoice < ApplicationRecord
       raise ArgumentError, "Invoice #{number} can't be voided#{" while it has payments" if payments?}." unless voidable?
 
       # Skips validation, as revise! does: an old row that no longer validates can still be voided.
-      assign_attributes(status: "void", voided_at: Time.current, voided_by: by, void_reason: reason.first(200))
+      assign_attributes(status: "void", voided_at: Time.current, voided_by: by, void_reason: reason.first(200), refund_review_cents: 0) # PAY-09: nothing to decide
       save!(validate: false)
       QuoteWork.release_direct!(JobClaim.where(invoice_line_item_id: line_items.select(:id)), keep: true) # JOB-09: no longer live
       record!(:voided, by:, reason: void_reason)
@@ -401,11 +401,10 @@ class Invoice < ApplicationRecord
   # PAY-04: a payment Stripe confirmed (checkout.session.completed or payment_intent.succeeded).
   # Recorded once per PaymentIntent, whichever notification comes first; the money has been
   # taken, so it's recorded even if the invoice changed meanwhile: a revision being prepared is
-  # dropped (the client paid what they were sent), and a void invoice keeps its status. What
-  # Stripe already knows about the charge (refunded, disputed) comes with it, so an earlier
-  # refund or dispute notification isn't lost. Returns [payment, new?, overpaid_cents].
+  # dropped (the client paid what they were sent), and a void invoice keeps its status. A
+  # dispute Stripe already knows about comes with it, so an earlier notification isn't lost. Returns [payment, new?, overpaid_cents].
   def record_online_payment!(intent_id:, amount_cents:, currency:, received_on: business.today, checkout_id: nil, method_detail: nil,
-                             platform_fee_cents: 0, refunded_cents: 0, dispute: nil)
+                             platform_fee_cents: 0, dispute: nil)
     transaction do
       lock_with_quote!
       existing = Payment.find_by(provider_payment_id: intent_id)
@@ -423,7 +422,6 @@ class Invoice < ApplicationRecord
       ClientEvent.record!(client, :payment_recorded, subject: payment, by: nil, via: "client", **payment.summary) # CLI-05, NTF-04 payment_received
       Funnel.reached!(business, :payment_recorded, client:) # #614
       apply_payments!
-      reflect_refund!(payment, refunded_cents: refunded_cents.to_i) if refunded_cents.to_i.positive? # PAY-09: for a person to review, like any other
       [ payment, true, [ amount_cents - owed, 0 ].max ]
     end
   end
@@ -510,10 +508,12 @@ class Invoice < ApplicationRecord
     changed = status != self.status
     assign_attributes(amount_paid_cents: paid_cents, status:, paid_at: (status == "paid" ? (paid_at || Time.current) : nil))
     save!(validate: false)
-    # PAY-08: an invoice with nothing due is marked paid when it's sent; nobody paid it.
+    # PAY-08: an invoice with nothing due is marked paid when it's sent; nobody paid it. PAY-09: nor
+    # one whose money all went back because it was owed.
+    nothing_due ||= status == "paid" && paid_cents.zero? && refund_credit_cents.positive?
     record!({ "paid" => :paid, "partially_paid" => :partially_paid, "sent" => :reopened }.fetch(status), by: (by unless nothing_due), **(nothing_due ? { nothing_due: true } : {})) if changed
     # CLI-05: paid in full, and no longer (a payment changed or deleted).
-    ClientEvent.record!(client, :invoice_paid, subject: self, by:) if changed && status == "paid"
+    ClientEvent.record!(client, :invoice_paid, subject: self, by:) if changed && status == "paid" && paid_cents.positive?
     ClientEvent.record!(client, :invoice_unpaid, subject: self, by:) if changed && status_previously_was == "paid"
     ClientLink.active.where(linkable: self).update_all(expires_at: client_link_expires_at)
     rework_drafts! if deposit? # PAY-07: the quote's work drafts apply what's paid of it now

@@ -1064,7 +1064,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
     totals = -> { as_business(@business) { @quote.reload.progress.totals } }
     changes = totals.call.changes
     assert_equal [ 20_00, [ :refund, nil ] ], [ figures.owed, advice ]
-    as_business(@business) { invoice.reload.reflect_refund!(card, refunded_cents: 20_00) }
+    as_business(@business) { report_refunds!(invoice, card, 20_00) }
     assert_equal [ 20_00, [ :review, nil ] ], [ figures.owed, advice ], "the same amount, and still nobody has said so"
     refund = as_business(@business) { invoice.refunds.sole }
     as_business(@business) { invoice.reload.decide_refund!(refund, kind: "owed_back", by: @owner) }
@@ -1073,17 +1073,28 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal [ 20_00, 0 ], totals.call.then { [ _1.owed, _1.refunded ] }
   end
 
-  test "work back on after its refund was credited: the quote says the refund is more than it owes" do
-    approved_quote([ [ "a", "Service", 1, 100 ] ])
+  # Review of PAY-09: the same money was credited again on the final bill.
+  test "a refund credited on a progress invoice is never credited again: not on the rest of the work, nor when it's back on" do
+    approved_quote([ [ "a", "Alpha", 1, 100 ], [ "b", "Beta", 1, 100 ] ], tax: "10")
     progress = as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner, percent: "50") }
     send!(progress)
-    cash = as_business(@business) { progress.reload.record_payment!(by: @owner, amount: "50", received_on: @business.today, payment_method: "cash") }
+    cash = as_business(@business) { progress.reload.record_payment!(by: @owner, amount: "110", received_on: @business.today, payment_method: "cash") }
     drop!("a")
-    as_business(@business) { progress.reload.record_refund!(cash, kind: "owed_back", by: @owner, amount: "50", refunded_on: @business.today, reason: "Not doing it") }
-    summary = -> { as_business(@business) { BillingLedger.new(quote: @quote.reload).summary.slice(:owed, :refunded, :over_refunded) } }
-    assert_equal({ owed: 0, refunded: 50_00, over_refunded: 0 }, summary.call)
+    summary = -> { as_business(@business) { BillingLedger.new(quote: @quote.reload).summary.slice(:over_billed, :owed, :refunded, :over_refunded) } }
+    assert_equal({ over_billed: 55_00, owed: 0, refunded: 0, over_refunded: 0 }, summary.call)
+    as_business(@business) { progress.reload.record_refund!(cash, kind: "owed_back", by: @owner, amount: "55", refunded_on: @business.today, reason: "Not doing Alpha") }
+    assert_equal 55_00, summary.call[:refunded]
+    assert_equal [ 0, 110_00, 55_00 ], figures.then { [ _1.changes, _1.billed, _1.still_expected ] }
+
+    final = bill_job(complete(make(b: 1)))
+    send!(final)
+    assert_equal 55_00, as_business(@business) { final.reload.total_cents }, "Beta is $110 with tax: $55 of it is paid"
+    assert_equal({ over_billed: 0, owed: 0, refunded: 55_00, over_refunded: 0 }, summary.call)
     as_business(@business) { @quote.reload.restore_work!("a", by: @owner) }
-    assert_equal({ owed: 0, refunded: 50_00, over_refunded: 50_00 }, summary.call)
+    again = bill_job(complete(make(a: 1)))
+    send!(again)
+    assert_equal 110_00, as_business(@business) { again.reload.total_cents }, "back on, Alpha is billed in full"
+    assert_equal 220_00, as_business(@business) { Invoice.where(quote_id: @quote.id).or(Invoice.where(id: [ final.id, again.id ])).sum("total_cents - refund_credit_cents") }
   end
 
   # Owner, 2026-12-22: the business is told when it's the one left short; nothing bills for it.

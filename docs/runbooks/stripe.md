@@ -116,7 +116,7 @@ development, live-mode keys on production only.
 
 | Variable | What |
 | --- | --- |
-| `STRIPE_SECRET_KEY` | Secret (or restricted) API key; `sk_live_`/`rk_live_` means live mode, and events from the other mode are ignored |
+| `STRIPE_SECRET_KEY` | Secret (or restricted) API key; a restricted one needs read access to Refunds (PAY-09); `sk_live_`/`rk_live_` means live mode, and events from the other mode are ignored |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the connected-accounts endpoint (`/webhooks/stripe/connect`) |
 | `STRIPE_CONNECT_CLIENT_ID` | The platform's Connect client id (`ca_…`, Settings → Connect → Onboarding options → OAuth), used to disconnect accounts |
 

@@ -1237,7 +1237,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.bigint "disputed_cents", default: 0, null: false
     t.string "dispute_status"
     t.bigint "platform_fee_cents", default: 0, null: false
-    t.datetime "refunds_reported_at"
     t.index ["business_id", "invoice_id"], name: "index_payments_on_business_id_and_invoice_id"
     t.index ["business_id", "received_on"], name: "index_payments_on_business_id_and_received_on"
     t.index ["business_id", "uid"], name: "index_payments_on_business_id_and_uid", unique: true

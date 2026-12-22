@@ -47,7 +47,6 @@ class CreateRefunds < ActiveRecord::Migration[8.1]
     add_column :invoices, :refund_credit_cents, :bigint, null: false, default: 0
     add_column :invoices, :refund_review_cents, :bigint, null: false, default: 0
     add_column :invoices, :reminder_round, :integer, null: false, default: 0
-    add_column :payments, :refunds_reported_at, :datetime
     execute <<~SQL.squish
       UPDATE invoices SET amount_refunded_cents = refunds.cents
       FROM (SELECT invoice_id, SUM(refunded_cents) AS cents FROM payments WHERE refunded_cents > 0 GROUP BY invoice_id) refunds
@@ -70,7 +69,6 @@ class CreateRefunds < ActiveRecord::Migration[8.1]
     remove_index :automation_deliveries, name: "index_automation_deliveries_once_per_round"
     remove_column :automation_runs, :round
     remove_column :automation_deliveries, :round
-    remove_column :payments, :refunds_reported_at
     remove_columns :invoices, :amount_refunded_cents, :refund_credit_cents, :refund_review_cents, :reminder_round
     drop_table :refund_decisions
     drop_table :refunds

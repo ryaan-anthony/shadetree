@@ -24,12 +24,12 @@ class MoneyFlowTest < ActiveSupport::TestCase
   end
 
   test "randomized: from request to last payment, the client pays the work's value, once" do
-    seed = Integer(ENV.fetch("MONEY_SEED", 20261221))
+    seed = Integer(ENV.fetch("MONEY_SEED", 20261227))
     @done = Hash.new(0)
     @refused = Hash.new(0)
     @advice = Hash.new(0)
     failures = []
-    scenarios = Integer(ENV.fetch("MONEY_SCENARIOS", 12))
+    scenarios = Integer(ENV.fetch("MONEY_SCENARIOS", 16))
     assert_includes 0...scenarios, Integer(ENV["MONEY_ONLY"]), "MONEY_ONLY is past MONEY_SCENARIOS" if ENV["MONEY_ONLY"].present?
     scenarios.times do |n|
       @rng = Random.new(seed * 1_000_003 + n) # each scenario on its own, so one can be replayed alone
@@ -59,7 +59,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     start_quote
     balanced!
     try(:book_job) if chance(0.6) # work under way from the start: more happens on a job than before one
-    @rng.rand(5..12).times do
+    @rng.rand(6..15).times do
       STEPS.shuffle(random: @rng).find { try(_1) } # the first that has something to do
       balanced!
     end
@@ -132,7 +132,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     invoice, cents = payment.invoice, chance(0.4) ? payment.refundable_cents : [ (payment.refundable_cents * @rng.rand(0.1..0.9)).round, 1 ].max
     note "#{cents} of #{invoice.number}, #{payment.payment_method}"
     if payment.online?
-      invoice.reflect_refund!(payment, refunded_cents: payment.refunded_cents + cents, reported_at: Time.current)
+      report_refunds!(invoice, payment, payment.refunded_cents + cents)
       review_refunds(invoice) if chance(0.7)
     else
       kind = %w[owed_back still_owed].sample(random: @rng)
@@ -152,7 +152,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
   def refund_fails
     refund = Refund.live.order(:id).to_a.reject { _1.invoice.void? || _1.invoice.draft? }.sample(random: @rng) or return :nothing
     note "#{refund.amount_cents} of #{refund.invoice.number}"
-    if refund.online? then refund.invoice.reflect_failed_refund!(refund.payment, refund_id: "re_#{SecureRandom.hex(4)}", amount_cents: refund.amount_cents, reported_at: Time.current)
+    if refund.online? then fail_refund!(refund)
     else refund.invoice.cancel_refund!(refund, reason: "Never cashed", by: @owner)
     end
   end
@@ -311,7 +311,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     charged_for_the_work! unless @changed_since # until #756: the forecast can be off meanwhile (never at the end)
     advice_works!
     assert_operator sums.still_expected, :>=, 0, "never less than nothing expected"
-    assert_operator sums.deposits.applied, :<=, sums.deposits.paid, "a deposit comes off only once it's paid"
+    assert_operator sums.deposits.applied - sums.deposits.over_applied, :<=, sums.deposits.paid, "a deposit comes off only once it's paid (refunded since, it's billed back)"
     sent.each do |invoice|
       assert_operator invoice.total_cents, :>=, 0, "#{invoice.number} charges no less than nothing"
       assert_operator invoice.tax_cents, :>=, 0, "#{invoice.number}'s tax"
@@ -366,7 +366,8 @@ class MoneyFlowTest < ActiveSupport::TestCase
       assert_equal [ 0, true ], [ due, work.sum(&:total_cents) >= owed ], "refund only once nothing's due"
       return refund_works!(owed)
     end
-    return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid, some due") if step == :refund_later
+    paid += work.sum(&:refund_credit_cents)
+    return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid or credited, some due") if step == :refund_later
 
     return assert_operator(owed, :<=, CENTS, "only cents are put down to rounding") if step == :rounding
 
@@ -401,7 +402,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
 
         invoice = payment.invoice
         if payment.online?
-          invoice.reflect_refund!(payment, refunded_cents: payment.refunded_cents + cents)
+          report_refunds!(invoice, payment, payment.refunded_cents + cents)
           room = invoice.reload.review_room_cents(refund = invoice.refunds.last)
           invoice.decide_refund!(refund, kind: "owed_back", by: @owner) if room.positive?
           owed -= room

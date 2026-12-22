@@ -85,28 +85,21 @@ module OnlinePayments
     payment, created, overpaid = invoice.record_online_payment!(
       intent_id:, amount_cents: amount_cents.to_i, currency:, checkout_id:, received_on: [ received_on, account.business.today ].min,
       method_detail: method_detail(charge), platform_fee_cents: metadata["shadetree_fee_cents"].to_i,
-      refunded_cents: charge["amount_refunded"].to_i,
       dispute: charge["dispute"] && { "status" => dispute_status(charge.dig("dispute", "status")), "amount_cents" => charge.dig("dispute", "amount") }
     )
     announce(payment, overpaid:) if created
-    ask_for_review(invoice) if created && invoice.refund_review? # PAY-09: refunded before we heard of it
+    sync_refunds!(account, intent_id) if created && charge["amount_refunded"].to_i.positive? # PAY-09: refunded before we heard of it
     payment
   end
 
-  # PAY-09: a refund made in the provider's dashboard, on the payment its charge belongs to. A person
-  # decides what it was for; nobody is asked for it meanwhile.
-  def refund!(account, intent_id, refunded_cents:, reported_at: nil)
+  # PAY-09: refunds made in the provider's dashboard, on the payment their charge belongs to, as they
+  # are now. A person decides what each was for; nobody is asked for it meanwhile.
+  def sync_refunds!(account, intent_id)
     payment = recorded_payment(account, intent_id) or return
     invoice = payment.invoice # kept: locking the payment reloads it, and its invoice with it
-    result = invoice.reflect_refund!(payment, refunded_cents: refunded_cents.to_i, reported_at:)
-    ask_for_review(invoice) if result == :refunded && invoice.refund_review?
-    warn_refund_failed(payment.reload) if result == :failed
-    payment
-  end
-
-  def refund_failed!(account, intent_id, refund_id:, amount_cents:, reported_at: nil)
-    payment = recorded_payment(account, intent_id) or return
-    warn_refund_failed(payment.reload) if payment.invoice.reflect_failed_refund!(payment, refund_id:, amount_cents: amount_cents.to_i, reported_at:) == :failed
+    happened = invoice.sync_refunds!(payment, PaymentGateway.current.refunds(account.account_id, intent_id))
+    ask_for_review(invoice) if happened.include?(:refunded) && invoice.refund_review?
+    warn_refund_failed(invoice) if happened.include?(:failed)
     payment
   end
 
@@ -177,9 +170,8 @@ module OnlinePayments
                              body: "Say what it was for. Until you do, #{invoice.client.display_name} isn't asked for it.", path: admin_path(invoice))
   end
 
-  def warn_refund_failed(payment)
-    invoice = payment.invoice
-    over = invoice.amount_paid_cents - invoice.total_cents
+  def warn_refund_failed(invoice)
+    over = invoice.amount_paid_cents - (invoice.void? ? 0 : invoice.total_cents)
     NotificationType.deliver("payment_attention", business: invoice.business, subject: invoice,
                              title: "A refund on invoice #{invoice.number} didn't go through",
                              body: "The money is back with you.#{" #{invoice.client.display_name} has now paid #{Money.new(over, invoice.currency).format} too much." if over.positive?} If they should still get it, pay them another way.",

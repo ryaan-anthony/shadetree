@@ -329,7 +329,7 @@ class DataExport < ApplicationRecord
       column("Recorded by") { name_of.(_1.recorded_by) }
     end,
     # PAY-09: each refund, and what it was decided to be for (its decisions that stand).
-    Table.new("refunds", "Refunds", "Each refund on a payment, and what it was for.", scope: -> { Refund.includes(:invoice, :payment, :recorded_by, :decisions) }, cursor: %i[refunded_on id]) do
+    Table.new("refunds", "Refunds", "Each refund on a payment, and what it was for.", scope: -> { Refund.includes(:invoice, :payment, :recorded_by, decisions: :decided_by) }, cursor: %i[refunded_on id]) do
       column("Refund ID", &:uid)
       column("Payment ID") { _1.payment.uid }
       column("Invoice number") { _1.invoice.number }
@@ -338,6 +338,7 @@ class DataExport < ApplicationRecord
       column("Currency", &:currency)
       column("Source", &:source)
       column("What it was for") { |refund| refund.live_decisions.map { |decision| "#{decision.label}: #{money.(decision.amount_cents, refund.currency)}" }.join("; ") }
+      column("Decided by") { |refund| refund.live_decisions.map { name_of.(_1.decided_by) }.uniq.join("; ") }
       column("Didn't go through", &:failed_at)
       column("Reason", &:reason)
       column("Recorded by") { name_of.(_1.recorded_by) }

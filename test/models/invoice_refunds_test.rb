@@ -28,7 +28,7 @@ class InvoiceRefundsTest < ActiveSupport::TestCase
   def pay(invoice, amount) = on(invoice) { _1.record_payment!(by: @owner, amount:, received_on: @today, payment_method: "cash") }
   def pay_by_card(invoice, cents, intent: "pi_#{SecureRandom.hex(4)}") = on(invoice) { _1.record_online_payment!(intent_id: intent, amount_cents: cents, currency: "USD").first }
   def refund(invoice, payment, amount, kind, **more) = on(invoice) { _1.record_refund!(payment.reload, by: @owner, amount:, refunded_on: @today, reason: "Agreed", kind:, **more) }
-  def reported(invoice, payment, cents, at: Time.current) = on(invoice) { _1.reflect_refund!(payment.reload, refunded_cents: cents, reported_at: at) }
+  def reported(invoice, payment, cents) = as_business(@business) { report_refunds!(invoice, payment, cents) }
   def due(invoice) = on(invoice) { [ _1.status, _1.balance.cents ] }
   def review(invoice) = on(invoice) { _1.refund_review_cents }
   def the_refund(invoice) = as_business(@business) { invoice.refunds.reload.last }
@@ -60,11 +60,11 @@ class InvoiceRefundsTest < ActiveSupport::TestCase
     reported(bill, card, 1000_00)
     decide(bill, "owed_back")
     assert_equal [ "paid", 0 ], due(bill)
-    assert_equal :failed, on(bill) { _1.reflect_failed_refund!(card.reload, refund_id: "re_1", amount_cents: 1000_00) }
+    assert_equal [ :failed ], as_business(@business) { fail_refund!(the_refund(bill)) }
     assert_equal [ "paid", 0 ], due(bill)
     assert_equal [ 1000_00, 0, 0 ], on(bill) { [ _1.amount_paid_cents, _1.amount_refunded_cents, _1.refund_credit_cents ] }
     assert as_business(@business) { the_refund(bill).then { |refund| refund.failed? && refund.live_decisions.empty? } }
-    assert_nil on(bill) { _1.reflect_failed_refund!(card.reload, refund_id: "re_1", amount_cents: 1000_00) }, "told twice, applied once"
+    assert_empty as_business(@business) { fail_refund!(the_refund(bill)) }, "told twice, applied once"
 
     bounced = invoice
     check = pay(bounced, "1000")
@@ -178,20 +178,65 @@ class InvoiceRefundsTest < ActiveSupport::TestCase
     assert_equal [ "void", 0, 0 ], on(void) { [ _1.status, _1.refund_review_cents, _1.amount_paid_cents ] }
   end
 
-  test "the provider's totals: an older report changes nothing, a lower one means a refund didn't go through" do
+  # Review of PAY-09: notices come late, twice and out of order; what counts is the provider's list.
+  test "the provider's list: an old copy changes nothing, a failed one stays failed, only its own refund is undone" do
     bill = invoice
     card = pay_by_card(bill, 1000_00)
-    reported(bill, card, 300_00, at: 2.minutes.ago)
-    assert_nil reported(bill, card, 100_00, at: 5.minutes.ago)
-    assert_equal 300_00, as_business(@business) { card.reload.refunded_cents }
-    decide(bill, "owed_back")
-    assert_equal :failed, reported(bill, card, 200_00, at: 1.minute.ago)
-    on(bill) do |it|
-      assert_equal [ 200_00, 0, 200_00, 0 ], [ it.amount_refunded_cents, it.refund_credit_cents, it.refund_review_cents, it.balance.cents ], "split; what the rest was for is asked again"
-      assert_equal [ 100_00, 200_00 ], it.refunds.map(&:amount_cents).sort
-    end
-    assert_nil on(bill) { _1.reflect_failed_refund!(card.reload, refund_id: "re_9", amount_cents: 100_00) }, "the refund's own notice about the same one"
+    sync = ->(*list) { on(bill) { _1.sync_refunds!(card.reload, list) } }
+    first, second = provider_refund(100_00, id: "re_1"), provider_refund(100_00, id: "re_2")
+    assert_equal [ :refunded ], sync.(first)
+    assert_equal [ :refunded ], sync.(first, second)
+    assert_empty sync.(first), "an older copy, without the second"
     assert_equal 200_00, on(bill) { _1.amount_refunded_cents }
+    assert_equal [ :failed ], sync.(first.merge("status" => "failed"), second)
+    assert_empty sync.(first, second), "an older copy, from before it failed"
+    on(bill) do |it|
+      assert_equal [ 100_00, 100_00 ], [ it.amount_refunded_cents, it.refund_review_cents ]
+      assert_equal({ "re_1" => true, "re_2" => false }, it.refunds.to_h { [ _1.provider_refund_id, _1.failed? ] })
+    end
+    assert_empty sync.(provider_refund(50_00, id: "re_3", status: "failed"), first.merge("status" => "failed"), second), "one that failed before we heard of it"
+    assert_equal [ :refunded ], sync.(first.merge("status" => "failed"), second, provider_refund(30_00, id: "re_4"))
+    assert_equal 130_00, on(bill) { _1.amount_refunded_cents }
+  end
+
+  test "refunds counted before they were kept stay as they were, and one that then fails comes off once" do
+    bill = invoice
+    card = pay_by_card(bill, 1000_00)
+    as_business(@business) { card.update_columns(refunded_cents: 150_00) && bill.reload.apply_payments! }
+    assert_equal [ [ "partially_paid", 150_00 ], 0 ], [ due(bill), review(bill) ]
+    old, gone, new = provider_refund(100_00, id: "re_1", created: 3.days.ago), provider_refund(50_00, id: "re_2", created: 2.days.ago), provider_refund(20_00, id: "re_3")
+    assert_equal [ :refunded, :failed ], on(bill) { _1.sync_refunds!(card.reload, [ old, gone.merge("status" => "failed"), new ]) }
+    assert_equal [ [ "partially_paid", 100_00 ], 20_00 ], [ due(bill), review(bill) ]
+    assert_empty on(bill) { _1.sync_refunds!(card.reload, [ old, gone.merge("status" => "failed"), new ]) }
+  end
+
+  test "a dispute stops a reminder already waiting, but never the part they were told to pay again" do
+    bill = invoice(due_on: @today, issued_on: @today)
+    rule = as_business(@business) { AutomationRule.create!(name: "Chase", trigger: "invoice_overdue", actions: [ { "type" => "notify_team", "team" => "office" } ]) }
+    card = pay_by_card(bill, 1000_00)
+    run = as_business(@business) { Automation.start(rule, bill.reload) }
+    reported(bill, card, 300_00)
+    decide(bill, "dispute", amount_cents: 100_00)
+    assert_equal "skipped", as_business(@business) { run.reload.status }
+    decide(bill, "still_owed", amount_cents: 100_00, due_on: @today + 1)
+    decide(bill, "dispute")
+    as_business(@business) do
+      rule.update_columns(created_at: 30.days.ago)
+      bill.reload.update_columns(issued_on: @today - 9, due_on: @today - 1)
+      assert_equal [ bill.id ], Automation.overdue_without_run(rule, @business).pluck(:id)
+    end
+  end
+
+  test "payment automations don't run for an invoice under review or refunded in full" do
+    bill = invoice
+    card = pay_by_card(bill, 1000_00)
+    rule = as_business(@business) { AutomationRule.create!(name: "Thanks", trigger: "payment_received", conditions: { "paid_in_full" => "1" }, actions: [ { "type" => "notify_team", "team" => "office" } ]) }
+    reason = -> { as_business(@business) { Automation.skip_reason(AutomationRun.new(rule:, trigger: rule.trigger, subject: card.reload, business: @business), rule) } }
+    assert_nil reason.call
+    reported(bill, card, 1000_00)
+    assert_equal Automation::UNDER_REVIEW, reason.call
+    decide(bill, "owed_back")
+    assert_equal "The invoice was refunded.", reason.call
   end
 
   test "a recorded refund: what it needs, what it can't be, and cancelling one that never happened" do

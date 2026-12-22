@@ -40,6 +40,7 @@ end
 
 module ActiveSupport
   class TestCase
+    include RefundHelpers # PAY-09
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)
     # OPS-01: worker databases are copies made without rake, so add the audit log's trigger.

@@ -80,5 +80,6 @@ was for, and only that decision changes what's due or what a quote owes the clie
 - [ADR 0035](../../adr/0035-refunds-are-entries-people-decide.md). A refund that only gives back an
   overpayment, or a deposit's money PAY-07 bills back, leaves nothing more to pay, so there's nothing
   to decide. A failed card refund needs two more events on the webhook ([runbook](../../runbooks/stripe.md)).
-- If work goes back on after its refund was credited, the quote says the refund is more than it owes,
-  and to change it. It isn't changed by itself.
+- A credit on a progress invoice means it charged that much less, so the final bill credits that much
+  less: money given back is never given twice, and work back on is billed in full.
+- Refund notices only say to look: the provider's own list of a payment's refunds is what's kept.

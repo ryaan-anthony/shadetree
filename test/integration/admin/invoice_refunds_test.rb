@@ -25,7 +25,7 @@ class Admin::InvoiceRefundsTest < ActionDispatch::IntegrationTest
   def card_refund!(cents, **payment)
     as_business(@business) do
       card = fresh.record_online_payment!(intent_id: "pi_1", amount_cents: 200_00, currency: "USD", method_detail: "Visa ending 4242", **payment).first
-      fresh.reflect_refund!(card, refunded_cents: cents)
+      report_refunds!(fresh, card, cents)
       [ card, fresh.refunds.last ]
     end
   end
@@ -61,9 +61,10 @@ class Admin::InvoiceRefundsTest < ActionDispatch::IntegrationTest
     get admin_invoice_path(@invoice)
     assert_select "#invoice-summary", /Paid.*Partly refunded.*Refund to review/m
     assert_select "#refund-review-#{refund.uid} button[name=kind]", 3
+    assert_select "#refund-review-#{refund.uid} form button:first-of-type[disabled]", 1, "Enter decides nothing"
     assert_select "#refund-review-#{refund.uid}", /What was this \$50\.00 refund for\?.*Visa ending 4242/m
     client_page
-    assert_select ".invoice-doc-balance", /Refund, nothing to pay for it\s*−\$50\.00\s*Balance due\s*\$0\.00/m
+    assert_select ".invoice-doc-balance", /Refund being checked, nothing to pay\s*−\$50\.00\s*Balance due\s*\$0\.00/m
 
     post decide_admin_invoice_refund_path(@invoice, refund), params: { kind: "still_owed", amount: "lots", due_on: (@today + 10).iso8601 }
     assert_match "dollars and cents", flash[:alert]
@@ -105,6 +106,28 @@ class Admin::InvoiceRefundsTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#refund-#{refund.uid}", /Cancelled: “Never cashed”/
     assert_equal [ "paid", 200_00 ], [ fresh.status, fresh.amount_paid_cents ]
+  end
+
+  test "pressed twice, one refund; and an invoice voided under review leaves Home" do
+    payment = cash!
+    twice = { entry: "abcdefghijkm", kind: "owed_back", refund: { amount: "20", refunded_on: @today.iso8601, reason: "x" } }
+    2.times { post admin_invoice_payment_refunds_path(@invoice, payment), params: twice }
+    assert_equal "That refund is already recorded.", flash[:notice]
+    assert_equal 20_00, fresh.amount_refunded_cents
+
+    other = as_business(@business) do
+      Invoice.start(client: @invoice.client).tap do |it|
+        it.sync_line_items([ { "key" => "a", "name" => "X", "quantity" => "1", "unit_price" => "40", "taxable" => "0" } ])
+        it.tax_rates = []
+        it.save!
+        it.mark_sent!(by: @owner, channel: "link")
+        report_refunds!(it, it.record_online_payment!(intent_id: "pi_9", amount_cents: 40_00, currency: "USD").first, 40_00)
+        it.reload.void!(reason: "Cancelled", by: @owner)
+      end
+    end
+    assert_equal 0, as_business(@business) { other.reload.refund_review_cents }
+    get admin_root_path
+    assert_select "a[href=?]", admin_invoice_path(other, anchor: "refund-review"), 0
   end
 
   test "roles, and other businesses" do
