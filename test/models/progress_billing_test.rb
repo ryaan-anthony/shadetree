@@ -912,6 +912,28 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal [ 11_00, 0 ], [ figures.owed, figures.changes ]
   end
 
+  test "#759: the last job completed with none of it done owes it too; a $0 invoice after doesn't count it twice" do
+    approved_quote([ [ "a", "Mowing", 1, 300 ], [ "b", "Hedges", 1, 200 ] ], tax: "10", discount: "50")
+    send!(bill_job(complete(make(a: 1))))
+    last = complete(make(b: 1), "Hedges" => 0)
+    assert_equal [ 33_00, 0, 0 ], [ figures.owed, figures.changes, figures.still_expected ]
+    send!(bill_job(last))
+    assert_equal [ 33_00, 0, 330_00 ], [ figures.owed, figures.changes, figures.billed ]
+  end
+
+  test "#759: taxed billed-as-used work adds no tax to an untaxed discount; cancelling the job that has it warns" do
+    chemicals = as_business(@business) { CatalogItem.create!(name: "Chemicals", unit: "each", unit_price: "100", billed_as_used: true, taxable: true) }
+    approved_quote([ [ "a", "Mowing", 2, 100 ] ], tax: "10", discount: "20", untaxed: [ "a" ])
+    as_business(@business) do
+      @quote.line_items.create!(key: "c", name: "Chemicals", catalog_item: chemicals, billed_as_used: true, quantity: 0, unit_price_cents: 100_00, position: 5, taxable: true)
+    end
+    job = make(a: 1)
+    as_business(@business) { job.reload.add_site_line!(user: @owner, by: @owner, quantity: 1, catalog_item: chemicals) }
+    send!(bill_job(complete(job)))
+    drop!("a")
+    assert_equal 10_00, figures.owed
+  end
+
   test "#760: a line partly billed, repriced and partly dropped: the discount is for the value done" do
     { "200" => 270_00, "40" => 126_00 }.each do |price, billed| # 1 at $100 and 1 at the new price, less 10%
       approved_quote([ [ "a", "Service", 3, 100 ] ], percent: "10")
@@ -923,12 +945,36 @@ class ProgressBillingTest < ActiveSupport::TestCase
     end
   end
 
+  test "#760: with a fixed discount on the line too, which goes by quantity" do
+    approved_quote([ [ "a", "Service", 3, 100 ] ], percent: "10", line_discounts: { "a" => "30" })
+    send!(bill_job(complete(make(a: 1)))) # $90
+    reprice!("a", "200")
+    drop!("a", quantity: "1")
+    send!(bill_job(complete(make(a: 1))))
+    assert_equal [ 252_00, 0 ], [ figures.billed, figures.changes ], "$100 + $200, less $20 of the $30, less 10%"
+  end
+
+  test "#760: billed straight from the quote, repriced, then that bill revised lower: only what it charges is done" do
+    approved_quote([ [ "a", "Service", 4, 100 ] ], percent: "10")
+    bill = ->(invoice, quantity) { as_business(@business) { invoice.reload.tap { _1.line_items.to_a.first.quantity = quantity }.save! } }
+    direct = bill_quote
+    bill.(direct, 2) # the other two are to do again, so the discount waits for them
+    send!(direct)
+    reprice!("a", "200")
+    as_business(@business) { direct.reload.revise!(by: @owner) }
+    bill.(direct, 1)
+    send!(direct)
+    drop!("a")
+    assert_equal [ 100_00, 10_00 ], [ figures.billed, figures.owed ], "one at $100, less 10%"
+  end
+
   # A change order for a new price, approved by phone or applied (only lower).
   def reprice!(key, price)
     as_business(@business) do
       order = QuoteChangeOrder.start!(@quote.reload, by: @owner, kind: "change")
       order.assign_rows(order.current_line_items.map { { "key" => _1.key, "name" => _1.name, "quantity" => _1.quantity_for_form, "taxable" => _1.taxable ? "1" : "0",
-                                                         "unit_price" => _1.key == key ? price : _1.unit_price.to_s } })
+                                                         "unit_price" => _1.key == key ? price : _1.unit_price.to_s,
+                                                         "discount_kind" => _1.discount_kind.to_s, "discount_value" => _1.discount_value.to_s } })
       order.save!
       next order.reload.apply_reduction!(by: @owner) unless order.reload.needs_approval?
 

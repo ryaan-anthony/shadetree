@@ -2,6 +2,24 @@
 module BillingHelper
   def stripe_dashboard_url(path) = "https://dashboard.stripe.com/#{"test/" unless Billing.live_mode?}#{path}"
 
+  # #759: cents of the quote's discount left with no invoice to take it if the rest of this line, or
+  # this job's work, isn't going ahead. Only the last of the work can leave any, so the ledger is
+  # read for that line or job alone.
+  def discount_left_over_if_dropped(quote, line: nil, job: nil)
+    to_do = quote.line_items.select { _1.to_do_quantity.positive? }
+    return 0 unless to_do == [ line ].compact
+
+    BillingLedger.discount_left_over_if_dropped(quote, line:, job:)
+  end
+
+  # The same, said again once it's so (a flash notice).
+  def discount_owed_notice(quote)
+    return unless quote&.approved?
+
+    cents = BillingLedger.new(quote: quote.reload).discount_left_over_cents
+    " #{Money.new(cents, quote.currency).format} of the quote's discount is owed to #{quote.client.display_name}: it's yours to refund." if cents.positive?
+  end
+
   # BIL-01: a limit and what's used of it. A limit of none means the plan doesn't include it,
   # which "0 of 0" doesn't say.
   def plan_limit_usage(limit, used, plan, key: nil)
@@ -287,15 +305,5 @@ module BillingHelper
     heading, text, button, route = TRIAL_FEATURE_TIPS.fetch(key)
     url = route == :edit_admin_business_url ? edit_admin_business_url(tab: "branding", business: business.uid) : public_send(route, business: business.uid)
     [ heading, text, button, url ]
-  end
-
-  # #759: cents of the quote's discount left with no invoice to take it if the rest of this line, or
-  # this job's work, isn't going ahead. Only the last of the work can leave any, so the ledger is
-  # read for that line or job alone.
-  def discount_left_over_if_dropped(quote, line: nil, job: nil)
-    to_do = quote.line_items.select { _1.to_do_quantity.positive? }
-    return 0 unless to_do == [ line ].compact
-
-    BillingLedger.discount_left_over_if_dropped(quote, line:, job:)
   end
 end

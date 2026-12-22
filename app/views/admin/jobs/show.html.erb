@@ -57,6 +57,8 @@
                 <%= render "admin/quotes/discount_left_over", quote: job.quote, cents: discount_left_over_if_dropped(job.quote, job:), id: "job-cancel-discount", if_dropped: "If its work isn't going ahead" %>
               </div>
             </fieldset>
+          <% elsif job.quote %><%# only billed-as-used work: cancelling it can leave nothing to bill too %>
+            <%= render "admin/quotes/discount_left_over", quote: job.quote, cents: discount_left_over_if_dropped(job.quote, job:), id: "job-cancel-discount", if_dropped: "If this job is cancelled" %>
           <% end %>
           <% if job.visits.scheduled.where(scheduled_on: current_business.today..).exists? %>
             <%= render "admin/visits/notify_client", job:, kind: "cancelled", id: "notify-client-job" %>

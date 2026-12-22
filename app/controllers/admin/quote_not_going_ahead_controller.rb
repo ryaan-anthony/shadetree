@@ -11,7 +11,7 @@ class Admin::QuoteNotGoingAheadController < Admin::BaseController
 
   def create
     line = @quote.drop_work!(params[:key], quantity: params[:quantity], note: params[:note], by: current_user)
-    redirect_to admin_quote_path(@quote, anchor: "progress"), notice: "#{line.name.presence || "Item"}: marked not going ahead. #{@quote.client.display_name}'s quote page shows it.#{discount_owed}"
+    redirect_to admin_quote_path(@quote, anchor: "progress"), notice: "#{line.name.presence || "Item"}: marked not going ahead. #{@quote.client.display_name}'s quote page shows it.#{helpers.discount_owed_notice(@quote)}"
   rescue Quote::WorkRefused => error
     redirect_to admin_quote_path(@quote, anchor: "progress"), alert: error.message
   end
@@ -24,12 +24,6 @@ class Admin::QuoteNotGoingAheadController < Admin::BaseController
   end
 
   private
-
-  # #759: said again once it's so, with where to find it.
-  def discount_owed
-    cents = BillingLedger.new(quote: @quote.reload).discount_left_over_cents
-    " #{Money.new(cents, @quote.currency).format} of its discount is owed to them: it's yours to refund." if cents.positive?
-  end
 
   def set_quote = @quote = Quote.find_by_param!(params[:quote_id])
 end

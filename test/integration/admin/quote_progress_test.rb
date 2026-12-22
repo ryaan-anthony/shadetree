@@ -44,15 +44,20 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     job = make(s: 1) # the same if it's in a job, cancelled
     get admin_job_path(job)
     assert_select "#job-cancel #job-cancel-discount", /If its work isn't going ahead, .*\$120\.00/
-    as_business(@business) { job.reload.cancel!(by: @owner, work: "rebook", notify_client: false) }
+    patch cancel_admin_job_path(job), params: { work: "rebook" }
+    assert_equal "Job #{job.number} cancelled.", flash[:notice], "back to do: a later invoice takes it"
 
     post admin_quote_not_going_ahead_path(@quote, key: "s")
-    assert_match "$120.00 of its discount is owed to them: it's yours to refund.", flash[:notice]
+    assert_match "$120.00 of the quote's discount is owed to Pat Lee: it's yours to refund.", flash[:notice]
     get admin_quote_path(@quote)
     assert_select "#quote-progress-owed", /Owed to the client\s*\$120\.00/
     get client_link_path(as_business(@business) { @quote.reload.client_link! }.token)
     assert_select "#quote-owed", /Owed back to you.*\+\$120\.00/m
     assert_select "#quote-progress-added-total", 0
+
+    delete admin_quote_not_going_ahead_path(@quote, key: "s") # cancelling its job says so too
+    patch cancel_admin_job_path(make(s: 1)), params: { work: "not_going_ahead" }
+    assert_match "cancelled. $120.00 of the quote's discount is owed to Pat Lee", flash[:notice]
   end
 
   test "staff mark a line not going ahead with a note, and undo it, from the Progress card" do

@@ -339,7 +339,8 @@ class BillingLedger
     whole = kept.map { [ _1.quantity.to_d, net_price(_1.kept_unit_price_cents, _1.kept_discount_percent) ] }
     whole << [ [ line.quantity.to_d - whole.sum(&:first), 0 ].max, own ]
     did = kept.map do |claim|
-      quantity = claim.job_line_item_id ? jobs.find { _1.id == claim.job_line_item_id }&.quantity.to_d : claim.quantity.to_d
+      # What was done: a job line's quantity, or what a direct bill charges (it can be revised lower).
+      quantity = claim.job_line_item_id ? jobs.find { _1.id == claim.job_line_item_id }&.quantity.to_d : claim.invoice_line_item&.quantity.to_d
       [ [ quantity, claim.quantity.to_d ].min, net_price(claim.kept_unit_price_cents, claim.kept_discount_percent) ]
     end
     did << [ [ done - did.sum(&:first), 0 ].max, own ]
@@ -390,14 +391,14 @@ class BillingLedger
   # discount left for later. Worked out as things stand, never stored: put the work back, or bill
   # more, and it's outstanding again. A draft still to go out can take it, so it isn't owed yet.
   def discount_left_over_cents
-    return 0 unless shares? && !@forecast && all_done? && nothing_left_to_bill? && outstanding_cents.positive?
+    return 0 unless shares? && !@forecast && all_done? && nothing_worth_billing? && outstanding_cents.positive?
     return 0 if work_invoices.exists?(sent_at: nil)
 
     outstanding_by_group.select { _2.positive? }.sum do |group, cents|
       next cents if quote.prices_include_tax
 
       # At the rates the group's work was charged (a job can be taxed otherwise than its quote).
-      billed = @finals.select { group_of(home_quote_line(_1)) == group }.group_by { self.class.group(_1.taxable ? _1.own_tax_rate_list || _1.invoice.tax_rate_list : []) }
+      billed = @finals.select { (home = home_quote_line(_1)) && group_of(home) == group }.group_by { self.class.group(_1.taxable ? _1.own_tax_rate_list || _1.invoice.tax_rate_list : []) }
       weights = billed.transform_values { |lines| [ lines.sum { subtotal(_1) }, 0 ].max }
       weights = { group => 1 } unless weights.values.sum.positive?
       cents + self.class.largest_remainder(cents, weights).sum { |rates, part| rates.sum { round(part * _1.percent.to_d / 100) } }
@@ -715,7 +716,13 @@ class BillingLedger
 
   def sent_finals = @sent_finals ||= @finals.select { _1.invoice.sent_at }
 
-  # The job lines on live jobs doing this quote line.
+  # Nothing to do, and no job line left to bill that comes to anything (a job completed with none of
+  # it done has only $0 left).
+  def nothing_worth_billing?
+    @quote_lines.values.none? { _1.to_do_quantity.positive? } &&
+      @job_lines.values.none? { !billed_job_line_ids.include?(_1.id) && !dead?(_1) && subtotal(_1).positive? }
+  end
+
   def net_price(cents, percent) = cents.to_i * (100 - percent.to_d) / 100
   def home_quote_line(line) = @quote_lines[line.quote_line_item_id || @job_lines[line.job_line_item_id]&.claim&.quote_line_item_id]
 
@@ -740,6 +747,7 @@ class BillingLedger
     line.define_singleton_method(:claimed_quantity) { claimed }
   end
 
+  # The job lines on live jobs doing this quote line.
   def live_job_lines(line) = @job_lines.values.select { _1.claim&.quote_line_item_id == line.id && @jobs_by_id[_1.job_id].status != "cancelled" }
 
   def round(value) = value.to_d.round(0, Money::ROUNDING).to_i

@@ -38,6 +38,9 @@ MUTATIONS = [
   [ "L17", "app/models/billing_ledger.rb", "return 0 if work_invoices.exists?(sent_at: nil)", "" ],
   [ "L18", "app/models/billing_ledger.rb", "next cents if quote.prices_include_tax", "" ],
   [ "L19", "app/models/billing_ledger.rb", "return fraction if kept.empty?", "return fraction" ],
+  [ "L20", "app/models/billing_ledger.rb", "(home = home_quote_line(_1)) && group_of(home) == group", "group_of(home_quote_line(_1)) == group" ],
+  [ "L21", "app/models/billing_ledger.rb", ": claim.invoice_line_item&.quantity.to_d", ": claim.quantity.to_d" ],
+  [ "L22", "app/models/billing_ledger.rb", "all_done? && nothing_worth_billing? &&", "all_done? && nothing_left_to_bill? &&" ],
   # Credits and the discount on an invoice.
   [ "C01", "app/models/concerns/billing_credits.rb", "net = net_by_line(priced).transform_values { [ _1, 0 ].max }", "net = net_by_line(priced).transform_values { 0 }" ],
   [ "C02", "app/models/concerns/billing_credits.rb", "applied = (quote_discount_chosen_cents || 0).clamp(min, max)", "applied = (quote_discount_chosen_cents || 0).clamp(0, max)" ],
