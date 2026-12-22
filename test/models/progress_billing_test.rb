@@ -610,7 +610,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
   # each pass on their own: either one keeps progress within what the final will charge. Only
   # dropping both fails this test. That redundancy is deliberate.
   test "randomized: the work is charged once, less the whole quote discount, and each credit is what was charged" do
-    rng = Random.new(Integer(ENV.fetch("PAY08_SEED", 20261123)))
+    rng = Random.new(Integer(ENV.fetch("MONEY_SEED", 20261123)))
     credited = refused = 0
     credits_of = ->(invoice) { as_business(@business) { invoice.reload.credits.sum(&:amount_cents) } }
     choose = lambda do |invoice| # staff's choice, anywhere from the minimum to the most it can take
@@ -623,7 +623,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
       # More than the minimum, by choice, never cuts a credit (so nothing is over-billed by it).
       assert_operator credits_of.(invoice), :>=, at_min - 1, "#{invoice.number}: #{cents} chosen cuts its credits" if invoice.kind == "work"
     end
-    Integer(ENV.fetch("PAY08_SCENARIOS", 45)).times do |n|
+    Integer(ENV.fetch("MONEY_SCENARIOS", 45)).times do |n|
       tax = [ nil, "10", "6.25", %w[10 2.5] ].sample(random: rng)
       discount = rng.rand(3)
       lines = Array.new(rng.rand(1..4)) { |i| [ "k#{i}", "Item #{i}", rng.rand(1..3), format("%.2f", rng.rand(20.0..400.0)) ] }
@@ -838,7 +838,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
       @client ||= as_business(@business) { @quote.client }
     end
     assert_operator credited, :>, 15, "most scenarios bill progress first"
-    puts "PAY-08 randomized: #{refused} refused till the staff discount came off (R4)" if ENV["PAY08_SCENARIOS"]
+    puts "PAY-08 randomized: #{refused} refused till the staff discount came off (R4)" if ENV["MONEY_SCENARIOS"]
   end
 
   test "credit order: a line's own progress, then its quote line's, then over-billing; each capped by the bill" do
