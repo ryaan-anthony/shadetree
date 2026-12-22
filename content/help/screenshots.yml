@@ -48,8 +48,8 @@ deactivate-member:
   digest: dd26c9952ab5ce80d861097c27c12f88c139f04fe90535e72c7b35d20a167d2f
   captured_on: '2026-12-21'
 email-settings:
-  digest: f37aaeff8194e91abd1d9b4577abfb6a90dd62d0baca11d99776d4a51851acb0
-  captured_on: '2026-12-12'
+  digest: 2859ac0219c5ade0d7dc63942ca5c9181788613cd3ef711e7bdc0ab6c75e74db
+  captured_on: '2026-12-22'
 emails-to-clients:
   digest: 8f51b1fd30b2b3ed6a45bacb26959af2769455fa21ca54f309c82abd7071555a
   captured_on: '2026-12-09'
@@ -75,8 +75,8 @@ invoice-draft:
   digest: ec3df7014eecba792edf20137e09a359bb142bf64adee1cec5c39fb58d404014
   captured_on: '2026-12-21'
 invoice-payments:
-  digest: 21ffa179594b5913377974cd979fba0657299019d00a5594bb8290057bf545d2
-  captured_on: '2026-12-02'
+  digest: 1fc43c9023f39f778d4de9174e970f5f9dc617991f61efe823b725d43c466cdc
+  captured_on: '2026-12-22'
 invoice-sent:
   digest: cd19182c365e91180521ebcbd511c2ba0c150a1226b5d614f29a0e030d76497d
   captured_on: '2026-12-21'
@@ -204,8 +204,8 @@ track-time-visit:
   digest: f1a9635971a75d10cc8071372f7cb9a06d4de3f3b23ab54be288963b7516a714
   captured_on: '2026-12-03'
 your-data:
-  digest: 6fdbc14f0647d4f272d42a11b10f64018c498dc992755896892691b51876c07a
-  captured_on: '2026-12-15'
+  digest: 744db799eb2ffbc4f5190f40687f1355a07318a2c41f3623cc8ebd0011624800
+  captured_on: '2026-12-22'
 your-profile:
   digest: 3c8e69e1f0b5e9637e940c8bb4a524321ab773b5930e157f110a1c176242398d
   captured_on: '2026-12-21'
