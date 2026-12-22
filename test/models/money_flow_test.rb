@@ -53,7 +53,8 @@ class MoneyFlowTest < ActiveSupport::TestCase
   def walk
     start_quote
     balanced!
-    @rng.rand(4..10).times do
+    try(:book_job) if chance(0.6) # work under way from the start: more happens on a job than before one
+    @rng.rand(5..12).times do
       STEPS.shuffle(random: @rng).find { try(_1) } # the first that has something to do
       balanced!
     end
