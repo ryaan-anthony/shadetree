@@ -269,6 +269,9 @@ class DataExport < ApplicationRecord
       column("Tax", number: true) { money.(_1.tax_cents, _1.currency) }
       column("Total", number: true) { money.(_1.total_cents, _1.currency) }
       column("Paid", number: true) { money.(_1.amount_paid_cents, _1.currency) }
+      column("Refunded", number: true) { money.(_1.amount_refunded_cents, _1.currency) } # PAY-09
+      column("Credited for refunds owed back", number: true) { money.(_1.refund_credit_cents, _1.currency) }
+      column("Refunds to review", number: true) { money.(_1.refund_review_cents, _1.currency) }
       column("Balance", number: true) { money.(_1.total_cents.to_i - _1.covered_cents, _1.currency) } # PAY-07: a deposit applied is settled
       column("Issued", &:issued_on)
       column("Due", &:due_on)
@@ -323,6 +326,20 @@ class DataExport < ApplicationRecord
       column("Refunded", number: true) { money.(_1.refunded_cents, _1.currency) } # PAY-04
       column("Dispute") { Payment::DISPUTE_STATUSES[_1.dispute_status] }
       column("Note", &:note)
+      column("Recorded by") { name_of.(_1.recorded_by) }
+    end,
+    # PAY-09: each refund, and what it was decided to be for (its decisions that stand).
+    Table.new("refunds", "Refunds", "Each refund on a payment, and what it was for.", scope: -> { Refund.includes(:invoice, :payment, :recorded_by, :decisions) }, cursor: %i[refunded_on id]) do
+      column("Refund ID", &:uid)
+      column("Payment ID") { _1.payment.uid }
+      column("Invoice number") { _1.invoice.number }
+      column("Refunded", &:refunded_on)
+      column("Amount", number: true) { money.(_1.amount_cents, _1.currency) }
+      column("Currency", &:currency)
+      column("Source", &:source)
+      column("What it was for") { |refund| refund.live_decisions.map { |decision| "#{decision.label}: #{money.(decision.amount_cents, refund.currency)}" }.join("; ") }
+      column("Didn't go through", &:failed_at)
+      column("Reason", &:reason)
       column("Recorded by") { name_of.(_1.recorded_by) }
     end,
     Table.new("client_notes", "Client notes", "Notes your team wrote on clients' timelines.", scope: -> { ClientNote.includes(:client, :user) }, &notes.("Client ID") { _1.client.uid }),

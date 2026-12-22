@@ -35,7 +35,8 @@ module StatusHelper
     visit: { "scheduled" => [ :info, "Scheduled" ], "in_progress" => [ :info, "In progress" ], "completed" => [ :success, "Completed" ],
              "cancelled" => [ :neutral, "Cancelled" ] },
     invoice: { "draft" => [ :neutral, "Draft" ], "sent" => [ :info, "Sent" ], "partially_paid" => [ :info, "Partly paid" ],
-               "paid" => [ :success, "Paid" ], "void" => [ :neutral, "Void" ], "overdue" => [ :danger, "Overdue" ] },
+               "paid" => [ :success, "Paid" ], "void" => [ :neutral, "Void" ], "overdue" => [ :danger, "Overdue" ],
+               "refunded" => [ :neutral, "Refunded" ], "partly_refunded" => [ :neutral, "Partly refunded" ], "refund_review" => [ :warning, "Refund to review" ] }, # PAY-09
     request: { "new" => [ :warning, "New" ], "in_progress" => [ :warning, "In progress" ], "quoted" => [ :success, "Quoted" ], "job_created" => [ :success, "Job made" ],
                "archived" => [ :neutral, "Archived" ] },
     follow_up: { "done" => [ :success, "Done" ], "overdue" => [ :danger, "Overdue" ] },

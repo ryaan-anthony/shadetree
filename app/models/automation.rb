@@ -53,7 +53,7 @@ module Automation
       fell_due_from = since.in_time_zone(business.time_zone).to_date - 1 # before the sweep reached them
       AutomationRule.where(trigger: "invoice_overdue").find_each do |rule|
         overdue_without_run(rule, business).where(due_on: fell_due_from..).find_each do |invoice|
-          AutomationRun.create_or_find_by!(rule:, subject: invoice) do |run|
+          AutomationRun.create_or_find_by!(rule:, subject: invoice, round: invoice.reminder_round) do |run|
             run.assign_attributes(rule_name: rule.name, trigger: rule.trigger, run_at: Time.current, status: "skipped", finished_at: Time.current,
                                   log: [ { "action" => "run", "result" => "skipped", "detail" => MISSED_WHILE_SUSPENDED } ])
           end
@@ -67,9 +67,9 @@ module Automation
   # yet" rule as overdue_without_run, for this one invoice, whatever its due date.
   def skip_overdue_for(invoice, detail)
     AutomationRule.where(business_id: invoice.business_id, trigger: "invoice_overdue").find_each do |rule|
-      next if AutomationRun.exists?(rule:, subject: invoice)
+      next if AutomationRun.exists?(rule:, subject: invoice, round: invoice.reminder_round)
 
-      AutomationRun.create_or_find_by!(rule:, subject: invoice) do |run|
+      AutomationRun.create_or_find_by!(rule:, subject: invoice, round: invoice.reminder_round) do |run|
         run.assign_attributes(rule_name: rule.name, trigger: rule.trigger, run_at: Time.current, status: "skipped", finished_at: Time.current,
                               log: [ { "action" => "run", "result" => "skipped", "detail" => detail } ])
       end
@@ -78,14 +78,27 @@ module Automation
 
   # Invoices an overdue rule would fire for now: fell due after the rule was made, no run yet.
   def overdue_without_run(rule, business)
-    Invoice.where(status: %w[sent partially_paid], due_on: rule.created_at.in_time_zone(business.time_zone).to_date...business.today)
-           .where.not(id: AutomationRun.where(rule:, subject_type: "Invoice").select(:subject_id))
+    # PAY-09: none while a refund on it is under review, and one more each time money is due again.
+    Invoice.where(status: %w[sent partially_paid], refund_review_cents: 0, due_on: rule.created_at.in_time_zone(business.time_zone).to_date...business.today)
+           .where.not(id: AutomationRun.where(rule:, subject_type: "Invoice").where("automation_runs.round = invoices.reminder_round").select(:subject_id))
+  end
+
+  # PAY-09: which asking of an invoice this is; everything else is only ever asked once.
+  def round_of(subject) = subject.is_a?(Invoice) ? subject.reminder_round : 0
+
+  UNDER_REVIEW = "A refund on it is waiting for your review.".freeze
+
+  # PAY-09: a refund on an invoice was owed back, and some of the rest is still due: a reminder
+  # skipped only because of the review gets its turn again.
+  def resume_after_review(invoice)
+    skipped = AutomationRun.where(subject: invoice, round: invoice.reminder_round, status: "skipped").any? { |run| run.log.any? { _1["detail"] == UNDER_REVIEW } }
+    invoice.update_columns(reminder_round: invoice.reminder_round + 1) if skipped
   end
 
   # One run of a rule for a record (never two), handed to a job for when its delay ends.
   def start(rule, subject)
     run = AutomationRun.create_with(rule_name: rule.name, trigger: rule.trigger, run_at: Time.current + rule.delay)
-                       .create_or_find_by!(rule:, subject:)
+                       .create_or_find_by!(rule:, subject:, round: round_of(subject))
     AutomationRunJob.set(wait_until: run.run_at).perform_later(run.id, rule.business_id) if run.previously_new_record?
     run
   end
@@ -127,6 +140,10 @@ module Automation
     return "The automation now starts on something else." if run.trigger != rule.trigger
     paused = rule.paused_reason(run.business) and return paused # #621
     return "The record no longer exists." unless run.subject
+    if run.subject.is_a?(Invoice) # PAY-09
+      return UNDER_REVIEW if run.subject.refund_review?
+      return "It's due again on a later date." if run.trigger == "invoice_overdue" && run.round != run.subject.reminder_round
+    end
     return "The client's details were erased." if AutomationActions.client_erased?(run.subject)
     # #495: staff can mark a declined quote approved; a delayed "declined" run no longer applies.
     return "The quote isn't declined any more." if run.trigger == "quote_declined" && run.subject.is_a?(Quote) && run.subject.status != "declined"

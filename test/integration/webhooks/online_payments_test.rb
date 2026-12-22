@@ -97,7 +97,7 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount: 20_000, amount_refunded: 5_000, refunded: false, currency: "usd" })
     payment = payments.first
     assert_equal [ 5_000, "Partly refunded" ], [ payment.refunded_cents, payment.adjustment_label ]
-    assert_equal [ "partially_paid", 15_000 ], [ invoice.status, invoice.amount_paid_cents ]
+    assert_equal [ "paid", 15_000, 5_000 ], [ invoice.status, invoice.amount_paid_cents, invoice.refund_review_cents ], "PAY-09: nobody owes it till a person decides"
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount_refunded: 5_000 })
     as_business(@business) { assert_equal 1, @invoice.events.where(kind: "payment_refunded").count, "a repeat changes nothing" }
     sign_in users(:one)
@@ -151,17 +151,14 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a full refund or a lost dispute that reopens the invoice isn't chased by overdue automations, and the team is told" do
+  test "a refund waits for a review and isn't chased; a lost dispute reopens the invoice, isn't chased either, and the team is told" do
     rule = as_business(@business) { AutomationRule.create!(name: "Chase", trigger: "invoice_overdue", actions: [ { "type" => "notify_team", "team" => "office" } ]) }
     deliver("checkout.session.completed", session)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount: 20_000, amount_refunded: 20_000, currency: "usd" })
-    assert_equal [ "sent", 0, "Refunded" ], [ invoice.status, invoice.amount_paid_cents, payments.first.adjustment_label ]
+    assert_equal [ "paid", 0, "Refunded" ], [ invoice.status, invoice.amount_paid_cents, payments.first.adjustment_label ]
     as_business(@business) do
-      run = AutomationRun.find_by!(rule:, subject: @invoice)
-      assert_equal "skipped", run.status
-      assert_match "Reopened after a refund", run.log.first["detail"]
       notice = Notification.where(kind: "payment_attention").sole
-      assert_match "awaiting payment again after a refund", notice.title
+      assert_equal "Review a $200.00 refund on invoice #{@invoice.number}", notice.title
       @invoice.update_columns(issued_on: @business.today - 10, due_on: @business.today - 3)
       assert_not Automation.overdue_without_run(rule, @business).exists?(@invoice.id), "the overdue sweep won't pick it up"
     end

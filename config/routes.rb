@@ -303,7 +303,12 @@ Rails.application.routes.draw do
       resource :send, only: %i[new create], controller: "invoice_sends" do # PAY-02
         match :email_preview, via: %i[get post] # PLT-30: the typed wording comes by POST (kept out of logs)
       end
-      resources :payments, only: %i[new create edit update destroy], controller: "invoice_payments" # PAY-05
+      resources :payments, only: %i[new create edit update destroy], controller: "invoice_payments" do # PAY-05
+        resources :refunds, only: %i[new create], controller: "invoice_refunds" # PAY-09
+      end
+      resources :refunds, only: %i[edit update destroy], controller: "invoice_refunds" do # PAY-09
+        post :decide, on: :member
+      end
       post :search, on: :collection # POST keeps client names out of URLs
       member do
         post :revise

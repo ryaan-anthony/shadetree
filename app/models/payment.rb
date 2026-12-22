@@ -24,6 +24,7 @@ class Payment < ApplicationRecord
 
   def contact = invoice.contact # CAT-07: receipts come from the invoice's location
   has_many :email_messages, as: :related, dependent: :nullify # its receipt
+  has_many :refunds, -> { order(:refunded_on, :id) }, inverse_of: :payment, dependent: :restrict_with_exception # PAY-09
 
   # The invoice's currency, set before the amount is read (it can be assigned first).
   money :amount, currency: -> { self.currency ||= invoice&.currency }
@@ -41,6 +42,7 @@ class Payment < ApplicationRecord
   validates :reference, length: { maximum: 100 }
   validates :note, length: { maximum: 1_000 }
   validate :received_on_is_plausible
+  validate { errors.add(:amount, "can't be less than what's been refunded (#{refunded.format})") if amount_cents&.positive? && refunded_cents.to_i > amount_cents } # PAY-09
 
   scope :chronological, -> { order(:received_on, :created_at, :id) }
 
@@ -78,6 +80,8 @@ class Payment < ApplicationRecord
 
   # What it counts towards the invoice: the amount, less refunds and a lost dispute.
   def counted_cents = [ amount_cents - refunded_cents - (dispute_status == "lost" ? disputed_cents : 0), 0 ].max
+  # PAY-09: what's left of it to give back.
+  def refundable_cents = counted_cents
   def refunded = Money.new(refunded_cents, currency)
 
   def counted = Money.new(counted_cents, currency)

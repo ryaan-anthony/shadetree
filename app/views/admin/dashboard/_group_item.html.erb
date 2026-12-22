@@ -13,6 +13,8 @@
   <% title, path, meta = "#{item.job.number} · #{item.job.title}", admin_job_path(item.job), local_date(item.scheduled_on) %>
 <% when :to_schedule, :to_invoice %>
   <% title, path, meta = "#{item.number} · #{item.title}", admin_job_path(item), money(item.total) %>
+<% when :refunds_to_review %><%# PAY-09 %>
+  <% title, path, meta = item.number, admin_invoice_path(item, anchor: "refund-review"), "#{money(item.refund_review)} to review" %>
 <% when :erased_unpaid %><%# #585 %>
   <% title, path, meta = item.number, admin_invoice_path(item), "#{money(item.balance)} unpaid" %>
 <% when :overdue %>

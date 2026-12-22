@@ -12,6 +12,8 @@ class ConnectEventHandler
     "checkout.session.async_payment_succeeded" => :checkout_completed,
     "payment_intent.succeeded" => :payment_succeeded,
     "charge.refunded" => :charge_refunded,
+    "refund.failed" => :refund_changed, # PAY-09; the next one says it on older API versions
+    "charge.refund.updated" => :refund_changed,
     "charge.dispute.created" => :dispute_changed,
     "charge.dispute.updated" => :dispute_changed,
     "charge.dispute.closed" => :dispute_changed
@@ -60,7 +62,14 @@ class ConnectEventHandler
     OnlinePayments.record!(account, intent_id: object["id"], amount_cents: object["amount_received"], currency: object["currency"], metadata: object["metadata"])
   end
 
-  def charge_refunded(account) = OnlinePayments.refund!(account, object["payment_intent"], refunded_cents: object["amount_refunded"])
+  def charge_refunded(account) = OnlinePayments.refund!(account, object["payment_intent"], refunded_cents: object["amount_refunded"], reported_at: @event.event_created_at)
+
+  # Only one that didn't go through: a new refund comes as charge.refunded.
+  def refund_changed(account)
+    return unless object["status"].in?(%w[failed canceled])
+
+    OnlinePayments.refund_failed!(account, object["payment_intent"], refund_id: object["id"], amount_cents: object["amount"], reported_at: @event.event_created_at)
+  end
 
   def dispute_changed(account) = OnlinePayments.dispute!(account, object["payment_intent"], stripe_status: object["status"], amount_cents: object["amount"])
 end

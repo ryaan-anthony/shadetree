@@ -39,6 +39,11 @@ module ClientEventsHelper
     when "payment_changed"
       [ "edit-3", "Payment changed: #{payment_change_text(data["before"], data["after"])}", subject && admin_invoice_path(subject.invoice) ]
     when "payment_deleted" then [ "trash", "Payment deleted: #{payment_summary_text(data)} on #{subject&.number}", subject && admin_invoice_path(subject) ]
+    # PAY-09
+    when "payment_refunded" then [ "rotate-ccw", "#{refund_amount(data)} refunded on #{subject&.number}", subject && admin_invoice_path(subject) ]
+    when "refund_decided"
+      [ "check-square", "Refund of #{refund_amount(data)} on #{subject&.number}: #{RefundDecision::KINDS.fetch(data["decision"]).downcase_first}", subject && admin_invoice_path(subject) ]
+    when "refund_failed" then [ "alert-triangle", "Refund of #{refund_amount(data)} on #{subject&.number} didn't go through", subject && admin_invoice_path(subject) ]
     when "email_bounced"
       # Bounces and (QA #274) other emails that couldn't be sent, linked to what they were about.
       # The line also carries an "Email not delivered" badge (the timeline partial).
@@ -123,4 +128,6 @@ module ClientEventsHelper
   def note_text(data) = data["note"].present? ? " (“#{data["note"]}”)" : ""
 
   def revision_note(data) = data["revision"].to_i > 1 ? "(revision #{data["revision"]})" : ""
+
+  def refund_amount(data) = money(Money.new(data["amount_cents"].to_i, data["currency"]))
 end

@@ -26,7 +26,7 @@ module BillingHelper
     quote = ledger.quote
     client = quote.client.display_name
     amount = ->(cents) { Money.new(cents, quote.currency).format }
-    if (cents = ledger.discount_left_over_cents) > OwedToClient::ROUNDING
+    if (cents = [ ledger.discount_left_over_cents, ledger.summary[:owed] ].min) > OwedToClient::ROUNDING
       owed = OwedToClient.new(ledger)
       return "#{client}'s invoice #{owed.invoice.number} #{dropped ? "is" : "will be"} #{amount.(cents)} too high. #{OWED_STEPS[:bill_again]}" if owed.step == :bill_again
 
@@ -43,6 +43,7 @@ module BillingHelper
     refund: "Refund it to them.",
     refund_later: "Refund it once they've paid the rest.",
     void_unpaid: "Void what they haven't paid.",
+    review: "A refund on it is waiting for your review.",
     rounding: "It's a rounding difference. You can leave it."
   }.freeze
 

@@ -630,7 +630,19 @@ class BillingLedger
     owed += discount_left_over_cents unless job
     over += tax_over_charged_cents unless job
     over, owed = 0, owed + over if nothing_left_to_bill?
-    { billed: sent.sum { charged_with_tax(_1) }, credited: sent.sum { credited_with_tax(_1) }, over_billed: over, owed: }
+    # PAY-09: refunds a person said were owed back, off what's owed. More than that (work back on
+    # since, or given as goodwill) is `over_refunded`: nothing takes it back by itself.
+    refunded = refund_credits(job:)
+    settled = [ refunded, owed ].min
+    owed -= settled
+    { refunded:, over_refunded: refunded - settled, billed: sent.sum { charged_with_tax(_1) }, credited: sent.sum { credited_with_tax(_1) }, over_billed: over, owed: }
+  end
+
+  def refund_credits(job: nil)
+    ids = InvoiceJob.where(job_id: job ? job.id : jobs.map(&:id)).select(:invoice_id)
+    scope = Invoice.where(id: ids)
+    scope = scope.or(Invoice.where(quote_id: quote.id)) if quote && !job
+    scope.where(kind: %w[work progress]).where.not(status: "void").where.not(sent_at: nil).sum(:refund_credit_cents).to_i
   end
 
   # What a progress line charged, with its share of its invoice's tax: shared over every line on

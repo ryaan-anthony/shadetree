@@ -7,14 +7,15 @@
 # payment_disputed ({ "refunded_cents", "dispute" }), from Stripe's notifications; PAY-08's
 # progress_refitted ({ "lowered", "removed" }: a progress draft fitted to what's left); PAY-07's
 # deposit_released ({ "amount_cents", "currency", "after_void" }: staff stopped asking for the rest
-# of a deposit, or a void after a refund left money refunded after applying not asked again).
+# of a deposit, or a void after a refund left money refunded after applying not asked again); PAY-09's
+# refund_recorded, refund_decided ({ "decision", "was", "due_on" }) and refund_failed.
 class InvoiceEvent < ApplicationRecord
   include BusinessOwned
   include SupportAttribution # OPS-03
 
   KINDS = %w[created sent revised revision_discarded partially_paid paid voided reopened
              payment_recorded payment_changed payment_deleted repriced payment_received payment_refunded payment_disputed progress_refitted
-             deposit_released].freeze
+             deposit_released refund_recorded refund_decided refund_failed].freeze
 
   belongs_to_business_record :invoice
   belongs_to :user, optional: true

@@ -53,7 +53,7 @@ module DepositInvoice
     taken_back = credits.fetch("take_back", 0) + Invoice.where(deposit_invoice_id: id, kind: "take_back").where.not(sent_at: nil).where.not(status: "void").sum(:total_cents)
     released = deposit_released_cents.to_i
     refunded = [ deposit_refunded_applied_cents.to_i, applied - paid, taken_back ].max
-    refunded = [ refunded, [ total_cents - paid - released, taken_back, 0 ].max ].min
+    refunded = [ refunded, [ total_cents - paid - released - refund_credit_cents.to_i, taken_back, 0 ].max ].min
     most = [ applied, taken_back ].max
     [ [ refunded, most ].min, released + [ refunded - most, 0 ].max ]
   end

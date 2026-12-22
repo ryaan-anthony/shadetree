@@ -18,14 +18,20 @@ module InvoicesHelper
   # a status). A sent invoice being revised says Revising, in its status's tone.
   def invoice_status_badge(invoice)
     safe_join([ status_badge(:invoice, invoice.status, invoice.status_label),
+                (status_badge(:invoice, invoice.refund_state) if invoice.refund_state && !invoice.void?), # PAY-09
+                (status_badge(:invoice, "refund_review") if invoice.refund_review?),
                 (status_badge(:invoice, "overdue") if invoice.overdue?(current_business.today)) ].compact, " ")
   end
+
+  # PAY-09: when a refund makes money due again, the date offered: the business's usual days from today.
+  def default_refund_due_on = current_business.today + [ current_business.invoice_due_days.to_i, 7 ].max
 
   EVENT_LABELS = { "created" => "Created", "sent" => "Sent", "revised" => "Revised", "revision_discarded" => "Changes discarded", "partially_paid" => "Partly paid",
                    "paid" => "Paid", "voided" => "Voided", "reopened" => "Awaiting payment again",
                    "payment_recorded" => "Payment recorded", "payment_changed" => "Payment changed", "payment_deleted" => "Payment deleted", "repriced" => "Re-priced",
                    "payment_received" => "Paid online", "payment_refunded" => "Refund in Stripe", "payment_disputed" => "Dispute in Stripe",
-                   "progress_refitted" => "Fitted to what's left", "deposit_released" => "Stopped asking for the rest" }.freeze
+                   "progress_refitted" => "Fitted to what's left", "deposit_released" => "Stopped asking for the rest",
+                   "refund_recorded" => "Refund recorded", "refund_decided" => "Refund reviewed", "refund_failed" => "Refund didn't go through" }.freeze
 
   # "$50.00, check (1042), received Nov 18, 2026", from Payment#summary.
   def payment_summary_text(summary, raw: false)
@@ -64,6 +70,14 @@ module InvoicesHelper
     label = event.kind == "sent" && event.data["channel"] == "payment" ? "Marked sent" : EVENT_LABELS.fetch(event.kind)
     # PAY-07: a void after a refund: what came off the void invoice and was refunded isn't asked again.
     label = "No longer asked for, refunded after it came off an invoice since voided" if event.kind == "deposit_released" && event.data["after_void"]
+    if event.kind.start_with?("refund_") # PAY-09
+      amount = money(Money.new(event.data["amount_cents"].to_i, event.data["currency"] || event.invoice.currency))
+      how = ": #{amount}"
+      how += " #{RefundDecision::KINDS.fetch(event.data["decision"]).downcase_first}" if event.kind == "refund_decided"
+      how += ", due #{l(Date.iso8601(event.data["due_on"]))}" if event.data["due_on"]
+      label = "Refund changed" if event.data["was"]
+      label = "Refund cancelled" if event.kind == "refund_failed" && event.user
+    end
     label = "Nothing due: marked paid" if event.kind == "paid" && event.data["nothing_due"] # PAY-08
     "#{label}#{how}#{revision}#{from}#{by}#{reason}"
   end

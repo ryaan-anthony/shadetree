@@ -57,7 +57,7 @@ module AutomationActions
     client = client_for(subject)
     email = (document_for(subject).is_a?(Invoice) ? client&.invoice_email : client&.primary_email)&.value or return [ "skipped", "The client has no email address." ]
     document = document_for(subject)
-    delivery = AutomationDelivery.create_or_find_by!(message_template: template, subject: document)
+    delivery = AutomationDelivery.create_or_find_by!(message_template: template, subject: document, round: Automation.round_of(document))
     return [ "skipped", "The client already got “#{template.name}” about #{label_for(document)}." ] unless delivery.previously_new_record?
 
     AutomationMailer.send_later(:template_email, business: run.business, to: email, kind: "automated_message", related: document,

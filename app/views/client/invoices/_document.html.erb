@@ -38,9 +38,14 @@
 <% end %>
 
 <%# What's been paid and what's left; with nothing paid, the total above is what's due. %>
-<% if invoice.payments? || invoice.void? || invoice.covered_cents.positive? %>
+<% if invoice.payments? || invoice.void? || invoice.covered_cents.positive? || invoice.refunds? %>
   <div class="quote-doc-totals"><dl class="quote-totals invoice-doc-balance">
-    <% if invoice.payments? %>
+    <% if invoice.refunds? %><%# PAY-09: each step apart, so what they paid is never hidden %>
+      <div id="invoice-collected"><dt>Paid</dt><dd class="money">−<%= money(invoice.amount_collected) %></dd></div>
+      <div id="invoice-refunded"><dt>Refunded to you</dt><dd class="money">+<%= money(invoice.amount_refunded) %></dd></div>
+      <% if !invoice.void? && invoice.refund_credit_cents.positive? %><div id="invoice-refund-credit"><dt>Credit for your refund</dt><dd class="money">−<%= money(invoice.refund_credit) %></dd></div><% end %>
+      <% if !invoice.void? && invoice.refund_review? %><div id="invoice-refund-review"><dt>Refund, nothing to pay for it</dt><dd class="money">−<%= money(invoice.refund_review) %></dd></div><% end %>
+    <% elsif invoice.payments? %>
       <div><dt>Paid</dt><dd class="money">−<%= money(invoice.amount_paid) %></dd></div>
     <% end %>
     <% if !invoice.void? && invoice.deposit_refunded_after_applying.positive? %><%# PAY-07: refunded after it came off the work's invoices, so not asked again %>
@@ -84,10 +89,13 @@
         <% if progress[:owed].positive? %>
           <div><dt>Owed back to you</dt><dd class="money">+<%= money(progress[:owed]) %></dd></div>
         <% end %>
+        <% if progress[:refunded].positive? %><%# PAY-09 %>
+          <div><dt>Refunded to you</dt><dd class="money">+<%= money(progress[:refunded]) %></dd></div>
+        <% end %>
         <% if progress[:extra].positive? %><%# a discount staff gave on an invoice itself, as QTE-09 shows it %>
           <div><dt>Extra discount on invoices</dt><dd class="money">−<%= money(progress[:extra]) %></dd></div>
         <% end %>
-        <% if !progress[:changes].zero? || progress[:extra].positive? || progress[:over_billed].positive? || progress[:owed].positive? %>
+        <% if !progress[:changes].zero? || progress[:extra].positive? || progress[:over_billed].positive? || progress[:owed].positive? || progress[:refunded].positive? %>
           <div><dt>Total for the work</dt><dd class="money"><%= money(progress[:total]) %></dd></div>
         <% end %>
       <% else %>

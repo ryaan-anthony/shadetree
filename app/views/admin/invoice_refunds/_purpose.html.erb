@@ -1,0 +1,22 @@
+<%# locals: (kinds:, chosen: nil, due_error: nil) -%>
+<%# PAY-09: what a refund was for, and the new due date if they still owe it. %>
+<% hints = { "owed_back" => "The money was theirs. It comes off this invoice, and off what the quote owes them.",
+             "still_owed" => "They have to pay it again, by the date below. The quote doesn't change.",
+             "dispute" => "Their card company is involved. It shows as due, and no reminders go out." } %>
+<fieldset class="field">
+  <legend class="label">What it was for</legend>
+  <div class="mt-1 space-y-2">
+    <% kinds.each do |kind| %>
+      <label class="check">
+        <%= radio_button_tag :kind, kind, chosen == kind, required: true %>
+        <span><span class="font-medium text-ink"><%= RefundDecision::KINDS.fetch(kind) %></span><span class="check-hint"><%= hints.fetch(kind) %></span></span>
+      </label>
+    <% end %>
+  </div>
+</fieldset>
+<div class="field">
+  <label class="label" for="refund_due_on">New due date, if they still owe it</label>
+  <%= date_field_tag :due_on, params[:due_on].presence || default_refund_due_on.iso8601, id: "refund_due_on", class: "input", min: current_business.today.iso8601,
+                     "aria-invalid": ("true" if due_error), "aria-describedby": ("refund_due_on_error" if due_error) %>
+  <% if due_error %><p class="error-text mt-1.5" id="refund_due_on_error"><%= icon "alert-circle" %>The new due date <%= due_error %>.</p><% end %>
+</div>
