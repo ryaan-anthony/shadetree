@@ -57,7 +57,8 @@ Nothing implemented. The original plan bundled client payments with a large set 
 
 ### Refunds
 - **R16** Refunds are performed in the provider's dashboard at launch; Shadetree reflects
-  refunds it is notified of on the invoice.
+  refunds it is notified of on the invoice. A person decides what each one was for before it changes
+  what's due or what a quote owes the client (PAY-09; owner, 2026-12-22).
 
 ## Decisions
 
@@ -82,6 +83,7 @@ Nothing implemented. The original plan bundled client payments with a large set 
 | [PAY-06](../specs/payments/PAY-06-billing-completed-work.md) | Billing completed work | M6 | JOB-09, PAY-01 |
 | [PAY-07](../specs/payments/PAY-07-deposits.md) | Deposits | M6 | PAY-08, PAY-05, QTE-09 |
 | [PAY-08](../specs/payments/PAY-08-progress-billing-discount-shares.md) | Progress billing and discount shares | M6 | PAY-06 |
+| [PAY-09](../specs/payments/PAY-09-refunds.md) | Refunds on record | M6 | PAY-04, PAY-05, PAY-08, QTE-09 |
 
 ## Backlog (M6)
 
