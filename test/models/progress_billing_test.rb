@@ -941,7 +941,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
   def advice
     as_business(@business) do
       ledger = BillingLedger.new(quote: @quote.reload)
-      OwedToClient.new(ledger, ledger.summary[:owed]).then { [ _1.step, _1.invoice ] }
+      OwedToClient.new(ledger).then { [ _1.step, _1.invoice ] }
     end
   end
   def taking(invoice, discount) = as_business(@business) { invoice.reload.tap { |i| i.quote_discount_applied = discount }.tap(&:save!) }
@@ -954,8 +954,8 @@ class ProgressBillingTest < ActiveSupport::TestCase
     drop!("a")
     assert_equal [ 20_00, [ :bill_again, invoice ] ], [ figures.owed, advice ]
     pay!(invoice, "19.99")
-    assert_equal [ :refund_later, nil ], advice, "part paid, it can't be voided, and that's less than what's owed"
-    pay!(invoice, "0.01")
+    assert_equal [ :refund_later, nil ], advice, "part paid, it can't be voided, and they still owe more than that"
+    pay!(invoice, "180.01")
     assert_equal [ :refund, nil ], advice
   end
 
@@ -966,7 +966,30 @@ class ProgressBillingTest < ActiveSupport::TestCase
     pay!(paid, "1000")
     send!(taking(bill_job(complete(make(b: 1))), "0"))
     drop!("c")
-    assert_equal [ 90_00, [ :refund, nil ] ], [ figures.owed, advice ], "$102 earned, less the $12 the $100 left couldn't have taken"
+    assert_equal [ 90_00, [ :refund_later, nil ] ], [ figures.owed, advice ], "$102 earned, less the $12 the $100 left couldn't have taken"
+  end
+
+  test "owed to the client: the invoice to void is one whose work can take the discount, by its tax" do
+    approved_quote([ [ "a", "Mulch", 1, 1000 ], [ "b", "Labor", 1, 1000 ], [ "c", "Shed", 1, 100 ] ], tax: "10", percent: "10", untaxed: [ "b" ])
+    mulch = make(a: 1)
+    taxed = bill_job(complete(mulch))
+    send!(taxed)
+    send!(taking(bill_job(complete(make(b: 1))), "110")) # its own $100 and the shed's $10 are given: the mulch's isn't
+    drop!("c")
+    assert_operator figures.owed, :>, 0
+    assert_equal [ :bill_again, taxed ], advice, "the labor isn't taxed, so its invoice can't take the mulch's part"
+    as_business(@business) { taxed.reload.void!(reason: "Too high", by: @owner) }
+    send!(bill_job(mulch))
+    assert_equal 0, figures.owed
+  end
+
+  test "owed to the client: nothing paid, and no one invoice to void: void them all and bill again" do
+    approved_quote([ [ "a", "Service", 2, 100 ] ])
+    2.times { send!(as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner, percent: "25") }) }
+    drop!("a")
+    assert_equal [ :bill_all_again, nil ], advice
+    as_business(@business) { @quote.client.update_columns(erased_at: Time.current) }
+    assert_equal :void_unpaid, advice.first, "erased: nothing can be billed again"
   end
 
   test "owed to the client: progress for work that isn't happening is voided, not billed again" do

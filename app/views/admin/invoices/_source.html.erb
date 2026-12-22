@@ -15,7 +15,7 @@
       billed past the work, and a shortfall's discount it couldn't take, and what to do (OwedToClient). %>
   <% ledger = BillingLedger.new(quote: invoice.quote)
      owed = ledger.summary[:owed] %>
-  <% if owed.positive? %><p class="text-sm2 text-muted" id="invoice-owed"><%= money(Money.new(owed, invoice.currency)) %> is owed to the client on <%= invoice.quote.number %>. <%= owed_to_client_step(ledger, owed, client: invoice.client, on: invoice) %></p><% end %>
+  <% if owed.positive? %><p class="text-sm2 text-muted" id="invoice-owed"><%= money(Money.new(owed, invoice.currency)) %> is owed to the client on <%= invoice.quote.number %>. <%= owed_to_client_step(ledger, owed, on: invoice) %></p><% end %>
 <% end %>
 <% if jobs.any? || invoice.quote %>
   <% link = ->(text, path) { link_to(text, path, class: "font-medium text-ink hover:underline", data: { turbo_frame: "_top" }) } %>

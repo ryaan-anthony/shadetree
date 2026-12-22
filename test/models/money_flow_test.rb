@@ -289,22 +289,26 @@ class MoneyFlowTest < ActiveSupport::TestCase
     owed = ledger.summary[:owed]
     return unless owed.positive?
 
-    advice = OwedToClient.new(ledger, owed)
-    @advice[advice.step] += 1
-    return unless advice.invoice
+    advice = OwedToClient.new(ledger)
+    step = advice.step
+    @advice[step] += 1
+    work = @quote.invoices.where(kind: %w[work progress]).where.not(sent_at: nil).where.not(status: "void").order(sent_at: :desc, id: :desc).to_a
+    due, paid = work.sum { _1.balance.cents }, work.sum(&:amount_paid_cents)
+    return assert_equal([ 0, true ], [ due, work.sum(&:total_cents) >= owed ], "refund only once nothing's due") if step == :refund
+    return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid, some due") if step == :refund_later
 
     before = @quote.progress.totals.billed
     ActiveRecord::Base.transaction(requires_new: true) do
-      invoice = advice.invoice
-      jobs = invoice.jobs.to_a
-      invoice.void!(reason: "Too high", by: @owner)
-      if advice.step == :bill_again
-        jobs.any? ? jobs.each { send_invoice(Invoice.from_job!(_1.reload, by: @owner)) } : send_invoice(Invoice.from_quote!(@quote.reload, by: @owner))
+      note "#{step} #{advice.invoice&.number} for #{owed}"
+      (advice.invoice ? [ advice.invoice ] : work).each { _1.reload.void!(reason: "Too high", by: @owner) }
+      unless step == :void
+        @quote.reload.jobs.order(:id).select { |job| job.status == "completed" && job.line_items.any? { |line| InvoiceLineItem.where(job_line_item_id: line.id, final: true).where.not(invoice_status: "void").none? } }
+              .each { send_invoice(Invoice.from_job!(_1.reload, by: @owner)) }
+        send_invoice(Invoice.from_quote!(@quote.reload, by: @owner)) if to_do.any?
       end
       after = @quote.reload.progress.totals
-      note "#{advice.step} #{invoice.number} for #{owed}"
-      assert_equal 0, after.owed, "#{advice.step} leaves nothing owed"
-      assert_in_delta before - owed, after.billed, CENTS, "#{advice.step} takes off what was owed"
+      assert_equal 0, after.owed, "#{step} leaves nothing owed"
+      assert_in_delta before - owed, after.billed, CENTS, "#{step} takes off what was owed"
       raise ActiveRecord::Rollback
     end
     @quote.reload

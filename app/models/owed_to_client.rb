@@ -1,25 +1,31 @@
 # PAY-08, QTE-09 (owner, 2026-12-22): what a business does about money it owes a client once nothing
 # is left to bill (BillingLedger#summary's owed). It depends on whether the client has paid:
 #
-# - :bill_again: the discount left over fits on an invoice they haven't paid. Void it and bill the
-#   work again: that invoice is then the last, so it takes the discount.
+# - :bill_again: it's all the quote's discount left over, and one invoice they haven't paid has the
+#   work to take it. Void that one and bill it again: it's then the last, so it takes the discount.
 # - :void: a progress invoice they haven't paid, all of it for work that isn't happening.
-# - :refund: they've paid at least that much.
-# - :refund_later: they haven't yet, and no one invoice can be voided to put it right.
+# - :bill_all_again: they've paid nothing, but no one invoice will do. Void them all, newest first
+#   (the order credits need), and bill the work again.
+# - :refund: they've paid, and owe nothing more.
+# - :refund_later: they've paid some, so it can't all be voided, and still owe some.
+# - :void_unpaid: their details were erased, so nothing can be billed again (INS-02).
 #
-#   OwedToClient.new(ledger, cents).step, .invoice (the one to void)
+#   OwedToClient.new(ledger).step, .invoice (the one to void)
 class OwedToClient
   attr_reader :cents
 
-  # discount: whether all of it is the quote's discount left over (known already when the dialogs ask).
-  def initialize(ledger, cents, discount: ledger.discount_left_over_cents == cents)
-    @ledger, @cents, @discount = ledger, cents, discount
+  def initialize(ledger, cents = ledger.summary[:owed])
+    @ledger, @cents = ledger, cents
+    @discount = ledger.discount_left_over_cents
   end
 
   def step
-    if invoice then @discount ? :bill_again : :void
-    elsif invoices.sum(&:amount_paid_cents) >= cents then :refund
-    else :refund_later
+    unpaid = invoices.select { _1.balance.positive? }
+    if unpaid.any? && unpaid.first.client.erased? then :void_unpaid
+    elsif invoice then @discount.positive? ? :bill_again : :void
+    elsif unpaid.any? && invoices.none?(&:payments?) then :bill_all_again
+    elsif unpaid.any? then :refund_later
+    else :refund
     end
   end
 
@@ -27,18 +33,21 @@ class OwedToClient
   def invoice
     return @invoice if defined?(@invoice)
 
-    @invoice = invoices.reverse.find do |item|
-      next unless item.status == "sent" && (@discount ? item.kind == "work" && item.total_cents >= cents && !item.client.erased? : item.progress? && item.total_cents == cents)
-
-      item.voidable?
-    end
+    @invoice = invoices.reverse.find { |item| item.status == "sent" && settles?(item) && item.voidable? }
   end
 
   private
 
+  def settles?(item)
+    return item.progress? && item.total_cents == cents if @discount.zero?
+
+    item.kind == "work" && cents == @discount && @ledger.takes_discount_left?(item)
+  end
+
+  # The work's: a deposit is money held for it, not payment of it.
   def invoices
     @invoices ||= begin
-      scope = Invoice.where.not(status: "void").where.not(sent_at: nil)
+      scope = Invoice.where(kind: %w[work progress]).where.not(status: "void").where.not(sent_at: nil)
       scope = @ledger.quote ? scope.where(quote_id: @ledger.quote.id) : scope.where(id: InvoiceJob.where(job_id: @ledger.jobs.map(&:id)).select(:invoice_id))
       scope.order(:sent_at, :id).to_a
     end

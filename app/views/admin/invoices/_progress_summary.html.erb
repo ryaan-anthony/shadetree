@@ -1,4 +1,4 @@
-<%# locals: (summary:, ledger:, client:, currency:, id:) -%>
+<%# locals: (summary:, ledger:, currency:, id:) -%>
 <%# PAY-08: progress billed before the work was done, what's been credited of it on final invoices,
     and what was billed past the work (credited on the next invoice). Sent invoices only, with tax:
     what the client was charged (owner, 2026-11-23). Once nothing is left to bill, what's over is
@@ -16,7 +16,7 @@
     <% end %>
     <% if summary[:owed].to_i.positive? %>
       <div id="<%= id %>-owed"><dt class="text-muted">Owed to the client</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:owed], currency)) %></dd>
-        <dd class="text-muted"><%= owed_to_client_step(ledger, summary[:owed], client:) %></dd></div>
+        <dd class="text-muted"><%= owed_to_client_step(ledger, summary[:owed]) %></dd></div>
     <% end %>
     <p class="basis-full text-muted">Amounts include tax.</p>
   </dl>

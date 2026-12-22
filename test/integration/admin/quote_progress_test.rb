@@ -80,7 +80,7 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     assert_select "#invoice-owed", "$120.00 is owed to the client on #{@quote.number}. This invoice is $120.00 too high. Void it and bill again."
 
     delete admin_quote_not_going_ahead_path(@quote, key: "s") # cancelling its job says so too
-    as_business(@business) { sent.reload.record_payment!(by: @owner, amount: "1200", received_on: @business.today, payment_method: "cash") }
+    as_business(@business) { sent.reload.record_payment!(by: @owner, amount: sent.total.to_s, received_on: @business.today, payment_method: "cash") }
     get admin_quote_path(@quote)
     assert_select "#drop-s-discount", "If none of this goes ahead, you'll owe Pat Lee $120.00 of the quote's discount. Refund it to them."
     patch cancel_admin_job_path(make(s: 1)), params: { work: "not_going_ahead" }

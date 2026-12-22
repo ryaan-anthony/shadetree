@@ -411,6 +411,16 @@ class BillingLedger
     new(quote: Quote.find(quote.id)).tap { _1.send(:suppose_dropped, line:, job:) }
   end
 
+  # Whether this invoice, voided and billed again, could take all the discount left: its work has the
+  # room in each tax group, after what it took already and the progress it credits.
+  def takes_discount_left?(invoice)
+    room = Hash.new(0)
+    @finals.select { _1.invoice_id == invoice.id && home_quote_line(_1) }.each { room[group_of(home_quote_line(_1))] += subtotal(_1) }
+    Array(invoice.quote_discount_parts).reject { _1["owed"] }.each { room[self.class.group(self.class.rates_from(_1["from"] || _1["rates"]))] -= _1["cents"].to_i }
+    InvoiceCredit.counted.where(invoice_id: invoice.id, source_line_item_id: @progress.map(&:id)).pluck(:source_line_item_id, :amount_cents).each { |id, cents| room[progress_group(id)] -= cents }
+    outstanding_by_group.all? { |group, cents| cents <= room[group] }
+  end
+
   # No invoice is left, or waiting as a draft, to settle the quote's discount.
   def discount_settled?
     shares? && !@forecast && all_done? && nothing_worth_billing? && !work_invoices.exists?(sent_at: nil)
@@ -604,7 +614,7 @@ class BillingLedger
   # { billed:, credited:, over_billed:, owed: } in cents with tax, as the client was charged, for
   # the quote, or only a job's own lines. Over-billing is credited on the next invoice while there's
   # work left to bill; once there's none, it's owed to the client, as is what a last invoice
-  # couldn't take of a scaled discount (owner, 2026-11-24). Nothing credits that: staff refund it.
+  # couldn't take of a scaled discount (owner, 2026-11-24). Nothing credits that: OwedToClient says what to do.
   # With tax as charged (B14): a line's share of its invoice's tax at each rate (largest
   # remainder, so an invoice's lines add up to what it charged), and each credit's tax as stored.
   def summary(job: nil)
@@ -742,7 +752,7 @@ class BillingLedger
   def net_price(cents, percent) = cents.to_i * (100 - percent.to_d) / 100
   def home_quote_line(line) = @quote_lines[line.quote_line_item_id || @job_lines[line.job_line_item_id]&.claim&.quote_line_item_id]
 
-  # In memory only, on records of its own (discount_left_over_if_dropped): what a line reads as, never
+  # In memory only, on records of its own (if_dropped): what a line reads as, never
   # its stored counters, which only JOB-09's claims change.
   def suppose_dropped(line:, job:)
     suppose_line(line.id, dropped: @quote_lines.fetch(line.id).to_do_quantity) if line

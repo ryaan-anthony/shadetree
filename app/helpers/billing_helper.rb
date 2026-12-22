@@ -17,33 +17,41 @@ module BillingHelper
     return unless quote&.approved?
 
     text = discount_settlement(BillingLedger.new(quote: quote.reload), dropped: true)
-    " #{text.upcase_first}" if text
+    " #{text}" if text
   end
 
-  # The sentence for a ledger with nothing left to bill, or none.
+  # The sentence for a ledger with nothing left to bill, or none. Before it's dropped, it follows "If
+  # none of this goes ahead,".
   def discount_settlement(ledger, dropped:)
     quote = ledger.quote
     client = quote.client.display_name
     amount = ->(cents) { Money.new(cents, quote.currency).format }
     if (cents = ledger.discount_left_over_cents).positive?
-      owed = OwedToClient.new(ledger, cents, discount: true)
-      return "#{client}'s invoice #{owed.invoice.number} #{dropped ? "is" : "will be"} #{amount.(cents)} too high. Void it and bill again." if owed.step == :bill_again
+      owed = OwedToClient.new(ledger)
+      return "#{client}'s invoice #{owed.invoice.number} #{dropped ? "is" : "will be"} #{amount.(cents)} too high. #{OWED_STEPS[:bill_again]}" if owed.step == :bill_again
 
-      "#{dropped ? "you owe" : "you'll owe"} #{client} #{amount.(cents)} of the quote's discount. #{owed.step == :refund ? "Refund it to them." : "Refund it once they've paid."}"
+      "#{dropped ? "You owe" : "you'll owe"} #{client} #{amount.(cents)} of the quote's discount. #{OWED_STEPS.fetch(owed.step)}"
     elsif (cents = ledger.discount_over_given_cents).positive?
-      "your invoices #{dropped ? "gave" : "will have given"} #{client} #{amount.(cents)} too much of the quote's discount. Shadetree won't bill for it. You can, on a new invoice."
+      "#{dropped ? "Your invoices gave" : "your invoices will have given"} #{client} #{amount.(cents)} too much of the quote's discount. Shadetree won't bill for it. You can, on a new invoice."
     end
   end
 
+  OWED_STEPS = {
+    bill_again: "Void it and bill again.",
+    bill_all_again: "Void their unpaid invoices, newest first, and bill the work again.",
+    refund: "Refund it to them.",
+    refund_later: "Refund it once they've paid the rest.",
+    void_unpaid: "Void what they haven't paid."
+  }.freeze
+
   # Under "Owed to the client" on the quote, job and invoice pages: what to do about it.
-  def owed_to_client_step(ledger, cents, client:, on: nil)
+  def owed_to_client_step(ledger, cents, on: nil)
     owed = OwedToClient.new(ledger, cents)
     number = owed.invoice == on ? "This invoice" : owed.invoice.number if owed.invoice
     case owed.step
-    when :bill_again then "#{number} is #{Money.new(cents, owed.invoice.currency).format} too high. Void it and bill again."
+    when :bill_again then "#{number} is #{Money.new(cents, owed.invoice.currency).format} too high. #{OWED_STEPS[:bill_again]}"
     when :void then "#{number} is for work that isn't happening. Void it."
-    when :refund then "Refund it to #{client.display_name}."
-    else "Refund it once #{client.display_name} has paid."
+    else OWED_STEPS.fetch(owed.step)
     end
   end
 
