@@ -1,4 +1,4 @@
-<%# locals: (invoice:, payments: invoice.payments.includes(:recorded_by, :email_messages).to_a) -%>
+<%# locals: (invoice:, payments: invoice.payments.includes(:recorded_by, :email_messages, refunds: [ :recorded_by, { decisions: :decided_by } ]).to_a) -%>
 <%# PAY-05: every payment on the invoice, online (PAY-04) and recorded, with who and when;
     recorded ones can be corrected. %>
 <%= card title: "Payments", id: "invoice-payments", flush: true do %>
@@ -18,7 +18,11 @@
               <p class="text-sm2 text-muted">Receipt to <%= receipt.to %>: <% if receipt.problem? %><%= danger_flag("not delivered (#{receipt.status_label.downcase_first})") %><% else %><%= receipt.status_label.downcase %><% end %></p>
             <% end %>
             <% if payment.note %><p class="mt-1 whitespace-pre-line text-sm2 text-subtle"><%= payment.note %></p><% end %>
+            <%= render "admin/invoices/payment_refunds", invoice:, payment: %>
             <% if payment.recorded? && !invoice.void? %>
+              <% if !invoice.draft? && payment.refundable_cents.positive? %>
+                <%= link_to new_admin_invoice_payment_refund_path(invoice, payment), class: button_classes(:tertiary, :sm, extra: "-ml-2 mt-1") do %><%= icon "rotate-ccw" %> Record a refund<span class="sr-only"> of <%= money(payment.amount) %>, <%= Payment.method_in_sentence(payment.payment_method) %>, <%= l(payment.received_on) %></span><% end %>
+              <% end %>
               <%# #508: in words, so it's found: it's how a part-paid invoice is corrected %>
               <%= link_to edit_admin_invoice_payment_path(invoice, payment), class: button_classes(:tertiary, :sm, extra: "-ml-2 mt-1") do %><%= icon "edit-3" %> Edit payment<span class="sr-only"> of <%= money(payment.amount) %>, <%= Payment.method_in_sentence(payment.payment_method) %>, <%= l(payment.received_on) %></span><% end %>
             <% end %>
@@ -30,13 +34,23 @@
   <% end %>
   <%# PLT-20: the payments' total; the balance is the summary's, at the top of the page. %>
   <dl class="quote-totals border-t border-line px-5 py-3 text-sm" id="payments-total">
+    <% if invoice.refunds? %><%# PAY-09: what came in and what went back, apart %>
+      <div><dt>Collected</dt><dd class="money"><%= money(invoice.amount_collected) %></dd></div>
+      <div id="payments-refunded"><dt>Refunded</dt><dd class="money">−<%= money(invoice.amount_refunded) %></dd></div>
+    <% end %>
     <div class="font-semibold text-ink"><dt>Paid</dt><dd class="money"><%= money(invoice.amount_paid) %></dd></div>
-    <% if invoice.deposit? && !invoice.void? && invoice.covered_cents != invoice.amount_paid_cents %><%# PAY-07: so a refunded deposit's page adds up %>
+    <% if !invoice.void? && invoice.covered_cents != invoice.amount_paid_cents %><%# PAY-07: so a refunded deposit's page adds up %>
       <% if invoice.deposit_refunded_after_applying.positive? %>
         <div id="payments-deposit-refunded"><dt>Taken off invoices, then refunded</dt><dd class="money"><%= money(invoice.deposit_refunded_after_applying) %></dd></div>
       <% end %>
       <% if invoice.deposit_released.positive? %>
         <div id="payments-deposit-released"><dt>No longer asked for</dt><dd class="money"><%= money(invoice.deposit_released) %></dd></div>
+      <% end %>
+      <% if invoice.refund_credit_cents.positive? %>
+        <div id="payments-refund-credit"><dt>Credit: refund was owed back</dt><dd class="money"><%= money(invoice.refund_credit) %></dd></div>
+      <% end %>
+      <% if invoice.refund_review? %>
+        <div id="payments-refund-review"><dt>Refund to review</dt><dd class="money"><%= money(invoice.refund_review) %></dd></div>
       <% end %>
       <div class="font-semibold text-ink"><dt>Balance</dt><dd class="money"><%= money(invoice.balance) %></dd></div>
     <% end %>

@@ -46,7 +46,14 @@ class DepositsTest < ActiveSupport::TestCase
   def room = as_business(@business) { QuoteDeposits.new(@quote.reload).room_cents }
   def due(invoice) = as_business(@business) { invoice.reload.total_cents }
   def credits(invoice) = as_business(@business) { invoice.reload.credits.select(&:after_tax?).map { [ _1.kind, _1.source_invoice.number, _1.amount_cents ] } }
-  def refund!(deposit, payment, cents) = as_business(@business) { deposit.reload.reflect_refund!(payment.reload, refunded_cents: cents) }
+  # A refund the provider reports, and staff say the client still owes it (PAY-09 asks them): what
+  # the deposit no longer has comes back as PAY-07 has it.
+  def refund!(deposit, payment, cents)
+    as_business(@business) do
+      report_refunds!(deposit, payment, cents)
+      deposit.reload.refunds_under_review.each { |refund| deposit.decide_refund!(refund, kind: "still_owed", by: @owner, due_on: @business.today + 14) }
+    end
+  end
   def pay_online!(deposit, cents, id) = as_business(@business) { deposit.reload.record_online_payment!(intent_id: id, amount_cents: cents, currency: "usd").first }
   def unpaid_when_last(invoice) = as_business(@business) { QuoteDeposits.new(@quote.reload).unpaid_when_last(invoice.reload).map { [ _1.invoice.number, _1.owed, _1.invoice.voidable? ] } }
   def balance(invoice) = as_business(@business) { [ invoice.reload.status, invoice.balance.cents ] }
@@ -299,7 +306,7 @@ class DepositsTest < ActiveSupport::TestCase
     draft = bill_job!(b)
     assert_equal 600_00, due(draft)
 
-    as_business(@business) { deposit.reload.reflect_refund!(payment.reload, refunded_cents: 100_00) }
+    refund!(deposit, payment, 100_00)
     assert_equal 100_00, due(first), "sent invoices don't change"
     t = check!
     assert_equal [ 200_00, 300_00, 0, 100_00 ], [ t.deposits.paid, t.deposits.applied, t.deposits.left, t.deposits.over_applied ]
@@ -425,7 +432,7 @@ class DepositsTest < ActiveSupport::TestCase
     payment = as_business(@business) { deposit.reload.record_online_payment!(intent_id: "pi_r1", amount_cents: 300_00, currency: "usd").first }
     pay!(send!(bill_job!(complete(make(a: 1)))))
     draft = bill_job!(complete(make(b: 1)))
-    as_business(@business) { deposit.reload.reflect_refund!(payment.reload, refunded_cents: 100_00) }
+    refund!(deposit, payment, 100_00)
     as_business(@business) { assert_equal [ "paid", 0 ], [ deposit.reload.status, deposit.balance.cents ] }
     send!(draft)
     assert_equal 700_00, due(draft)
@@ -468,7 +475,7 @@ class DepositsTest < ActiveSupport::TestCase
     payment = as_business(@business) { first.reload.record_online_payment!(intent_id: "pi_t2", amount_cents: 100_00, currency: "usd").first }
     pay!(send!(bill_job!(complete(make(a: 1)))))
     second = pay!(send!(deposit!("600")))
-    as_business(@business) { first.reload.reflect_refund!(payment.reload, refunded_cents: 100_00) }
+    refund!(first, payment, 100_00)
     final = bill_job!(complete(make(b: 1)))
     assert_equal [ [ "deposit", second.number, 600_00 ], [ "take_back", first.number, 100_00 ] ], credits(final),
                  "the deposit's cap grows by the take-back, so none of it sits unused"

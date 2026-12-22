@@ -85,17 +85,28 @@ module OnlinePayments
     payment, created, overpaid = invoice.record_online_payment!(
       intent_id:, amount_cents: amount_cents.to_i, currency:, checkout_id:, received_on: [ received_on, account.business.today ].min,
       method_detail: method_detail(charge), platform_fee_cents: metadata["shadetree_fee_cents"].to_i,
-      refunded_cents: charge["amount_refunded"].to_i,
       dispute: charge["dispute"] && { "status" => dispute_status(charge.dig("dispute", "status")), "amount_cents" => charge.dig("dispute", "amount") }
     )
     announce(payment, overpaid:) if created
+    read_refunds_now_or_later(account, intent_id) if created && charge["amount_refunded"].to_i.positive? # PAY-09: refunded before we heard of it
     payment
   end
 
-  def refund!(account, intent_id, refunded_cents:)
+  # The payment is recorded whatever happens here, so a repeat of its notice wouldn't try again.
+  def read_refunds_now_or_later(account, intent_id)
+    sync_refunds!(account, intent_id)
+  rescue PaymentGateway::Error
+    SyncRefundsJob.perform_later(intent_id)
+  end
+
+  # PAY-09: refunds made in the provider's dashboard, on the payment their charge belongs to, as they
+  # are now. A person decides what each was for; nobody is asked for it meanwhile.
+  def sync_refunds!(account, intent_id)
     payment = recorded_payment(account, intent_id) or return
-    payment, reopened = payment.invoice.reflect_refund!(payment, refunded_cents: refunded_cents.to_i)
-    warn_reopened(payment, "a refund") if reopened
+    invoice = payment.invoice # kept: locking the payment reloads it, and its invoice with it
+    happened = invoice.sync_refunds!(payment, PaymentGateway.current.refunds(account.account_id, intent_id))
+    ask_for_review(invoice) if happened.include?(:refunded) && invoice.refund_review?
+    warn_refund_failed(invoice) if happened.include?(:failed)
     payment
   end
 
@@ -159,7 +170,22 @@ module OnlinePayments
                              body: "Refund #{extra} to the client in your Stripe dashboard.", path: admin_path(invoice))
   end
 
-  # A refund or lost dispute took an invoice back to awaiting payment: the client isn't chased
+  def ask_for_review(invoice)
+    amount = invoice.refund_review.format
+    NotificationType.deliver("payment_attention", business: invoice.business, subject: invoice,
+                             title: "Review a #{amount} refund on invoice #{invoice.number}",
+                             body: "Say what it was for. Until you do, #{invoice.client.display_name} isn't asked for it.", path: admin_path(invoice))
+  end
+
+  def warn_refund_failed(invoice)
+    over = invoice.amount_paid_cents - (invoice.void? ? 0 : invoice.total_cents)
+    NotificationType.deliver("payment_attention", business: invoice.business, subject: invoice,
+                             title: "A refund on invoice #{invoice.number} didn't go through",
+                             body: "The money is back with you.#{" #{invoice.client.display_name} has now paid #{Money.new(over, invoice.currency).format} too much." if over.positive?} If they should still get it, pay them another way.",
+                             path: admin_path(invoice))
+  end
+
+  # A lost dispute took an invoice back to awaiting payment: the client isn't chased
   # for it by overdue automations, and the team decides (void it, or follow up).
   def warn_reopened(payment, cause)
     invoice = payment.invoice

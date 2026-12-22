@@ -1,7 +1,7 @@
 <%# PAY-01: an invoice that's no longer a draft, with the client's view and its PDF (PAY-02), and its payments (PAY-05). %>
 <% invoice = @invoice %>
 <% totals = invoice.totals %>
-<% payments = invoice.payments.includes(:recorded_by, :email_messages).to_a %><%# once, for the banner and the Payments card %>
+<% payments = invoice.payments.includes(:recorded_by, :email_messages, refunds: [ :recorded_by, { decisions: :decided_by } ]).to_a %><%# once, for the banner and the Payments card %>
 <% content_for :title, "#{invoice.kind_label} #{invoice.number}" %>
 <%= page_header "#{invoice.kind_label} #{invoice.number}", lede: safe_join([ "For ", link_to(invoice.client.display_name, admin_client_path(invoice.client), class: "font-medium text-ink hover:underline"), test_badge(invoice.client), location_badge(invoice) ].compact) do %>
   <% if invoice.payable? %>
@@ -29,13 +29,14 @@
 <% if invoice.void? %>
   <div class="banner banner-warning mb-6"><%= icon "x-circle" %>
     <p>Voided <%= local_time(invoice.voided_at) %><%= " by #{invoice.voided_by.full_name}" if invoice.voided_by %>: “<%= invoice.void_reason %>”</p></div>
-<% elsif invoice.payments? && !invoice.paid? %>
+<% elsif invoice.payments? && !invoice.paid? && !invoice.refunds? %>
   <%# #508: the rule stays (PAY-01); say the way out: change the payment first, or bill the difference. %>
   <% editable = payments.count(&:recorded?) %>
   <div class="banner banner-info mb-6" id="invoice-has-payments"><%= icon "info" %>
     <p>It has payments, so its items can't change and it can't be voided. To change it, <%= editable.positive? ? "first edit or delete the #{"payment".pluralize(editable)} under Payments, or " : "" %>issue a new invoice for the difference.</p></div>
 <% end %>
 
+<%= render "admin/invoices/refund_review", invoice: %>
 <%= render "admin/invoices/above_quote", invoice: %>
 <% if (undelivered = invoice.undelivered_email) %>
   <%= render "admin/sends/delivery_warning", email: undelivered, document: invoice, resend_path: new_admin_invoice_send_path(invoice), id: "invoice-delivery-problem" %>

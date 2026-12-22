@@ -25,6 +25,8 @@
   <% end %>
   <% if invoice.void? %>
     <div class="banner banner-info mb-4" role="status"><%= icon "x-circle" %><p>This invoice was cancelled, so nothing is due on it.<%= " Questions? Contact #{details.contact_name} below." if details.contact_reachable? %></p></div>
+  <% elsif invoice.paid? && invoice.refunds? %><%# PAY-09 %>
+    <div class="banner banner-info mb-4" role="status" id="invoice-refund-note"><%= icon "info" %><p><%= money(invoice.amount_refunded) %> was refunded to you. Nothing is due on this invoice.</p></div>
   <% elsif invoice.paid? %>
     <div class="banner banner-success mb-4" role="status"><%= icon "check-circle" %><p class="font-semibold">Paid in full. Thank you!</p></div>
   <% else %>

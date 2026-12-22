@@ -37,7 +37,7 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
     end
     assert_equal DataExport.tables.size, as_business(@business) { DataExport.where(requested_by: @owner).count }
     get admin_data_exports_path
-    assert_select "#export-log li", DataExport.tables.size
+    assert_select "#export-log li", [ DataExport.tables.size, 20 ].min # the newest 20
     assert_select "#export-log li", /Payments.*#{@owner.full_name}/m
   end
 

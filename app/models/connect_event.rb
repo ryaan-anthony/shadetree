@@ -20,6 +20,8 @@ class ConnectEvent < ApplicationRecord
     "checkout.session" => [ "id", "status", "payment_status", "amount_total", "currency", "payment_intent", "client_reference_id",
                             { "metadata" => %w[shadetree_invoice shadetree_business shadetree_fee_cents] } ],
     "payment_intent" => [ "id", "status", "amount_received", "currency", "latest_charge", { "metadata" => %w[shadetree_invoice shadetree_business shadetree_fee_cents] } ],
+    "refund" => %w[id payment_intent amount status currency], # PAY-09: one that failed
+    "charge.refund" => %w[id payment_intent amount status currency],
     "charge.dispute" => %w[id charge payment_intent amount currency status reason],
     "charge" => %w[id payment_intent amount amount_refunded refunded currency]
   }.freeze

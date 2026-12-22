@@ -92,12 +92,17 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
     assert_equal 0, Tenancy.across_businesses(reason: "test") { Payment.count }
   end
 
+  # The provider now lists these refunds for the payment (PAY-09).
+  def refunded!(intent, *amounts) = @gateway.refunded[intent] = amounts.each_with_index.map { |cents, i| provider_refund(cents, id: "re_#{intent}_#{i}") }
+
   test "refunds and disputes Stripe reports are reflected on the payment and the invoice" do
     deliver("checkout.session.completed", session)
+    refunded!("pi_1", 5_000)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount: 20_000, amount_refunded: 5_000, refunded: false, currency: "usd" })
     payment = payments.first
     assert_equal [ 5_000, "Partly refunded" ], [ payment.refunded_cents, payment.adjustment_label ]
-    assert_equal [ "partially_paid", 15_000 ], [ invoice.status, invoice.amount_paid_cents ]
+    assert_equal [ "paid", 15_000, 5_000 ], [ invoice.status, invoice.amount_paid_cents, invoice.refund_review_cents ], "PAY-09: nobody owes it till a person decides"
+    refunded!("pi_1", 5_000)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount_refunded: 5_000 })
     as_business(@business) { assert_equal 1, @invoice.events.where(kind: "payment_refunded").count, "a repeat changes nothing" }
     sign_in users(:one)
@@ -151,17 +156,15 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a full refund or a lost dispute that reopens the invoice isn't chased by overdue automations, and the team is told" do
+  test "a refund waits for a review and isn't chased; a lost dispute reopens the invoice, isn't chased either, and the team is told" do
     rule = as_business(@business) { AutomationRule.create!(name: "Chase", trigger: "invoice_overdue", actions: [ { "type" => "notify_team", "team" => "office" } ]) }
     deliver("checkout.session.completed", session)
+    refunded!("pi_1", 20_000)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount: 20_000, amount_refunded: 20_000, currency: "usd" })
-    assert_equal [ "sent", 0, "Refunded" ], [ invoice.status, invoice.amount_paid_cents, payments.first.adjustment_label ]
+    assert_equal [ "paid", 0, "Refunded" ], [ invoice.status, invoice.amount_paid_cents, payments.first.adjustment_label ]
     as_business(@business) do
-      run = AutomationRun.find_by!(rule:, subject: @invoice)
-      assert_equal "skipped", run.status
-      assert_match "Reopened after a refund", run.log.first["detail"]
       notice = Notification.where(kind: "payment_attention").sole
-      assert_match "awaiting payment again after a refund", notice.title
+      assert_equal "Review a $200.00 refund on invoice #{@invoice.number}", notice.title
       @invoice.update_columns(issued_on: @business.today - 10, due_on: @business.today - 3)
       assert_not Automation.overdue_without_run(rule, @business).exists?(@invoice.id), "the overdue sweep won't pick it up"
     end
@@ -186,6 +189,7 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
 
   test "a refund that arrives before its payment is retried until the payment is in; others' charges are ignored" do
     @gateway.payments["pi_1"] = ours("brand" => "visa", "last4" => "4242", "amount_refunded" => 5_000, "created" => 2.days.ago.to_i)
+    refunded!("pi_1", 5_000)
     payload, signature = signed_connect_event("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount_refunded: 5_000 }, id: "evt_early")
     perform_enqueued_jobs(only: ProcessConnectEventJob) do
       post stripe_connect_webhook_path, params: payload, headers: { "Content-Type" => "application/json", "Stripe-Signature" => signature }
@@ -206,6 +210,18 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
     assert_equal "processed", ConnectEvent.find_by!(event_id: "evt_other").status
   end
 
+  test "refunds that can't be read just after the payment is recorded are read again later" do
+    @gateway.payments["pi_1"] = ours("brand" => "visa", "last4" => "4242", "amount_refunded" => 5_000)
+    refunded!("pi_1", 5_000)
+    down = true
+    @gateway.define_singleton_method(:refunds) { |*args| down ? raise(PaymentGateway::Error, "Down") : super(*args) }
+    assert_enqueued_with(job: SyncRefundsJob, args: [ "pi_1" ]) { deliver("checkout.session.completed", session) }
+    assert_equal 0, payments.sole.refunded_cents
+    down = false
+    as_business(@business) { SyncRefundsJob.perform_now("pi_1") }
+    assert_equal [ 5_000, 5_000 ], [ payments.sole.refunded_cents, invoice.refund_review_cents ]
+  end
+
   test "an inquiry that closes isn't a won dispute" do
     deliver("checkout.session.completed", session)
     deliver("charge.dispute.closed", { id: "dp_1", object: "dispute", payment_intent: "pi_1", amount: 20_000, status: "warning_closed" })
@@ -215,6 +231,7 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
 
   test "totals leave out refunds; the receipt waits for the hourly cap; erasing the client removes the card details" do
     deliver("checkout.session.completed", session)
+    refunded!("pi_1", 5_000)
     deliver("charge.refunded", { id: "ch_1", object: "charge", payment_intent: "pi_1", amount_refunded: 5_000 })
     as_business(@business) do
       assert_equal 15_000, Payment.where(invoice: @invoice).counted_sum

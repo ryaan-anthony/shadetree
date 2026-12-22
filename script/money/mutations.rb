@@ -5,6 +5,22 @@
 #
 # [ id, file, find, replace ]
 MUTATIONS = [
+  # PAY-09: refunds, what each was for, and the one definition of what's due.
+  [ "F01", "app/models/invoice.rb", "deposit_released_cents.to_i + refund_credit_cents.to_i + refund_review_cents.to_i", "deposit_released_cents.to_i + refund_review_cents.to_i" ],
+  [ "F02", "app/models/invoice.rb", "refund_credit_cents.to_i + refund_review_cents.to_i\n", "refund_credit_cents.to_i\n" ],
+  [ "F03", "app/models/invoice.rb", "\"- invoices.refund_credit_cents - invoices.refund_review_cents, 0)", "\"- invoices.refund_credit_cents, 0)" ],
+  [ "F04", "app/models/concerns/invoice_refunds.rb", ".select(&:owed_back?).sum", ".sum" ],
+  [ "F05", "app/models/concerns/invoice_refunds.rb", "refund.settled_cents = refund.amount_cents - left.clamp(0, refund.amount_cents)", "refund.settled_cents = 0" ],
+  [ "F06", "app/models/concerns/invoice_refunds.rb", "def review_room_cents(refund) = [ refund.undecided_cents, refund_review_cents ].min", "def review_room_cents(refund) = refund.amount_cents" ],
+  [ "F07", "app/models/concerns/invoice_refunds.rb", "kind == \"owed_back\" && balance.cents < decision.amount_cents", "false" ],
+  [ "F08", "app/models/concerns/invoice_refunds.rb", "    refund.live_decisions.each { reverse!(_1, reason:, by:) }\n", "" ],
+  [ "F09", "app/models/billing_ledger.rb", "- @used.fetch(progress_line.id, 0) - refunded_of(progress_line).first", "- @used.fetch(progress_line.id, 0)" ],
+  [ "F10", "app/models/concerns/invoice_refunds.rb", "list.select(&gone).filter_map { known[_1[\"id\"]] }.reject(&:failed?)", "list.select(&gone).filter_map { known[_1[\"id\"]] }" ],
+  [ "F12", "app/models/billing_ledger.rb", "    owed -= settled\n", "" ],
+  [ "F11", "app/models/concerns/invoice_refunds.rb", "reminder_round: reminder_round + 1", "reminder_round: reminder_round" ],
+  [ "F13", "app/models/invoice.rb", "due_on: ...today, refund_review_cents: 0", "due_on: ...today" ],
+  [ "F14", "app/models/automation.rb", "%w[sent partially_paid], refund_review_cents: 0,", "%w[sent partially_paid]," ],
+  [ "F15", "app/models/quote_progress.rb", "- owed - refunded\n", "- owed\n" ],
   # Money: rounding, splitting.
   [ "M01", "app/models/money.rb", "ROUNDING = BigDecimal::ROUND_HALF_UP", "ROUNDING = BigDecimal::ROUND_DOWN" ],
   [ "M02", "app/models/money.rb", "[ -(share - share.floor), index ]", "[ (share - share.floor), index ]" ],
@@ -19,7 +35,7 @@ MUTATIONS = [
   [ "T06", "app/models/pricing/document_totals.rb", "off + [ check_currency(line.share), amount - off ].min", "off + check_currency(line.share)" ],
   [ "T07", "app/models/pricing/document_totals.rb", "[ off, amount ].min", "off" ],
   # The billing ledger: what's left, credited, over-billed, and the quote's discount.
-  [ "L01", "app/models/billing_ledger.rb", "[ amount_cents(progress_line) - @used.fetch(progress_line.id, 0), 0 ].max", "amount_cents(progress_line)" ],
+  [ "L01", "app/models/billing_ledger.rb", "[ amount_cents(progress_line) - @used.fetch(progress_line.id, 0) - refunded_of(progress_line).first, 0 ].max", "amount_cents(progress_line)" ],
   [ "L02", "app/models/billing_ledger.rb", "amount = [ left[progress], cap, *rates.map { bases[_1] } ].min", "amount = [ left[progress], cap ].min" ],
   [ "L03", "app/models/billing_ledger.rb", "amount = [ left[progress], cap, *rates.map { bases[_1] } ].min", "amount = [ left[progress], *rates.map { bases[_1] } ].min" ],
   [ "L04", "app/models/billing_ledger.rb", "rates.each { bases[_1] -= amount }", "rates.each { bases[_1] -= 0 }" ],
@@ -32,7 +48,7 @@ MUTATIONS = [
   [ "L11", "app/models/billing_ledger.rb", "over, owed = 0, owed + over if nothing_left_to_bill?", "" ],
   [ "L12", "app/models/billing_ledger.rb", "work_left_cents - uncredited_cents - outstanding_cents <= 0", "work_left_cents - outstanding_cents <= 0" ],
   [ "L13", "app/models/billing_ledger.rb", "over = parts.sum { |group, cents| [ cents - full[group], 0 ].max }", "over = 0" ],
-  [ "L14", "app/models/billing_ledger.rb", "def held(lines) = lines.sum { [ amount_cents(_1) - @used.fetch(_1.id, 0), 0 ].max }", "def held(lines) = lines.sum { amount_cents(_1) }" ],
+  [ "L14", "app/models/billing_ledger.rb", "def held(lines) = lines.sum { [ amount_cents(_1) - @used.fetch(_1.id, 0) - refunded_of(_1).first, 0 ].max }", "def held(lines) = lines.sum { amount_cents(_1) }" ],
   [ "L15", "app/models/billing_ledger.rb", "/ base.to_d) - @tax_carried[[ invoice.id, rate ]]).clamp(0..)", "/ base.to_d)).clamp(0..)" ],
   [ "L16", "app/models/billing_ledger.rb", "owed += discount_left_over_cents unless job", "" ],
   [ "L17", "app/models/billing_ledger.rb", " && !work_invoices.exists?(sent_at: nil)", "" ],

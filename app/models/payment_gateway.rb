@@ -83,6 +83,12 @@ class PaymentGateway
       "dispute" => dispute&.slice("status", "amount") }.compact
   end
 
+  # PAY-09: every refund on a payment, as it is now: "id", "amount", "status" and "created".
+  def refunds(account_id, payment_intent_id)
+    listed = call { ::Stripe::Refund.list({ payment_intent: payment_intent_id, limit: 100 }, { stripe_account: account_id }) }
+    (listed["data"] || []).map { _1.slice("id", "amount", "status", "created") }
+  end
+
   private
 
   def call

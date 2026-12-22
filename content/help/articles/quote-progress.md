@@ -56,6 +56,7 @@ Below that are the money totals, with tax:
   invoice for the quote when there's matching work left to take it off (work taxed the same way).
 - **Owed back to you**: over-billing that nothing left on the quote can take off. Refund it to your
   client yourself.
+- **Refunded to you**: what you've [refunded](refunds) and said was owed back.
 - **Still expected**: what your client will still be billed, worked out the way their invoices
   will be: what's left of the work, the quote's discount left, and less what progress invoices
   already charged for it. A progress invoice shows the same amount as **Left to bill**. While work

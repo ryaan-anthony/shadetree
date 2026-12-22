@@ -159,6 +159,10 @@ class ClientErasure
     end
     @invoices.each do |invoice|
       invoice.payments.each { scrub_columns(_1, :note, :reference) }
+      Refund.where(invoice_id: invoice.id).includes(:decisions).each do |refund| # PAY-09
+        scrub_columns(refund, :reason, :failure_reason)
+        refund.decisions.each { scrub_columns(_1, :note, :reversal_reason) }
+      end
       # PAY-04: the card's brand and last four digits, on the payment and in the invoice's history.
       invoice.payments.update_all(method_detail: nil)
       invoice.events.where("data ? 'detail'").find_each { InvoiceEvent.where(id: _1.id).update_all(data: _1.data.except("detail")) }

@@ -29,7 +29,8 @@ class ActionDashboard
       group(:to_schedule, "Jobs to schedule", Job.where(status: "unscheduled").includes(:client).order(:created_at, :id), [ :admin_jobs_path, { filter: "unscheduled" } ]),
       unassigned_visits, # #649
       group(:to_invoice, "Ready to invoice", Job.ready_to_invoice.includes(:client).order(:completed_at, :id), [ :admin_jobs_path, { filter: "to_invoice" } ]),
-      group(:overdue, "Overdue invoices", Invoice.where(status: Invoice::OUTSTANDING).where(due_on: ...today).includes(:client).order(:due_on, :id), [ :admin_invoices_path, { filter: "overdue" } ]),
+      group(:overdue, "Overdue invoices", Invoice.overdue(today).includes(:client).order(:due_on, :id), [ :admin_invoices_path, { filter: "overdue" } ]),
+      group(:refunds_to_review, "Refunds to review", Invoice.refunds_to_review.includes(:client).order(:updated_at, :id), nil), # PAY-09
       # #585: an erased client's unpaid invoices stay until the office voids them or records a payment
       group(:erased_unpaid, "Unpaid, client erased", Invoice.erased_unpaid.includes(:client).order(:sent_at, :id), nil) # no list of just these: each links to its invoice
     ].compact

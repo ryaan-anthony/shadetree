@@ -4,7 +4,7 @@
     what the client was charged (owner, 2026-11-23). Once nothing is left to bill, what's over is
     owed to the client, with a shortfall's discount the last invoice couldn't take (owner,
     2026-11-24): nothing credits it, so it says what to do (OwedToClient). %>
-<% if summary[:billed].positive? || summary[:over_billed].positive? || summary[:owed].to_i.positive? %>
+<% if summary[:billed].positive? || summary[:over_billed].positive? || summary[:owed].to_i.positive? || summary[:refunded].positive? %>
   <dl class="flex flex-wrap gap-x-6 gap-y-2 border-t border-line px-5 py-3 text-sm2" id="<%= id %>">
     <% if summary[:billed].positive? %>
       <div><dt class="text-muted">Progress billed</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:billed], currency)) %></dd></div>
@@ -17,6 +17,10 @@
     <% if summary[:owed].to_i.positive? %>
       <div id="<%= id %>-owed"><dt class="text-muted">Owed to the client</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:owed], currency)) %></dd>
         <dd class="text-muted"><%= owed_to_client_step(ledger, summary[:owed]) %></dd></div>
+    <% end %>
+    <% if summary[:refunded].positive? %><%# PAY-09 %>
+      <div id="<%= id %>-refunded"><dt class="text-muted">Refunded, was owed back</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:refunded], currency)) %></dd>
+        <% if summary[:over_refunded] > OwedToClient::ROUNDING %><dd class="text-muted"><%= money(Money.new(summary[:over_refunded], currency)) %> of it is more than you owe them now. If you gave it as goodwill, leave it. If they owe it after all, change that refund to “They still owe it”.</dd><% end %></div>
     <% end %>
     <p class="basis-full text-muted">Amounts include tax.</p>
   </dl>

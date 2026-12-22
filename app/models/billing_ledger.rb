@@ -87,7 +87,7 @@ class BillingLedger
   def remaining_cents(progress_line)
     return 0 unless progress_line.invoice.sent_at
 
-    [ amount_cents(progress_line) - @used.fetch(progress_line.id, 0), 0 ].max
+    [ amount_cents(progress_line) - @used.fetch(progress_line.id, 0) - refunded_of(progress_line).first, 0 ].max
   end
 
   # Where a line's progress is credited: [:job, job line id] or [:quote, quote line id].
@@ -625,12 +625,53 @@ class BillingLedger
   def summary(job: nil)
     lines = job ? @progress.select { (jl = @job_lines[_1.job_line_item_id]) && jl.job_id == job.id } : @progress
     sent = lines.select { _1.invoice.sent_at }
-    over = (over_billed & lines).sum { charged_with_tax(_1) - credited_with_tax(_1) }
+    over = (over_billed & lines).sum { charged_with_tax(_1) - credited_with_tax(_1) - refunded_of(_1).sum }
     owed = job ? 0 : discount_owed_cents(with_tax: true, sent: true)
     owed += discount_left_over_cents unless job
     over += tax_over_charged_cents unless job
     over, owed = 0, owed + over if nothing_left_to_bill?
-    { billed: sent.sum { charged_with_tax(_1) }, credited: sent.sum { credited_with_tax(_1) }, over_billed: over, owed: }
+    # PAY-09: refunds a person said were owed back. One on progress not credited yet is already off what
+    # it charged (refunded_of), so off what's over; the rest comes off what's owed. More than that (given
+    # as goodwill, or work back on since) is `over_refunded`: nothing takes it back by itself.
+    given = lines.sum { refunded_of(_1).sum }
+    rest = job ? 0 : refund_credits - @progress.sum { refunded_of(_1).sum }
+    settled = [ rest, owed ].min
+    owed -= settled
+    refunded = given + settled
+    { refunded:, over_refunded: rest - settled, billed: sent.sum { charged_with_tax(_1) }, credited: sent.sum { credited_with_tax(_1) }, over_billed: over, owed: }
+  end
+
+  # PAY-09: [cents before tax, tax] of a progress line given back as a refund that was owed back, so
+  # its invoice charged that much less and a later one credits that much less. Its invoice's credit,
+  # off what's not credited yet: of lines for work that isn't happening first, then of the rest.
+  def refunded_of(line)
+    @refunded_of ||= @progress.group_by(&:invoice).each_with_object({}) do |(invoice, lines), shares|
+      next unless invoice.sent_at && !invoice.void? && invoice.refund_credit_cents.positive?
+
+      left = lines.to_h { [ _1.id, [ amount_cents(_1) - @used.fetch(_1.id, 0), 0 ].max ] }
+      room = lines.to_h { [ _1.id, left[_1.id].positive? ? [ charged_with_tax(_1) - credited_with_tax(_1), 0 ].max : 0 ] }
+      credit = invoice.refund_credit_cents
+      lines.partition { (home = home(_1)) && nothing_left?(home, billed: []) }.each do |some|
+        of = room.slice(*some.map(&:id))
+        off = [ credit, of.values.sum ].min
+        next unless off.positive?
+
+        credit -= off
+        self.class.largest_remainder(off, of).each do |id, cents|
+          cents = [ cents, room[id] ].min
+          before_tax = cents == room[id] ? left[id] : [ round(left[id] * cents / room[id].to_d), cents ].min
+          shares[id] = [ before_tax, cents - before_tax ]
+        end
+      end
+    end
+    @refunded_of.fetch(line.id, [ 0, 0 ])
+  end
+
+  # The credits for refunds on the quote's (or job's) work and progress invoices that went out.
+  def refund_credits
+    scope = Invoice.where(id: InvoiceJob.where(job_id: jobs.map(&:id)).select(:invoice_id))
+    scope = scope.or(Invoice.where(quote_id: quote.id)) if quote
+    scope.where(kind: %w[work progress]).where.not(status: "void").where.not(sent_at: nil).sum(:refund_credit_cents).to_i
   end
 
   # What a progress line charged, with its share of its invoice's tax: shared over every line on
@@ -737,7 +778,7 @@ class BillingLedger
   end
 
   # Progress held on a line, net: what's on invoices that aren't void, less what's been credited.
-  def held(lines) = lines.sum { [ amount_cents(_1) - @used.fetch(_1.id, 0), 0 ].max }
+  def held(lines) = lines.sum { [ amount_cents(_1) - @used.fetch(_1.id, 0) - refunded_of(_1).first, 0 ].max }
 
   # { line key => net charged } for an invoice: the version the client was sent while it's being
   # revised (Invoice#charged_by_key).

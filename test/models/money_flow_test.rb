@@ -12,10 +12,10 @@ require "test_helper"
 class MoneyFlowTest < ActiveSupport::TestCase
   # What the app may refuse to do at a given moment (a deposit over the cap, a cut below what's
   # billed). The step is skipped; the books must balance all the same.
-  REFUSALS = [ WorkBilling::Refused, QuoteChangeOrder::Refused, QuoteDeposits::Refused, QuoteWork::Refused, Quote::WorkRefused ].freeze
+  REFUSALS = [ InvoiceRefunds::Refused, WorkBilling::Refused, QuoteChangeOrder::Refused, QuoteDeposits::Refused, QuoteWork::Refused, Quote::WorkRefused ].freeze
   # What rounding may leave between figures worked out apart: a cent per tax rate, and per line.
   CENTS = 3
-  STEPS = %i[take_deposit pay_something book_job bill_progress raise_quote lower_quote add_to_quote use_as_used finish_job drop_work cancel_job].freeze
+  STEPS = %i[take_deposit pay_something book_job bill_progress raise_quote lower_quote add_to_quote use_as_used finish_job drop_work cancel_job refund_something change_refund refund_fails].freeze
 
   setup do
     @business = businesses(:one)
@@ -24,12 +24,12 @@ class MoneyFlowTest < ActiveSupport::TestCase
   end
 
   test "randomized: from request to last payment, the client pays the work's value, once" do
-    seed = Integer(ENV.fetch("MONEY_SEED", 20261221))
+    seed = Integer(ENV.fetch("MONEY_SEED", 20261227))
     @done = Hash.new(0)
     @refused = Hash.new(0)
     @advice = Hash.new(0)
     failures = []
-    scenarios = Integer(ENV.fetch("MONEY_SCENARIOS", 12))
+    scenarios = Integer(ENV.fetch("MONEY_SCENARIOS", 16))
     assert_includes 0...scenarios, Integer(ENV["MONEY_ONLY"]), "MONEY_ONLY is past MONEY_SCENARIOS" if ENV["MONEY_ONLY"].present?
     scenarios.times do |n|
       @rng = Random.new(seed * 1_000_003 + n) # each scenario on its own, so one can be replayed alone
@@ -59,7 +59,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     start_quote
     balanced!
     try(:book_job) if chance(0.6) # work under way from the start: more happens on a job than before one
-    @rng.rand(5..12).times do
+    @rng.rand(6..15).times do
       STEPS.shuffle(random: @rng).find { try(_1) } # the first that has something to do
       balanced!
     end
@@ -124,6 +124,49 @@ class MoneyFlowTest < ActiveSupport::TestCase
     part = chance(0.6) ? invoice.balance : Money.new([ (invoice.balance.cents * @rng.rand(0.1..0.9)).round, 1 ].max, invoice.currency)
     note "#{part} of #{invoice.number}"
     pay(invoice, part)
+  end
+
+  # PAY-09: some of a payment goes back, recorded by staff (cash) or reported by the provider (card).
+  def refund_something
+    payment = payments.select { _1.refundable_cents.positive? && !_1.invoice.void? && !_1.invoice.draft? }.sample(random: @rng) or return :nothing
+    invoice, cents = payment.invoice, chance(0.4) ? payment.refundable_cents : [ (payment.refundable_cents * @rng.rand(0.1..0.9)).round, 1 ].max
+    note "#{cents} of #{invoice.number}, #{payment.payment_method}"
+    if payment.online?
+      report_refunds!(invoice, payment, payment.refunded_cents + cents)
+      review_refunds(invoice) if chance(0.7)
+    else
+      kind = %w[owed_back still_owed].sample(random: @rng)
+      note kind
+      refund = invoice.record_refund!(payment, by: @owner, kind:, amount: Money.new(cents, "USD"), refunded_on: @business.today, reason: "Agreed", due_on: @business.today + 9)
+      assert_empty refund.errors.full_messages
+    end
+  end
+
+  def change_refund
+    decision = RefundDecision.live.where(refund: Refund.live).order(:id).to_a.reject { _1.refund.invoice.void? || _1.refund.invoice.draft? }.sample(random: @rng) or return :nothing
+    kind = (RefundDecision::KINDS.keys - [ decision.kind ]).sample(random: @rng)
+    note "#{decision.amount_cents} of #{decision.refund.invoice.number}: #{decision.kind} to #{kind}"
+    decision.refund.invoice.change_refund_decision!(decision, kind:, reason: "Wrong", by: @owner, due_on: @business.today + 9)
+  end
+
+  def refund_fails
+    refund = Refund.live.order(:id).to_a.reject { _1.invoice.void? || _1.invoice.draft? }.sample(random: @rng) or return :nothing
+    note "#{refund.amount_cents} of #{refund.invoice.number}"
+    if refund.online? then fail_refund!(refund)
+    else refund.invoice.cancel_refund!(refund, reason: "Never cashed", by: @owner)
+    end
+  end
+
+  # Each refund waiting, decided whole or in two parts.
+  def review_refunds(invoice)
+    invoice.reload.refunds_under_review.each do |refund|
+      while (room = invoice.reload.review_room_cents(refund.reload)).positive?
+        kind = RefundDecision::KINDS.keys.sample(random: @rng)
+        cents = chance(0.7) ? room : @rng.rand(1..room)
+        note "#{cents}: #{kind}"
+        invoice.decide_refund!(refund, kind:, by: @owner, amount_cents: cents, due_on: @business.today + 9)
+      end
+    end
   end
 
   def book_job
@@ -238,6 +281,9 @@ class MoneyFlowTest < ActiveSupport::TestCase
       note "stop asking for #{deposit.number}"
       deposit.voidable? ? deposit.void!(reason: "The work is billed", by: @owner) : deposit.release!(by: @owner)
     end
+    # PAY-09: every refund is reviewed, and a deposit's money refunded after it came off is billed back.
+    Invoice.where(client_id: @quote.client_id).refunds_to_review.order(:id).each { review_refunds(_1) }
+    QuoteDeposits.take_back!(@quote.reload, by: @owner).each { send_invoice(_1) } if QuoteDeposits.new(@quote.reload).take_back?
     figures = @quote.reload.progress.totals
 
     20.times { (invoice = owing.first) ? pay(invoice, invoice.balance) : break }
@@ -245,7 +291,12 @@ class MoneyFlowTest < ActiveSupport::TestCase
     paid = Payment.where(invoice_id: Invoice.where(client_id: @quote.client_id).select(:id)).counted_sum.to_i
     # Progress isn't capped by deposits (PAY-07), so a paid deposit can end with nothing to come off:
     # what's left of it is the client's, and is refunded.
-    assert_equal figures.work_total, paid - figures.deposits.left, "paid in all, less what's left of deposits = the work's total"
+    # PAY-09: refunds that were owed back are credits; and a client who paid again before a refund
+    # failed has paid too much, for the business to give back.
+    work = Invoice.where(client_id: @quote.client_id, kind: %w[work progress take_back]).where.not(status: "void").to_a
+    over = work.sum { [ _1.amount_paid_cents + _1.refund_credit_cents - _1.total_cents, 0 ].max }
+    figures = @quote.reload.progress.totals
+    assert_equal figures.work_total, paid - figures.deposits.left - over + work.sum(&:refund_credit_cents), "paid in all, less what's left of deposits, plus credits = the work's total"
     assert_empty JobClaim.unreconciled_lines.pluck(:id), "claimed = the sum of live claims (JOB-09)"
     balanced!
     charged_for_the_work!
@@ -260,11 +311,29 @@ class MoneyFlowTest < ActiveSupport::TestCase
     charged_for_the_work! unless @changed_since # until #756: the forecast can be off meanwhile (never at the end)
     advice_works!
     assert_operator sums.still_expected, :>=, 0, "never less than nothing expected"
-    assert_operator sums.deposits.applied, :<=, sums.deposits.paid, "a deposit comes off only once it's paid"
+    QuoteDeposits.new(@quote).deposits.each do |deposit|
+      assert_operator deposit.applied, :<=, deposit.paid, "#{deposit.invoice.number} comes off only once it's paid" unless deposit.invoice.refunds? # refunded since, it's billed back
+    end
     sent.each do |invoice|
       assert_operator invoice.total_cents, :>=, 0, "#{invoice.number} charges no less than nothing"
       assert_operator invoice.tax_cents, :>=, 0, "#{invoice.number}'s tax"
+      refunds_add_up!(invoice)
     end
+  end
+
+  # PAY-09: what's due, worked out here from the payments, refunds and decisions themselves.
+  def refunds_add_up!(invoice)
+    paid = Payment.where(invoice_id: invoice.id).to_a
+    refunds = Refund.where(invoice_id: invoice.id, failed_at: nil).to_a
+    credit = RefundDecision.where(refund_id: refunds.map(&:id), reversed_at: nil, kind: "owed_back").sum(:amount_cents).to_i
+    kept = paid.sum(&:amount_cents) - refunds.sum(&:amount_cents)
+    assert_equal [ kept, refunds.sum(&:amount_cents), credit ], [ invoice.amount_paid_cents, invoice.amount_refunded_cents, invoice.refund_credit_cents ], "#{invoice.number}: collected, less refunds; credits"
+    due = [ invoice.total_cents - kept - credit - invoice.refund_review_cents - invoice.deposit_refunded_applied_cents - invoice.deposit_released_cents, 0 ].max
+    assert_equal due, invoice.balance.cents, "#{invoice.number}: due = total - credits - (collected - refunded)"
+    assert_equal due, Invoice.where(id: invoice.id).pick(Arel.sql(Invoice::OWED_SQL)).to_i, "#{invoice.number}: lists say the same"
+    assert_equal due.zero?, invoice.paid?, "#{invoice.number} is #{invoice.status} with #{due} due" unless invoice.revising?
+    decided = RefundDecision.where(refund_id: refunds.map(&:id), reversed_at: nil).group(:refund_id).sum(:amount_cents)
+    refunds.each { assert_operator decided.fetch(_1.id, 0), :<=, _1.amount_cents - _1.settled_cents, "never decided for more than was refunded" }
   end
 
   # What's billed and still to bill is what the client approved, less what was dropped, plus the as-used
@@ -277,7 +346,8 @@ class MoneyFlowTest < ActiveSupport::TestCase
     changes = @quote.reload.progress.totals.changes
     # Unless the invoices gave more of the discount than the work done earned, then the last of the work
     # was dropped: nothing charges that back, and staff are told how much (owner, 2026-12-22).
-    changes += BillingLedger.new(quote: @quote).discount_over_given_cents
+    ledger = BillingLedger.new(quote: @quote)
+    changes += ledger.discount_over_given_cents
     assert_in_delta used, changes, allowed, "charged beyond what was approved: only the as-used work"
   end
 
@@ -293,8 +363,13 @@ class MoneyFlowTest < ActiveSupport::TestCase
     @advice[step] += 1
     work = @quote.invoices.where(kind: %w[work progress]).where.not(sent_at: nil).where.not(status: "void").order(sent_at: :desc, id: :desc).to_a
     due, paid = work.sum { _1.balance.cents }, work.sum(&:amount_paid_cents)
-    return assert_equal([ 0, true ], [ due, work.sum(&:total_cents) >= owed ], "refund only once nothing's due") if step == :refund
-    return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid, some due") if step == :refund_later
+    return assert_equal(true, work.any?(&:refund_review?), "review: a refund is waiting") if step == :review
+    if step == :refund
+      assert_equal [ 0, true ], [ due, work.sum(&:total_cents) >= owed ], "refund only once nothing's due"
+      return refund_works!(owed)
+    end
+    paid += work.sum(&:refund_credit_cents)
+    return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid or credited, some due") if step == :refund_later
 
     return assert_operator(owed, :<=, CENTS, "only cents are put down to rounding") if step == :rounding
 
@@ -314,6 +389,31 @@ class MoneyFlowTest < ActiveSupport::TestCase
       expected = step == :void ? owed - advice.invoice.total_cents : 0
       assert_in_delta expected, after.owed, CENTS, "#{step} leaves nothing owed"
       assert_in_delta before - owed + expected + regained, after.billed, allowed, "#{step} takes off what was owed"
+      raise ActiveRecord::Rollback
+    end
+    @quote.reload
+  end
+
+  # PAY-09: refunded, and confirmed as owed back, nothing is owed and nothing is due.
+  def refund_works!(owed)
+    ActiveRecord::Base.transaction(requires_new: true) do
+      note "refund #{owed}"
+      payments.select { _1.invoice.kind.in?(%w[work progress]) && !_1.invoice.void? }.each do |payment|
+        cents = [ payment.reload.refundable_cents, owed ].min
+        next unless cents.positive?
+
+        invoice = payment.invoice
+        if payment.online?
+          report_refunds!(invoice, payment, payment.refunded_cents + cents)
+          room = invoice.reload.review_room_cents(refund = invoice.refunds.last)
+          invoice.decide_refund!(refund, kind: "owed_back", by: @owner) if room.positive?
+          owed -= room
+        else
+          refund = invoice.record_refund!(payment, by: @owner, kind: "owed_back", amount: Money.new(cents, "USD"), refunded_on: @business.today, reason: "Owed")
+          owed -= cents - refund.settled_cents
+        end
+      end
+      assert_equal [ 0, 0 ], [ BillingLedger.new(quote: @quote.reload).summary[:owed], owing.select { _1.kind.in?(%w[work progress]) }.sum { _1.balance.cents } ], "refunded: nothing owed, nothing due" if owed.zero?
       raise ActiveRecord::Rollback
     end
     @quote.reload
@@ -340,7 +440,16 @@ class MoneyFlowTest < ActiveSupport::TestCase
   end
 
   def send_invoice(invoice) = invoice.reload.mark_sent!(by: @owner, channel: "link")
-  def pay(invoice, amount) = invoice.reload.record_payment!(by: @owner, amount: amount.to_s, received_on: @business.today, payment_method: "cash")
+  def payments = Payment.where(invoice_id: Invoice.where(client_id: @quote.client_id).select(:id)).includes(:invoice).order(:id).to_a
+
+  # In cash, or by card online.
+  def pay(invoice, amount)
+    invoice.reload
+    return invoice.record_payment!(by: @owner, amount: amount.to_s, received_on: @business.today, payment_method: "cash") if chance(0.5)
+
+    cents = amount.is_a?(Money) ? amount.cents : (amount.to_d * 100).round
+    invoice.record_online_payment!(intent_id: "pi_#{SecureRandom.hex(6)}", amount_cents: cents, currency: invoice.currency)
+  end
   def owing = Invoice.where(client_id: @quote.client_id, status: Invoice::OUTSTANDING).order(:id).select { _1.balance.positive? }
   def open_jobs = @quote.reload.jobs.order(:id).select(&:open?)
   def to_do = @quote.reload.line_items.reject(&:billed_as_used).select { _1.to_do_quantity.positive? }

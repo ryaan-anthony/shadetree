@@ -3,7 +3,7 @@ title: Download your data
 summary: Download your clients, quotes, jobs, invoices and payments as spreadsheets, one list at a time or everything at once.
 category: plan-billing
 topics: []
-reviewed: 2026-12-15
+reviewed: 2026-12-22
 screenshots:
   - name: your-data
     path: /admin/data
@@ -40,6 +40,8 @@ app.
   which), **Deposits taken back** (a refunded deposit added back on it) and **Takes back deposit**
   (the deposit a take-back invoice is for). **Credits before tax** and **Credits from** count
   progress billed earlier only, never deposits.
+- **Refunded** is what went back on an invoice, and **Credited for refunds owed back** is the part your
+  client doesn't owe again. The **Refunds** list has each refund and what it was for.
 - Quotes, jobs and invoices end with **PO / reference**, your client's purchase order or reference
   number. Clients end with **Invoices go to**, the email you checked **Send invoices to this email**
   on.

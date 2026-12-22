@@ -8,8 +8,10 @@
 # - :bill_all_again: they've paid nothing, but no one invoice will do. Void them all, newest first
 #   (the order credits need; a $0 one can hold discount too), and bill the work again.
 # - :refund: they've paid, and owe nothing more.
-# - :refund_later: they've paid some, so it can't all be voided, and still owe some.
+# - :refund_later: they've paid some (or been credited for a refund), so it can't all be voided, and
+#   still owe some.
 # - :void_unpaid: their details were erased, so nothing can be billed again (INS-02).
+# - :review: a refund on one of them is waiting for a person to say what it was for (PAY-09).
 # - :rounding: a few cents, from splitting the discount or its tax. Billing again could leave them too.
 #
 #   OwedToClient.new(ledger).step, .invoice (the one to void)
@@ -26,11 +28,12 @@ class OwedToClient
 
   def step
     return :rounding if cents <= ROUNDING
+    return :review if invoices.any?(&:refund_review?)
 
     unpaid = invoices.select { _1.balance.positive? }
     if unpaid.any? && unpaid.none?(&:payments?) && unpaid.first.client.erased? then :void_unpaid
     elsif invoice then invoice.progress? ? :void : :bill_again
-    elsif unpaid.any? && invoices.none?(&:payments?) then :bill_all_again
+    elsif unpaid.any? && invoices.none? { _1.payments? || _1.refund_credit_cents.positive? } then :bill_all_again
     elsif unpaid.any? then :refund_later
     else :refund
     end
@@ -40,7 +43,7 @@ class OwedToClient
   def invoice
     return @invoice if defined?(@invoice)
 
-    unpaid = invoices.reverse.select { _1.status == "sent" }
+    unpaid = invoices.reverse.select { _1.status == "sent" && _1.refund_credit_cents.zero? } # PAY-09: a credit would go with a void one
     @invoice = unpaid.find { takes_it?(_1) && _1.voidable? } || unpaid.find { @ledger.all_over_billed?(_1) && _1.voidable? }
   end
 

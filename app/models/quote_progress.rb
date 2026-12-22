@@ -64,12 +64,13 @@ class QuoteProgress
   Added = Data.define(:line, :job, :billed_cents, :invoice)
 
   # Cents, each with tax. deposits: QuoteDeposits::Summary (PAY-07), apart from the rest.
-  Totals = Data.define(:approved, :added, :not_going_ahead, :shortfall, :billed, :extra_discount, :work_total, :over_billed, :owed, :deposits, :still_expected) do
+  Totals = Data.define(:approved, :added, :not_going_ahead, :shortfall, :billed, :extra_discount, :work_total, :over_billed, :owed, :refunded, :deposits, :still_expected) do
     # What the pages show as "Added during the work" (or "Changes"): the balancing row without
     # over-billing and what's owed back, which get rows of their own (both are in Billed so far for
     # money that pays for no work). approved + changes - not going ahead - shortfall - billed
-    # + over_billed + owed - extra = still expected.
-    def changes = added - over_billed - owed
+    # + over_billed + owed + refunded - extra = still expected. refunded (PAY-09): what they got back
+    # because it was owed; Billed so far keeps what the invoices charged.
+    def changes = added - over_billed - owed - refunded
   end
 
   attr_reader :quote
@@ -153,7 +154,7 @@ class QuoteProgress
       work_total = billed + still
       summary = ledger.summary
       Totals.new(approved:, added: work_total + extra + dropped + short - approved, not_going_ahead: dropped, shortfall: short, billed:, extra_discount: extra,
-                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], deposits: deposits.summary, still_expected: still)
+                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], refunded: summary[:refunded], deposits: deposits.summary, still_expected: still)
     end
   end
 
@@ -312,7 +313,7 @@ class QuoteProgress
   def progress_held(line)
     ids = live_claims(line).filter_map(&:job_line_item_id)
     ledger.progress.select { _1.invoice.sent_at && (_1.quote_line_item_id == line.id || ids.include?(_1.job_line_item_id)) }
-          .sum { [ ledger.charged_with_tax(_1) - ledger.credited_with_tax(_1), 0 ].max }
+          .sum { [ ledger.charged_with_tax(_1) - ledger.credited_with_tax(_1) - ledger.refunded_of(_1).sum, 0 ].max }
   end
 
   # A quantity of a line at its current price, after its own discount and its part of the quote's

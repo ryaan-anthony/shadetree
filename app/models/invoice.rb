@@ -22,6 +22,7 @@ class Invoice < ApplicationRecord
   checks_wording :message, :terms, where: -> { "invoice #{number}" } # #673
   include BillingCredits # PAY-08: progress invoices, credits and discount shares
   include DepositInvoice # PAY-07: deposits and take-backs
+  include InvoiceRefunds # PAY-09: refunds, and what each was for
 
   STATUSES = %w[draft sent partially_paid paid void].freeze
   UNPAID_STATUSES = %w[draft sent partially_paid].freeze # #625: still open work, so its files are kept
@@ -157,7 +158,7 @@ class Invoice < ApplicationRecord
   # A sent invoice being revised: a draft again, as revision N+1, until it's sent again (PAY-02).
   def revising? = draft? && revision > 1
 
-  def revisable? = status == "sent" && !payments?
+  def revisable? = status == "sent" && !payments? && refund_credit_cents.zero? && !refund_review? # PAY-09
 
   # PAY-02: a draft (or a revision being prepared) goes out once it has something to bill;
   # an unpaid sent invoice can be sent again. Paid and void ones aren't sent.
@@ -266,7 +267,7 @@ class Invoice < ApplicationRecord
       raise ArgumentError, "Invoice #{number} can't be voided#{" while it has payments" if payments?}." unless voidable?
 
       # Skips validation, as revise! does: an old row that no longer validates can still be voided.
-      assign_attributes(status: "void", voided_at: Time.current, voided_by: by, void_reason: reason.first(200))
+      assign_attributes(status: "void", voided_at: Time.current, voided_by: by, void_reason: reason.first(200), refund_review_cents: 0) # PAY-09: nothing to decide
       save!(validate: false)
       QuoteWork.release_direct!(JobClaim.where(invoice_line_item_id: line_items.select(:id)), keep: true) # JOB-09: no longer live
       record!(:voided, by:, reason: void_reason)
@@ -307,7 +308,9 @@ class Invoice < ApplicationRecord
   end
 
   def outstanding? = OUTSTANDING.include?(status)
-  def overdue?(today = business.today) = outstanding? && due_on < today
+  # PAY-09: not while a refund on it is under review.
+  def overdue?(today = business.today) = outstanding? && due_on < today && !refund_review?
+  scope :overdue, ->(today) { where(status: OUTSTANDING, due_on: ...today, refund_review_cents: 0) }
 
   def amount_paid = Money.new(amount_paid_cents, currency)
   def balance = Money.new([ total_cents - covered_cents, 0 ].max, currency)
@@ -335,11 +338,15 @@ class Invoice < ApplicationRecord
   # What counts against the total: what's been paid. PAY-07: for a deposit, also what was refunded
   # after it came off work invoices (take-backs bring that back, so it's never asked again here)
   # and what it no longer asks for (DepositInvoice#deposit_settlement). Other invoices have none of
-  # these. `paid`: as of a given payment.
-  def covered_cents(paid = amount_paid_cents) = paid.to_i + deposit_refunded_applied_cents.to_i + deposit_released_cents.to_i
+  # these. PAY-09: refunds that were owed back, and those under review (InvoiceRefunds). `paid`: as of
+  # a given payment.
+  def covered_cents(paid = amount_paid_cents)
+    paid.to_i + deposit_refunded_applied_cents.to_i + deposit_released_cents.to_i + refund_credit_cents.to_i + refund_review_cents.to_i
+  end
 
   # The same in SQL, for lists and totals: what an invoice still owes.
-  OWED_SQL = "GREATEST(invoices.total_cents - invoices.amount_paid_cents - invoices.deposit_refunded_applied_cents - invoices.deposit_released_cents, 0)".freeze
+  OWED_SQL = "GREATEST(invoices.total_cents - invoices.amount_paid_cents - invoices.deposit_refunded_applied_cents - invoices.deposit_released_cents " \
+             "- invoices.refund_credit_cents - invoices.refund_review_cents, 0)".freeze
 
   # The due date a choice of terms gives, from the issue date ("custom" keeps the one chosen).
   def due_on_for(terms, issued = issued_on)
@@ -394,11 +401,10 @@ class Invoice < ApplicationRecord
   # PAY-04: a payment Stripe confirmed (checkout.session.completed or payment_intent.succeeded).
   # Recorded once per PaymentIntent, whichever notification comes first; the money has been
   # taken, so it's recorded even if the invoice changed meanwhile: a revision being prepared is
-  # dropped (the client paid what they were sent), and a void invoice keeps its status. What
-  # Stripe already knows about the charge (refunded, disputed) comes with it, so an earlier
-  # refund or dispute notification isn't lost. Returns [payment, new?, overpaid_cents].
+  # dropped (the client paid what they were sent), and a void invoice keeps its status. A
+  # dispute Stripe already knows about comes with it, so an earlier notification isn't lost. Returns [payment, new?, overpaid_cents].
   def record_online_payment!(intent_id:, amount_cents:, currency:, received_on: business.today, checkout_id: nil, method_detail: nil,
-                             platform_fee_cents: 0, refunded_cents: 0, dispute: nil)
+                             platform_fee_cents: 0, dispute: nil)
     transaction do
       lock_with_quote!
       existing = Payment.find_by(provider_payment_id: intent_id)
@@ -411,7 +417,6 @@ class Invoice < ApplicationRecord
       payment = payments.create!(business:, source: "online", payment_method: "card", amount_cents:, currency: currency.upcase,
                                  received_on:, reference: intent_id, provider_payment_id: intent_id,
                                  provider_checkout_id: checkout_id, method_detail:, platform_fee_cents:,
-                                 refunded_cents: refunded_cents.to_i.clamp(0, amount_cents),
                                  dispute_status: dispute&.fetch("status"), disputed_cents: dispute ? dispute["amount_cents"].to_i.clamp(0, amount_cents) : 0)
       record!(:payment_received, payment: payment.uid, **payment.summary)
       ClientEvent.record!(client, :payment_recorded, subject: payment, by: nil, via: "client", **payment.summary) # CLI-05, NTF-04 payment_received
@@ -440,13 +445,9 @@ class Invoice < ApplicationRecord
     ActiveRecord.after_all_transactions_commit { ExpireCheckoutSessionJob.perform_later(id, session_id) }
   end
 
-  # PAY-04: refunds and disputes on an online payment, as Stripe reports them (cumulative, so a
-  # repeat changes nothing). The invoice follows: a refund can take it back to Partly paid or
-  # Sent. Returns the payment and whether that reopened the invoice (OnlinePayments warns).
-  def reflect_refund!(payment, refunded_cents:)
-    adjust_online_payment(payment, :payment_refunded) { payment.refunded_cents = refunded_cents.clamp(0, payment.amount_cents) }
-  end
-
+  # PAY-04: a dispute on an online payment, as Stripe reports it (a repeat changes nothing). The
+  # invoice follows: a lost one can take it back to Partly paid or Sent. Returns the payment and
+  # whether that reopened the invoice (OnlinePayments warns). Refunds: InvoiceRefunds.
   def reflect_dispute!(payment, status:, amount_cents:)
     adjust_online_payment(payment, :payment_disputed) { payment.assign_attributes(dispute_status: status, disputed_cents: amount_cents.clamp(0, payment.amount_cents)) }
   end
@@ -470,6 +471,8 @@ class Invoice < ApplicationRecord
   def delete_payment!(payment, by:, reason:)
     receipt_sent = payment.receipt_sent?
     adjust_payment(payment, by:, reason:) do
+      raise ArgumentError, "This payment has a refund on it, so it stays on record." if payment.refunds.exists? || payment.refunded_cents.positive? # PAY-09
+
       payment.destroy!
       record!(:payment_deleted, by:, payment: payment.uid, reason: reason.to_s.squish.first(200), **payment.summary)
       ClientEvent.record!(client, :payment_deleted, subject: self, by:, **payment.summary) # CLI-05
@@ -496,18 +499,21 @@ class Invoice < ApplicationRecord
     # PAY-04: refunds and lost disputes don't count as paid. A void invoice stays void; only
     # its amount paid follows (money taken online after it was voided).
     paid_cents = payments.unscope(:order).counted_sum.to_i
-    return update_columns(amount_paid_cents: paid_cents, updated_at: Time.current) if void?
+    return update_columns(amount_paid_cents: paid_cents, amount_refunded_cents: payments.unscope(:order).sum(:refunded_cents), refund_review_cents: 0, updated_at: Time.current) if void?
 
     settle_deposit!(paid_cents) if deposit? # PAY-07: what's refunded after applying, before the status
+    settle_refunds!(paid_cents) # PAY-09
     covered = covered_cents(paid_cents)
-    status = if covered >= total_cents then "paid" elsif covered.positive? then "partially_paid" else "sent" end
+    status = if covered >= total_cents then "paid" elsif covered > refund_credit_cents + refund_review_cents then "partially_paid" else "sent" end
     changed = status != self.status
     assign_attributes(amount_paid_cents: paid_cents, status:, paid_at: (status == "paid" ? (paid_at || Time.current) : nil))
     save!(validate: false)
-    # PAY-08: an invoice with nothing due is marked paid when it's sent; nobody paid it.
+    # PAY-08: an invoice with nothing due is marked paid when it's sent; nobody paid it. PAY-09: nor
+    # one whose money all went back because it was owed.
+    nothing_due ||= status == "paid" && paid_cents.zero? && refund_credit_cents.positive?
     record!({ "paid" => :paid, "partially_paid" => :partially_paid, "sent" => :reopened }.fetch(status), by: (by unless nothing_due), **(nothing_due ? { nothing_due: true } : {})) if changed
     # CLI-05: paid in full, and no longer (a payment changed or deleted).
-    ClientEvent.record!(client, :invoice_paid, subject: self, by:) if changed && status == "paid"
+    ClientEvent.record!(client, :invoice_paid, subject: self, by:) if changed && status == "paid" && paid_cents.positive?
     ClientEvent.record!(client, :invoice_unpaid, subject: self, by:) if changed && status_previously_was == "paid"
     ClientLink.active.where(linkable: self).update_all(expires_at: client_link_expires_at)
     rework_drafts! if deposit? # PAY-07: the quote's work drafts apply what's paid of it now
@@ -532,14 +538,14 @@ class Invoice < ApplicationRecord
     case filter
     when "all" then all
     when "outstanding" then where(status: OUTSTANDING)
-    when "overdue" then where(status: OUTSTANDING).where(due_on: ...today)
+    when "overdue" then overdue(today)
     else where(status: filter)
     end
   end
 
   # How many invoices each tab holds, in one query.
   def self.filter_counts(today:)
-    counts = group(:status).group(Arel.sql(sanitize_sql_array([ "invoices.due_on < ?", today ]))).count
+    counts = group(:status).group(Arel.sql(sanitize_sql_array([ "invoices.due_on < ? AND invoices.refund_review_cents = 0", today ]))).count
     by_status = counts.each_with_object(Hash.new(0)) { |((status, _), count), sums| sums[status] += count }
     overdue = counts.sum { |(status, late), count| OUTSTANDING.include?(status) && late ? count : 0 }
     { "all" => by_status.values.sum, "outstanding" => OUTSTANDING.sum { by_status[_1] }, "overdue" => overdue,
@@ -550,7 +556,7 @@ class Invoice < ApplicationRecord
   def self.owed(today:)
     outstanding = where(status: OUTSTANDING)
     sum_by = ->(scope) { scope.group(:currency).sum(Arel.sql(OWED_SQL)).map { |currency, cents| Money.new(cents.to_i, currency) } }
-    { outstanding: sum_by.(outstanding), overdue: sum_by.(outstanding.where(due_on: ...today)) }
+    { outstanding: sum_by.(outstanding), overdue: sum_by.(outstanding.merge(overdue(today))) }
   end
 
   # PAY-02: what the client sees. A draft never (QTE-03's rule); a sent invoice being revised
@@ -589,7 +595,8 @@ class Invoice < ApplicationRecord
     # PAY-07: a deposit's balance moves with what's applied, taken back and no longer asked (only
     # when there's some, so other stored files stay as they are).
     deposit = ([ deposit_refunded_applied_cents, deposit_released_cents ] if deposit? && covered_cents != amount_paid_cents)
-    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, *pdf_details_fingerprint, *how_to_pay, *progress_fingerprint, *deposit, *owed_fingerprint ].join(":")
+    refunded = [ amount_refunded_cents, refund_credit_cents, refund_review_cents, due_on ] if refunds? # PAY-09
+    [ PDF_VERSION, id, lock_version, status, amount_paid_cents, *pdf_details_fingerprint, *how_to_pay, *progress_fingerprint, *deposit, *owed_fingerprint, *refunded ].join(":")
   end
 
   # #644: what's still due on the invoices it credits, and its other open invoices, move as they're

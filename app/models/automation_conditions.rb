@@ -23,7 +23,9 @@ module AutomationConditions
 
   def paid_in_full(subject)
     invoice = subject.is_a?(Payment) ? subject.invoice : subject
-    "The invoice isn't paid in full." unless invoice.is_a?(Invoice) && invoice.status == "paid"
+    return "The invoice isn't paid in full." unless invoice.is_a?(Invoice) && invoice.status == "paid"
+
+    "The invoice was refunded." if invoice.refund_state == "refunded" # PAY-09
   end
 
   def still_open(subject)

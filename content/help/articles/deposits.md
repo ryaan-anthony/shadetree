@@ -84,11 +84,11 @@ over-applied**, and the next invoice for the work adds it back once, as **Deposi
 deposit, your client sees it as **Taken off your invoices, then refunded**, so its page adds up
 (or **No longer asked for**, if you voided the invoice it came off).
 
-Refunded more than was taken off? The part that wasn't taken off is asked for again on the deposit,
-as any refunded invoice is. If no invoice for the work is left for it to come off, press **Stop
+Refunded more than was taken off? You say what the part that wasn't taken off was for, as with
+[any refund](refunds): it was owed back, or they still owe it. If they do, and no invoice for the work is left for it to come off, press **Stop
 asking for the rest** on the deposit.
 
-Recorded a refund by mistake? Edit the payment back to what was paid.
+Recorded a refund by mistake? Press **Change refund** under it, then **Cancel refund**.
 
 If no invoice for the work is left to come, press **Take back** on the quote. It starts an invoice
 for the amount, ready to send.

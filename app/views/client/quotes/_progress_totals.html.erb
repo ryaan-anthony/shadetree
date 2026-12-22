@@ -28,6 +28,9 @@
   <% if totals.owed.positive? %>
     <div class="flex justify-between gap-4" id="quote-owed"><dt class="text-subtle">Owed back to you <span class="block text-sm2 text-muted">Billed for work that won't be done, or your discount on what was, with no bill left to take it off.</span></dt><dd class="money text-ink">+<%= cash.(totals.owed) %></dd></div>
   <% end %>
+  <% if totals.refunded.positive? %><%# PAY-09: owed back, and given back %>
+    <div class="flex justify-between gap-4" id="quote-refunded"><dt class="text-subtle">Refunded to you</dt><dd class="money text-ink">+<%= cash.(totals.refunded) %></dd></div>
+  <% end %>
   <div class="flex justify-between gap-4 border-t border-line pt-1.5 font-semibold"><dt class="text-ink">Still expected</dt><dd class="money text-ink" id="quote-still-expected"><%= cash.(totals.still_expected) %></dd></div>
 </dl>
 <%# PAY-07: deposits apart from the column above (all of it is before deposits): paid, taken off the

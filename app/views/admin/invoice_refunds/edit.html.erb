@@ -1,0 +1,35 @@
+<%# PAY-09: change what a refund was for, or cancel one that never happened. %>
+<% content_for :title, "Change a refund" %>
+<%= page_header "Change a refund", lede: "#{money(@refund.amount)} given back on #{l(@refund.refunded_on)}, on invoice #{@invoice.number}. The invoice's history keeps what it was and why it changed." do %>
+  <%= link_to "Cancel", admin_invoice_path(@invoice), class: button_classes(:tertiary) %>
+<% end %>
+<div class="form-split space-y-4">
+  <% @refund.live_decisions.each do |decision| %>
+    <%= card title: "#{money(decision.amount)}: #{decision.label.downcase_first}", id: "decision-#{decision.uid}" do %>
+      <%= form_with url: admin_invoice_refund_path(@invoice, @refund), method: :patch do %>
+        <%= hidden_field_tag :decision, decision.uid, id: nil %>
+        <% if @change_error && params[:decision] == decision.uid %><p class="mb-3 text-sm2 font-medium text-danger" role="alert"><%= @change_error %></p><% end %>
+        <%= render "purpose", kinds: RefundDecision::KINDS.keys - [ decision.kind ], chosen: params[:kind], id: "decision_#{decision.uid}", progress: @invoice.progress? %>
+        <div class="field">
+          <label class="label" for="refund_change_reason_<%= decision.uid %>">Why it's changing</label>
+          <%= text_field_tag :reason, (params[:reason] if @change_error), id: "refund_change_reason_#{decision.uid}", class: "input", maxlength: 200, required: true %>
+        </div>
+        <%= submit_tag "Save changes", class: button_classes(:primary, extra: "mt-4 w-full sm:w-auto"), name: nil %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if @refund.recorded? && !@refund.failed? %>
+    <%= card title: "Cancel this refund", subtitle: "If the money never went back. The payment counts in full again." do %>
+      <%= form_with url: admin_invoice_refund_path(@invoice, @refund), method: :delete, class: "flex flex-col gap-3 sm:flex-row sm:items-start",
+                    data: { turbo_confirm: "Cancel the #{money(@refund.amount)} refund? The payment counts in full again.", turbo_confirm_button: "Cancel refund", turbo_confirm_variant: "destructive" } do %>
+        <div class="field flex-1">
+          <label class="label" for="refund_cancel_reason">Why</label>
+          <%= text_field_tag :reason, (params[:reason] if @cancel_error), id: "refund_cancel_reason", class: "input", maxlength: 200, required: true, placeholder: "They never cashed the check",
+                             "aria-invalid": ("true" if @cancel_error), "aria-describedby": ("refund_cancel_reason_error" if @cancel_error) %>
+          <% if @cancel_error %><p class="error-text mt-1.5" id="refund_cancel_reason_error"><%= icon "alert-circle" %><%= @cancel_error %></p><% end %>
+        </div>
+        <%= submit_tag "Cancel refund", class: button_classes(:destructive), name: nil %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

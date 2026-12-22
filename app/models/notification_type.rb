@@ -59,7 +59,7 @@ class NotificationType
                    permission: :office, email_by_default: true, icon: "dollar-sign"),
     Definition.new(kind: "payment_disputed", label: "Payment disputes", hint: "A client disputes an online payment with their bank.",
                    permission: :office, email_by_default: true, icon: "alert-triangle"),
-    Definition.new(kind: "payment_attention", label: "Payments needing attention", hint: "An invoice is overpaid online, or awaits payment again after a refund or lost dispute.",
+    Definition.new(kind: "payment_attention", label: "Payments needing attention", hint: "An invoice is overpaid online, has a refund to review, or awaits payment again after a lost dispute.",
                    permission: :office, email_by_default: true, icon: "alert-circle"),
     Definition.new(kind: "invitation_accepted", label: "Someone joins the team", hint: "An invitation you or a teammate sent is accepted.",
                    permission: :manage_team, email_by_default: false, icon: "user-plus"),

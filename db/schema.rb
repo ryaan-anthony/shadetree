@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -103,8 +103,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.string "subject_type", null: false
     t.bigint "subject_id", null: false
     t.datetime "created_at", null: false
+    t.integer "round", default: 0, null: false
     t.index ["business_id"], name: "index_automation_deliveries_on_business_id"
-    t.index ["message_template_id", "subject_type", "subject_id"], name: "index_automation_deliveries_once", unique: true
+    t.index ["message_template_id", "subject_type", "subject_id", "round"], name: "index_automation_deliveries_once_per_round", unique: true
     t.index ["message_template_id"], name: "index_automation_deliveries_on_message_template_id"
     t.index ["subject_type", "subject_id"], name: "index_automation_deliveries_on_subject"
   end
@@ -142,9 +143,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.jsonb "log", default: [], null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "round", default: 0, null: false
     t.index ["business_id", "created_at"], name: "index_automation_runs_on_business_id_and_created_at"
     t.index ["business_id"], name: "index_automation_runs_on_business_id"
-    t.index ["rule_id", "subject_type", "subject_id"], name: "index_automation_runs_once_per_subject", unique: true
+    t.index ["rule_id", "subject_type", "subject_id", "round"], name: "index_automation_runs_once_per_round", unique: true
     t.index ["rule_id"], name: "index_automation_runs_on_rule_id"
     t.index ["run_at"], name: "index_automation_runs_scheduled", where: "((status)::text = 'scheduled'::text)"
     t.index ["subject_type", "subject_id"], name: "index_automation_runs_on_subject"
@@ -892,6 +894,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.jsonb "sent_details", default: {}, null: false
     t.boolean "upfront", default: false, null: false
     t.string "po_reference"
+    t.bigint "amount_refunded_cents", default: 0, null: false
+    t.bigint "refund_credit_cents", default: 0, null: false
+    t.bigint "refund_review_cents", default: 0, null: false
+    t.integer "reminder_round", default: 0, null: false
     t.index ["business_id", "location_id"], name: "index_invoices_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_invoices_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "due_on"], name: "index_invoices_on_business_id_and_status_and_due_on"
@@ -1375,7 +1381,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.index ["job_id"], name: "index_quote_change_orders_on_job_id"
     t.index ["quote_id", "number"], name: "index_quote_change_orders_on_quote_id_and_number", unique: true
     t.index ["quote_id"], name: "index_quote_change_orders_on_quote_id"
-    t.index ["quote_id"], name: "index_quote_change_orders_one_waiting", unique: true, where: "((status)::text = ANY ((ARRAY['draft'::character varying, 'sent'::character varying])::text[]))"
+    t.index ["quote_id"], name: "index_quote_change_orders_one_waiting", unique: true, where: "((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('sent'::character varying)::text]))"
     t.index ["sent_by_id"], name: "index_quote_change_orders_on_sent_by_id"
     t.index ["uid"], name: "index_quote_change_orders_on_uid", unique: true
     t.check_constraint "char_length(message) <= 5000", name: "quote_change_orders_message_length"
@@ -1554,6 +1560,56 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.check_constraint "discount_amount_cents IS NULL OR discount_amount_cents >= 0", name: "quotes_discount_amount_nonnegative"
     t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "quotes_discount_kind"
     t.check_constraint "discount_percent IS NULL OR discount_percent >= 0::numeric AND discount_percent <= 100::numeric", name: "quotes_discount_percent_range"
+  end
+
+  create_table "refund_decisions", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "uid", null: false
+    t.bigint "refund_id", null: false
+    t.string "kind", null: false
+    t.bigint "amount_cents", null: false
+    t.string "note"
+    t.bigint "decided_by_id"
+    t.datetime "reversed_at"
+    t.bigint "reversed_by_id"
+    t.string "reversal_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id", "uid"], name: "index_refund_decisions_on_business_id_and_uid", unique: true
+    t.index ["business_id"], name: "index_refund_decisions_on_business_id"
+    t.index ["decided_by_id"], name: "index_refund_decisions_on_decided_by_id"
+    t.index ["refund_id"], name: "index_refund_decisions_on_refund_id"
+    t.index ["reversed_by_id"], name: "index_refund_decisions_on_reversed_by_id"
+    t.check_constraint "amount_cents > 0", name: "refund_decisions_amount_positive"
+    t.check_constraint "kind::text = ANY (ARRAY['owed_back'::character varying, 'still_owed'::character varying, 'dispute'::character varying]::text[])", name: "refund_decisions_kind"
+  end
+
+  create_table "refunds", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "uid", null: false
+    t.bigint "invoice_id", null: false
+    t.bigint "payment_id", null: false
+    t.string "source", null: false
+    t.bigint "amount_cents", null: false
+    t.bigint "settled_cents", default: 0, null: false
+    t.string "currency", null: false
+    t.date "refunded_on", null: false
+    t.string "reason"
+    t.string "provider_refund_id"
+    t.bigint "recorded_by_id"
+    t.datetime "failed_at"
+    t.string "failure_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id", "provider_refund_id"], name: "index_refunds_on_business_id_and_provider_refund_id", unique: true, where: "(provider_refund_id IS NOT NULL)"
+    t.index ["business_id", "uid"], name: "index_refunds_on_business_id_and_uid", unique: true
+    t.index ["business_id"], name: "index_refunds_on_business_id"
+    t.index ["invoice_id"], name: "index_refunds_on_invoice_id"
+    t.index ["payment_id"], name: "index_refunds_on_payment_id"
+    t.index ["recorded_by_id"], name: "index_refunds_on_recorded_by_id"
+    t.check_constraint "amount_cents > 0", name: "refunds_amount_positive"
+    t.check_constraint "settled_cents >= 0 AND settled_cents <= amount_cents", name: "refunds_settled_within_amount"
+    t.check_constraint "source::text = ANY (ARRAY['recorded'::character varying, 'online'::character varying]::text[])", name: "refunds_source"
   end
 
   create_table "request_follow_ups", force: :cascade do |t|
@@ -2194,6 +2250,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
   add_foreign_key "quotes", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "quotes", "users", column: "ready_for_review_by_id", on_delete: :nullify
   add_foreign_key "quotes", "users", column: "sent_by_id", on_delete: :nullify
+  add_foreign_key "refund_decisions", "businesses"
+  add_foreign_key "refund_decisions", "refunds"
+  add_foreign_key "refund_decisions", "users", column: "decided_by_id"
+  add_foreign_key "refund_decisions", "users", column: "reversed_by_id"
+  add_foreign_key "refunds", "businesses"
+  add_foreign_key "refunds", "invoices"
+  add_foreign_key "refunds", "payments"
+  add_foreign_key "refunds", "users", column: "recorded_by_id"
   add_foreign_key "request_follow_ups", "businesses", on_delete: :cascade
   add_foreign_key "request_follow_ups", "service_requests", on_delete: :cascade
   add_foreign_key "request_follow_ups", "users", column: "assigned_by_id", on_delete: :nullify

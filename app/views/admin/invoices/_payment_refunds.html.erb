@@ -1,0 +1,17 @@
+<%# locals: (invoice:, payment:) -%>
+<%# PAY-09: what was given back on a payment, and what each was for. %>
+<% payment.refunds.each do |refund| %>
+  <div class="mt-2 border-l-2 border-line pl-3 text-sm2 text-muted" id="refund-<%= refund.uid %>">
+    <p><span class="font-medium text-ink"><%= money(refund.amount) %> refunded</span> <%= l(refund.refunded_on) %><%= " by #{refund.recorded_by.full_name}" if refund.recorded_by %><%= ": “#{refund.reason}”" if refund.reason %></p>
+    <% if refund.failed? %><p class="font-medium text-ink"><%= refund.online? ? "It didn't go through" : "Cancelled" %>: “<%= refund.failure_reason %>”</p>
+    <% else %>
+      <% refund.live_decisions.each do |decision| %>
+        <p><%= "#{money(decision.amount)}: " if decision.amount_cents != refund.amount_cents %><%= decision.label %><%= ", said #{decision.decided_by.full_name}" if decision.decided_by %></p>
+      <% end %>
+      <% if invoice.refund_review? && refund.undecided_cents.positive? %><p><%= link_to "Needs review", "#refund-review", class: "font-medium text-ink underline underline-offset-2" %></p><% end %>
+      <% if !invoice.void? && !invoice.draft? && (refund.recorded? || refund.live_decisions.any?) %>
+        <%= link_to edit_admin_invoice_refund_path(invoice, refund), class: button_classes(:tertiary, :sm, extra: "-ml-2") do %><%= icon "edit-3" %> Change refund<span class="sr-only"> of <%= money(refund.amount) %>, <%= l(refund.refunded_on) %></span><% end %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

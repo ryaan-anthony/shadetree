@@ -57,3 +57,4 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0032](0032-recurring-quotes-make-jobs-ahead.md) | A recurring quote's series makes a job per occurrence ahead of time, each billed alone | Accepted |
 | [0033](0033-file-storage-on-r2.md) | Stored files on Cloudflare R2, served through the app, with a 30-day purge delay and database-only backups | Accepted |
 | [0034](0034-repeating-jobs-copy-the-first-job.md) | A repeating job's series is anchored on the job and keeps a copy of its work | Accepted |
+| [0035](0035-refunds-are-entries-people-decide.md) | A refund is its own entry, and only a person's decision changes what's due | Accepted |

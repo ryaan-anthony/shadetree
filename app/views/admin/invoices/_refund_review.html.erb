@@ -1,0 +1,45 @@
+<%# locals: (invoice:) -%>
+<%# PAY-09 (owner, 2026-12-22): a refund the provider reported, waiting for a person to say what it
+    was for. Nothing is applied by itself. One press each; the amount splits it. %>
+<% refunds = invoice.refunds_under_review %>
+<% if refunds.any? %>
+  <% ledger = BillingLedger.new(quote: invoice.quote) if invoice.quote&.approved? && !invoice.quote.recurring? %>
+  <% owed = ledger ? ledger.summary[:owed] : 0 %>
+  <div class="mb-6 space-y-4" id="refund-review">
+    <% refunds.each do |refund| %>
+      <% room = Money.new(invoice.review_room_cents(refund), invoice.currency) %>
+      <% disputed = refund.payment.dispute_status %>
+      <%= card title: "What was this #{money(refund.amount)} refund for?", id: "refund-review-#{refund.uid}" do %>
+        <p class="text-sm text-subtle">Refunded <%= l(refund.refunded_on) %> on <%= refund.payment.method_detail || "a card payment" %>, for invoice <%= invoice.number %>.
+          <% if ledger %><%= owed.positive? ? safe_join([ "Quote #{invoice.quote.number} owes #{invoice.client.display_name} ", money(Money.new(owed, invoice.currency)), "." ]) : "Quote #{invoice.quote.number} doesn't owe #{invoice.client.display_name} anything." %><% end %>
+          Until you choose, they aren't asked to pay it and get no reminders for this invoice.</p>
+        <% if invoice.progress? %><p class="mt-2 text-sm text-subtle">If it was owed back, this progress invoice charged that much less. Work still going ahead is billed on the final invoice.</p><% end %>
+        <% if disputed %><p class="mt-2 text-sm text-subtle" id="refund-dispute-<%= refund.uid %>">This payment already has a dispute: <%= Payment::DISPUTE_STATUSES.fetch(disputed).downcase %>.</p><% end %>
+        <%= form_with url: decide_admin_invoice_refund_path(invoice, refund), method: :post, class: "mt-4" do %>
+          <%# Enter in a field presses a form's first button: this one does nothing, so nobody decides by accident. %>
+          <button type="submit" disabled hidden></button>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="field">
+              <label class="label" for="refund_amount_<%= refund.uid %>">Amount</label>
+              <%= text_field_tag :amount, format("%.2f", room.amount), id: "refund_amount_#{refund.uid}", class: "input money", inputmode: "decimal", required: true, "aria-describedby": "refund_amount_help_#{refund.uid}" %>
+              <p class="help mt-1.5" id="refund_amount_help_<%= refund.uid %>">Lower it to split the refund.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="refund_due_<%= refund.uid %>">New due date, if they still owe it</label>
+              <%= date_field_tag :due_on, default_refund_due_on.iso8601, id: "refund_due_#{refund.uid}", class: "input", min: current_business.today.iso8601 %>
+            </div>
+          </div>
+          <div class="field mt-4">
+            <label class="label" for="refund_note_<%= refund.uid %>">Why <span class="font-normal text-muted">(optional)</span></label>
+            <%= text_field_tag :note, nil, id: "refund_note_#{refund.uid}", class: "input", maxlength: 200 %>
+          </div>
+          <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <% (RefundDecision::KINDS.keys - (disputed ? [ "dispute" ] : [])).each do |kind| %>
+              <%= button_tag RefundDecision::KINDS.fetch(kind), type: "submit", name: "kind", value: kind, class: button_classes(:secondary, extra: "justify-center") %>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

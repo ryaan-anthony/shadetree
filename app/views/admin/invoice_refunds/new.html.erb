@@ -1,0 +1,20 @@
+<%# PAY-09: money given back on a recorded payment. The payment keeps its amount. %>
+<% content_for :title, "Record a refund" %>
+<%= page_header "Record a refund", lede: "On the #{money(@payment.amount)} #{Payment.method_in_sentence(@payment.payment_method)} payment for invoice #{@invoice.number}. Give the money back yourself, then record it here." do %>
+  <%= link_to "Cancel", admin_invoice_path(@invoice), class: button_classes(:tertiary) %>
+<% end %>
+<div class="form-split">
+  <%= form_with model: @refund, scope: :refund, url: admin_invoice_payment_refunds_path(@invoice, @payment), method: :post, class: "min-w-0" do |f| %>
+    <%= hidden_field_tag :entry, params[:entry].presence || SecureRandom.base58(BusinessOwned::UID_LENGTH), id: nil %><%# pressed twice, it's recorded once %>
+    <%= card do %>
+      <% @refund.errors[:base].each do |error| %><p class="mb-3 text-sm2 font-medium text-danger" role="alert"><%= error %></p><% end %>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <%= f.field :amount, as: :money, label: "Amount given back", currency: Money.currency(@refund.currency).symbol, value: @refund.amount_before_type_cast, required: true %>
+        <%= f.field :refunded_on, as: :date, label: "Date", max: current_business.today.iso8601, required: true %>
+      </div>
+      <%= f.field :reason, label: "Why", maxlength: 200, required: true, help: "Only your team sees this." %>
+      <%= render "purpose", kinds: %w[owed_back still_owed], chosen: params[:kind], due_error: @refund.errors[:due_on].first, progress: @invoice.progress? %>
+      <%= f.submit_button "Record refund", class: "mt-4 w-full sm:w-auto" %>
+    <% end %>
+  <% end %>
+</div>

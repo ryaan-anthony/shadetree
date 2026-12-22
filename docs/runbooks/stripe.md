@@ -116,7 +116,7 @@ development, live-mode keys on production only.
 
 | Variable | What |
 | --- | --- |
-| `STRIPE_SECRET_KEY` | Secret (or restricted) API key; `sk_live_`/`rk_live_` means live mode, and events from the other mode are ignored |
+| `STRIPE_SECRET_KEY` | Secret (or restricted) API key; a restricted one needs read access to Refunds (PAY-09); `sk_live_`/`rk_live_` means live mode, and events from the other mode are ignored |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret of the connected-accounts endpoint (`/webhooks/stripe/connect`) |
 | `STRIPE_CONNECT_CLIENT_ID` | The platform's Connect client id (`ca_…`, Settings → Connect → Onboarding options → OAuth), used to disconnect accounts |
 
@@ -133,7 +133,8 @@ a business when `STRIPE_CONNECT_CLIENT_ID` isn't set skips the disconnect.
    `https://<host>/webhooks/stripe/connect` with `account.updated`,
    `account.application.deauthorized`, `checkout.session.completed`,
    `checkout.session.async_payment_succeeded`, `payment_intent.succeeded`, `charge.refunded`,
-   `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`. Put its signing
+   `refund.failed`, `charge.refund.updated`, `charge.dispute.created`, `charge.dispute.updated`,
+   `charge.dispute.closed`. Put its signing
    secret in `STRIPE_CONNECT_WEBHOOK_SECRET`.
 3. In test mode, connect a business, then disconnect it from Settings → Payments, and check the
    account shows as disconnected in Stripe (Connect → Accounts). Accounts Shadetree creates
