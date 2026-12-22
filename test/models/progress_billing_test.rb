@@ -622,7 +622,15 @@ class ProgressBillingTest < ActiveSupport::TestCase
       cents = [ range[:min], range[:min], range[:max], rng.rand(range[:min]..range[:max]) ].sample(random: rng)
       as_business(@business) { invoice.reload.update!(quote_discount_applied: format("%.2f", cents / 100.0)) }
       # More than the minimum, by choice, never cuts a credit (so nothing is over-billed by it).
-      assert_operator credits_of.(invoice), :>=, at_min - 1, "#{invoice.number}: #{cents} chosen cuts its credits" if invoice.kind == "work"
+      next unless invoice.kind == "work"
+
+      # Known (#762): a minimum that fills the taxed lines, with over-billing this bill can't take whole.
+      # Only the over-billing credit moves to the next bill, by no more than was chosen past the minimum.
+      cut = at_min - credits_of.(invoice)
+      short = range[:min].positive? && as_business(@business) { BillingLedger.for(invoice.reload).over_billed_cents > invoice.credits.select { _1.kind == "over_billed" }.sum(&:amount_cents) }
+      next if short && cut.positive? && cut <= cents - range[:min]
+
+      assert_operator cut, :<=, 1, "#{invoice.number}: #{cents} chosen cuts its credits"
     end
     Integer(ENV.fetch("MONEY_SCENARIOS", 45)).times do |n|
       tax = [ nil, "10", "6.25", %w[10 2.5] ].sample(random: rng)

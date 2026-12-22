@@ -141,6 +141,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     percent = [ nil, "50", @rng.rand(5..95).to_s ].sample(random: @rng)
     invoice = WorkBilling.bill_progress!(source.reload, by: @owner, percent:)
     note "#{percent || 100}% of #{source.number}: #{invoice.number} #{invoice.total}"
+    return invoice.destroy! if invoice.total.zero? # part of the last cent: a draft that can't be sent
     send_invoice(invoice)
     @billing_begun = true
   end
