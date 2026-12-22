@@ -270,10 +270,14 @@ class MoneyFlowTest < ActiveSupport::TestCase
   # work at its price. That last part is worked out here, not by the app: nothing else may be added.
   def charged_for_the_work!
     used = @used.values.sum
+    # An earlier invoice can have taken more of the discount off untaxed lines (or taxed ones) than
+    # their part once the rest is dropped: less comes off the others, so the tax differs by that much.
+    moved = BillingLedger.new(quote: @quote.reload).net_outstanding_by_group.values.sum { [ -_1, 0 ].max }
+    allowed = CENTS + (moved * @quote.tax_rate_list.sum { _1.percent.to_d } / 100).ceil
     changes = @quote.reload.progress.totals.changes
-    return @known[:discount_over_taken] += 1 if (changes - used).abs > CENTS && discount_over_taken?
+    return @known[:discount_over_taken] += 1 if (changes - used).abs > allowed && discount_over_taken?
 
-    assert_in_delta used, changes, CENTS, "charged beyond what was approved: only the as-used work"
+    assert_in_delta used, changes, allowed, "charged beyond what was approved: only the as-used work"
   end
 
   # Known and undecided (#759's comments): the invoices took more of the quote's discount than the work
