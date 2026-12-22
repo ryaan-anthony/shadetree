@@ -11,7 +11,7 @@ class Admin::QuoteNotGoingAheadController < Admin::BaseController
 
   def create
     line = @quote.drop_work!(params[:key], quantity: params[:quantity], note: params[:note], by: current_user)
-    redirect_to admin_quote_path(@quote, anchor: "progress"), notice: "#{line.name.presence || "Item"}: marked not going ahead. #{@quote.client.display_name}'s quote page shows it."
+    redirect_to admin_quote_path(@quote, anchor: "progress"), notice: "#{line.name.presence || "Item"}: marked not going ahead. #{@quote.client.display_name}'s quote page shows it.#{helpers.discount_dropped_notice(@quote)}"
   rescue Quote::WorkRefused => error
     redirect_to admin_quote_path(@quote, anchor: "progress"), alert: error.message
   end

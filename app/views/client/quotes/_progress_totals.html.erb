@@ -26,7 +26,7 @@
     <div class="flex justify-between gap-4" id="quote-over-billed"><dt class="text-subtle">Over-billed <span class="block text-sm2 text-muted">Billed for work that won't be done; it comes off a later bill where there's matching work.</span></dt><dd class="money text-ink">+<%= cash.(totals.over_billed) %></dd></div>
   <% end %>
   <% if totals.owed.positive? %>
-    <div class="flex justify-between gap-4" id="quote-owed"><dt class="text-subtle">Owed back to you <span class="block text-sm2 text-muted">Billed for work that won't be done, with nothing left to take it off.</span></dt><dd class="money text-ink">+<%= cash.(totals.owed) %></dd></div>
+    <div class="flex justify-between gap-4" id="quote-owed"><dt class="text-subtle">Owed back to you <span class="block text-sm2 text-muted">Billed for work that won't be done, or your discount on what was, with no bill left to take it off.</span></dt><dd class="money text-ink">+<%= cash.(totals.owed) %></dd></div>
   <% end %>
   <div class="flex justify-between gap-4 border-t border-line pt-1.5 font-semibold"><dt class="text-ink">Still expected</dt><dd class="money text-ink" id="quote-still-expected"><%= cash.(totals.still_expected) %></dd></div>
 </dl>

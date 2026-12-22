@@ -305,7 +305,8 @@ class BillingLedger
   # QTE-10: the quote on PAY-08's base: completed or billed work at the price it was kept at, the
   # rest at the current price (KeptPrices). The quote's own totals until a change order changes a
   # price.
-  def kept_totals = @kept_totals ||= KeptPrices.new(quote, claims: @kept_claims).totals
+  def kept_totals = @kept_totals ||= kept_prices.totals
+  def kept_prices = @kept_prices ||= KeptPrices.new(quote, claims: @kept_claims)
 
   # The quote's discount a shortfall leaves unused: shown as "not used", never outstanding.
   def unused_discount_cents = full_quote_discount_cents - quote_discount_cents
@@ -318,14 +319,34 @@ class BillingLedger
     @all_done = quote.present? && (@forecast || (@quote_lines.values.none? { _1.to_do_quantity.positive? } && @jobs.all? { _1.status.in?(%w[completed cancelled]) }))
   end
 
-  # How much of a quote line was done (billed, or completed to bill), at most all of it: 1 till the
-  # work is all done.
+  # How much of a quote line's value was done (billed, or completed to bill), at most all of it: 1
+  # till the work is all done. By quantity, unless a change order left the line with work at two
+  # prices (#760): then each part counts at the price it kept.
   def done_fraction(line)
     return 1 unless all_done? && line && line.quantity.to_d.positive?
 
     direct = (@finals + @current.select(&:final)).select { _1.quote_line_item_id == line.id && _1.job_line_item_id.nil? }
-    done = live_job_lines(line).sum { _1.quantity.to_d } + direct.sum { _1.quantity.to_d }
-    (done / line.quantity.to_d).clamp(0, 1)
+    jobs = live_job_lines(line)
+    done = jobs.sum { _1.quantity.to_d } + direct.sum { _1.quantity.to_d }
+    fraction = (done / line.quantity.to_d).clamp(0, 1)
+    return fraction if fraction.zero? || fraction == 1
+
+    kept = @kept_claims.select { _1.quote_line_item_id == line.id && kept_prices.kept_claim?(_1) }
+    return fraction if kept.empty?
+
+    # [quantity, price each after the line's percent]; what isn't kept is at the line's own price.
+    own = net_price(line.unit_price_cents, (line.discount_percent if line.discount_kind == "percent"))
+    whole = kept.map { [ _1.quantity.to_d, net_price(_1.kept_unit_price_cents, _1.kept_discount_percent) ] }
+    whole << [ [ line.quantity.to_d - whole.sum(&:first), 0 ].max, own ]
+    did = kept.map do |claim|
+      # What was done: a job line's quantity, or what a direct bill charges (it can be revised lower).
+      quantity = claim.job_line_item_id ? jobs.find { _1.id == claim.job_line_item_id }&.quantity.to_d : claim.invoice_line_item&.quantity.to_d
+      [ [ quantity, claim.quantity.to_d ].min, net_price(claim.kept_unit_price_cents, claim.kept_discount_percent) ]
+    end
+    did << [ [ done - did.sum(&:first), 0 ].max, own ]
+    fixed = line.discount_kind == "amount" ? line.discount_amount_cents.to_i : 0 # shared by quantity
+    value = whole.sum { _1 * _2 } - fixed
+    value.positive? ? ((did.sum { _1 * _2 } - fixed * fraction) / value).clamp(0, 1) : fraction
   end
 
   # What's left of it: D less what work invoices that aren't void apply (drafts hold theirs). What
@@ -362,6 +383,64 @@ class BillingLedger
     parts.select { _1["owed"] }.sum do |part|
       cents = part["cents"].to_i
       with_tax ? cents + self.class.rates_from(part["rates"]).sum { (cents * _1.percent / 100).round(0, Money::ROUNDING).to_i } : cents
+    end
+  end
+
+  # #759 (owner, 2026-12-21): what's left of the discount once no invoice is left to take it, with
+  # the tax the client paid on it: the last of the work was dropped after it was billed with the
+  # discount left for later. Worked out as things stand, never stored: put the work back, or bill
+  # more, and it's outstanding again. A draft still to go out can take it, so it isn't owed yet.
+  def discount_left_over_cents
+    return 0 unless discount_settled? && outstanding_cents.positive?
+
+    discount_with_tax(outstanding_by_group)
+  end
+
+  # The other way (owner, 2026-12-22): the invoices gave more of the discount than the work done
+  # earned, and none is left to charge it back. The business is told, and bills for it if it wants.
+  def discount_over_given_cents
+    return 0 unless discount_settled? && net_outstanding_cents.negative?
+
+    over = net_outstanding_by_group.transform_values { [ -_1, 0 ].max }
+    discount_with_tax(self.class.largest_remainder(-net_outstanding_cents, over))
+  end
+
+  # A ledger as things would stand if what's still to do of this line weren't going ahead, or this
+  # job were cancelled and its work with it: what the dialogs warn from. Nothing is saved.
+  def self.if_dropped(quote, line: nil, job: nil)
+    new(quote: Quote.find(quote.id)).tap { _1.send(:suppose_dropped, line:, job:) }
+  end
+
+  # Whether all a progress invoice charged is for work with nothing left to bill, none of it credited.
+  def all_over_billed?(invoice)
+    invoice.progress? && over_billed.select { _1.invoice_id == invoice.id }.sum { charged_with_tax(_1) - credited_with_tax(_1) } == invoice.total_cents
+  end
+
+  # Whether this invoice, voided and billed again, could take all the discount left: its work has the
+  # room in each tax group, after what it took already and the progress it credits.
+  def takes_discount_left?(invoice)
+    room = Hash.new(0)
+    @finals.select { _1.invoice_id == invoice.id && home_quote_line(_1) }.each { room[group_of(home_quote_line(_1))] += subtotal(_1) }
+    Array(invoice.quote_discount_parts).reject { _1["owed"] }.each { room[self.class.group(self.class.rates_from(_1["from"] || _1["rates"]))] -= _1["cents"].to_i }
+    InvoiceCredit.counted.where(invoice_id: invoice.id, source_line_item_id: @progress.map(&:id)).pluck(:source_line_item_id, :amount_cents).each { |id, cents| room[progress_group(id)] -= cents }
+    outstanding_by_group.all? { |group, cents| cents <= room[group] }
+  end
+
+  # No invoice is left, or waiting as a draft, to settle the quote's discount.
+  def discount_settled?
+    shares? && !@forecast && all_done? && nothing_worth_billing? && !work_invoices.exists?(sent_at: nil)
+  end
+
+  # { group => cents } of the discount, with the tax the client paid (or didn't) on it.
+  def discount_with_tax(by_group)
+    by_group.select { _2.positive? }.sum do |group, cents|
+      next cents if quote.prices_include_tax
+
+      # At the rates the group's work was charged (a job can be taxed otherwise than its quote).
+      billed = @finals.select { (home = home_quote_line(_1)) && group_of(home) == group }.group_by { self.class.group(_1.taxable ? _1.own_tax_rate_list || _1.invoice.tax_rate_list : []) }
+      weights = billed.transform_values { |lines| [ lines.sum { subtotal(_1) }, 0 ].max }
+      weights = { group => 1 } unless weights.values.sum.positive?
+      cents + self.class.largest_remainder(cents, weights).sum { |rates, part| rates.sum { round(part * _1.percent.to_d / 100) } }
     end
   end
 
@@ -540,7 +619,7 @@ class BillingLedger
   # { billed:, credited:, over_billed:, owed: } in cents with tax, as the client was charged, for
   # the quote, or only a job's own lines. Over-billing is credited on the next invoice while there's
   # work left to bill; once there's none, it's owed to the client, as is what a last invoice
-  # couldn't take of a scaled discount (owner, 2026-11-24). Nothing credits that: staff refund it.
+  # couldn't take of a scaled discount (owner, 2026-11-24). Nothing credits that: OwedToClient says what to do.
   # With tax as charged (B14): a line's share of its invoice's tax at each rate (largest
   # remainder, so an invoice's lines add up to what it charged), and each credit's tax as stored.
   def summary(job: nil)
@@ -548,6 +627,7 @@ class BillingLedger
     sent = lines.select { _1.invoice.sent_at }
     over = (over_billed & lines).sum { charged_with_tax(_1) - credited_with_tax(_1) }
     owed = job ? 0 : discount_owed_cents(with_tax: true, sent: true)
+    owed += discount_left_over_cents unless job
     over += tax_over_charged_cents unless job
     over, owed = 0, owed + over if nothing_left_to_bill?
     { billed: sent.sum { charged_with_tax(_1) }, credited: sent.sum { credited_with_tax(_1) }, over_billed: over, owed: }
@@ -666,6 +746,37 @@ class BillingLedger
   def billed_job_line_ids = @billed_job_line_ids ||= @finals.filter_map(&:job_line_item_id).to_set
 
   def sent_finals = @sent_finals ||= @finals.select { _1.invoice.sent_at }
+
+  # Nothing to do, and no job line left to bill that comes to anything (a job completed with none of
+  # it done has only $0 left).
+  def nothing_worth_billing?
+    @quote_lines.values.none? { _1.to_do_quantity.positive? } &&
+      @job_lines.values.none? { !billed_job_line_ids.include?(_1.id) && !dead?(_1) && subtotal(_1).positive? }
+  end
+
+  def net_price(cents, percent) = cents.to_i * (100 - percent.to_d) / 100
+  def home_quote_line(line) = @quote_lines[line.quote_line_item_id || @job_lines[line.job_line_item_id]&.claim&.quote_line_item_id]
+
+  # In memory only, on records of its own (if_dropped): what a line reads as, never
+  # its stored counters, which only JOB-09's claims change.
+  def suppose_dropped(line:, job:)
+    suppose_line(line.id, dropped: @quote_lines.fetch(line.id).to_do_quantity) if line
+    return unless job
+
+    @job_lines.values.filter_map { _1.claim if _1.job_id == job.id }.group_by(&:quote_line_item_id).each do |id, claims|
+      freed = claims.sum { _1.quantity.to_d }
+      suppose_line(id, dropped: freed, freed:) if @quote_lines.key?(id)
+    end
+    @jobs_by_id.fetch(job.id).status = "cancelled"
+    @kept_claims.reject! { _1.job_id == job.id }
+  end
+
+  def suppose_line(id, dropped:, freed: 0)
+    line = @quote_lines.fetch(id)
+    not_going_ahead, claimed = line.not_going_ahead_quantity.to_d + dropped, line.claimed_quantity.to_d - freed
+    line.define_singleton_method(:not_going_ahead_quantity) { not_going_ahead }
+    line.define_singleton_method(:claimed_quantity) { claimed }
+  end
 
   # The job lines on live jobs doing this quote line.
   def live_job_lines(line) = @job_lines.values.select { _1.claim&.quote_line_item_id == line.id && @jobs_by_id[_1.job_id].status != "cancelled" }

@@ -251,10 +251,10 @@ class Admin::ProgressBillingTest < ActionDispatch::IntegrationTest
     end
     last = as_business(@business) { Invoice.order(:id).last }
     get admin_quote_path(@quote)
-    assert_select "#quote-progress-owed", /Owed to the client\s*\$100\.00\s*Nothing is left to bill, so it's yours to refund\./
+    assert_select "#quote-progress-owed", /Owed to the client\s*\$100\.00\s*Void all their invoices for this work, newest first, and bill it again\./
     assert_select "#quote-progress", text: /Progress billed|Over-billed|next invoice/, count: 0
     get admin_invoice_path(last)
-    assert_select "#invoice-owed", "$100.00 is owed to the client on #{@quote.number}: nothing is left to bill, so it's yours to refund."
+    assert_select "#invoice-owed", "$100.00 is owed to the client on #{@quote.number}. Void all their invoices for this work, newest first, and bill it again."
   end
 
   # PLT-25: what's owed back isn't also "remaining" for a later invoice that doesn't exist.

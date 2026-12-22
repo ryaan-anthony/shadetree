@@ -133,7 +133,8 @@ listed.
 - **Over-billed** is progress that went past the work done. It's taken off a later invoice for the
   same quote when there's matching work left to take it off (work taxed the same way).
 - **Owed to the client** is what's left when there's no later invoice to take it off. Shadetree
-  credits nothing automatically. You refund it yourself. See [Give a refund, or fix a payment](refunds).
+  credits nothing automatically, but tells you what to do: void an invoice your client hasn't paid,
+  or refund them if they have. See [Give a refund, or fix a payment](refunds).
 
 ## Voiding
 

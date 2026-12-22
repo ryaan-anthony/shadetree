@@ -222,7 +222,7 @@
     <% if (invoices = quote.invoices.order(:created_at, :id).to_a).any? %>
       <%= card title: "Invoices", id: "invoices", flush: true do %><%= render "admin/invoices/list", invoices: %>
         <% if quote.approved? && !quote.recurring? && ledger.progress_blocked? %><p class="border-t border-line px-5 py-3 text-sm2 text-muted" id="quote-progress-blocked"><%= BillingLedger::PROGRESS_BLOCKED %></p><% end %>
-        <%= render "admin/invoices/progress_summary", summary: ledger.summary, currency: quote.currency, id: "quote-progress" if quote.approved? %>
+        <%= render "admin/invoices/progress_summary", summary: ledger.summary, ledger:, currency: quote.currency, id: "quote-progress" if quote.approved? %>
         <%= render "admin/invoices/unused_discount", ledger:, currency: quote.currency, id: "quote-discount-unused" %><% end %>
     <% end %>
     <%= card title: "Activity" do %>

@@ -15,7 +15,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
   REFUSALS = [ WorkBilling::Refused, QuoteChangeOrder::Refused, QuoteDeposits::Refused, QuoteWork::Refused, Quote::WorkRefused ].freeze
   # What rounding may leave between figures worked out apart: a cent per tax rate, and per line.
   CENTS = 3
-  STEPS = %i[take_deposit pay_something book_job bill_progress raise_quote lower_quote add_to_quote use_as_used finish_job drop_work].freeze
+  STEPS = %i[take_deposit pay_something book_job bill_progress raise_quote lower_quote add_to_quote use_as_used finish_job drop_work cancel_job].freeze
 
   setup do
     @business = businesses(:one)
@@ -27,7 +27,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     seed = Integer(ENV.fetch("MONEY_SEED", 20261221))
     @done = Hash.new(0)
     @refused = Hash.new(0)
-    @known = Hash.new(0)
+    @advice = Hash.new(0)
     failures = []
     scenarios = Integer(ENV.fetch("MONEY_SCENARIOS", 12))
     assert_includes 0...scenarios, Integer(ENV["MONEY_ONLY"]), "MONEY_ONLY is past MONEY_SCENARIOS" if ENV["MONEY_ONLY"].present?
@@ -49,7 +49,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     assert_empty failures.map(&:first), "#{failures.size} scenarios failed. The first #{[ failures.size, 5 ].min}:\n\n#{failures.first(5).map(&:last).join("\n\n")}\n\n"
     next if ENV["MONEY_ONLY"].present?
 
-    puts "Money flow: done #{@done.sort.to_h}, refused #{@refused.sort.to_h}, known bugs met #{@known}" if ENV["MONEY_SCENARIOS"]
+    puts "Money flow: done #{@done.sort.to_h}, refused #{@refused.sort.to_h}, owed to the client: #{@advice}" if ENV["MONEY_SCENARIOS"]
     STEPS.each { |step| assert_operator @done[step], :>, 0, "#{step} never happened: the walk doesn't test it" }
   end
 
@@ -87,8 +87,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
 
   def start_quote
     @as_used = @billing_begun = @changed_since = nil
-    @repriced, @dropped = Set.new, Set.new
-    @used_cents = 0
+    @used = Hash.new(0) # what each job's as-used work costs
     client = Client.create!(display_name: "Pat Lee", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ],
                             properties_attributes: [ { address_line1: "4 Oak Rd", billing: true } ])
     items = Array.new(@rng.rand(1..3)) { |i| CatalogItem.create!(name: "Service #{i}", unit: "each", unit_price: price, taxable: chance(0.7)) }
@@ -176,7 +175,6 @@ class MoneyFlowTest < ActiveSupport::TestCase
     end
     assert_equal expected, @quote.reload.progress.totals.approved - before, "what the client saw is what applied"
     @changed_since ||= @billing_begun
-    @repriced.merge(order.diffs.select(&:price).map(&:key)) if @billing_begun
   end
 
   # A "Billed as used" service, added to a job on the way: no change order, and billed at its price.
@@ -186,7 +184,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     quantity = @rng.rand(1..4)
     job.reload.add_site_line!(user: @owner, by: @owner, quantity:, catalog_item: @as_used)
     cost = @as_used.unit_price_cents * quantity
-    @used_cents += cost + (@as_used.taxable ? @quote.tax_rate_list.sum { (cost * _1.percent.to_d / 100).round } : 0)
+    @used[job.id] += cost + (@as_used.taxable ? @quote.tax_rate_list.sum { (cost * _1.percent.to_d / 100).round } : 0)
     note "#{quantity} on #{job.number}"
   end
 
@@ -198,8 +196,22 @@ class MoneyFlowTest < ActiveSupport::TestCase
   def drop_work
     line = to_do.sample(random: @rng) or return :nothing
     note line.name
-    @quote.reload.drop_work!(line.key, quantity: chance(0.5) ? nil : "1", note: nil, by: @owner)
-    @dropped << line.key
+    all = chance(0.5)
+    warned = settled(BillingLedger.if_dropped(@quote.reload, line:)) if all
+    @quote.reload.drop_work!(line.key, quantity: all ? nil : "1", note: nil, by: @owner)
+    assert_equal warned, settled, "what the dialog warned of is what's so" if all
+    @changed_since ||= @billing_begun
+  end
+
+  # A job cancelled, its work back to do or not going ahead.
+  def cancel_job
+    job = open_jobs.sample(random: @rng) or return :nothing
+    work = chance(0.5) ? "rebook" : "not_going_ahead"
+    note "#{job.number}, #{work}"
+    warned = settled(BillingLedger.if_dropped(@quote.reload, job:)) if work == "not_going_ahead"
+    job.reload.cancel!(by: @owner, work:, notify_client: false)
+    @used.delete(job.id)
+    assert_equal warned, settled, "what the dialog warned of is what's so" if warned
     @changed_since ||= @billing_begun
   end
 
@@ -246,6 +258,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     sent = Invoice.where(client_id: @quote.client_id).where.not(sent_at: nil).where.not(status: "void").to_a
     assert_equal sums.billed + sums.deposits.asked - sums.deposits.applied, sent.sum(&:total_cents), "invoices due = billed + deposits asked - deposits applied"
     charged_for_the_work! unless @changed_since # until #756: the forecast can be off meanwhile (never at the end)
+    advice_works!
     assert_operator sums.still_expected, :>=, 0, "never less than nothing expected"
     assert_operator sums.deposits.applied, :<=, sums.deposits.paid, "a deposit comes off only once it's paid"
     sent.each do |invoice|
@@ -257,23 +270,63 @@ class MoneyFlowTest < ActiveSupport::TestCase
   # What's billed and still to bill is what the client approved, less what was dropped, plus the as-used
   # work at its price. That last part is worked out here, not by the app: nothing else may be added.
   def charged_for_the_work!
+    used = @used.values.sum
+    # An earlier invoice can have taken more of the discount off untaxed lines (or taxed ones) than
+    # their part once the rest is dropped: less comes off the others, so the tax differs by that much.
+    allowed = CENTS + tax_moved
     changes = @quote.reload.progress.totals.changes
-    if (changes - @used_cents).abs > CENTS
-      return @known[:issue_759] += 1 if discount_never_settled?
-      return @known[:issue_760] += 1 if repriced_then_dropped?
-    end
-
-    assert_in_delta @used_cents, changes, CENTS, "charged beyond what was approved: only the as-used work"
+    # Unless the invoices gave more of the discount than the work done earned, then the last of the work
+    # was dropped: nothing charges that back, and staff are told how much (owner, 2026-12-22).
+    changes += BillingLedger.new(quote: @quote).discount_over_given_cents
+    assert_in_delta used, changes, allowed, "charged beyond what was approved: only the as-used work"
   end
 
-  # #759: the last of the work dropped after an invoice went out with less of the quote's discount
-  # than the work done earned (or more): no invoice is left to put it right, and nothing says so.
-  # The fix should take this out.
-  def discount_never_settled? = @quote.reload.progress.totals.still_expected.zero? && !BillingLedger.new(quote: @quote).net_outstanding_cents.zero?
+  # What's owed to the client says what to do about it (OwedToClient). Voiding puts it right: done here,
+  # then undone.
+  def advice_works!
+    ledger = BillingLedger.new(quote: @quote.reload)
+    owed = ledger.summary[:owed]
+    return unless owed.positive?
 
-  # #760: a line whose price changed after some of it was billed, then partly dropped, scales the
-  # quote's discount wrong by a few dollars. The fix should take this out.
-  def repriced_then_dropped? = @quote.discount_kind.present? && @repriced.intersect?(@dropped)
+    advice = OwedToClient.new(ledger)
+    step = advice.step
+    @advice[step] += 1
+    work = @quote.invoices.where(kind: %w[work progress]).where.not(sent_at: nil).where.not(status: "void").order(sent_at: :desc, id: :desc).to_a
+    due, paid = work.sum { _1.balance.cents }, work.sum(&:amount_paid_cents)
+    return assert_equal([ 0, true ], [ due, work.sum(&:total_cents) >= owed ], "refund only once nothing's due") if step == :refund
+    return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid, some due") if step == :refund_later
+
+    return assert_operator(owed, :<=, CENTS, "only cents are put down to rounding") if step == :rounding
+
+    before, allowed = @quote.progress.totals.billed, CENTS + tax_moved # billed again, the discount falls by group as it should have
+    # Billing it all again also puts right any discount given past the work done, which staff are told of.
+    regained = step == :bill_all_again ? ledger.discount_over_given_cents : 0
+    ActiveRecord::Base.transaction(requires_new: true) do
+      note "#{step} #{advice.invoice&.number} for #{owed}"
+      (advice.invoice ? [ advice.invoice ] : work).each { _1.reload.void!(reason: "Too high", by: @owner) }
+      unless step == :void
+        @quote.reload.jobs.order(:id).select { |job| job.status == "completed" && job.line_items.any? { |line| InvoiceLineItem.where(job_line_item_id: line.id, final: true).where.not(invoice_status: "void").none? } }
+              .each { send_invoice(Invoice.from_job!(_1.reload, by: @owner)) }
+        send_invoice(Invoice.from_quote!(@quote.reload, by: @owner)) if to_do.any?
+      end
+      after = @quote.reload.progress.totals
+      # Voiding progress for dropped work takes off what it charged; what's left has its own step.
+      expected = step == :void ? owed - advice.invoice.total_cents : 0
+      assert_in_delta expected, after.owed, CENTS, "#{step} leaves nothing owed"
+      assert_in_delta before - owed + expected + regained, after.billed, allowed, "#{step} takes off what was owed"
+      raise ActiveRecord::Rollback
+    end
+    @quote.reload
+  end
+
+  # The tax on what invoices took of the discount off one tax group past its part, so off the others less.
+  def tax_moved
+    moved = BillingLedger.new(quote: @quote.reload).net_outstanding_by_group.values.sum { [ -_1, 0 ].max }
+    (moved * @quote.tax_rate_list.sum { _1.percent.to_d } / 100).ceil
+  end
+
+  # What's settled of the discount with nothing left to bill: owed to the client, or given past its part.
+  def settled(ledger = BillingLedger.new(quote: @quote.reload)) = [ ledger.discount_left_over_cents, ledger.discount_over_given_cents ]
 
   # --- Helpers ----------------------------------------------------------------------------------------
 

@@ -1,0 +1,6 @@
+<%# locals: (text:, id:, if_dropped:) -%>
+<%# #759 (owner, 2026-12-21 and 22): before the last of the work is dropped, what that does to the
+    quote's discount: some is owed to the client, or they were given too much (BillingHelper). %>
+<% if text %>
+  <p class="mt-3 text-sm2 font-medium text-ink" id="<%= id %>"><%= if_dropped %>, <%= text %></p>
+<% end %>

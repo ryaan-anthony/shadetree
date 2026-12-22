@@ -71,6 +71,10 @@ export default class extends Controller {
     window.addEventListener("pagehide", this.pagehide)
     window.addEventListener("pageshow", this.pageshow)
 
+    // Turbo shows its saved copy of the page while the real one loads, then replaces it: wait for
+    // the real one, or the tour starts twice and anything opened meanwhile closes again.
+    if (document.documentElement.hasAttribute("data-turbo-preview")) return
+
     // After a Turbo visit finishes rendering (it scrolls to the top, which would undo ours).
     const kept = this.takeKept()
     const later = (fn) => requestAnimationFrame(() => requestAnimationFrame(() => { if (this.element.isConnected) fn() }))
