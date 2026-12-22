@@ -10,12 +10,14 @@ class AnalyticsEventJob < ApplicationJob
     Rails.logger.warn("[analytics] #{job.arguments.first} not sent: #{error.class}: #{error.message}")
   end
 
-  # props (#614): a few fixed-list words (Analytics::PROPS). Without a visitor (ip blank), no
-  # X-Forwarded-For is sent.
+  # props (#614): a few fixed-list words (Analytics::PROPS). The visitor's address goes in
+  # X-Plausible-IP, the first header Plausible reads: behind Cloudflare, X-Forwarded-For loses to
+  # CF-Connecting-IP, which is this server's, so every event would look like one visitor. Without a
+  # visitor (ip blank), it isn't sent.
   def perform(event, url, user_agent, ip, props = {})
     uri = URI("#{Analytics.host}/api/event")
     headers = { "Content-Type" => "application/json", "User-Agent" => user_agent.presence || "Shadetree" }
-    headers["X-Forwarded-For"] = ip if ip.present?
+    headers["X-Plausible-IP"] = ip if ip.present?
     request = Net::HTTP::Post.new(uri, headers)
     request.body = { name: event, url:, domain: Analytics.domain, props: props.presence }.compact.to_json
     response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 3, read_timeout: 3) { _1.request(request) }
