@@ -1010,11 +1010,12 @@ class ProgressBillingTest < ActiveSupport::TestCase
     sent = [ bill_job(complete(roof)) ].each { send!(_1) }
     send!(sent.unshift(bill_job(complete(stumps, "Stumps" => 0))).first)
     assert_equal [ 100_00, [ :bill_all_again, nil ] ], [ figures.owed, advice ]
+    as_business(@business) { @quote.client.update_columns(erased_at: Time.current) }
+    assert_equal :void_unpaid, advice.first, "erased: nothing can be billed again"
+    as_business(@business) { @quote.client.update_columns(erased_at: nil) }
     sent.each { |invoice| as_business(@business) { invoice.reload.void!(reason: "Too high", by: @owner) } }
     [ roof, stumps ].each { send!(bill_job(_1)) }
     assert_equal [ 0, 900_00 ], [ figures.owed, figures.billed ]
-    as_business(@business) { @quote.client.update_columns(erased_at: Time.current) }
-    assert_equal :void_unpaid, advice.first, "erased: nothing can be billed again"
   end
 
   test "owed to the client: progress for work that isn't happening is voided, not billed again" do
