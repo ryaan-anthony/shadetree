@@ -299,6 +299,8 @@ class MoneyFlowTest < ActiveSupport::TestCase
     return assert_operator(owed, :<=, CENTS, "only cents are put down to rounding") if step == :rounding
 
     before, allowed = @quote.progress.totals.billed, CENTS + tax_moved # billed again, the discount falls by group as it should have
+    # Billing it all again also puts right any discount given past the work done, which staff are told of.
+    regained = step == :bill_all_again ? ledger.discount_over_given_cents : 0
     ActiveRecord::Base.transaction(requires_new: true) do
       note "#{step} #{advice.invoice&.number} for #{owed}"
       (advice.invoice ? [ advice.invoice ] : work).each { _1.reload.void!(reason: "Too high", by: @owner) }
@@ -311,7 +313,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
       # Voiding progress for dropped work takes off what it charged; what's left has its own step.
       expected = step == :void ? owed - advice.invoice.total_cents : 0
       assert_in_delta expected, after.owed, CENTS, "#{step} leaves nothing owed"
-      assert_in_delta before - owed + expected, after.billed, allowed, "#{step} takes off what was owed"
+      assert_in_delta before - owed + expected + regained, after.billed, allowed, "#{step} takes off what was owed"
       raise ActiveRecord::Rollback
     end
     @quote.reload
