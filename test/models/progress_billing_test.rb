@@ -786,7 +786,10 @@ class ProgressBillingTest < ActiveSupport::TestCase
             net = invoice.send(:net_by_line)
             # A charge-back is taxed at the rates its discount came off (owner, 2026-11-24).
             backs = invoice.quote_discount_parts.select { !_1["key"] && !_1["owed"] }.flat_map { BillingLedger.rates_from(_1["rates"]) }
-            expected = (invoice.tax_rate_list | backs).sum do |rate|
+            # Only the rates of what it bills: an invoice for untaxed work alone charges no tax, even with
+            # a cent of rounding left by a void before it (the next taxed one takes it).
+            billed_rates = net.keys.flat_map { invoice.send(:rates_for, _1) } | invoice.credits.select(&:pre_tax?).flat_map(&:tax_rate_list)
+            expected = (billed_rates | backs).sum do |rate|
               back = invoice.quote_discount_parts.select { !_1["key"] && !_1["owed"] && BillingLedger.rates_from(_1["rates"]).include?(rate) }.sum { _1["cents"].to_i }
               base = net.sum { |line, cents| invoice.send(:rates_for, line).include?(rate) ? cents : 0 } - back -
                      invoice.credits.select { _1.pre_tax? && _1.tax_rate_list.include?(rate) }.sum(&:amount_cents)
