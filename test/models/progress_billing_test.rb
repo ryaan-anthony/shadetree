@@ -684,6 +684,8 @@ class ProgressBillingTest < ActiveSupport::TestCase
           unless as_business(@business) { progress_sent.last.reload.credited_later? }
             voided = progress_sent.pop
             as_business(@business) { voided.reload.void!(reason: "Wrong", by: @owner) }
+            # What was over-billed may have been on it.
+            over, rates_over = as_business(@business) { BillingLedger.for(final.reload).then { |l| [ l.over_billed_cents, l.over_billed.flat_map { l.rates_of(_1) }.uniq ] } }
           end
           stored = as_business(@business) { final.reload.then { [ _1.quote_discount_share_cents, _1.quote_discount_parts, _1.credits.map(&:amount_cents) ] } }
           fresh = as_business(@business) { final.reload.tap(&:save!).reload.then { [ _1.quote_discount_share_cents, _1.quote_discount_parts, _1.credits.map(&:amount_cents) ] } }
