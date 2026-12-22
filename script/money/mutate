@@ -1,0 +1,81 @@
+#!/usr/bin/env ruby
+# Breaks the money code in known ways (script/money/mutations.rb), one at a time, and checks that
+# the tests notice. A mutation the tests miss is a gap: add the test that would have caught it.
+#
+#   script/money/mutate              every mutation
+#   script/money/mutate L02 P05      these
+#   script/money/mutate --check      only that each still applies to the code (quick, no Rails)
+#   SHARD=1/8 script/money/mutate    the first of eight parts
+#
+# Caught means a test failed. A mutation that stops the tests from running at all (a syntax error, no
+# database, a timeout) proves nothing, and fails the run as broken.
+#
+# It edits the files in place and puts them back, so it won't start on a file with changes you
+# haven't committed.
+require_relative "mutations"
+require "open3"
+require "timeout"
+
+Encoding.default_external = Encoding::UTF_8
+Dir.chdir(File.expand_path("../..", __dir__))
+
+# Quick and pointed first: most mutations stop at the first failure.
+TESTS = %w[test/models/money_test.rb test/models/pricing test/models/quote_discount_plan_test.rb test/models/deposits_test.rb
+           test/models/job_deposits_test.rb test/models/quote_change_order_figures_test.rb test/models/quote_change_order_test.rb
+           test/models/quote_progress_test.rb test/models/money_flow_test.rb test/models/progress_billing_test.rb].freeze
+
+stale = MUTATIONS.reject { |_, file, find, _| File.read(file).scan(find).one? }
+abort "Stale: #{stale.map(&:first).join(", ")}. Each one's text must occur once in its file: update script/money/mutations.rb." if stale.any?
+abort "Two mutations share an id." if MUTATIONS.map(&:first).uniq.size != MUTATIONS.size
+(puts "#{MUTATIONS.size} mutations apply."; exit) if ARGV == [ "--check" ]
+
+chosen = ARGV.any? ? MUTATIONS.select { ARGV.include?(_1.first) } : MUTATIONS
+if ENV["SHARD"]
+  part, parts = ENV["SHARD"].split("/").map { Integer(_1) }
+  abort "SHARD is like 1/8." unless part.between?(1, parts)
+  chosen = chosen.each_slice(parts).filter_map { _1[part - 1] }
+end
+unknown = ARGV - MUTATIONS.map(&:first)
+abort "No such mutation: #{unknown.join(", ")}." if unknown.any?
+
+changed, = Open3.capture2("git", "status", "--porcelain", "--", *chosen.map { _1[1] }.uniq)
+abort "Commit or stash these first:\n#{changed}" unless changed.empty?
+
+# [:passed, :failed or :broken, output]. One file at a time, stopping at the first failure.
+def run_tests
+  env = { "RAILS_ENV" => "test", "COVERAGE" => "false", "PARALLEL_WORKERS" => "1" }
+  TESTS.each do |test|
+    out, status = Open3.capture2e(env, "timeout", "--foreground", "900", "bin/rails", "test", "--fail-fast", test)
+    next if status.success?
+
+    ran = out[/^\d+ runs, .*/]
+    return [ ran && !ran.include?(" 0 failures, 0 errors") && !out.match?(/SyntaxError|NameError|NoMethodError|PG::ConnectionBad/) ? :failed : :broken, out ]
+  end
+  [ :passed, "" ]
+end
+
+result, out = run_tests
+abort "The tests fail before anything is changed:\n#{out}" unless result == :passed
+
+results = chosen.to_h do |id, file, find, replace|
+  original = File.read(file)
+  begin
+    File.write(file, original.sub(find) { replace })
+    result, out = run_tests
+  ensure
+    File.write(file, original)
+  end
+  puts "#{id} #{{ passed: "MISSED", failed: "caught by #{out[/^[A-Z][\w:]*Test#\S+/]}", broken: "BROKEN" }[result]}  #{file}: #{find}"
+  puts out.lines.last(40).join if result == :broken
+  $stdout.flush
+  [ id, result ]
+end
+
+missed, broken = %i[passed broken].map { |kind| chosen.select { results[_1.first] == kind } }
+gaps, missed = missed.partition { KNOWN_GAPS.include?(_1.first) }
+closed = chosen.map(&:first).select { KNOWN_GAPS.include?(_1) && results[_1] == :failed }
+puts "#{results.values.count(:failed)} of #{chosen.size} caught.#{" Known gaps: #{gaps.map(&:first).join(", ")}." if gaps.any?}#{" Caught now, so take off KNOWN_GAPS: #{closed.join(", ")}." if closed.any?}"
+if (summary = ENV["GITHUB_STEP_SUMMARY"])
+  File.write(summary, "#{results.values.count(:failed)} of #{chosen.size} mutations caught.\n\n#{(missed + gaps + broken).map { |id, file, find, replace| "- **#{id}** #{results[id] == :broken ? "broken" : (KNOWN_GAPS.include?(id) ? "known gap" : "missed")}, `#{file}`: `#{find}` → `#{replace}`" }.join("\n")}\n", mode: "a")
+end
+abort "#{"The tests miss #{missed.map(&:first).join(", ")}. " if missed.any?}#{"Broken, so nothing was tested: #{broken.map(&:first).join(", ")}." if broken.any?}" if missed.any? || broken.any?

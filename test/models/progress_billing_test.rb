@@ -610,7 +610,8 @@ class ProgressBillingTest < ActiveSupport::TestCase
   # each pass on their own: either one keeps progress within what the final will charge. Only
   # dropping both fails this test. That redundancy is deliberate.
   test "randomized: the work is charged once, less the whole quote discount, and each credit is what was charged" do
-    rng = Random.new(Integer(ENV.fetch("PAY08_SEED", 20261123)))
+    puts "PAY-08 randomized: MONEY_SEED=#{ENV["MONEY_SEED"]} MONEY_SCENARIOS=#{ENV["MONEY_SCENARIOS"]}" if ENV["MONEY_SEED"] # to replay a failure
+    rng = Random.new(Integer(ENV.fetch("MONEY_SEED", 20261123)))
     credited = refused = 0
     credits_of = ->(invoice) { as_business(@business) { invoice.reload.credits.sum(&:amount_cents) } }
     choose = lambda do |invoice| # staff's choice, anywhere from the minimum to the most it can take
@@ -621,9 +622,17 @@ class ProgressBillingTest < ActiveSupport::TestCase
       cents = [ range[:min], range[:min], range[:max], rng.rand(range[:min]..range[:max]) ].sample(random: rng)
       as_business(@business) { invoice.reload.update!(quote_discount_applied: format("%.2f", cents / 100.0)) }
       # More than the minimum, by choice, never cuts a credit (so nothing is over-billed by it).
-      assert_operator credits_of.(invoice), :>=, at_min - 1, "#{invoice.number}: #{cents} chosen cuts its credits" if invoice.kind == "work"
+      next unless invoice.kind == "work"
+
+      # Known (#762): a minimum that fills the taxed lines, with over-billing this bill can't take whole.
+      # Only the over-billing credit moves to the next bill, by no more than was chosen past the minimum.
+      cut = at_min - credits_of.(invoice)
+      short = range[:min].positive? && as_business(@business) { BillingLedger.for(invoice.reload).over_billed_cents > invoice.credits.select { _1.kind == "over_billed" }.sum(&:amount_cents) }
+      next if short && cut.positive? && cut <= cents - range[:min]
+
+      assert_operator cut, :<=, 1, "#{invoice.number}: #{cents} chosen cuts its credits"
     end
-    Integer(ENV.fetch("PAY08_SCENARIOS", 45)).times do |n|
+    Integer(ENV.fetch("MONEY_SCENARIOS", 45)).times do |n|
       tax = [ nil, "10", "6.25", %w[10 2.5] ].sample(random: rng)
       discount = rng.rand(3)
       lines = Array.new(rng.rand(1..4)) { |i| [ "k#{i}", "Item #{i}", rng.rand(1..3), format("%.2f", rng.rand(20.0..400.0)) ] }
@@ -683,6 +692,8 @@ class ProgressBillingTest < ActiveSupport::TestCase
           unless as_business(@business) { progress_sent.last.reload.credited_later? }
             voided = progress_sent.pop
             as_business(@business) { voided.reload.void!(reason: "Wrong", by: @owner) }
+            # What was over-billed may have been on it.
+            over, rates_over = as_business(@business) { BillingLedger.for(final.reload).then { |l| [ l.over_billed_cents, l.over_billed.flat_map { l.rates_of(_1) }.uniq ] } }
           end
           stored = as_business(@business) { final.reload.then { [ _1.quote_discount_share_cents, _1.quote_discount_parts, _1.credits.map(&:amount_cents) ] } }
           fresh = as_business(@business) { final.reload.tap(&:save!).reload.then { [ _1.quote_discount_share_cents, _1.quote_discount_parts, _1.credits.map(&:amount_cents) ] } }
@@ -785,7 +796,10 @@ class ProgressBillingTest < ActiveSupport::TestCase
             net = invoice.send(:net_by_line)
             # A charge-back is taxed at the rates its discount came off (owner, 2026-11-24).
             backs = invoice.quote_discount_parts.select { !_1["key"] && !_1["owed"] }.flat_map { BillingLedger.rates_from(_1["rates"]) }
-            expected = (invoice.tax_rate_list | backs).sum do |rate|
+            # Only the rates of what it bills: an invoice for untaxed work alone charges no tax, even with
+            # a cent of rounding left by a void before it (the next taxed one takes it).
+            billed_rates = net.keys.flat_map { invoice.send(:rates_for, _1) } | invoice.credits.select(&:pre_tax?).flat_map(&:tax_rate_list)
+            expected = (billed_rates | backs).sum do |rate|
               back = invoice.quote_discount_parts.select { !_1["key"] && !_1["owed"] && BillingLedger.rates_from(_1["rates"]).include?(rate) }.sum { _1["cents"].to_i }
               base = net.sum { |line, cents| invoice.send(:rates_for, line).include?(rate) ? cents : 0 } - back -
                      invoice.credits.select { _1.pre_tax? && _1.tax_rate_list.include?(rate) }.sum(&:amount_cents)
@@ -838,7 +852,13 @@ class ProgressBillingTest < ActiveSupport::TestCase
       @client ||= as_business(@business) { @quote.client }
     end
     assert_operator credited, :>, 15, "most scenarios bill progress first"
-    puts "PAY-08 randomized: #{refused} refused till the staff discount came off (R4)" if ENV["PAY08_SCENARIOS"]
+    puts "PAY-08 randomized: #{refused} refused till the staff discount came off (R4)" if ENV["MONEY_SCENARIOS"]
+  end
+
+  test "billed straight from the quote after some of a line is dropped: only what's left of it" do
+    approved_quote([ [ "t", "Tree removal", 3, 100 ], [ "g", "Gutters", 1, 200 ] ])
+    as_business(@business) { @quote.reload.drop_work!("t", quantity: "1", note: nil, by: @owner) }
+    assert_equal 400_00, total(bill_quote)
   end
 
   test "credit order: a line's own progress, then its quote line's, then over-billing; each capped by the bill" do

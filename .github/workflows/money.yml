@@ -1,0 +1,139 @@
+name: Money checks
+
+# The deep checks of pricing and billing, too slow for every PR (AGENTS.md, Money checks): thousands
+# of random scenarios with new seeds, and the known ways to break the code (script/money/mutations.rb).
+# Runs when money code changes, every night on main, and on demand.
+on:
+  pull_request:
+    paths:
+      - app/models/money.rb
+      - app/models/pricing/**
+      - app/models/billing_ledger.rb
+      - app/models/catalog_item.rb
+      - app/models/concerns/billing_credits.rb
+      - app/models/concerns/built_document.rb
+      - app/models/concerns/deposit_invoice.rb
+      - app/models/concerns/document_line.rb
+      - app/models/concerns/has_discount.rb
+      - app/models/concerns/has_money.rb
+      - app/models/concerns/priced_document.rb
+      - app/models/invoice*.rb
+      - app/models/job_claim.rb
+      - app/models/job_deposits.rb
+      - app/models/job_line_item.rb
+      - app/models/kept_prices.rb
+      - app/models/location_price.rb
+      - app/models/payment.rb
+      - app/models/quote_deposits.rb
+      - app/models/quote_discount_plan.rb
+      - app/models/quote_line_item.rb
+      - app/models/quote_progress.rb
+      - app/models/quote_value.rb
+      - app/models/quote_work.rb
+      - app/models/quote_change_order*.rb
+      - app/models/tax_rate.rb
+      - app/models/work_billing.rb
+      - test/models/money_test.rb
+      - test/models/money_flow_test.rb
+      - test/models/progress_billing_test.rb
+      - test/models/deposits_test.rb
+      - test/models/job_deposits_test.rb
+      - test/models/quote_discount_plan_test.rb
+      - test/models/quote_progress_test.rb
+      - test/models/quote_change_order*_test.rb
+      - test/models/pricing/**
+      - script/money/**
+      - .github/workflows/money.yml
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Seed to replay (blank for a new one)
+        default: ""
+      scenarios:
+        description: Scenarios of each kind, over the six parts
+        default: "2500"
+
+concurrency:
+  group: money-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  RAILS_ENV: test
+  DATABASE_URL: postgres://postgres:postgres@localhost:5432/shadetree_test
+  COVERAGE: "false"
+
+# Six parts of each at a time leaves runners for CI (20 run at once).
+jobs:
+  scenarios:
+    name: Scenarios (${{ matrix.part }}/6)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ 1, 2, 3, 4, 5, 6 ]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: [ "5432:5432" ]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+      - name: Prepare database
+        run: bin/rails db:test:prepare
+      - name: Pick the seed
+        env:
+          SEED: ${{ inputs.seed }}
+          SCENARIOS: ${{ inputs.scenarios || '2500' }}
+          PART: ${{ matrix.part }}
+        run: |
+          [[ "$SEED" =~ ^([1-9][0-9]{0,14})?$ && "$SCENARIOS" =~ ^[1-9][0-9]{0,4}$ ]] || { echo "::error::The seed and scenarios are whole numbers, 1 or more."; exit 1; }
+          # Each part has its own seed: the one given (or a new one), plus 0 to 5. A re-run repeats it.
+          echo "MONEY_SEED=$(( ${SEED:-${GITHUB_RUN_ID}0} + PART - 1 ))" >> "$GITHUB_ENV"
+          echo "MONEY_SCENARIOS=$(( (SCENARIOS + 5) / 6 ))" >> "$GITHUB_ENV"
+      - name: Walk the whole flow, request to last payment
+        run: |
+          echo "Seed $MONEY_SEED, $MONEY_SCENARIOS scenarios of each kind" | tee -a "$GITHUB_STEP_SUMMARY"
+          bin/rails test test/models/money_flow_test.rb
+      - name: Progress billing, credits and the quote's discount
+        if: success() || failure()
+        run: bin/rails test test/models/progress_billing_test.rb -i /randomized/
+
+  mutations:
+    name: Mutations (${{ matrix.part }}/6)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ 1, 2, 3, 4, 5, 6 ]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: [ "5432:5432" ]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+      - name: Prepare database
+        run: bin/rails db:test:prepare
+      - name: Break the money code, one way at a time
+        run: SHARD=${{ matrix.part }}/6 script/money/mutate

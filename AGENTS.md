@@ -48,6 +48,22 @@ It doesn't push changes, checks each claim against the source, and says what it 
 **Should fix or decide** and **Minor**, each with file:line and a suggested fix, plus a short note
 of what it checked and found fine.
 
+## Money checks
+
+Run these after any major change to how something is priced, billed, credited or paid. They're too
+slow for every PR, so they have their own workflow, **Money checks**
+([money.yml](.github/workflows/money.yml)): it starts by itself on a PR that touches the money code,
+runs nightly on `main`, and can be started from the Actions tab (`gh workflow run money.yml --ref <branch>`).
+
+- **Scenarios:** 2,500 random walks from request to last payment (`money_flow_test.rb`) and 2,500 of
+  progress billing (`progress_billing_test.rb`), with a new seed each run. A failure prints the line
+  that replays it. Fix the cause, and add that case as an ordinary test.
+- **Mutations:** `script/money/mutate` breaks the code in each known way
+  (`script/money/mutations.rb`) and fails if the tests don't notice. New money rule: add the change
+  that would break it. A mutation reported stale: update it to the new code.
+
+CI's Tests job runs the same scenarios with a fixed seed, only a few of them.
+
 ## Non-negotiables
 
 See `docs/plans/00-vision.md` → Cross-cutting requirements.

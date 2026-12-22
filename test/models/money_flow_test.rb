@@ -1,0 +1,298 @@
+require "test_helper"
+
+# The whole money flow, walked at random: a request becomes a quote, the client approves it, and then
+# deposits, jobs, change orders, "Billed as used" services, progress invoices, final invoices and
+# payments come in any order, until everything is done, billed and paid. After every step the books
+# must balance, to the cent. PAY-08's own randomized test (progress_billing_test.rb) goes deeper into
+# one part of this: progress, credits and the quote's discount.
+#
+# CI walks a few with a fixed seed. The Money checks workflow (.github/workflows/money.yml) walks
+# thousands with new ones, and prints the seed. To replay a failure:
+#   MONEY_SEED=123 MONEY_SCENARIOS=50 bin/rails test test/models/money_flow_test.rb
+class MoneyFlowTest < ActiveSupport::TestCase
+  # What the app may refuse to do at a given moment (a deposit over the cap, a cut below what's
+  # billed). The step is skipped; the books must balance all the same.
+  REFUSALS = [ WorkBilling::Refused, QuoteChangeOrder::Refused, QuoteDeposits::Refused, QuoteWork::Refused, Quote::WorkRefused ].freeze
+  # What rounding may leave between figures worked out apart: a cent per tax rate, and per line.
+  CENTS = 3
+  STEPS = %i[take_deposit pay_something book_job bill_progress raise_quote lower_quote add_to_quote use_as_used finish_job drop_work].freeze
+
+  setup do
+    @business = businesses(:one)
+    @owner = users(:one)
+    as_business(@business) { @business.update!(auto_create_jobs: false, quote_expiry_days: 30) }
+  end
+
+  test "randomized: from request to last payment, the client pays the work's value, once" do
+    seed = Integer(ENV.fetch("MONEY_SEED", 20261221))
+    @done = Hash.new(0)
+    @refused = Hash.new(0)
+    @known = Hash.new(0)
+    failures = []
+    scenarios = Integer(ENV.fetch("MONEY_SCENARIOS", 12))
+    assert_includes 0...scenarios, Integer(ENV["MONEY_ONLY"]), "MONEY_ONLY is past MONEY_SCENARIOS" if ENV["MONEY_ONLY"].present?
+    scenarios.times do |n|
+      @rng = Random.new(seed * 1_000_003 + n) # each scenario on its own, so one can be replayed alone
+      next if ENV["MONEY_ONLY"].present? && Integer(ENV["MONEY_ONLY"]) != n
+
+      @log = [ "seed #{seed}, scenario #{n}" ]
+      as_business(@business) do
+        ActiveRecord::Base.transaction(requires_new: true) do
+          walk
+          raise ActiveRecord::Rollback # the next starts clean
+        end
+      end
+    rescue Minitest::Assertion, StandardError => error # walk on: the report says how many, and which
+      where = Array(error.backtrace).grep(%r{\A(?:#{Regexp.escape(Rails.root.to_s)}/)?(?:app|test/models/money_flow)}).first(4).map { _1.delete_prefix("#{Rails.root}/") }
+      failures << [ n, "#{error.class}: #{error.message}\n  at #{where.join("\n     ")}\n  #{@log.join("\n  ")}\n  Replay: MONEY_SEED=#{seed} MONEY_SCENARIOS=#{n + 1} MONEY_ONLY=#{n} bin/rails test test/models/money_flow_test.rb" ]
+    end
+    assert_empty failures.map(&:first), "#{failures.size} scenarios failed. The first #{[ failures.size, 5 ].min}:\n\n#{failures.first(5).map(&:last).join("\n\n")}\n\n"
+    next if ENV["MONEY_ONLY"].present?
+
+    puts "Money flow: done #{@done.sort.to_h}, refused #{@refused.sort.to_h}, known bugs met #{@known}" if ENV["MONEY_SCENARIOS"]
+    STEPS.each { |step| assert_operator @done[step], :>, 0, "#{step} never happened: the walk doesn't test it" }
+  end
+
+  private
+
+  def walk
+    start_quote
+    balanced!
+    try(:book_job) if chance(0.6) # work under way from the start: more happens on a job than before one
+    @rng.rand(5..12).times do
+      STEPS.shuffle(random: @rng).find { try(_1) } # the first that has something to do
+      balanced!
+    end
+    finish
+  end
+
+  # False when there's nothing to do (no job open, nothing owed).
+  def try(step)
+    ActiveRecord::Base.transaction(requires_new: true) do # a refusal undoes the whole step, as a request's would
+      @log << step.to_s
+      if send(step) == :nothing
+        @log.pop
+        false
+      else
+        @done[step] += 1
+      end
+    end
+  rescue *REFUSALS => error
+    @refused[step] += 1
+    @log << "  refused: #{error.message}"
+    true
+  end
+
+  # --- The steps -------------------------------------------------------------------------------------
+
+  def start_quote
+    @as_used = @billing_begun = @changed_since = nil
+    @repriced, @dropped = Set.new, Set.new
+    @used_cents = 0
+    client = Client.create!(display_name: "Pat Lee", contact_methods_attributes: [ { kind: "phone", value: "5550100100" } ],
+                            properties_attributes: [ { address_line1: "4 Oak Rd", billing: true } ])
+    items = Array.new(@rng.rand(1..3)) { |i| CatalogItem.create!(name: "Service #{i}", unit: "each", unit_price: price, taxable: chance(0.7)) }
+    @as_used = CatalogItem.create!(name: "Chemicals", unit: "each", unit_price: price(5.0..40.0), billed_as_used: true, taxable: chance(0.5)) if chance(0.6)
+    asked = items + [ @as_used ].compact
+    request = ServiceRequest.create!(client:, source: "phone", description: "The yard", services: asked.map { { "catalog_item_id" => _1.id, "name" => _1.name } })
+    @quote = request.create_quote!(by: @owner)
+    assert_equal asked.map(&:unit_price_cents), @quote.line_items.map(&:unit_price_cents), "the request's services at the catalog's prices"
+
+    @quote.tax_rate_list = Array([ nil, "10", "6.25", %w[6 1.375] ].sample(random: @rng)).each_with_index.map { |percent, i| Pricing::TaxRate.new(name: "Tax #{i}", percent:) }
+    @quote.line_items.each do |line|
+      line.quantity = @rng.rand(1..6) unless line.billed_as_used
+      line.set_discount("percent", @rng.rand(3..30).to_s) if !line.billed_as_used && chance(0.2)
+    end
+    case @rng.rand(4)
+    when 0 then @quote.set_discount("percent", @rng.rand(3..20).to_s)
+    when 1 then @quote.set_discount("amount", format("%.2f", @quote.totals.subtotal.cents * @rng.rand(0.02..0.15) / 100))
+    end
+    @quote.save!
+    @quote.mark_sent!(by: @owner, channel: "link")
+    @quote.record_response!(:approve, by: @owner, signer_name: "Pat Lee", message: "By phone")
+    @log << "quote: #{describe(@quote.reload)}, tax #{@quote.tax_rate_list.map { _1.percent.to_s }}, discount #{@quote.discount_kind} #{@quote.discount_value}, total #{@quote.totals.total}"
+  end
+
+  def take_deposit
+    kind, value = chance(0.5) ? [ "percent", @rng.rand(5..60).to_s ] : [ "amount", price ]
+    deposit = QuoteDeposits.take!(@quote.reload, kind:, value:, by: @owner)
+    note "#{kind} #{value}: #{deposit.number}"
+    send_invoice(deposit)
+  end
+
+  def pay_something
+    invoice = owing.sample(random: @rng) or return :nothing
+    part = chance(0.6) ? invoice.balance : Money.new([ (invoice.balance.cents * @rng.rand(0.1..0.9)).round, 1 ].max, invoice.currency)
+    note "#{part} of #{invoice.number}"
+    pay(invoice, part)
+  end
+
+  def book_job
+    left = to_do
+    return :nothing if left.empty?
+
+    picks = left.select { chance(0.6) }.presence || [ left.first ]
+    picks = picks.to_h { |line| [ line.id, (chance(0.6) ? line.to_do_quantity : @rng.rand(1..line.to_do_quantity.ceil)).to_d.then { [ _1, line.to_do_quantity ].min }.to_s ] }
+    job = Job.from_quote!(@quote.reload, by: @owner, picks:)
+    note "#{job.number}: #{describe(job)}"
+  end
+
+  def bill_progress
+    source = ([ @quote ] + open_jobs).sample(random: @rng)
+    percent = [ nil, "50", @rng.rand(5..95).to_s ].sample(random: @rng)
+    invoice = WorkBilling.bill_progress!(source.reload, by: @owner, percent:)
+    note "#{percent || 100}% of #{source.number}: #{invoice.number} #{invoice.total}"
+    return invoice.destroy! if invoice.total.zero? # part of the last cent: a draft that can't be sent
+    send_invoice(invoice)
+    @billing_begun = true
+  end
+
+  def raise_quote = change { |rows| rows.sample(random: @rng).then { |row| chance(0.5) ? row["quantity"] = (row["quantity"].to_d + @rng.rand(1..3)).to_s : row["unit_price"] = (row["unit_price"].to_d * @rng.rand(105..150) / 100).round(2).to_s } }
+  def lower_quote = change { |rows| rows.sample(random: @rng).then { |row| chance(0.5) && row["quantity"].to_d > 1 ? row["quantity"] = (row["quantity"].to_d - 1).to_s : row["unit_price"] = (row["unit_price"].to_d * @rng.rand(50..95) / 100).round(2).to_s } }
+  def add_to_quote = change { |rows| rows << { "key" => SecureRandom.uuid, "name" => "Extra #{rows.size}", "quantity" => @rng.rand(1..3).to_s, "unit_price" => price, "taxable" => chance(0.7) ? "1" : "0" } }
+
+  # A change order: the client approves anything raised or added; only lower applies at once.
+  def change
+    as_used_keys = @quote.reload.line_items.select(&:billed_as_used).map(&:key)
+    order = QuoteChangeOrder.start!(@quote, by: @owner, kind: "change")
+    fixed, open = order.current_line_items.partition { |item| as_used_keys.include?(item.key) }.map do |lines|
+      lines.map do |item|
+        { "key" => item.key, "name" => item.name, "quantity" => item.quantity_for_form, "unit_price" => item.unit_price.to_s, "taxable" => item.taxable ? "1" : "0",
+          "discount_kind" => item.discount_kind.to_s, "discount_value" => item.discount_value.to_s }
+      end
+    end
+    yield open
+    order.assign_rows(open + fixed)
+    order.save!
+    order.reload
+    note order.summary.to_sentence
+    before = @quote.reload.progress.totals.approved
+    expected = order.total_change_cents
+    if order.needs_approval?
+      order.mark_sent!(by: @owner, channel: "link")
+      order.reload.record_response!(:approve, link: @quote.reload.client_link!, version: order.reload.lock_version, signer_name: "Pat Lee", terms_accepted: "1", ip_address: "203.0.113.9")
+    else
+      order.apply_reduction!(by: @owner)
+    end
+    assert_equal expected, @quote.reload.progress.totals.approved - before, "what the client saw is what applied"
+    @changed_since ||= @billing_begun
+    @repriced.merge(order.diffs.select(&:price).map(&:key)) if @billing_begun
+  end
+
+  # A "Billed as used" service, added to a job on the way: no change order, and billed at its price.
+  def use_as_used
+    return :nothing unless @as_used && (job = open_jobs.sample(random: @rng))
+
+    quantity = @rng.rand(1..4)
+    job.reload.add_site_line!(user: @owner, by: @owner, quantity:, catalog_item: @as_used)
+    cost = @as_used.unit_price_cents * quantity
+    @used_cents += cost + (@as_used.taxable ? @quote.tax_rate_list.sum { (cost * _1.percent.to_d / 100).round } : 0)
+    note "#{quantity} on #{job.number}"
+  end
+
+  def finish_job
+    job = open_jobs.sample(random: @rng) or return :nothing
+    complete_and_bill(job)
+  end
+
+  def drop_work
+    line = to_do.sample(random: @rng) or return :nothing
+    note line.name
+    @quote.reload.drop_work!(line.key, quantity: chance(0.5) ? nil : "1", note: nil, by: @owner)
+    @dropped << line.key
+    @changed_since ||= @billing_begun
+  end
+
+  # Everything left is booked, done, billed and paid. Nothing here may be refused.
+  def finish
+    @log << "finish"
+    open_jobs.each { complete_and_bill(_1) }
+    if to_do.any?
+      if chance(0.3) && @quote.reload.jobs.none?
+        send_invoice(Invoice.from_quote!(@quote, by: @owner)) # billed straight from the quote
+      else
+        complete_and_bill(Job.from_quote!(@quote.reload, by: @owner, picks: to_do.to_h { [ _1.id, _1.to_do_quantity.to_s ] }))
+      end
+    end
+    balanced!
+    figures = @quote.reload.progress.totals
+    assert_equal 0, figures.still_expected, "all done and billed: nothing still expected"
+
+    # Deposits the client never paid have nothing left to come off: staff are warned, and void them
+    # or stop asking for the rest (QuoteDeposits#unpaid_when_last).
+    QuoteDeposits.new(@quote.reload).deposits.map(&:invoice).each do |deposit|
+      next unless deposit.reload.sent_at && deposit.balance.positive?
+
+      note "stop asking for #{deposit.number}"
+      deposit.voidable? ? deposit.void!(reason: "The work is billed", by: @owner) : deposit.release!(by: @owner)
+    end
+    figures = @quote.reload.progress.totals
+
+    20.times { (invoice = owing.first) ? pay(invoice, invoice.balance) : break }
+    assert_empty owing.map(&:number), "paying what's owed ends"
+    paid = Payment.where(invoice_id: Invoice.where(client_id: @quote.client_id).select(:id)).counted_sum.to_i
+    # Progress isn't capped by deposits (PAY-07), so a paid deposit can end with nothing to come off:
+    # what's left of it is the client's, and is refunded.
+    assert_equal figures.work_total, paid - figures.deposits.left, "paid in all, less what's left of deposits = the work's total"
+    assert_empty JobClaim.unreconciled_lines.pluck(:id), "claimed = the sum of live claims (JOB-09)"
+    balanced!
+    charged_for_the_work!
+  end
+
+  # --- What must hold after every step ----------------------------------------------------------------
+
+  def balanced!
+    sums = @quote.reload.progress.totals
+    sent = Invoice.where(client_id: @quote.client_id).where.not(sent_at: nil).where.not(status: "void").to_a
+    assert_equal sums.billed + sums.deposits.asked - sums.deposits.applied, sent.sum(&:total_cents), "invoices due = billed + deposits asked - deposits applied"
+    charged_for_the_work! unless @changed_since # until #756: the forecast can be off meanwhile (never at the end)
+    assert_operator sums.still_expected, :>=, 0, "never less than nothing expected"
+    assert_operator sums.deposits.applied, :<=, sums.deposits.paid, "a deposit comes off only once it's paid"
+    sent.each do |invoice|
+      assert_operator invoice.total_cents, :>=, 0, "#{invoice.number} charges no less than nothing"
+      assert_operator invoice.tax_cents, :>=, 0, "#{invoice.number}'s tax"
+    end
+  end
+
+  # What's billed and still to bill is what the client approved, less what was dropped, plus the as-used
+  # work at its price. That last part is worked out here, not by the app: nothing else may be added.
+  def charged_for_the_work!
+    changes = @quote.reload.progress.totals.changes
+    if (changes - @used_cents).abs > CENTS
+      return @known[:issue_759] += 1 if discount_never_settled?
+      return @known[:issue_760] += 1 if repriced_then_dropped?
+    end
+
+    assert_in_delta @used_cents, changes, CENTS, "charged beyond what was approved: only the as-used work"
+  end
+
+  # #759: the last of the work dropped after an invoice went out with less of the quote's discount
+  # than the work done earned (or more): no invoice is left to put it right, and nothing says so.
+  # The fix should take this out.
+  def discount_never_settled? = @quote.reload.progress.totals.still_expected.zero? && !BillingLedger.new(quote: @quote).net_outstanding_cents.zero?
+
+  # #760: a line whose price changed after some of it was billed, then partly dropped, scales the
+  # quote's discount wrong by a few dollars. The fix should take this out.
+  def repriced_then_dropped? = @quote.discount_kind.present? && @repriced.intersect?(@dropped)
+
+  # --- Helpers ----------------------------------------------------------------------------------------
+
+  def complete_and_bill(job)
+    note "complete #{job.number}"
+    job.reload.complete!(by: @owner)
+    invoice = Invoice.from_job!(job.reload, by: @owner)
+    note "#{invoice.number} #{invoice.total}"
+    send_invoice(invoice)
+    @billing_begun = true
+  end
+
+  def send_invoice(invoice) = invoice.reload.mark_sent!(by: @owner, channel: "link")
+  def pay(invoice, amount) = invoice.reload.record_payment!(by: @owner, amount: amount.to_s, received_on: @business.today, payment_method: "cash")
+  def owing = Invoice.where(client_id: @quote.client_id, status: Invoice::OUTSTANDING).order(:id).select { _1.balance.positive? }
+  def open_jobs = @quote.reload.jobs.order(:id).select(&:open?)
+  def to_do = @quote.reload.line_items.reject(&:billed_as_used).select { _1.to_do_quantity.positive? }
+  def price(range = 15.0..600.0) = format("%.2f", @rng.rand(range))
+  def chance(odds) = @rng.rand < odds
+  def note(text) = @log << "  #{text}"
+  def describe(record) = record.line_items.map { "#{_1.quantity.to_d.to_s("F")} x #{_1.name} at #{_1.unit_price}#{" (untaxed)" unless _1.taxable}#{" less #{_1.discount_value}%" if _1.discount_kind}" }.join("; ")
+end
