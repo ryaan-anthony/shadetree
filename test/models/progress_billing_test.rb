@@ -783,7 +783,10 @@ class ProgressBillingTest < ActiveSupport::TestCase
       # billed early, at whatever discount; over-billing left over would show here.
       worth = as_business(@business) { finals.sum { _1.totals(credits: false).then { |t| (t.subtotal - t.discount).cents } } }
       over_billed = as_business(@business) { ledger.over_billed_cents }
-      assert_operator over_billed, :<=, slack, "scenario #{n}: nothing over-billed without a staff discount or less work done" unless staff_off || shortfall
+      # A percent line split over two jobs rounds once, over both: the second's final can come to a cent
+      # less than its progress billed (as "charges no more than its final" allows below).
+      odd_cent = split && line_percents.key?("k0") ? 1 : 0
+      assert_operator over_billed, :<=, slack + odd_cent, "scenario #{n}: nothing over-billed without a staff discount or less work done" unless staff_off || shortfall
       worth += over_billed
       paid = invoices.sum { inclusive ? _1.total_cents : _1.total_cents - _1.tax_cents }
       assert_in_delta worth, paid, slack, "scenario #{n}: the work's value, less the discounts, before tax"
