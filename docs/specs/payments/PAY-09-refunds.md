@@ -23,42 +23,42 @@ was for, and only that decision changes what's due or what a quote owes the clie
 
 ## Acceptance criteria
 
-- [ ] **Record a refund** on a recorded payment takes an amount, date, reason and what it was for. The
+- [x] **Record a refund** on a recorded payment takes an amount, date, reason and what it was for. The
       payment keeps its amount; changing or deleting one is only for fixing a mistake.
-- [ ] A refund the payment provider reports goes on the payment and invoice its charge belongs to,
+- [x] A refund the payment provider reports goes on the payment and invoice its charge belongs to,
       never by guessing from the client, amount or quote. A charge that isn't for one of our invoices
       is ignored, as now. One that comes before its payment is retried.
-- [ ] That refund is **Needs review** until a person decides, even if the quote owes the client exactly
+- [x] That refund is **Needs review** until a person decides, even if the quote owes the client exactly
       that much. The team is notified, and the invoice and Home show a review card with the amount,
       date, invoice and what its quote owes the client.
-- [ ] While any of it needs review the invoice isn't overdue or in overdue totals, no reminder goes
+- [x] While any of it needs review the invoice isn't overdue or in overdue totals, no reminder goes
       out for it (one already scheduled is skipped), and the client's page shows the refund with
       nothing to pay for it. The client's other invoices keep their reminders.
-- [ ] The card offers, for all or part of the refund:
+- [x] The card offers, for all or part of the refund:
       - **It was owed back**: makes a credit on this invoice for that amount. It lowers what's due,
         and what the quote shows as Owed to the client.
       - **They still owe it**: no credit; the quote is unchanged. The amount is due again, so it asks
         for a new due date, and reminders start from that date.
       - **It's part of a dispute**: no credit; it's marked so. A dispute the provider reports is
         already on the payment, so the card says so rather than asking.
-- [ ] Nothing else changes what a quote owes. Each decision records who, when and why, on the
+- [x] Nothing else changes what a quote owes. Each decision records who, when and why, on the
       invoice's history and the client's timeline.
-- [ ] Due = total − credits − (collected − refunded), never below zero, everywhere: statuses, filters,
+- [x] Due = total − credits − (collected − refunded), never below zero, everywhere: statuses, filters,
       totals, Home, reminders, the client's page and PDF, receipts and the export.
-- [ ] A decision can be **reversed** with a reason. If money is due again it asks for a new due date,
+- [x] A decision can be **reversed** with a reason. If money is due again it asks for a new due date,
       and reminders start from that date. Nothing earlier is edited or removed.
-- [ ] A refund the provider reports as failed is marked failed and its credit reversed.
-- [ ] A **Refunded** or **Partly refunded** badge sits beside the status. The first Paid entry stays in
+- [x] A refund the provider reports as failed is marked failed and its credit reversed.
+- [x] A **Refunded** or **Partly refunded** badge sits beside the status. The first Paid entry stays in
       the history; an invoice with money due never reads Paid.
-- [ ] Each case in cents, on a $1,000 invoice paid once: refunded as owed back, $0 due; that reversed,
+- [x] Each case in cents, on a $1,000 invoice paid once: refunded as owed back, $0 due; that reversed,
       $1,000; paid again on the same invoice, $0; or the refund failed, $0; or the payment bounced
       with no refund, $1,000.
-- [ ] "Refund it to them" on a quote (QTE-09) goes once a credit covers it. The Money checks' random
+- [x] "Refund it to them" on a quote (QTE-09) goes once a credit covers it. The Money checks' random
       walk refunds, reverses and pays again, and the books balance.
-- [ ] Deposits keep PAY-07's rules; a refund of one is never credited to a work invoice by itself.
-- [ ] Roles that can record payments can record, decide and reverse; others can't. Another business's
+- [x] Deposits keep PAY-07's rules; a refund of one is never credited to a work invoice by itself.
+- [x] Roles that can record payments can record, decide and reverse; others can't. Another business's
       refunds aren't found. The card works at 360 px.
-- [ ] Refunds recorded before this keep what's due as it is; none is put up for review.
+- [x] Refunds recorded before this keep what's due as it is; none is put up for review.
 
 ## Out of scope
 
@@ -75,6 +75,10 @@ was for, and only that decision changes what's due or what a quote owes the clie
   button says so: "They still owe it" (owner, 2026-12-22).
 - A refund or dispute pauses reminders for its own invoice only (owner, 2026-12-22).
 
-## Open questions
+## Implementation notes
 
-- None.
+- [ADR 0035](../../adr/0035-refunds-are-entries-people-decide.md). A refund that only gives back an
+  overpayment, or a deposit's money PAY-07 bills back, leaves nothing more to pay, so there's nothing
+  to decide. A failed card refund needs two more events on the webhook ([runbook](../../runbooks/stripe.md)).
+- If work goes back on after its refund was credited, the quote says the refund is more than it owes,
+  and to change it. It isn't changed by itself.

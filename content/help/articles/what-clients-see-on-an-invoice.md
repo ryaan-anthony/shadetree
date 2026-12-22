@@ -60,6 +60,8 @@ When they've paid, record it: see
 - If you revise it, the page says you're updating the invoice, and they'll get the new version at
   the same link. Once you send it, the page and email say "Updated invoice", with the new and old
   total when it changed.
+- If you [refund them](refunds), it lists what they paid, what was refunded, and whether anything is
+  due. While a card refund waits for you to say what it was for, they aren't asked to pay it.
 - If you delete a payment, the page says a payment was removed. If your client had been emailed
   a receipt for it, they're emailed that it was removed, with what's left to pay.
 - The invoice keeps your business details and your client's name and address as they were when

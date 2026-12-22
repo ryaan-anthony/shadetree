@@ -16,6 +16,7 @@ on:
       - app/models/concerns/document_line.rb
       - app/models/concerns/has_discount.rb
       - app/models/concerns/has_money.rb
+      - app/models/concerns/invoice_refunds.rb
       - app/models/concerns/priced_document.rb
       - app/models/invoice*.rb
       - app/models/job_claim.rb
@@ -23,7 +24,9 @@ on:
       - app/models/job_line_item.rb
       - app/models/kept_prices.rb
       - app/models/location_price.rb
+      - app/models/owed_to_client.rb
       - app/models/payment.rb
+      - app/models/refund*.rb
       - app/models/quote_deposits.rb
       - app/models/quote_discount_plan.rb
       - app/models/quote_line_item.rb
@@ -37,6 +40,7 @@ on:
       - test/models/money_flow_test.rb
       - test/models/progress_billing_test.rb
       - test/models/deposits_test.rb
+      - test/models/invoice_refunds_test.rb
       - test/models/job_deposits_test.rb
       - test/models/quote_discount_plan_test.rb
       - test/models/quote_progress_test.rb

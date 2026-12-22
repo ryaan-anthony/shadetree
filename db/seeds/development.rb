@@ -641,7 +641,8 @@ Tenancy.with_business(business) do
       job.complete!(by: owner)
       invoice = Invoice.from_job!(job, by: owner).tap { _1.mark_sent!(by: owner, channel: "link") }
       if outcome == :paid
-        invoice.record_payment!(by: owner, amount: invoice.total, received_on: business.today, payment_method: "check", reference: "1077")
+        payment = invoice.record_payment!(by: owner, amount: invoice.total, received_on: business.today, payment_method: "check", reference: "1077")
+        invoice.reload.record_refund!(payment, by: owner, kind: "owed_back", amount: "15", refunded_on: business.today, reason: "Two windows couldn't be reached") # PAY-09
       else
         invoice.void!(reason: "Billed twice", by: owner)
       end

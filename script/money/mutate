@@ -22,7 +22,7 @@ Dir.chdir(File.expand_path("../..", __dir__))
 # Quick and pointed first: most mutations stop at the first failure.
 TESTS = %w[test/models/money_test.rb test/models/pricing test/models/quote_discount_plan_test.rb test/models/deposits_test.rb
            test/models/job_deposits_test.rb test/models/quote_change_order_figures_test.rb test/models/quote_change_order_test.rb
-           test/models/quote_progress_test.rb test/models/money_flow_test.rb test/models/progress_billing_test.rb].freeze
+           test/models/quote_progress_test.rb test/models/invoice_refunds_test.rb test/models/money_flow_test.rb test/models/progress_billing_test.rb].freeze
 
 stale = MUTATIONS.reject { |_, file, find, _| File.read(file).scan(find).one? }
 abort "Stale: #{stale.map(&:first).join(", ")}. Each one's text must occur once in its file: update script/money/mutations.rb." if stale.any?

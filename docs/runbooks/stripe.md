@@ -133,7 +133,8 @@ a business when `STRIPE_CONNECT_CLIENT_ID` isn't set skips the disconnect.
    `https://<host>/webhooks/stripe/connect` with `account.updated`,
    `account.application.deauthorized`, `checkout.session.completed`,
    `checkout.session.async_payment_succeeded`, `payment_intent.succeeded`, `charge.refunded`,
-   `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`. Put its signing
+   `refund.failed`, `charge.refund.updated`, `charge.dispute.created`, `charge.dispute.updated`,
+   `charge.dispute.closed`. Put its signing
    secret in `STRIPE_CONNECT_WEBHOOK_SECRET`.
 3. In test mode, connect a business, then disconnect it from Settings → Payments, and check the
    account shows as disconnected in Stripe (Connect → Accounts). Accounts Shadetree creates

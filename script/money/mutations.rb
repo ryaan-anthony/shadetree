@@ -5,6 +5,22 @@
 #
 # [ id, file, find, replace ]
 MUTATIONS = [
+  # PAY-09: refunds, what each was for, and the one definition of what's due.
+  [ "F01", "app/models/invoice.rb", "deposit_released_cents.to_i + refund_credit_cents.to_i + refund_review_cents.to_i", "deposit_released_cents.to_i + refund_review_cents.to_i" ],
+  [ "F02", "app/models/invoice.rb", "refund_credit_cents.to_i + refund_review_cents.to_i\n", "refund_credit_cents.to_i\n" ],
+  [ "F03", "app/models/invoice.rb", "\"- invoices.refund_credit_cents - invoices.refund_review_cents, 0)", "\"- invoices.refund_credit_cents, 0)" ],
+  [ "F04", "app/models/concerns/invoice_refunds.rb", ".select(&:owed_back?).sum", ".sum" ],
+  [ "F05", "app/models/concerns/invoice_refunds.rb", "refund.settled_cents = refund.amount_cents - left.clamp(0, refund.amount_cents)", "refund.settled_cents = 0" ],
+  [ "F06", "app/models/concerns/invoice_refunds.rb", "def review_room_cents(refund) = [ refund.undecided_cents, refund_review_cents ].min", "def review_room_cents(refund) = refund.amount_cents" ],
+  [ "F07", "app/models/concerns/invoice_refunds.rb", "kind == \"owed_back\" && balance.cents < decision.amount_cents", "false" ],
+  [ "F08", "app/models/concerns/invoice_refunds.rb", "    refund.live_decisions.each { reverse!(_1, reason:, by:) }\n", "" ],
+  [ "F09", "app/models/concerns/invoice_refunds.rb", "reported_at < payment.refunds_reported_at", "false" ],
+  [ "F10", "app/models/concerns/invoice_refunds.rb", "next if Refund.exists?(provider_refund_id: refund_id)", "next if false" ],
+  [ "F11", "app/models/concerns/invoice_refunds.rb", "reminder_round: reminder_round + 1", "reminder_round: reminder_round" ],
+  [ "F12", "app/models/billing_ledger.rb", "    owed -= settled\n", "" ],
+  [ "F13", "app/models/invoice.rb", "due_on: ...today, refund_review_cents: 0", "due_on: ...today" ],
+  [ "F14", "app/models/automation.rb", "%w[sent partially_paid], refund_review_cents: 0,", "%w[sent partially_paid]," ],
+  [ "F15", "app/models/quote_progress.rb", "- owed - refunded\n", "- owed\n" ],
   # Money: rounding, splitting.
   [ "M01", "app/models/money.rb", "ROUNDING = BigDecimal::ROUND_HALF_UP", "ROUNDING = BigDecimal::ROUND_DOWN" ],
   [ "M02", "app/models/money.rb", "[ -(share - share.floor), index ]", "[ (share - share.floor), index ]" ],
