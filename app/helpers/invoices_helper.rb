@@ -73,7 +73,7 @@ module InvoicesHelper
     if event.kind.start_with?("refund_") # PAY-09
       amount = money(Money.new(event.data["amount_cents"].to_i, event.data["currency"] || event.invoice.currency))
       how = ": #{amount}"
-      how += " #{RefundDecision::KINDS.fetch(event.data["decision"]).downcase_first}" if event.kind == "refund_decided"
+      how += ", #{RefundDecision::KINDS.fetch(event.data["decision"]).downcase_first}" if event.kind == "refund_decided"
       how += ", due #{l(Date.iso8601(event.data["due_on"]))}" if event.data["due_on"]
       label = "Refund changed" if event.data["was"]
       label = "Refund cancelled" if event.kind == "refund_failed" && event.user

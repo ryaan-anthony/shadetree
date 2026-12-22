@@ -48,7 +48,7 @@ class Admin::InvoiceRefundsTest < ActionDispatch::IntegrationTest
     assert_select "#invoice-summary", /Paid.*Partly refunded/m
     assert_select "#payments-total", /Collected\s*\$200\.00\s*Refunded\s*−\$20\.00\s*Paid\s*\$180\.00\s*Credit: refund was owed back\s*\$20\.00\s*Balance\s*\$0\.00/m
     assert_select "#payment-#{payment.uid}", /\$20\.00 refunded.*“Missed a bed”.*It was owed back/m
-    assert_select "li", /Refund reviewed: \$20\.00 it was owed back/
+    assert_select "li", /Refund reviewed: \$20\.00, it was owed back/
     client_page
     assert_select "#invoice-refund-note", /\$20\.00 was refunded to you\. Nothing is due/
     assert_select ".invoice-doc-balance", /Paid\s*−\$200\.00\s*Refunded to you\s*\+\$20\.00\s*Credit for your refund\s*−\$20\.00\s*Balance due\s*\$0\.00/m
@@ -83,7 +83,7 @@ class Admin::InvoiceRefundsTest < ActionDispatch::IntegrationTest
     patch admin_invoice_refund_path(@invoice, refund), params: { decision: decision.uid, kind: "owed_back", reason: "We did miss it" }
     assert_match "Nothing is due", flash[:notice]
     follow_redirect!
-    assert_select "li", /Refund changed: \$50\.00 it was owed back.*“We did miss it”/
+    assert_select "li", /Refund changed: \$50\.00, it was owed back.*“We did miss it”/
   end
 
   test "a payment with a dispute says so rather than asking" do
