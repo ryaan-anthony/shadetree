@@ -117,6 +117,7 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
       assert_equal({ "name" => "Moved to Free", "url" => "https://getshadetree.com/app/moved-to-free", "domain" => "getshadetree.com", "props" => { "reason" => "trial_ended" } },
                    JSON.parse(sent.body))
       assert_nil sent["X-Plausible-IP"]
+      assert_nil sent["X-Forwarded-For"]
       assert_equal "Shadetree", sent["User-Agent"]
       replacing_http_start(->(*, **) { raise Errno::ECONNREFUSED }) do
         assert_nothing_raised { AnalyticsEventJob.perform_now("Sign-up Completed", "u", "a", "1.2.3.4") }
