@@ -288,4 +288,14 @@ module BillingHelper
     url = route == :edit_admin_business_url ? edit_admin_business_url(tab: "branding", business: business.uid) : public_send(route, business: business.uid)
     [ heading, text, button, url ]
   end
+
+  # #759: cents of the quote's discount left with no invoice to take it if the rest of this line, or
+  # this job's work, isn't going ahead. Only the last of the work can leave any, so the ledger is
+  # read for that line or job alone.
+  def discount_left_over_if_dropped(quote, line: nil, job: nil)
+    to_do = quote.line_items.select { _1.to_do_quantity.positive? }
+    return 0 unless to_do == [ line ].compact
+
+    BillingLedger.discount_left_over_if_dropped(quote, line:, job:)
+  end
 end

@@ -83,6 +83,11 @@ Your client decided to keep the old shed? Mark it **Not going ahead**.
    note, it's filled in: change it, or clear it for none.
 5. Press **Mark not going ahead**.
 
+If this is the last of the work and some of the quote's discount hasn't been given yet, the box says
+how much is then owed to your client. It happens when you've billed the rest with the discount left
+for a later invoice, and now there won't be one. It shows as **Owed to the client** on the quote,
+and it's yours to refund.
+
 That work can't be booked into a job, and the totals take it off what's still expected. No email
 is sent: let your client know yourself.
 
@@ -95,7 +100,8 @@ When you press **Cancel job** on a job from a quote, you choose what happens to 
 
 - **Rebook later** (the usual choice) puts it back to do on the quote, ready for another job.
 - **Not going ahead** marks it as work that won't be done. A **Note for the client** box appears
-  for an optional note they'll see.
+  for an optional note they'll see, and it says so here too if that leaves some of the discount
+  owed to them.
 
 The reason you type for cancelling stays with your team.
 

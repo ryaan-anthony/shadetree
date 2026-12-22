@@ -83,6 +83,8 @@ the quote closes once everything is done or not going ahead.
 - The total formulas and "Billed only once sent" (coordinator; follows the owner's model).
 - Billed matches what the sent invoices charged; staff's own discounts show as "Extra discount on
   invoices" and lines not on the quote as "Added during the work" (owner, 2026-12-02).
+- Dropping the last of the work with some of the quote's discount not given: the dialog says how
+  much, then it's "Owed to the client" for staff to refund (owner, 2026-12-21, #759).
 
 ## Implementation notes
 

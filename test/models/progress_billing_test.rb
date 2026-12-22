@@ -853,6 +853,82 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal 400_00, total(bill_quote)
   end
 
+  # #759 (owner, 2026-12-21): the last of the work dropped after an invoice that left the discount
+  # for later. The dialog says how much first; then it's owed to the client.
+  def left_over = as_business(@business) { BillingLedger.new(quote: @quote.reload).discount_left_over_cents }
+  def left_over_if(**what) = as_business(@business) { BillingLedger.discount_left_over_if_dropped(@quote.reload, **what) }
+  def drop!(key, quantity: nil) = as_business(@business) { @quote.reload.drop_work!(key, quantity:, note: nil, by: @owner) }
+  def figures = as_business(@business) { @quote.reload.progress.totals }
+
+  test "#759: the last of the work dropped after billing: the discount left over is warned of, then owed, with its tax" do
+    approved_quote([ [ "a", "Service", 3, "533.65" ] ], tax: "10", percent: "14")
+    job = make(a: 2)
+    assert_equal 0, left_over_if(line: line("a")), "the job isn't billed yet: its invoice will take it"
+    send!(bill_job(complete(job)))
+    assert_equal [ 0, 164_36 ], [ left_over, left_over_if(line: line("a")) ], "14% of $1,067.30 is $149.42, and 10% tax on it"
+    drop!("a")
+    assert_equal [ 164_36, 164_36, 0, 0 ], [ left_over, figures.owed, figures.changes, figures.still_expected ]
+    assert_equal 1_009_67, figures.billed - figures.owed, "what two cost with the discount"
+
+    as_business(@business) { @quote.reload.restore_work!("a", by: @owner) } # put back: an invoice will take it again
+    assert_equal [ 0, 0 ], [ left_over, figures.owed ]
+    send!(bill_job(complete(make(a: 1))))
+    assert_equal [ 0, as_business(@business) { @quote.reload.total_cents } ], [ figures.owed, figures.billed ]
+  end
+
+  test "#759: dropped before the invoice went out, or with a draft to take it, nothing is owed" do
+    approved_quote([ [ "a", "Service", 3, 100 ] ], percent: "10")
+    draft = bill_job(complete(make(a: 2)))
+    assert_equal 0, left_over_if(line: line("a"))
+    drop!("a")
+    assert_equal 0, left_over
+    send!(draft)
+    assert_equal [ 0, 180_00 ], [ figures.owed, figures.billed ]
+  end
+
+  test "#759: cancelling the last job with its work not going ahead leaves it owed too, as warned" do
+    approved_quote([ [ "a", "Mowing", 1, 300 ], [ "b", "Hedges", 1, 200 ] ], tax: "10", discount: "50")
+    send!(bill_job(complete(make(a: 1))))
+    last = make(b: 1)
+    warned = left_over_if(job: last)
+    assert_equal 33_00, warned, "$30 of the $50 was for the mowing, and its 10% tax"
+    assert last.reload.open?, "asking changed nothing"
+    as_business(@business) { last.reload.cancel!(by: @owner, work: "not_going_ahead", notify_client: false) }
+    assert_equal [ warned, 0 ], [ figures.owed, figures.changes ]
+  end
+
+  test "#759: prices that include tax: the discount left over already has it" do
+    approved_quote([ [ "a", "Service", 2, 110 ] ], tax: "10", percent: "10", inclusive: true)
+    send!(bill_job(complete(make(a: 1))))
+    drop!("a")
+    assert_equal [ 11_00, 0 ], [ figures.owed, figures.changes ]
+  end
+
+  test "#760: a line partly billed, repriced and partly dropped: the discount is for the value done" do
+    { "200" => 270_00, "40" => 126_00 }.each do |price, billed| # 1 at $100 and 1 at the new price, less 10%
+      approved_quote([ [ "a", "Service", 3, 100 ] ], percent: "10")
+      send!(bill_job(complete(make(a: 1))))
+      reprice!("a", price)
+      drop!("a", quantity: "1")
+      send!(bill_job(complete(make(a: 1))))
+      assert_equal [ billed, 0, 0 ], [ figures.billed, figures.changes, figures.owed ]
+    end
+  end
+
+  # A change order for a new price, approved by phone or applied (only lower).
+  def reprice!(key, price)
+    as_business(@business) do
+      order = QuoteChangeOrder.start!(@quote.reload, by: @owner, kind: "change")
+      order.assign_rows(order.current_line_items.map { { "key" => _1.key, "name" => _1.name, "quantity" => _1.quantity_for_form, "taxable" => _1.taxable ? "1" : "0",
+                                                         "unit_price" => _1.key == key ? price : _1.unit_price.to_s } })
+      order.save!
+      next order.reload.apply_reduction!(by: @owner) unless order.reload.needs_approval?
+
+      order.mark_sent!(by: @owner, channel: "link")
+      order.reload.record_response!(:approve, link: @quote.reload.client_link!, version: order.reload.lock_version, signer_name: "Pat Lee", terms_accepted: "1", ip_address: "203.0.113.9")
+    end
+  end
+
   test "credit order: a line's own progress, then its quote line's, then over-billing; each capped by the bill" do
     approved_quote([ [ "t", "Tree removal", 10, 100 ], [ "g", "Gutters", 1, 300 ], [ "s", "Shed", 1, 200 ] ])
     shed_job = make(s: 1)

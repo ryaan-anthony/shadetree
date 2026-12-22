@@ -54,6 +54,7 @@
                 <label class="label" for="not_going_ahead_note">Note for the client <span class="label-optional">(optional)</span></label>
                 <%= text_field_tag :not_going_ahead_note, nil, class: "input", maxlength: QuoteLineItem::NOTE_LIMIT, placeholder: "You decided to keep the shed", aria: { describedby: "not-going-ahead-note-help" } %>
                 <p class="help" id="not-going-ahead-note-help">Shown on their quote page. The reason above stays with your team.</p>
+                <%= render "admin/quotes/discount_left_over", quote: job.quote, cents: discount_left_over_if_dropped(job.quote, job:), id: "job-cancel-discount", if_dropped: "If its work isn't going ahead" %>
               </div>
             </fieldset>
           <% end %>

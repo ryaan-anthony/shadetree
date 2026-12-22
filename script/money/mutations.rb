@@ -34,6 +34,10 @@ MUTATIONS = [
   [ "L13", "app/models/billing_ledger.rb", "over = parts.sum { |group, cents| [ cents - full[group], 0 ].max }", "over = 0" ],
   [ "L14", "app/models/billing_ledger.rb", "def held(lines) = lines.sum { [ amount_cents(_1) - @used.fetch(_1.id, 0), 0 ].max }", "def held(lines) = lines.sum { amount_cents(_1) }" ],
   [ "L15", "app/models/billing_ledger.rb", "/ base.to_d) - @tax_carried[[ invoice.id, rate ]]).clamp(0..)", "/ base.to_d)).clamp(0..)" ],
+  [ "L16", "app/models/billing_ledger.rb", "owed += discount_left_over_cents unless job", "" ],
+  [ "L17", "app/models/billing_ledger.rb", "return 0 if work_invoices.exists?(sent_at: nil)", "" ],
+  [ "L18", "app/models/billing_ledger.rb", "next cents if quote.prices_include_tax", "" ],
+  [ "L19", "app/models/billing_ledger.rb", "return fraction if kept.empty?", "return fraction" ],
   # Credits and the discount on an invoice.
   [ "C01", "app/models/concerns/billing_credits.rb", "net = net_by_line(priced).transform_values { [ _1, 0 ].max }", "net = net_by_line(priced).transform_values { 0 }" ],
   [ "C02", "app/models/concerns/billing_credits.rb", "applied = (quote_discount_chosen_cents || 0).clamp(min, max)", "applied = (quote_discount_chosen_cents || 0).clamp(0, max)" ],
