@@ -601,6 +601,21 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal 0, as_business(@business) { BillingLedger.new(quote: @quote.reload).over_billed_cents }
   end
 
+  test "#762: the most discount to choose keeps the over-billing credit, when the minimum fills the taxed line" do
+    approved_quote([ [ "t", "Roof", 1, 1000 ], [ "u", "Labour", 1, 1000 ], [ "v", "Paint", 1, 1000 ], [ "x", "Shed", 1, 1000 ] ], tax: "10", untaxed: %w[u v x], discount: "400")
+    job, shed = make(t: 1, u: 1), make(x: 1)
+    send!(lower(progress(job), "Roof" => 900, "Labour" => 800)) # leaves $100 and $200 on the final
+    send!(lower(progress(shed), "Shed" => 150))
+    as_business(@business) { shed.reload.cancel!(by: @owner, work: "not_going_ahead", notify_client: false) } # over-billed
+    final = bill_job(complete(job))
+    over = -> { credits(final.reload).select { _1[0] == "over_billed" }.sum { _1[2] } }
+    assert_equal 150_00, over.call, "all of it, at the minimum: the roof's $100 has to go now"
+    range = as_business(@business) { final.reload.quote_discount_range }
+    assert_equal [ 100_00, 150_00 ], range.values_at(:min, :max), "$200 of labour left, less the $150 credit"
+    as_business(@business) { final.reload.update!(quote_discount_applied: "all") }
+    assert_equal [ 150_00, 150_00 ], [ final.reload.quote_discount_share_cents, over.call ]
+  end
+
   # The reviewer's invariant (owner, 2026-11-23): across a job's progress and final invoices, the
   # client pays the work's value, within a cent per tax rate per invoice, and each "Credit from"
   # equals what that progress invoice charged.
@@ -624,12 +639,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
       # More than the minimum, by choice, never cuts a credit (so nothing is over-billed by it).
       next unless invoice.kind == "work"
 
-      # Known (#762): a minimum that fills the taxed lines, with over-billing this bill can't take whole.
-      # Only the over-billing credit moves to the next bill, by no more than was chosen past the minimum.
       cut = at_min - credits_of.(invoice)
-      short = range[:min].positive? && as_business(@business) { BillingLedger.for(invoice.reload).over_billed_cents > invoice.credits.select { _1.kind == "over_billed" }.sum(&:amount_cents) }
-      next if short && cut.positive? && cut <= cents - range[:min]
-
       assert_operator cut, :<=, 1, "#{invoice.number}: #{cents} chosen cuts its credits"
     end
     Integer(ENV.fetch("MONEY_SCENARIOS", 45)).times do |n|

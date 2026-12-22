@@ -513,6 +513,7 @@ module BillingCredits
     plan = QuoteDiscountPlan.new(outstanding:, slots:, needs: bounds.transform_values { _1[:need] }, maxes: bounds.transform_values { _1[:max] })
     min = bounds.values.sum { _1[:need] }
     max = bounds.values.sum { _1[:max] }
+    max = most_keeping_credits(ledger, finals, plan, back, min, max) if over&.any?
     applied = (quote_discount_chosen_cents || 0).clamp(min, max)
     short = bounds.values.any? { _1[:over].positive? }
     # Only a staff discount leaving too little refuses a work invoice (R4); progress always leaves room.
@@ -527,6 +528,25 @@ module BillingCredits
     refuse = short && (progress? || discount_kind.present?)
     { left:, min:, max:, applied:, work_left: [ room, 0 ].max, short: refuse, charge: net.values.sum, last:, # PLT-29: it finishes the quote
       unused: ledger.unused_discount_cents, plan:, back:, owed: owed_by_group.values.sum, owed_by_group:, charge_back: -back.sum { _1["cents"] } }
+  end
+
+  # #762: the most of the discount that keeps the credits the minimum left. Over-billing's room is set
+  # aside above before the minimums are known, and one can fill the lines it was counted on: so it's
+  # checked against the credits themselves.
+  def most_keeping_credits(ledger, finals, plan, back, min, max)
+    return max unless max > min
+
+    saved = [ quote_discount_share_cents, quote_discount_parts ]
+    credited = lambda do |cents|
+      apply_quote_discount!(applied: cents, plan:, back:)
+      credits_wanted(ledger, finals).sum { _1[:amount_cents] }
+    end
+    least = credited.(min)
+    return max if credited.(max) >= least
+
+    (min..max).bsearch { credited.(_1) < least } - 1
+  ensure
+    self.quote_discount_share_cents, self.quote_discount_parts = saved if saved
   end
 
   # The parts charged back: each over-applied group's excess, at the rates its parts came off.
