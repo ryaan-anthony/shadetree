@@ -297,6 +297,8 @@ class MoneyFlowTest < ActiveSupport::TestCase
     return assert_equal([ 0, true ], [ due, work.sum(&:total_cents) >= owed ], "refund only once nothing's due") if step == :refund
     return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid, some due") if step == :refund_later
 
+    return assert_operator(owed, :<=, CENTS, "only cents are put down to rounding") if step == :rounding
+
     before = @quote.progress.totals.billed
     ActiveRecord::Base.transaction(requires_new: true) do
       note "#{step} #{advice.invoice&.number} for #{owed}"
@@ -307,8 +309,10 @@ class MoneyFlowTest < ActiveSupport::TestCase
         send_invoice(Invoice.from_quote!(@quote.reload, by: @owner)) if to_do.any?
       end
       after = @quote.reload.progress.totals
-      assert_equal 0, after.owed, "#{step} leaves nothing owed"
-      assert_in_delta before - owed, after.billed, CENTS, "#{step} takes off what was owed"
+      # Voiding progress for dropped work takes off what it charged; what's left has its own step.
+      expected = step == :void ? owed - advice.invoice.total_cents : 0
+      assert_in_delta expected, after.owed, CENTS, "#{step} leaves nothing owed"
+      assert_in_delta before - owed + expected, after.billed, CENTS, "#{step} takes off what was owed"
       raise ActiveRecord::Rollback
     end
     @quote.reload

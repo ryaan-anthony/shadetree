@@ -411,6 +411,11 @@ class BillingLedger
     new(quote: Quote.find(quote.id)).tap { _1.send(:suppose_dropped, line:, job:) }
   end
 
+  # Whether all a progress invoice charged is for work with nothing left to bill, none of it credited.
+  def all_over_billed?(invoice)
+    invoice.progress? && over_billed.select { _1.invoice_id == invoice.id }.sum { charged_with_tax(_1) - credited_with_tax(_1) } == invoice.total_cents
+  end
+
   # Whether this invoice, voided and billed again, could take all the discount left: its work has the
   # room in each tax group, after what it took already and the progress it credits.
   def takes_discount_left?(invoice)

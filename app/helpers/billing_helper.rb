@@ -26,22 +26,24 @@ module BillingHelper
     quote = ledger.quote
     client = quote.client.display_name
     amount = ->(cents) { Money.new(cents, quote.currency).format }
-    if (cents = ledger.discount_left_over_cents).positive?
+    if (cents = ledger.discount_left_over_cents) > OwedToClient::ROUNDING
       owed = OwedToClient.new(ledger)
       return "#{client}'s invoice #{owed.invoice.number} #{dropped ? "is" : "will be"} #{amount.(cents)} too high. #{OWED_STEPS[:bill_again]}" if owed.step == :bill_again
 
-      "#{dropped ? "You owe" : "you'll owe"} #{client} #{amount.(cents)} of the quote's discount. #{OWED_STEPS.fetch(owed.step)}"
-    elsif (cents = ledger.discount_over_given_cents).positive?
+      step = owed.step == :void ? "First void #{owed.invoice.number}: it's for work that isn't happening." : OWED_STEPS.fetch(owed.step)
+      "#{dropped ? "You owe" : "you'll owe"} #{client} #{amount.(cents)} of the quote's discount. #{step}"
+    elsif (cents = ledger.discount_over_given_cents) > OwedToClient::ROUNDING
       "#{dropped ? "Your invoices gave" : "your invoices will have given"} #{client} #{amount.(cents)} too much of the quote's discount. Shadetree won't bill for it. You can, on a new invoice."
     end
   end
 
   OWED_STEPS = {
     bill_again: "Void it and bill again.",
-    bill_all_again: "Void their unpaid invoices, newest first, and bill the work again.",
+    bill_all_again: "Void all their invoices for this work, newest first, and bill it again.",
     refund: "Refund it to them.",
     refund_later: "Refund it once they've paid the rest.",
-    void_unpaid: "Void what they haven't paid."
+    void_unpaid: "Void what they haven't paid.",
+    rounding: "It's a rounding difference. You can leave it."
   }.freeze
 
   # Under "Owed to the client" on the quote, job and invoice pages: what to do about it.

@@ -983,11 +983,36 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal 0, figures.owed
   end
 
-  test "owed to the client: nothing paid, and no one invoice to void: void them all and bill again" do
-    approved_quote([ [ "a", "Service", 2, 100 ] ])
-    2.times { send!(as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner, percent: "25") }) }
-    drop!("a")
-    assert_equal [ :bill_all_again, nil ], advice
+  test "owed to the client: the odd cent from rounding is nothing to void an invoice for" do
+    approved_quote([ [ "a", "Mowing", 2, "504.15" ], [ "b", "Hedges", 6, "162.25" ], [ "c", "Edging", 6, "90.77" ] ], tax: "10", discount: "250.14", line_percents: { "a" => "8" }, untaxed: [ "b" ])
+    send!(bill_job(complete(make(a: 2, c: 6))))
+    drop!("b")
+    assert_equal [ 1, :rounding ], [ figures.owed, advice.first ]
+  end
+
+  test "owed to the client: unpaid progress for work that isn't happening goes first, even once they've paid something" do
+    approved_quote([ [ "a", "Mowing", 1, 1000 ], [ "b", "Shed", 2, 100 ] ])
+    paid = bill_job(complete(make(a: 1)))
+    send!(paid)
+    pay!(paid, "1000")
+    progress = 2.times.map { as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner, percent: "25") }.tap { |invoice| send!(invoice) } }
+    drop!("b")
+    progress.reverse_each do |invoice|
+      assert_equal [ :void, invoice ], advice
+      as_business(@business) { invoice.reload.void!(reason: "Dropped", by: @owner) }
+    end
+    assert_equal 0, figures.owed
+  end
+
+  test "owed to the client: nothing paid, and no one invoice to void: void them all, the $0 one too, and bill again" do
+    approved_quote([ [ "a", "Roof", 1, 1000 ], [ "b", "Stumps", 3, 100 ] ], discount: "130")
+    roof, stumps = make(a: 1), make(b: 3)
+    sent = [ bill_job(complete(roof)) ].each { send!(_1) }
+    send!(sent.unshift(bill_job(complete(stumps, "Stumps" => 0))).first)
+    assert_equal [ 100_00, [ :bill_all_again, nil ] ], [ figures.owed, advice ]
+    sent.each { |invoice| as_business(@business) { invoice.reload.void!(reason: "Too high", by: @owner) } }
+    [ roof, stumps ].each { send!(bill_job(_1)) }
+    assert_equal [ 0, 900_00 ], [ figures.owed, figures.billed ]
     as_business(@business) { @quote.client.update_columns(erased_at: Time.current) }
     assert_equal :void_unpaid, advice.first, "erased: nothing can be billed again"
   end
