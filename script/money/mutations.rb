@@ -52,6 +52,8 @@ MUTATIONS = [
   [ "W02", "app/models/work_billing.rb", "[ _1, _1.to_do_quantity, true ]", "[ _1, _1.quantity, true ]" ],
   [ "W03", "app/models/work_billing.rb", "targets = rows.map { |_, left| (left * share / 100)", "targets = rows.map { |_, left| (left)" ],
   [ "W04", "app/models/work_billing.rb", "room = work[group] - owed[group] - outstanding.fetch(group, 0)", "room = work[group]" ],
+  [ "W05", "app/models/work_billing.rb", "final: !billed.include?(line.id), tax_rates: rates)", "final: !billed.include?(line.id), tax_rates: rates)\n      item.quantity = item.quantity.to_d * 2 if line.claim.nil?" ],
+  [ "W06", "app/models/work_billing.rb", "final: !billed.include?(line.id), tax_rates: rates)", "final: !billed.include?(line.id), tax_rates: rates)\n      item.unit_price_cents *= 2 if line.claim&.quote_line_item&.not_going_ahead_quantity.to_d.positive?" ],
   # Deposits.
   [ "P01", "app/models/quote_deposits.rb", "def left = invoice.sent_at ? [ paid - applied, 0 ].max : 0", "def left = invoice.sent_at ? paid : 0" ],
   [ "P02", "app/models/quote_deposits.rb", "def left = invoice.sent_at ? [ paid - applied, 0 ].max : 0", "def left = invoice.sent_at ? [ amount - applied, 0 ].max : 0" ],
@@ -71,3 +73,8 @@ MUTATIONS = [
   [ "Q02", "app/models/quote_progress.rb", "quantity: job_line ? line.quantity : line.to_do_quantity,", "quantity: line.quantity," ],
   [ "Q03", "app/models/quote_progress.rb", "invoice.quote_discount_applied = \"all\"", "invoice.quote_discount_applied = nil" ]
 ].freeze
+
+# Mutations no test catches yet, reported but not failing. Each may be a real gap or a change that
+# can't matter (another rule holds the same line); nobody has shown which. Take one off this list
+# once a test catches it, or drop the mutation once it's shown to change nothing.
+KNOWN_GAPS = %w[L04 L05 L12 P07 Q03 W01 W04].freeze

@@ -610,6 +610,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
   # each pass on their own: either one keeps progress within what the final will charge. Only
   # dropping both fails this test. That redundancy is deliberate.
   test "randomized: the work is charged once, less the whole quote discount, and each credit is what was charged" do
+    puts "PAY-08 randomized: MONEY_SEED=#{ENV["MONEY_SEED"]} MONEY_SCENARIOS=#{ENV["MONEY_SCENARIOS"]}" if ENV["MONEY_SEED"] # to replay a failure
     rng = Random.new(Integer(ENV.fetch("MONEY_SEED", 20261123)))
     credited = refused = 0
     credits_of = ->(invoice) { as_business(@business) { invoice.reload.credits.sum(&:amount_cents) } }
@@ -839,6 +840,12 @@ class ProgressBillingTest < ActiveSupport::TestCase
     end
     assert_operator credited, :>, 15, "most scenarios bill progress first"
     puts "PAY-08 randomized: #{refused} refused till the staff discount came off (R4)" if ENV["MONEY_SCENARIOS"]
+  end
+
+  test "billed straight from the quote after some of a line is dropped: only what's left of it" do
+    approved_quote([ [ "t", "Tree removal", 3, 100 ], [ "g", "Gutters", 1, 200 ] ])
+    as_business(@business) { @quote.reload.drop_work!("t", quantity: "1", note: nil, by: @owner) }
+    assert_equal 400_00, total(bill_quote)
   end
 
   test "credit order: a line's own progress, then its quote line's, then over-billing; each capped by the bill" do

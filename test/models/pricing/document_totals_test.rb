@@ -19,6 +19,11 @@ class Pricing::DocumentTotalsTest < ActiveSupport::TestCase
     assert_equal usd("51.01"), result.total
   end
 
+  test "a line's share of the quote's discount takes no more than its own discount left" do
+    result = totals([ line(1, "100", discount: Pricing::Discount.percent(90), share: usd("25")) ])
+    assert_equal [ usd("100"), usd("0") ], [ result.lines.first.discount, result.total ]
+  end
+
   test "line discounts by percent and by amount, never below zero" do
     result = totals([
       line(1, "100", discount: Pricing::Discount.percent(10)),
