@@ -175,7 +175,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     end
     assert_equal expected, @quote.reload.progress.totals.approved - before, "what the client saw is what applied"
     @changed_since ||= @billing_begun
-    @repriced.merge(order.diffs.select(&:price).map(&:key))
+    @repriced.merge(order.diffs.select(&:price).map(&:key)) if @billing_begun
   end
 
   # A "Billed as used" service, added to a job on the way: no change order, and billed at its price.
@@ -256,10 +256,13 @@ class MoneyFlowTest < ActiveSupport::TestCase
   # What's billed and still to bill is what the client approved, less what was dropped, plus the as-used
   # work at its price. That last part is worked out here, not by the app: nothing else may be added.
   def charged_for_the_work!
-    return @known[:issue_759] += 1 if discount_never_settled?
-    return @known[:issue_760] += 1 if repriced_then_dropped?
+    changes = @quote.reload.progress.totals.changes
+    if (changes - @used_cents).abs > CENTS
+      return @known[:issue_759] += 1 if discount_never_settled?
+      return @known[:issue_760] += 1 if repriced_then_dropped?
+    end
 
-    assert_in_delta @used_cents, @quote.reload.progress.totals.changes, CENTS, "charged beyond what was approved: only the as-used work"
+    assert_in_delta @used_cents, changes, CENTS, "charged beyond what was approved: only the as-used work"
   end
 
   # #759: the last of the work dropped after an invoice went out with less of the quote's discount
