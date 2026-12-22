@@ -273,8 +273,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     used = @used.values.sum
     # An earlier invoice can have taken more of the discount off untaxed lines (or taxed ones) than
     # their part once the rest is dropped: less comes off the others, so the tax differs by that much.
-    moved = BillingLedger.new(quote: @quote.reload).net_outstanding_by_group.values.sum { [ -_1, 0 ].max }
-    allowed = CENTS + (moved * @quote.tax_rate_list.sum { _1.percent.to_d } / 100).ceil
+    allowed = CENTS + tax_moved
     changes = @quote.reload.progress.totals.changes
     # Unless the invoices gave more of the discount than the work done earned, then the last of the work
     # was dropped: nothing charges that back, and staff are told how much (owner, 2026-12-22).
@@ -299,7 +298,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
 
     return assert_operator(owed, :<=, CENTS, "only cents are put down to rounding") if step == :rounding
 
-    before = @quote.progress.totals.billed
+    before, allowed = @quote.progress.totals.billed, CENTS + tax_moved # billed again, the discount falls by group as it should have
     ActiveRecord::Base.transaction(requires_new: true) do
       note "#{step} #{advice.invoice&.number} for #{owed}"
       (advice.invoice ? [ advice.invoice ] : work).each { _1.reload.void!(reason: "Too high", by: @owner) }
@@ -312,10 +311,16 @@ class MoneyFlowTest < ActiveSupport::TestCase
       # Voiding progress for dropped work takes off what it charged; what's left has its own step.
       expected = step == :void ? owed - advice.invoice.total_cents : 0
       assert_in_delta expected, after.owed, CENTS, "#{step} leaves nothing owed"
-      assert_in_delta before - owed + expected, after.billed, CENTS, "#{step} takes off what was owed"
+      assert_in_delta before - owed + expected, after.billed, allowed, "#{step} takes off what was owed"
       raise ActiveRecord::Rollback
     end
     @quote.reload
+  end
+
+  # The tax on what invoices took of the discount off one tax group past its part, so off the others less.
+  def tax_moved
+    moved = BillingLedger.new(quote: @quote.reload).net_outstanding_by_group.values.sum { [ -_1, 0 ].max }
+    (moved * @quote.tax_rate_list.sum { _1.percent.to_d } / 100).ceil
   end
 
   # What's settled of the discount with nothing left to bill: owed to the client, or given past its part.
