@@ -867,7 +867,7 @@ class ProgressBillingTest < ActiveSupport::TestCase
   # #759 (owner, 2026-12-21): the last of the work dropped after an invoice that left the discount
   # for later. The dialog says how much first; then it's owed to the client.
   def left_over = as_business(@business) { BillingLedger.new(quote: @quote.reload).discount_left_over_cents }
-  def left_over_if(**what) = as_business(@business) { BillingLedger.discount_left_over_if_dropped(@quote.reload, **what) }
+  def left_over_if(**what) = as_business(@business) { BillingLedger.if_dropped(@quote.reload, **what).discount_left_over_cents }
   def drop!(key, quantity: nil) = as_business(@business) { @quote.reload.drop_work!(key, quantity:, note: nil, by: @owner) }
   def figures = as_business(@business) { @quote.reload.progress.totals }
 
@@ -935,6 +935,60 @@ class ProgressBillingTest < ActiveSupport::TestCase
     send!(bill_job(complete(job)))
     drop!("a")
     assert_equal 10_00, figures.owed
+  end
+
+  # Owner, 2026-12-22: what to do about it follows whether the client has paid.
+  def advice
+    as_business(@business) do
+      ledger = BillingLedger.new(quote: @quote.reload)
+      OwedToClient.new(ledger, ledger.summary[:owed]).then { [ _1.step, _1.invoice ] }
+    end
+  end
+  def taking(invoice, discount) = as_business(@business) { invoice.reload.tap { |i| i.quote_discount_applied = discount }.tap(&:save!) }
+  def pay!(invoice, amount) = as_business(@business) { invoice.reload.record_payment!(by: @owner, amount:, received_on: @business.today, payment_method: "cash") }
+
+  test "owed to the client: void and bill again till they pay, then refund what they've paid" do
+    approved_quote([ [ "a", "Service", 3, 100 ] ], percent: "10")
+    invoice = bill_job(complete(make(a: 2)))
+    send!(invoice)
+    drop!("a")
+    assert_equal [ 20_00, [ :bill_again, invoice ] ], [ figures.owed, advice ]
+    pay!(invoice, "19.99")
+    assert_equal [ :refund_later, nil ], advice, "part paid, it can't be voided, and that's less than what's owed"
+    pay!(invoice, "0.01")
+    assert_equal [ :refund, nil ], advice
+  end
+
+  test "owed to the client: an unpaid invoice too small to take the discount isn't the one to void" do
+    approved_quote([ [ "a", "Big", 1, 1000 ], [ "b", "Small", 1, 20 ], [ "c", "Other", 1, 100 ] ], percent: "10")
+    paid = bill_job(complete(make(a: 1)))
+    send!(paid)
+    pay!(paid, "1000")
+    send!(taking(bill_job(complete(make(b: 1))), "0"))
+    drop!("c")
+    assert_equal [ 90_00, [ :refund, nil ] ], [ figures.owed, advice ], "$102 earned, less the $12 the $100 left couldn't have taken"
+  end
+
+  test "owed to the client: progress for work that isn't happening is voided, not billed again" do
+    approved_quote([ [ "a", "Service", 1, 100 ] ])
+    progress = as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner, percent: "50") }
+    send!(progress)
+    drop!("a")
+    assert_equal [ 50_00, [ :void, progress ] ], [ figures.owed, advice ]
+    pay!(progress, "50")
+    assert_equal [ :refund, nil ], advice
+  end
+
+  # Owner, 2026-12-22: the business is told when it's the one left short; nothing bills for it.
+  test "the last of the work dropped after an invoice gave more discount than its work earned: told how much, with its tax" do
+    approved_quote([ [ "a", "Service", 3, 100 ] ], tax: "10", percent: "10")
+    send!(taking(bill_job(complete(make(a: 1))), "30"))
+    over_given = -> { as_business(@business) { BillingLedger.new(quote: @quote.reload).discount_over_given_cents } }
+    warned = as_business(@business) { BillingLedger.if_dropped(@quote.reload, line: line("a")).discount_over_given_cents }
+    assert_equal [ 0, 22_00 ], [ over_given.call, warned ], "$30 given, $10 earned, and 10% tax"
+    drop!("a")
+    assert_equal [ 22_00, 0, 0 ], [ over_given.call, left_over, figures.owed ]
+    assert_equal 77_00, figures.billed, "$99.00 was due; nothing billed the difference"
   end
 
   test "#760: a line partly billed, repriced and partly dropped: the discount is for the value done" do

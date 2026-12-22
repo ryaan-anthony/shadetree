@@ -27,7 +27,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     seed = Integer(ENV.fetch("MONEY_SEED", 20261221))
     @done = Hash.new(0)
     @refused = Hash.new(0)
-    @known = Hash.new(0)
+    @advice = Hash.new(0)
     failures = []
     scenarios = Integer(ENV.fetch("MONEY_SCENARIOS", 12))
     assert_includes 0...scenarios, Integer(ENV["MONEY_ONLY"]), "MONEY_ONLY is past MONEY_SCENARIOS" if ENV["MONEY_ONLY"].present?
@@ -49,7 +49,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     assert_empty failures.map(&:first), "#{failures.size} scenarios failed. The first #{[ failures.size, 5 ].min}:\n\n#{failures.first(5).map(&:last).join("\n\n")}\n\n"
     next if ENV["MONEY_ONLY"].present?
 
-    puts "Money flow: done #{@done.sort.to_h}, refused #{@refused.sort.to_h}, known bugs met #{@known}" if ENV["MONEY_SCENARIOS"]
+    puts "Money flow: done #{@done.sort.to_h}, refused #{@refused.sort.to_h}, owed to the client: #{@advice}" if ENV["MONEY_SCENARIOS"]
     STEPS.each { |step| assert_operator @done[step], :>, 0, "#{step} never happened: the walk doesn't test it" }
   end
 
@@ -197,9 +197,9 @@ class MoneyFlowTest < ActiveSupport::TestCase
     line = to_do.sample(random: @rng) or return :nothing
     note line.name
     all = chance(0.5)
-    warned = BillingLedger.discount_left_over_if_dropped(@quote.reload, line:) if all
+    warned = settled(BillingLedger.if_dropped(@quote.reload, line:)) if all
     @quote.reload.drop_work!(line.key, quantity: all ? nil : "1", note: nil, by: @owner)
-    assert_equal warned, BillingLedger.new(quote: @quote.reload).discount_left_over_cents, "what the dialog warned of is what's owed" if all
+    assert_equal warned, settled, "what the dialog warned of is what's so" if all
     @changed_since ||= @billing_begun
   end
 
@@ -208,10 +208,10 @@ class MoneyFlowTest < ActiveSupport::TestCase
     job = open_jobs.sample(random: @rng) or return :nothing
     work = chance(0.5) ? "rebook" : "not_going_ahead"
     note "#{job.number}, #{work}"
-    warned = BillingLedger.discount_left_over_if_dropped(@quote.reload, job:) if work == "not_going_ahead"
+    warned = settled(BillingLedger.if_dropped(@quote.reload, job:)) if work == "not_going_ahead"
     job.reload.cancel!(by: @owner, work:, notify_client: false)
     @used.delete(job.id)
-    assert_equal warned, BillingLedger.new(quote: @quote.reload).discount_left_over_cents, "what the dialog warned of is what's owed" if warned
+    assert_equal warned, settled, "what the dialog warned of is what's so" if warned
     @changed_since ||= @billing_begun
   end
 
@@ -258,6 +258,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     sent = Invoice.where(client_id: @quote.client_id).where.not(sent_at: nil).where.not(status: "void").to_a
     assert_equal sums.billed + sums.deposits.asked - sums.deposits.applied, sent.sum(&:total_cents), "invoices due = billed + deposits asked - deposits applied"
     charged_for_the_work! unless @changed_since # until #756: the forecast can be off meanwhile (never at the end)
+    advice_works!
     assert_operator sums.still_expected, :>=, 0, "never less than nothing expected"
     assert_operator sums.deposits.applied, :<=, sums.deposits.paid, "a deposit comes off only once it's paid"
     sent.each do |invoice|
@@ -275,14 +276,42 @@ class MoneyFlowTest < ActiveSupport::TestCase
     moved = BillingLedger.new(quote: @quote.reload).net_outstanding_by_group.values.sum { [ -_1, 0 ].max }
     allowed = CENTS + (moved * @quote.tax_rate_list.sum { _1.percent.to_d } / 100).ceil
     changes = @quote.reload.progress.totals.changes
-    return @known[:discount_over_taken] += 1 if (changes - used).abs > allowed && discount_over_taken?
-
+    # Unless the invoices gave more of the discount than the work done earned, then the last of the work
+    # was dropped: nothing charges that back, and staff are told how much (owner, 2026-12-22).
+    changes += BillingLedger.new(quote: @quote).discount_over_given_cents
     assert_in_delta used, changes, allowed, "charged beyond what was approved: only the as-used work"
   end
 
-  # Known and undecided (#759's comments): the invoices took more of the quote's discount than the work
-  # done earned, then the last of the work was dropped, so no invoice is left to charge it back.
-  def discount_over_taken? = @quote.reload.progress.totals.still_expected.zero? && BillingLedger.new(quote: @quote).net_outstanding_cents.negative?
+  # What's owed to the client says what to do about it (OwedToClient). Voiding puts it right: done here,
+  # then undone.
+  def advice_works!
+    ledger = BillingLedger.new(quote: @quote.reload)
+    owed = ledger.summary[:owed]
+    return unless owed.positive?
+
+    advice = OwedToClient.new(ledger, owed)
+    @advice[advice.step] += 1
+    return unless advice.invoice
+
+    before = @quote.progress.totals.billed
+    ActiveRecord::Base.transaction(requires_new: true) do
+      invoice = advice.invoice
+      jobs = invoice.jobs.to_a
+      invoice.void!(reason: "Too high", by: @owner)
+      if advice.step == :bill_again
+        jobs.any? ? jobs.each { send_invoice(Invoice.from_job!(_1.reload, by: @owner)) } : send_invoice(Invoice.from_quote!(@quote.reload, by: @owner))
+      end
+      after = @quote.reload.progress.totals
+      note "#{advice.step} #{invoice.number} for #{owed}"
+      assert_equal 0, after.owed, "#{advice.step} leaves nothing owed"
+      assert_in_delta before - owed, after.billed, CENTS, "#{advice.step} takes off what was owed"
+      raise ActiveRecord::Rollback
+    end
+    @quote.reload
+  end
+
+  # What's settled of the discount with nothing left to bill: owed to the client, or given past its part.
+  def settled(ledger = BillingLedger.new(quote: @quote.reload)) = [ ledger.discount_left_over_cents, ledger.discount_over_given_cents ]
 
   # --- Helpers ----------------------------------------------------------------------------------------
 

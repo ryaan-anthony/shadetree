@@ -391,10 +391,34 @@ class BillingLedger
   # discount left for later. Worked out as things stand, never stored: put the work back, or bill
   # more, and it's outstanding again. A draft still to go out can take it, so it isn't owed yet.
   def discount_left_over_cents
-    return 0 unless shares? && !@forecast && all_done? && nothing_worth_billing? && outstanding_cents.positive?
-    return 0 if work_invoices.exists?(sent_at: nil)
+    return 0 unless discount_settled? && outstanding_cents.positive?
 
-    outstanding_by_group.select { _2.positive? }.sum do |group, cents|
+    discount_with_tax(outstanding_by_group)
+  end
+
+  # The other way (owner, 2026-12-22): the invoices gave more of the discount than the work done
+  # earned, and none is left to charge it back. The business is told, and bills for it if it wants.
+  def discount_over_given_cents
+    return 0 unless discount_settled? && net_outstanding_cents.negative?
+
+    over = net_outstanding_by_group.transform_values { [ -_1, 0 ].max }
+    discount_with_tax(self.class.largest_remainder(-net_outstanding_cents, over))
+  end
+
+  # A ledger as things would stand if what's still to do of this line weren't going ahead, or this
+  # job were cancelled and its work with it: what the dialogs warn from. Nothing is saved.
+  def self.if_dropped(quote, line: nil, job: nil)
+    new(quote: Quote.find(quote.id)).tap { _1.send(:suppose_dropped, line:, job:) }
+  end
+
+  # No invoice is left, or waiting as a draft, to settle the quote's discount.
+  def discount_settled?
+    shares? && !@forecast && all_done? && nothing_worth_billing? && !work_invoices.exists?(sent_at: nil)
+  end
+
+  # { group => cents } of the discount, with the tax the client paid (or didn't) on it.
+  def discount_with_tax(by_group)
+    by_group.select { _2.positive? }.sum do |group, cents|
       next cents if quote.prices_include_tax
 
       # At the rates the group's work was charged (a job can be taxed otherwise than its quote).
@@ -403,14 +427,6 @@ class BillingLedger
       weights = { group => 1 } unless weights.values.sum.positive?
       cents + self.class.largest_remainder(cents, weights).sum { |rates, part| rates.sum { round(part * _1.percent.to_d / 100) } }
     end
-  end
-
-  # The same, if what's still to do of this line weren't going ahead, or this job were cancelled and
-  # its work with it: what the dialogs warn of before it happens. Nothing is saved.
-  def self.discount_left_over_if_dropped(quote, line: nil, job: nil)
-    return 0 if quote.discount_kind.blank? || quote.recurring? || !quote.approved?
-
-    new(quote: Quote.find(quote.id)).tap { _1.send(:suppose_dropped, line:, job:) }.discount_left_over_cents
   end
 
   def fit_outstanding(left)

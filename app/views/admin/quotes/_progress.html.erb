@@ -49,7 +49,7 @@
                                         aria: { describedby: "note-#{line.key}-help" } %>
                       <p class="help" id="note-<%= line.key %>-help">They see this on their quote page, so keep anything private out of it.<%= " It replaces the note there now; clear it for none." if line.not_going_ahead_note %></p>
                     </div>
-                    <%= render "admin/quotes/discount_left_over", quote:, cents: discount_left_over_if_dropped(quote, line:), id: "drop-#{line.key}-discount", if_dropped: "If none of this goes ahead" %>
+                    <%= render "admin/quotes/discount_left_over", text: discount_if_dropped(quote, line:), id: "drop-#{line.key}-discount", if_dropped: "If none of this goes ahead" %>
                     <div class="flex flex-wrap justify-end gap-2">
                       <button type="button" class="<%= button_classes(:tertiary) %>" data-action="modal#close">Keep it</button>
                       <%= submit_tag "Mark not going ahead", class: button_classes(:primary), name: nil %>

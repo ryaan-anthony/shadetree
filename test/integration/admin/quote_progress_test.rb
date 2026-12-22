@@ -30,16 +30,37 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
   end
   def line(key) = as_business(@business) { @quote.line_items.find_by!(key:).reload }
 
+  # Owner, 2026-12-22: the other way, the business is told before and after; nothing bills for it.
+  test "dropping the last of the work says when the invoices gave too much of the discount" do
+    as_business(@business) { @quote.update_columns(discount_kind: "percent", discount_percent: 10) }
+    done = complete(make(t: 10, g: 1))
+    as_business(@business) do
+      invoice = Invoice.from_job!(done.reload, by: @owner)
+      invoice.quote_discount_applied = @quote.reload.totals.discount.to_s
+      invoice.save!
+      invoice.reload.mark_sent!(by: @owner, channel: "link")
+    end
+    over = Money.new(@quote.totals.discount.cents - 120_00, "USD").format
+    get admin_quote_path(@quote)
+    assert_select "#drop-s-discount", "If none of this goes ahead, your invoices will have given Pat Lee #{over} too much of the quote's discount. Shadetree won't bill for it. You can, on a new invoice."
+    assert_no_difference -> { as_business(@business) { Invoice.count } } do
+      post admin_quote_not_going_ahead_path(@quote, key: "s")
+    end
+    assert_match "Your invoices gave Pat Lee #{over} too much of the quote's discount.", flash[:notice]
+    get admin_quote_path(@quote)
+    assert_select "#quote-progress-owed", 0
+  end
+
   # #759 (owner, 2026-12-21): the last of the work, after an invoice that left the discount for later.
   test "dropping the last of the work says how much of the discount is then owed, and then shows it" do
     as_business(@business) { @quote.update_columns(discount_kind: "percent", discount_percent: 10) }
     get admin_quote_path(@quote)
     assert_select "#drop-s-discount", 0, "there's other work to take it"
     done = complete(make(t: 10, g: 1)) # $1,200 of it, billed at full price
-    as_business(@business) { Invoice.from_job!(done.reload, by: @owner).reload.mark_sent!(by: @owner, channel: "link") }
+    sent = as_business(@business) { Invoice.from_job!(done.reload, by: @owner).tap { _1.reload.mark_sent!(by: @owner, channel: "link") } }
 
     get admin_quote_path(@quote)
-    assert_select "#drop-s-discount", "If none of this goes ahead, nothing is left to bill, so $120.00 of the quote's discount is owed to Pat Lee. It's yours to refund."
+    assert_select "#drop-s-discount", "If none of this goes ahead, Pat Lee's invoice #{sent.number} will be $120.00 too high. Void it and bill again."
 
     job = make(s: 1) # the same if it's in a job, cancelled
     get admin_job_path(job)
@@ -48,16 +69,22 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
     assert_equal "Job #{job.number} cancelled.", flash[:notice], "back to do: a later invoice takes it"
 
     post admin_quote_not_going_ahead_path(@quote, key: "s")
-    assert_match "$120.00 of the quote's discount is owed to Pat Lee: it's yours to refund.", flash[:notice]
+    assert_match "shows it. Pat Lee's invoice #{sent.number} is $120.00 too high. Void it and bill again.", flash[:notice]
     get admin_quote_path(@quote)
-    assert_select "#quote-progress-owed", /Owed to the client\s*\$120\.00/
+    assert_select "#quote-progress-owed", /Owed to the client\s*\$120\.00\s*#{sent.number} is \$120\.00 too high\. Void it and bill again\./
     get client_link_path(as_business(@business) { @quote.reload.client_link! }.token)
     assert_select "#quote-owed", /Owed back to you.*\+\$120\.00/m
     assert_select "#quote-progress-added-total", 0
 
+    get admin_invoice_path(sent)
+    assert_select "#invoice-owed", "$120.00 is owed to the client on #{@quote.number}. This invoice is $120.00 too high. Void it and bill again."
+
     delete admin_quote_not_going_ahead_path(@quote, key: "s") # cancelling its job says so too
+    as_business(@business) { sent.reload.record_payment!(by: @owner, amount: "1200", received_on: @business.today, payment_method: "cash") }
+    get admin_quote_path(@quote)
+    assert_select "#drop-s-discount", "If none of this goes ahead, you'll owe Pat Lee $120.00 of the quote's discount. Refund it to them."
     patch cancel_admin_job_path(make(s: 1)), params: { work: "not_going_ahead" }
-    assert_match "cancelled. $120.00 of the quote's discount is owed to Pat Lee", flash[:notice]
+    assert_match "cancelled. You owe Pat Lee $120.00 of the quote's discount. Refund it to them.", flash[:notice]
   end
 
   test "staff mark a line not going ahead with a note, and undo it, from the Progress card" do

@@ -2,22 +2,49 @@
 module BillingHelper
   def stripe_dashboard_url(path) = "https://dashboard.stripe.com/#{"test/" unless Billing.live_mode?}#{path}"
 
-  # #759: cents of the quote's discount left with no invoice to take it if the rest of this line, or
-  # this job's work, isn't going ahead. Only the last of the work can leave any, so the ledger is
-  # read for that line or job alone.
-  def discount_left_over_if_dropped(quote, line: nil, job: nil)
-    to_do = quote.line_items.select { _1.to_do_quantity.positive? }
-    return 0 unless to_do == [ line ].compact
+  # #759: what dropping the rest of this line, or this job's work, does to the quote's discount, for
+  # the dialogs: "you'll owe Pat Lee $164.36 of the quote's discount. Refund it to them." Only the
+  # last of the work can do anything, so the ledger is read for that line or job alone.
+  def discount_if_dropped(quote, line: nil, job: nil)
+    return if quote.discount_kind.blank? || quote.recurring? || !quote.approved?
+    return unless quote.line_items.select { _1.to_do_quantity.positive? } == [ line ].compact
 
-    BillingLedger.discount_left_over_if_dropped(quote, line:, job:)
+    discount_settlement(BillingLedger.if_dropped(quote, line:, job:), dropped: false)
   end
 
   # The same, said again once it's so (a flash notice).
-  def discount_owed_notice(quote)
+  def discount_dropped_notice(quote)
     return unless quote&.approved?
 
-    cents = BillingLedger.new(quote: quote.reload).discount_left_over_cents
-    " #{Money.new(cents, quote.currency).format} of the quote's discount is owed to #{quote.client.display_name}: it's yours to refund." if cents.positive?
+    text = discount_settlement(BillingLedger.new(quote: quote.reload), dropped: true)
+    " #{text.upcase_first}" if text
+  end
+
+  # The sentence for a ledger with nothing left to bill, or none.
+  def discount_settlement(ledger, dropped:)
+    quote = ledger.quote
+    client = quote.client.display_name
+    amount = ->(cents) { Money.new(cents, quote.currency).format }
+    if (cents = ledger.discount_left_over_cents).positive?
+      owed = OwedToClient.new(ledger, cents, discount: true)
+      return "#{client}'s invoice #{owed.invoice.number} #{dropped ? "is" : "will be"} #{amount.(cents)} too high. Void it and bill again." if owed.step == :bill_again
+
+      "#{dropped ? "you owe" : "you'll owe"} #{client} #{amount.(cents)} of the quote's discount. #{owed.step == :refund ? "Refund it to them." : "Refund it once they've paid."}"
+    elsif (cents = ledger.discount_over_given_cents).positive?
+      "your invoices #{dropped ? "gave" : "will have given"} #{client} #{amount.(cents)} too much of the quote's discount. Shadetree won't bill for it. You can, on a new invoice."
+    end
+  end
+
+  # Under "Owed to the client" on the quote, job and invoice pages: what to do about it.
+  def owed_to_client_step(ledger, cents, client:, on: nil)
+    owed = OwedToClient.new(ledger, cents)
+    number = owed.invoice == on ? "This invoice" : owed.invoice.number if owed.invoice
+    case owed.step
+    when :bill_again then "#{number} is #{Money.new(cents, owed.invoice.currency).format} too high. Void it and bill again."
+    when :void then "#{number} is for work that isn't happening. Void it."
+    when :refund then "Refund it to #{client.display_name}."
+    else "Refund it once #{client.display_name} has paid."
+    end
   end
 
   # BIL-01: a limit and what's used of it. A limit of none means the plan doesn't include it,
