@@ -88,8 +88,15 @@ module OnlinePayments
       dispute: charge["dispute"] && { "status" => dispute_status(charge.dig("dispute", "status")), "amount_cents" => charge.dig("dispute", "amount") }
     )
     announce(payment, overpaid:) if created
-    sync_refunds!(account, intent_id) if created && charge["amount_refunded"].to_i.positive? # PAY-09: refunded before we heard of it
+    read_refunds_now_or_later(account, intent_id) if created && charge["amount_refunded"].to_i.positive? # PAY-09: refunded before we heard of it
     payment
+  end
+
+  # The payment is recorded whatever happens here, so a repeat of its notice wouldn't try again.
+  def read_refunds_now_or_later(account, intent_id)
+    sync_refunds!(account, intent_id)
+  rescue PaymentGateway::Error
+    SyncRefundsJob.perform_later(intent_id)
   end
 
   # PAY-09: refunds made in the provider's dashboard, on the payment their charge belongs to, as they

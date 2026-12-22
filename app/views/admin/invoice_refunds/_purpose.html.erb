@@ -1,8 +1,9 @@
-<%# locals: (kinds:, chosen: nil, due_error: nil, id: "refund") -%>
+<%# locals: (kinds:, chosen: nil, due_error: nil, id: "refund", progress: false) -%>
 <%# PAY-09: what a refund was for, and the new due date if they still owe it. %>
 <% hints = { "owed_back" => "The money was theirs. It comes off this invoice, and off what the quote owes them.",
              "still_owed" => "They have to pay it again, by the date below. The quote doesn't change.",
              "dispute" => "Their card company is involved. It shows as due, and no reminders go out." } %>
+<% hints["owed_back"] += " Work still going ahead is billed on the final invoice." if progress %>
 <fieldset class="field">
   <legend class="label">What it was for</legend>
   <div class="mt-1 space-y-2">

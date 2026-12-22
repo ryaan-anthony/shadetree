@@ -210,6 +210,18 @@ class Webhooks::OnlinePaymentsTest < ActionDispatch::IntegrationTest
     assert_equal "processed", ConnectEvent.find_by!(event_id: "evt_other").status
   end
 
+  test "refunds that can't be read just after the payment is recorded are read again later" do
+    @gateway.payments["pi_1"] = ours("brand" => "visa", "last4" => "4242", "amount_refunded" => 5_000)
+    refunded!("pi_1", 5_000)
+    down = true
+    @gateway.define_singleton_method(:refunds) { |*args| down ? raise(PaymentGateway::Error, "Down") : super(*args) }
+    assert_enqueued_with(job: SyncRefundsJob, args: [ "pi_1" ]) { deliver("checkout.session.completed", session) }
+    assert_equal 0, payments.sole.refunded_cents
+    down = false
+    as_business(@business) { SyncRefundsJob.perform_now("pi_1") }
+    assert_equal [ 5_000, 5_000 ], [ payments.sole.refunded_cents, invoice.refund_review_cents ]
+  end
+
   test "an inquiry that closes isn't a won dispute" do
     deliver("checkout.session.completed", session)
     deliver("charge.dispute.closed", { id: "dp_1", object: "dispute", payment_intent: "pi_1", amount: 20_000, status: "warning_closed" })

@@ -311,7 +311,9 @@ class MoneyFlowTest < ActiveSupport::TestCase
     charged_for_the_work! unless @changed_since # until #756: the forecast can be off meanwhile (never at the end)
     advice_works!
     assert_operator sums.still_expected, :>=, 0, "never less than nothing expected"
-    assert_operator sums.deposits.applied - sums.deposits.over_applied, :<=, sums.deposits.paid, "a deposit comes off only once it's paid (refunded since, it's billed back)"
+    QuoteDeposits.new(@quote).deposits.each do |deposit|
+      assert_operator deposit.applied, :<=, deposit.paid, "#{deposit.invoice.number} comes off only once it's paid" unless deposit.invoice.refunds? # refunded since, it's billed back
+    end
     sent.each do |invoice|
       assert_operator invoice.total_cents, :>=, 0, "#{invoice.number} charges no less than nothing"
       assert_operator invoice.tax_cents, :>=, 0, "#{invoice.number}'s tax"
@@ -345,7 +347,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     # Unless the invoices gave more of the discount than the work done earned, then the last of the work
     # was dropped: nothing charges that back, and staff are told how much (owner, 2026-12-22).
     ledger = BillingLedger.new(quote: @quote)
-    changes += ledger.discount_over_given_cents + ledger.summary[:over_refunded] # PAY-09: a refund past what was owed lowers it
+    changes += ledger.discount_over_given_cents
     assert_in_delta used, changes, allowed, "charged beyond what was approved: only the as-used work"
   end
 

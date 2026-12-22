@@ -313,7 +313,7 @@ class QuoteProgress
   def progress_held(line)
     ids = live_claims(line).filter_map(&:job_line_item_id)
     ledger.progress.select { _1.invoice.sent_at && (_1.quote_line_item_id == line.id || ids.include?(_1.job_line_item_id)) }
-          .sum { [ ledger.charged_with_tax(_1) - ledger.credited_with_tax(_1), 0 ].max }
+          .sum { [ ledger.charged_with_tax(_1) - ledger.credited_with_tax(_1) - ledger.refunded_of(_1).sum, 0 ].max }
   end
 
   # A quantity of a line at its current price, after its own discount and its part of the quote's

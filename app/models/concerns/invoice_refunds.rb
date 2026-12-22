@@ -17,6 +17,8 @@ module InvoiceRefunds
   # Staff see the message.
   class Refused < StandardError; end
 
+  NOT_THROUGH = "The payment provider says it didn't go through.".freeze
+
   included do
     has_many :refunds, -> { order(:refunded_on, :id) }, inverse_of: :invoice, dependent: :restrict_with_exception
     scope :refunds_to_review, -> { where(refund_review_cents: 1..).where.not(status: "void") }
@@ -129,16 +131,14 @@ module InvoiceRefunds
       gone = ->(refund) { refund["status"].in?(%w[failed canceled]) }
       failed = list.select(&gone).filter_map { known[_1["id"]] }.reject(&:failed?)
       unknown = list.reject { known.key?(_1["id"]) }.sort_by { [ _1["created"].to_i, _1["id"] ] }
-      # The oldest are the ones counted before.
-      kept, fresh = unknown.partition { |refund| before >= refund["amount"].to_i && (before -= refund["amount"].to_i) }
-      lost, kept = kept.partition(&gone)
-      before += lost.sum { _1["amount"].to_i }
-      fresh = fresh.reject(&gone)
-      next [] if failed.empty? && fresh.empty? && kept.empty? && before.zero?
-
-      discard_revision!(by: nil) if revising?
+      # The oldest live ones are those counted before; one made since the payment last changed can't be.
+      kept, fresh = unknown.reject(&gone).partition { |refund| before >= refund["amount"].to_i && refund["created"].to_i <= payment.updated_at.to_i && (before -= refund["amount"].to_i) }
+      # One that failed before we heard of it is kept as failed, so an older copy can't bring it back.
+      unknown.select(&gone).each { insert_refund!(reported_refund(payment, _1).tap { |refund| refund.assign_attributes(failed_at: Time.current, failure_reason: NOT_THROUGH) }) }
+      changed = failed.any? || fresh.any? || before.positive?
+      discard_revision!(by: nil) if revising? && changed
       kept.each { insert_refund!(reported_refund(payment, _1).tap { |refund| refund.settled_cents = refund.amount_cents }) }
-      failed.each { fail!(_1, reason: "The payment provider says it didn't go through.") }
+      failed.each { fail!(_1, reason: NOT_THROUGH) }
       if before.positive? # counted before refunds were kept, and not live any more
         payment.update!(refunded_cents: payment.refunded_cents - before)
         apply_payments!
@@ -191,10 +191,7 @@ module InvoiceRefunds
     ask_again!(due_on) if kind == "still_owed"
     record!(:refund_decided, by:, refund: refund.uid, decision: kind, was:, amount_cents:, currency:, reason: decision.note, due_on: (due_on&.iso8601 if kind == "still_owed"))
     ClientEvent.record!(client, :refund_decided, subject: self, by:, decision: kind, amount_cents:, currency:)
-    # Never silences the part they were told to pay again.
-    if kind == "dispute" && Refund.live.where(invoice_id: id).includes(:decisions).none? { |other| other.live_decisions.any? { _1.kind == "still_owed" } }
-      Automation.skip_overdue_for(self, "A refund on it is part of a dispute.")
-    end
+    Automation.skip_overdue_for(self, "A refund on it is part of a dispute.") if kind == "dispute" && never_chased?
     decisions_changed!
     decision
   end
@@ -204,7 +201,14 @@ module InvoiceRefunds
   def decisions_changed!
     rework_drafts! if quote_id || job_id
     close_checkout_later
-    Automation.resume_after_review(self) if outstanding? && !refund_review?
+    Automation.resume_after_review(self) if outstanding? && !refund_review? && !never_chased?
+  end
+
+  # Some of a refund is part of a dispute, and none is for them to pay again: the part they were told to
+  # pay again is never silenced.
+  def never_chased?
+    kinds = RefundDecision.live.where(refund: Refund.live.where(invoice_id: id)).distinct.pluck(:kind)
+    kinds.include?("dispute") && kinds.exclude?("still_owed")
   end
 
   def reverse!(decision, reason:, by:)

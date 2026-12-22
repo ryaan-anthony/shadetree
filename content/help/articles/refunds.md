@@ -24,7 +24,8 @@ Give the money back yourself, then record it:
 2. Check the **Amount given back** and the **Date**, and say **Why**.
 3. Choose **What it was for**:
    - **It was owed back**: the money was theirs, such as for work you didn't do. They don't owe it
-     again, and it comes off what the quote owes them.
+     again, and it comes off what the quote owes them. On a progress invoice, work that's still going
+     ahead is billed on the final invoice.
    - **They still owe it**: they have to pay it again, by the **New due date** you choose.
 4. Press **Record refund**.
 

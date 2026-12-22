@@ -13,7 +13,7 @@
         <%= f.field :refunded_on, as: :date, label: "Date", max: current_business.today.iso8601, required: true %>
       </div>
       <%= f.field :reason, label: "Why", maxlength: 200, required: true, help: "Only your team sees this." %>
-      <%= render "purpose", kinds: %w[owed_back still_owed], chosen: params[:kind], due_error: @refund.errors[:due_on].first %>
+      <%= render "purpose", kinds: %w[owed_back still_owed], chosen: params[:kind], due_error: @refund.errors[:due_on].first, progress: @invoice.progress? %>
       <%= f.submit_button "Record refund", class: "mt-4 w-full sm:w-auto" %>
     <% end %>
   <% end %>

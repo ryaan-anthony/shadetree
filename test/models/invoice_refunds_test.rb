@@ -202,7 +202,7 @@ class InvoiceRefundsTest < ActiveSupport::TestCase
   test "refunds counted before they were kept stay as they were, and one that then fails comes off once" do
     bill = invoice
     card = pay_by_card(bill, 1000_00)
-    as_business(@business) { card.update_columns(refunded_cents: 150_00) && bill.reload.apply_payments! }
+    as_business(@business) { card.update_columns(refunded_cents: 150_00, updated_at: 1.day.ago) && bill.reload.apply_payments! }
     assert_equal [ [ "partially_paid", 150_00 ], 0 ], [ due(bill), review(bill) ]
     old, gone, new = provider_refund(100_00, id: "re_1", created: 3.days.ago), provider_refund(50_00, id: "re_2", created: 2.days.ago), provider_refund(20_00, id: "re_3")
     assert_equal [ :refunded, :failed ], on(bill) { _1.sync_refunds!(card.reload, [ old, gone.merge("status" => "failed"), new ]) }
@@ -225,6 +225,30 @@ class InvoiceRefundsTest < ActiveSupport::TestCase
       bill.reload.update_columns(issued_on: @today - 9, due_on: @today - 1)
       assert_equal [ bill.id ], Automation.overdue_without_run(rule, @business).pluck(:id)
     end
+  end
+
+  test "a dispute never starts a reminder again that the review skipped" do
+    bill = invoice(due_on: @today, issued_on: @today)
+    rule = as_business(@business) { AutomationRule.create!(name: "Chase", trigger: "invoice_overdue", actions: [ { "type" => "notify_team", "team" => "office" } ]) }
+    card = pay_by_card(bill, 1000_00)
+    run = as_business(@business) { Automation.start(rule, bill.reload) }
+    reported(bill, card, 300_00)
+    as_business(@business) { Automation.perform(run.reload) }
+    decide(bill, "dispute")
+    as_business(@business) do
+      rule.update_columns(created_at: 30.days.ago)
+      bill.reload.update_columns(issued_on: @today - 9, due_on: @today - 1)
+      assert_empty Automation.overdue_without_run(rule, @business).to_a
+    end
+  end
+
+  test "an old failed refund is never taken for the live one that was counted" do
+    bill = invoice
+    card = pay_by_card(bill, 1000_00)
+    as_business(@business) { card.update_columns(refunded_cents: 100_00, updated_at: 1.day.ago) && bill.reload.apply_payments! }
+    list = [ provider_refund(100_00, id: "re_1", status: "failed", created: 3.days.ago), provider_refund(100_00, id: "re_2", created: 2.days.ago) ]
+    assert_empty on(bill) { _1.sync_refunds!(card.reload, list) }
+    assert_equal [ [ "partially_paid", 100_00 ], 0 ], [ due(bill), review(bill) ]
   end
 
   test "payment automations don't run for an invoice under review or refunded in full" do

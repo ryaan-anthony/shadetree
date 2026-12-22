@@ -13,6 +13,7 @@
         <p class="text-sm text-subtle">Refunded <%= l(refund.refunded_on) %> on <%= refund.payment.method_detail || "a card payment" %>, for invoice <%= invoice.number %>.
           <% if ledger %><%= owed.positive? ? safe_join([ "Quote #{invoice.quote.number} owes #{invoice.client.display_name} ", money(Money.new(owed, invoice.currency)), "." ]) : "Quote #{invoice.quote.number} doesn't owe #{invoice.client.display_name} anything." %><% end %>
           Until you choose, they aren't asked to pay it and get no reminders for this invoice.</p>
+        <% if invoice.progress? %><p class="mt-2 text-sm text-subtle">If it was owed back, this progress invoice charged that much less. Work still going ahead is billed on the final invoice.</p><% end %>
         <% if disputed %><p class="mt-2 text-sm text-subtle" id="refund-dispute-<%= refund.uid %>">This payment already has a dispute: <%= Payment::DISPUTE_STATUSES.fetch(disputed).downcase %>.</p><% end %>
         <%= form_with url: decide_admin_invoice_refund_path(invoice, refund), method: :post, class: "mt-4" do %>
           <%# Enter in a field presses a form's first button: this one does nothing, so nobody decides by accident. %>
