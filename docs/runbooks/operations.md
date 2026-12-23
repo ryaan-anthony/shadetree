@@ -135,7 +135,10 @@ images and prunes the rest; `docker system df` shows what's used.
 
 - Register a **self-hosted runner for `ryaan-anthony/shadetree`** (Settings → Actions → Runners,
   repository level, default labels `self-hosted`, `Linux`, `X64`) on a LAN machine. It needs
-  `bash`, `ssh`, `tar` and `openssl` (`git` is optional).
+  `bash`, `ssh`, `tar`, `openssl`, and Ruby 3.1 or newer with its headers, `gcc` and `make`, to
+  install Kamal (`git` is optional). `script/ci/fetch_kamal` holds Kamal's SSH library, net-ssh, at
+  `Gemfile.lock`'s version: net-ssh 8 also needs OpenSSL's headers (`libssl-dev`) on the runner, so
+  install those before moving to it.
 - Make it **ephemeral**: one job per registration, so nothing a job leaves behind reaches the
   next. Either `./config.sh --url https://github.com/ryaan-anthony/shadetree --token <token>
   --ephemeral` re-registered by a wrapper after each job, or a just-in-time runner

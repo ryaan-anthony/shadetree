@@ -40,12 +40,16 @@ if [ "$(printf '%s\n' "$needed" "$running" | sort -V | head -n 1)" = "$needed" ]
   echo "kamal-proxy $running is new enough ($needed)"; exit 0
 fi
 
-echo "::notice::replacing kamal-proxy $running with $needed: $environment is offline for a few seconds"
 # Pulled first, so the site isn't down for the download; a failed pull changes nothing.
 kamal server exec -d "$environment" --version "$sha" "docker pull -q basecamp/kamal-proxy:$needed" \
   || fail "could not pull basecamp/kamal-proxy:$needed; the site is as it was"
-kamal proxy reboot -d "$environment" --version "$sha" --confirmed \
-  || fail "kamal-proxy could not be replaced and $environment may be down: run the deploy again, which starts the proxy if it is missing or stopped"
+echo "::notice::replacing kamal-proxy $running with $needed: $environment is offline for a few seconds"
+if ! kamal proxy reboot -d "$environment" --version "$sha" --confirmed; then
+  # It removes the old proxy before it starts the new one, so don't leave the site without either.
+  echo "::warning::replacing kamal-proxy failed (above): trying to start it"
+  kamal proxy boot -d "$environment" --version "$sha" \
+    || fail "kamal-proxy could not be replaced (above). If a deploy lock is held, nothing was changed: kamal lock release -d $environment. Otherwise $environment may be down: run the deploy again, which starts a missing or stopped proxy"
+fi
 image="$(proxy_image)" || fail "could not read the kamal-proxy version on the VM after replacing it"
 [ "${image##*:}" = "$needed" ] || fail "kamal-proxy is ${image:-missing} after replacing it, not $needed"
 echo "kamal-proxy is now $needed"
