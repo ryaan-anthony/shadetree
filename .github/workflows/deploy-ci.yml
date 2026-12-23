@@ -369,9 +369,11 @@ jobs:
           sed -i "s/^    version: latest/    version: v0.9.2/" config/old-proxy.yml
           kamal proxy reboot -c config/old-proxy.yml -d staging --version "$GITHUB_SHA-3" --confirmed 2>&1 | tail -n 1
           mkdir -p "$RUNNER_TEMP/failing" && real="$(command -v kamal)"
+          # shellcheck disable=SC2016 # expanded by the stand-in
           printf '#!/bin/bash\nif [ "$1 $2" = "proxy reboot" ]; then docker rm -f kamal-proxy > /dev/null; exit 1; fi\nexec "%s" "$@"\n' "$real" > "$RUNNER_TEMP/failing/kamal"
           chmod +x "$RUNNER_TEMP/failing/kamal"
-          expect "the script succeeds" 0 "$(PATH="$RUNNER_TEMP/failing:$PATH" bash ops/deploy/proxy.sh staging "$GITHUB_SHA-3" > "$RUNNER_TEMP/failing/log" 2>&1 && echo 0 || { tail -n 5 "$RUNNER_TEMP/failing/log" >&2; echo 1; })"
+          PATH="$RUNNER_TEMP/failing:$PATH" bash ops/deploy/proxy.sh staging "$GITHUB_SHA-3" && rc=0 || rc=$?
+          expect "the script succeeds" 0 "$rc"
           expect "with the new proxy" "$needed" "$(image)"
           expect "and the release answers" 200 "$(answers)"
           rm -f config/old-proxy.yml config/old-proxy.staging.yml
