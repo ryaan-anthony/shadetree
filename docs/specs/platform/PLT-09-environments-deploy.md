@@ -66,8 +66,9 @@ environment with its own SMTP credentials. The optional mail sandbox is `MAIL_SA
 
 - The owner's fleet-cmdb pattern (ADR 0023): `.github/workflows/deploy.yml` (a hosted gate, then
   the self-hosted runner), Kamal (`config/deploy.yml`, ADR 0029) for zero-downtime deploys,
-  `ops/deploy/preflight.sh` (the VM's checks), `.github/workflows/deploy-ci.yml` (image,
-  deploy, zero-downtime and preflight checks).
+  `ops/deploy/preflight.sh` (the VM's checks), `ops/deploy/proxy.sh` (replaces an outdated
+  kamal-proxy first), `.github/workflows/deploy-ci.yml` (image, deploy, zero-downtime, proxy and
+  preflight checks).
 - kamal-proxy serves HTTPS with the Origin CA certificate and Puma plain HTTP behind it;
   forwarded headers only from `TRUSTED_PROXIES`, the `kamal` network (`lib/forwarded_headers.rb`).
 - `APP_ENVIRONMENT` tells staging's errors apart.
