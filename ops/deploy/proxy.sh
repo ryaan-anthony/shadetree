@@ -48,7 +48,7 @@ if ! kamal proxy reboot -d "$environment" --version "$sha" --confirmed; then
   # It removes the old proxy before it starts the new one, so don't leave the site without either.
   echo "::warning::replacing kamal-proxy failed (above): trying to start it"
   kamal proxy boot -d "$environment" --version "$sha" \
-    || fail "kamal-proxy could not be replaced (above). If a deploy lock is held, nothing was changed: kamal lock release -d $environment. Otherwise $environment may be down: run the deploy again, which starts a missing or stopped proxy"
+    || fail "kamal-proxy could not be replaced (above) and $environment may be down. If the deploy lock is held, check that no other deploy is running, then: kamal lock release -d $environment. Run the deploy again: it starts a missing or stopped proxy"
 fi
 image="$(proxy_image)" || fail "could not read the kamal-proxy version on the VM after replacing it"
 [ "${image##*:}" = "$needed" ] || fail "kamal-proxy is ${image:-missing} after replacing it, not $needed"
