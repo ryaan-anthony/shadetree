@@ -49,5 +49,5 @@ removed: op-works backs up the databases (owner, #628). The deploy now only chec
 
 Kamal 2.13 needs kamal-proxy v0.10.5, for a security advisory (GHSA-4php-9m4f-pxp7), and `kamal
 deploy` doesn't replace a running proxy. The deploy now replaces one older than `config/deploy.yml`
-pins (`ops/deploy/proxy.sh`), so a deploy that raises the pin has a few seconds of outage; every
+pins, so a deploy that raises the pin has a few seconds of outage; every
 other deploy still has none.

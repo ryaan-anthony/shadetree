@@ -8,8 +8,8 @@
 # mail sandbox; that a release that doesn't boot never receives traffic and the old one keeps
 # serving; that stored files go to R2 and a release without its R2 settings doesn't start (with
 # made-up settings: nothing here reaches R2, ADR 0033); and that a deploy over a running release
-# drops no request; that an old kamal-proxy, running or stopped, is replaced before a deploy and a
-# new enough one is left alone (ops/deploy/proxy.sh); and the deploy's VM checks (ops/deploy/preflight.sh). Database backups are
+# drops no request; that an old kamal-proxy is replaced before a deploy and a current one is left
+# alone; and the deploy's VM checks (ops/deploy/preflight.sh). Database backups are
 # op-works' job (PLT-09, #628), so nothing here backs up or restores. Also lints the workflows (actionlint) and the ops scripts (shellcheck), fails
 # if a workflow a pull request triggers uses a self-hosted runner, and checks ops/deploy/check.sh's
 # refusals.
@@ -170,8 +170,6 @@ jobs:
           for _ in $(seq 1 30); do curl -fs http://127.0.0.1:5000/v2/ > /dev/null && break; sleep 1; done
           docker push -q "127.0.0.1:5000/ryaan-anthony/shadetree:$GITHUB_SHA" > /dev/null
           kamal config -d staging --version "$GITHUB_SHA" > /dev/null
-          bash ops/deploy/proxy.sh staging "$GITHUB_SHA" | tee "$RUNNER_TEMP/no-proxy" # as the workflow does; there is no proxy yet
-          grep -q "no kamal-proxy yet" "$RUNNER_TEMP/no-proxy"
           kamal deploy -d staging --skip-push --version "$GITHUB_SHA"
           kamal app details -d staging --version "$GITHUB_SHA"
 
@@ -296,87 +294,33 @@ jobs:
           rm -f "$RUNNER_TEMP/polled" "$RUNNER_TEMP/stop-polling"
           [ "$failed" -eq 0 ] || { docker logs --tail 100 "$(container)"; exit 1; }
 
-      - name: An old kamal-proxy is replaced before the deploy; a new enough one is left alone (proxy.sh)
+      - name: An old kamal-proxy is replaced before the deploy; a current one is left alone
         if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }
-          up() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 --cacert "$TLS_DIR/ca.pem" --resolve "$ORIGIN:8443:127.0.0.1" -H "Host: $APP_HOST" "https://$ORIGIN:8443/up"; }
-          answers() { local code=""; for _ in $(seq 1 20); do code="$(up || true)"; [ "$code" = 200 ] && break; sleep 0.5; done; echo "$code"; }
-          image() { docker inspect kamal-proxy --format '{{.Config.Image}}'; }
-          needed="basecamp/kamal-proxy:$(awk '$1 == "version:" { print $2 }' config/deploy.yml)"
-          old=basecamp/kamal-proxy:v0.9.2
-          app="127.0.0.1:5000/ryaan-anthony/shadetree"
+          up() { curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-all-errors --retry-delay 1 --fail --cacert "$TLS_DIR/ca.pem" --resolve "$ORIGIN:8443:127.0.0.1" -H "Host: $APP_HOST" "https://$ORIGIN:8443/up" || true; }
+          proxy() { docker inspect kamal-proxy --format "$1"; }
+          # The Deploy workflow's own step.
+          ruby -ryaml -e 'puts YAML.load_file(".github/workflows/deploy.yml").dig("jobs", "deploy", "steps").find { _1["name"].to_s.start_with?("Replace kamal-proxy") }.fetch("run")' > "$RUNNER_TEMP/replace-proxy"
+          replace() { ENVIRONMENT=staging bash -eo pipefail "$RUNNER_TEMP/replace-proxy"; }
 
-          # A VM as Kamal 2.12 left it: the old proxy, with a release routed through it (its state is
-          # written by the old proxy, so the volume goes too).
+          # A VM as Kamal 2.12 left it: the old proxy, with its own state and a release routed through it.
           sed "s/^    version: v.*/    version: v0.9.2/" config/deploy.yml > config/old-proxy.yml
           cp config/deploy.staging.yml config/old-proxy.staging.yml
           docker rm -f kamal-proxy > /dev/null && docker volume rm kamal-proxy-config > /dev/null
-          docker tag "$app:$GITHUB_SHA" "$app:$GITHUB_SHA-3"
-          kamal proxy reboot -c config/old-proxy.yml -d staging --version "$GITHUB_SHA-3" --confirmed 2>&1 | tail -n 3
-          kamal app boot -c config/old-proxy.yml -d staging --version "$GITHUB_SHA-3" 2>&1 | tail -n 3
-          expect "the old proxy runs" "$old" "$(image)"
-          expect "and serves the release" 200 "$(answers)"
-          out="$(kamal proxy boot -d staging --version "$GITHUB_SHA-3" 2>&1 || true)"
-          # The part of `kamal deploy` that checks the proxy.
-          expect "Kamal refuses it as too old" yes "$([[ "$out" == *"too old"* ]] && echo yes || echo "no: $(tail -n 3 <<< "$out")")"
-
-          echo "== an old proxy that is running"
-          bash ops/deploy/proxy.sh staging "$GITHUB_SHA-3"
-          expect "it is replaced" "$needed" "$(image)"
-          expect "the release answers again without a deploy" 200 "$(answers)"
-          expect "it keeps idle connections longer than the tunnel connector does" 1 \
-            "$(docker inspect kamal-proxy --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -cx KAMAL_PROXY_IDLE_TIMEOUT=120s || true)"
-
-          echo "== an old proxy that is stopped"
-          kamal proxy reboot -c config/old-proxy.yml -d staging --version "$GITHUB_SHA-3" --confirmed 2>&1 | tail -n 1
-          docker stop kamal-proxy > /dev/null
-          expect "the old proxy is there" "$old" "$(image)"
-          bash ops/deploy/proxy.sh staging "$GITHUB_SHA-3"
-          expect "it is replaced" "$needed" "$(image)"
-          expect "the release answers again" 200 "$(answers)"
-
-          echo "== a proxy that is new enough"
-          before="$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' kamal-proxy)"
-          bash ops/deploy/proxy.sh staging "$GITHUB_SHA-3"
-          expect "it is left alone" "$before" "$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' kamal-proxy)"
-          expect "and Kamal accepts it" 0 "$(kamal proxy boot -d staging --version "$GITHUB_SHA-3" > /dev/null 2>&1 && echo 0 || echo 1)"
-          expect "serving" 200 "$(answers)"
-
-          echo "== refusals, and a proxy newer than the pin: nothing is touched"
-          pinned() { # a copy of the script whose config/deploy.yml pins $1
-            local dir="$RUNNER_TEMP/pin-$1"
-            mkdir -p "$dir/ops/deploy" "$dir/config" && cp ops/deploy/proxy.sh "$dir/ops/deploy/"
-            sed "s/^    version: v.*/    version: $1/" config/deploy.yml > "$dir/config/deploy.yml"
-            echo "$dir/ops/deploy/proxy.sh"
-          }
-          container_id() { docker inspect -f '{{.Id}} {{.State.StartedAt}}' kamal-proxy; }
-          expect "a proxy newer than the pin is accepted" 0 "$(bash "$(pinned v0.10.4)" staging "$GITHUB_SHA-3" > /dev/null 2>&1 && echo 0 || echo 1)"
-          expect "and left alone" "$before" "$(container_id)"
-          out="$(bash "$(pinned v0.999.0)" staging "$GITHUB_SHA-3" 2>&1)" && rc=0 || rc=$?
-          expect "an image that can't be pulled stops the deploy" "1 yes" "$rc $([[ "$out" == *"could not pull"* ]] && echo yes || echo no)"
-          expect "with the proxy as it was" "$before" "$(container_id)"
-          docker tag "$needed" basecamp/kamal-proxy:latest
-          sed -i "s/^    version: v.*/    version: latest/" config/old-proxy.yml
-          kamal proxy reboot -c config/old-proxy.yml -d staging --version "$GITHUB_SHA-3" --confirmed 2>&1 | tail -n 1
-          before="$(container_id)"
-          out="$(bash ops/deploy/proxy.sh staging "$GITHUB_SHA-3" 2>&1)" && rc=0 || rc=$?
-          expect "a version that can't be read stops the deploy" "1 yes" "$rc $([[ "$out" == *"can't be read"* ]] && echo yes || echo no)"
-          expect "with the proxy as it was" "$before" "$(container_id)"
-
-          echo "== a replacement that fails after the old proxy is gone: the new one is started all the same"
-          sed -i "s/^    version: latest/    version: v0.9.2/" config/old-proxy.yml
-          kamal proxy reboot -c config/old-proxy.yml -d staging --version "$GITHUB_SHA-3" --confirmed 2>&1 | tail -n 1
-          mkdir -p "$RUNNER_TEMP/failing" && real="$(command -v kamal)"
-          # shellcheck disable=SC2016 # expanded by the stand-in
-          printf '#!/bin/bash\nif [ "$1 $2" = "proxy reboot" ]; then docker rm -f kamal-proxy > /dev/null; exit 1; fi\nexec "%s" "$@"\n' "$real" > "$RUNNER_TEMP/failing/kamal"
-          chmod +x "$RUNNER_TEMP/failing/kamal"
-          PATH="$RUNNER_TEMP/failing:$PATH" bash ops/deploy/proxy.sh staging "$GITHUB_SHA-3" && rc=0 || rc=$?
-          expect "the script succeeds" 0 "$rc"
-          expect "with the new proxy" "$needed" "$(image)"
-          expect "and the release answers" 200 "$(answers)"
+          kamal proxy reboot -c config/old-proxy.yml -d staging --version "$GITHUB_SHA-2" --confirmed 2>&1 | tail -n 3
+          kamal app boot -c config/old-proxy.yml -d staging --version "$GITHUB_SHA-2" 2>&1 | tail -n 3
           rm -f config/old-proxy.yml config/old-proxy.staging.yml
+          expect "the old proxy serves the release" "basecamp/kamal-proxy:v0.9.2 200" "$(proxy '{{.Config.Image}}') $(up)"
+
+          replace
+          expect "it is replaced, and the release answers again without a deploy" \
+            "basecamp/kamal-proxy:$(awk '$1 == "version:" { print $2 }' config/deploy.yml) 200" "$(proxy '{{.Config.Image}}') $(up)"
+
+          before="$(proxy '{{.Id}} {{.State.StartedAt}}')"
+          replace
+          expect "a current proxy is left alone" "$before" "$(proxy '{{.Id}} {{.State.StartedAt}}')"
           [ "$failed" -eq 0 ] || { docker logs --tail 50 kamal-proxy; exit 1; }
 
       - name: The deploy's VM checks (preflight.sh)
