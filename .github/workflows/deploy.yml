@@ -7,9 +7,9 @@
 # Cloudflare Origin CA certificate for the tunnel, sends requests to it once /up answers, then
 # drains the old one. A release that doesn't boot or answer never receives traffic and the old one
 # keeps serving. Settings come from the GitHub environment; secrets reach the VM only through
-# Kamal, which writes them to a mode-0600 env file there, never on a command line (except this
-# run's own short-lived registry token, in `docker login` on the VM). Kamal's log shows the
-# non-secret settings' values.
+# Kamal, which writes them to a mode-0600 env file there, never on a command line (this run's own
+# short-lived registry token reaches `docker login` on the VM the same way, from a file deleted at
+# once). Kamal's log shows the non-secret settings' values.
 #
 #   staging     main's newest commit, once CI and Deploy CI have passed on it (workflow_run); or Run
 #               workflow on main
@@ -183,11 +183,7 @@ jobs:
       - name: Fetch Kamal and its gems
         run: |
           # The version the repository pins (Gemfile.lock), without installing the app's own gems.
-          version="$(awk '/^    kamal \(/ { gsub(/[()]/, "", $2); print $2 }' Gemfile.lock)"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::could not read Kamal's version from Gemfile.lock"; exit 1; }
-          gem install --install-dir "$RUNNER_TEMP/fetch" --no-document kamal --version "$version"
-          mkdir kamal-gem-files && cp "$RUNNER_TEMP"/fetch/cache/*.gem kamal-gem-files/
-          ls kamal-gem-files
+          script/ci/fetch_kamal kamal-gem-files
 
       - uses: actions/upload-artifact@v7
         with:
@@ -446,6 +442,25 @@ jobs:
           tar -cf - ops | ssh -F "$SSH_CONFIG" server \
             "rm -rf '$DEPLOY_DIR/ops-$DEPLOY_SHA' && mkdir -p '$DEPLOY_DIR/ops-$DEPLOY_SHA' && tar -xf - -C '$DEPLOY_DIR/ops-$DEPLOY_SHA'"
 
+      - name: Check the VM
+        run: |
+          # The VM's checks (database network, free disk) before anything changes. No backup is taken
+          # first: migrations are schema-only (AGENTS.md) and op-works backs up the database (#628).
+          ssh -F "$SSH_CONFIG" server "MIN_FREE_MB='$MIN_FREE_MB' bash '$DEPLOY_DIR/ops-$DEPLOY_SHA/ops/deploy/preflight.sh' '$ENVIRONMENT' '$DB_NETWORK'" \
+            || { echo "::error::the deploy was refused before anything changed (above); the site is as it was"; exit 1; }
+
+      - name: Replace kamal-proxy if it is older than the deploy needs
+        # `kamal deploy` doesn't: it fails on a proxy too old for Kamal. A few seconds offline when it is
+        # replaced (pulled first); the running release then answers again. Deploy CI runs this step too.
+        run: |
+          needed="$(awk '$1 == "version:" { print $2 }' config/deploy.yml)"
+          image="$(ssh -F "$SSH_CONFIG" server "docker ps -aq --filter name=^kamal-proxy$ | xargs -r docker inspect --format '{{.Config.Image}}'")"
+          echo "kamal-proxy: ${image:-none}, needs $needed"
+          if [ -n "$image" ] && [ "$(printf '%s\n' "$needed" "${image##*:}" | sort -V | head -n 1)" != "$needed" ]; then
+            kamal server exec -d "$ENVIRONMENT" --version "$DEPLOY_SHA" "docker pull -q basecamp/kamal-proxy:$needed"
+            kamal proxy reboot -d "$ENVIRONMENT" --version "$DEPLOY_SHA" --confirmed
+          fi
+
       - name: Deploy with Kamal
         env:
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
@@ -462,11 +477,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          # The VM's checks (database network, free disk) before anything changes. No backup is taken
-          # first: migrations are schema-only (AGENTS.md) and op-works backs up the database (#628).
-          ssh -F "$SSH_CONFIG" server "MIN_FREE_MB='$MIN_FREE_MB' bash '$DEPLOY_DIR/ops-$DEPLOY_SHA/ops/deploy/preflight.sh' '$ENVIRONMENT' '$DB_NETWORK'" \
-            || { echo "::error::the deploy was refused before anything changed (above); the site is as it was"; exit 1; }
-
           # The first Kamal deploy replaces the container the earlier deploy script ran: it holds the
           # published port that kamal-proxy takes over. It is stopped and set aside now, once (its
           # storage volume stays), and put back running if the deploy fails; removed once it succeeds.

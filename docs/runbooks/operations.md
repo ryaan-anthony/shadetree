@@ -135,7 +135,10 @@ images and prunes the rest; `docker system df` shows what's used.
 
 - Register a **self-hosted runner for `ryaan-anthony/shadetree`** (Settings → Actions → Runners,
   repository level, default labels `self-hosted`, `Linux`, `X64`) on a LAN machine. It needs
-  `bash`, `ssh`, `tar` and `openssl` (`git` is optional).
+  `bash`, `ssh`, `tar`, `openssl`, and Ruby 3.1 or newer with its headers, `gcc` and `make`, to
+  install Kamal (`git` is optional). `script/ci/fetch_kamal` holds Kamal's SSH library, net-ssh, at
+  `Gemfile.lock`'s version: net-ssh 8 also needs OpenSSL's headers (`libssl-dev`) on the runner, so
+  install those before moving to it.
 - Make it **ephemeral**: one job per registration, so nothing a job leaves behind reaches the
   next. Either `./config.sh --url https://github.com/ryaan-anthony/shadetree --token <token>
   --ephemeral` re-registered by a wrapper after each job, or a just-in-time runner
@@ -255,7 +258,8 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - What the workflow does, in order: a hosted job builds the image and pushes it to
   `ghcr.io/ryaan-anthony/shadetree:<sha>` (or finds it there already, as in a rollback); the
   runner checks the settings and the certificate, ships `ops/` to the VM, checks the VM
-  (`ops/deploy/preflight.sh`: free disk and the `kamal` network), then runs `kamal deploy
+  (`ops/deploy/preflight.sh`: free disk and the `kamal` network), replaces kamal-proxy if it is
+  older than `config/deploy.yml` asks for (below), then runs `kamal deploy
   --skip-push`. No backup is taken first: migrations change the schema only (AGENTS.md), and
   op-works backs up the database (#628). Kamal pulls the image,
   starts the new container (its entrypoint runs `db:prepare`, so the **migrations** run there, with
@@ -290,6 +294,13 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 - **The first Kamal deploy of an environment** replaces the container the earlier deploy script
   ran (`shadetree-<env>`, which holds port 443), so it stops it, with a short outage, once. Before it: create the `kamal` network and
   join PostgreSQL to it (above), and set `TRUSTED_PROXIES` to its subnet.
+- **Updating kamal-proxy** takes the site offline for a few seconds, the one deploy step that does.
+  `kamal deploy` never replaces a running proxy, and fails ("too old") when Kamal needs a newer one,
+  so the workflow first replaces a proxy older than `proxy.run.version` in `config/deploy.yml`. When
+  a Kamal update needs a newer proxy (its release notes say), raise that version in the same PR. If
+  the replacement fails, the site may be down: run the deploy again, which starts a missing proxy.
+  To see the version: `docker inspect kamal-proxy --format '{{.Config.Image}}'` on the VM (`kamal
+  proxy details` leaves out a stopped one, which Kamal still checks).
 - A Kamal lock on the VM (`kamal lock release -d <env>`) left by a run that was killed makes the
   next deploy say so.
 - The container runs as uid 1000 with a read-only file system, no capabilities, `APP_MEMORY`
@@ -413,6 +424,9 @@ the dashboard. Do it at once if a token leaks; it can read and change every file
   release), `DEPLOY_HOST`, `DEPLOY_USER`, `SSH_CONFIG` (an ssh config with `Host server <DEPLOY_HOST>`),
   `REGISTRY_USERNAME`, `KAMAL_REGISTRY_PASSWORD` (a token that can read the package),
   `TLS_CERT_FILE` and `TLS_KEY_FILE` (files holding the certificate and key). Then
+  check the proxy's version (above); only if it is older than `config/deploy.yml` asks for, run
+  `kamal server exec -d production --version <sha> "docker pull basecamp/kamal-proxy:<version>"`, then
+  `kamal proxy reboot -d production --version <sha> --confirmed` (a few seconds offline). Then
   `kamal deploy -d production --skip-push --version <sha>`. **Every setting must match the
   workflow's**: Kamal starts a new container from the release's image with exactly what you
   export (a wrong `TRUSTED_PROXIES` or `APP_HOST` changes the running site). Stop and start the app

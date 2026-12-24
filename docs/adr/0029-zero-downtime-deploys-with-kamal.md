@@ -44,3 +44,10 @@ it with fleet-cmdb's pattern, which stops the container and starts the new one.
 The nightly backups this record keeps from 0023, and the backup lock the deploy held, were
 removed: op-works backs up the databases (owner, #628). The deploy now only checks the VM first
 (`ops/deploy/preflight.sh`); no pre-deploy backup, since migrations change the schema only.
+
+## Note (2026-12-23)
+
+Kamal 2.13 needs kamal-proxy v0.10.5, for a security advisory (GHSA-4php-9m4f-pxp7), and `kamal
+deploy` doesn't replace a running proxy. The deploy now replaces one older than `config/deploy.yml`
+pins, so a deploy that raises the pin has a few seconds of outage; every
+other deploy still has none.
