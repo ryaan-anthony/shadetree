@@ -23,7 +23,7 @@
   <%# Billed so far includes money that pays for no work: over-billed (taken off a later bill where
       there's matching work) and what's owed back. Their own rows, added back, so the column adds up. %>
   <% if totals.over_billed.positive? %>
-    <div class="flex justify-between gap-4" id="quote-over-billed"><dt class="text-subtle">Over-billed <span class="block text-sm2 text-muted">Billed past what the work comes to; it comes off a later bill where there's matching work.</span></dt><dd class="money text-ink">+<%= cash.(totals.over_billed) %></dd></div>
+    <div class="flex justify-between gap-4" id="quote-over-billed"><dt class="text-subtle">Over-billed <span class="block text-sm2 text-muted">Billed past what the work comes to. If no later bill can take it off, it's owed back to you.</span></dt><dd class="money text-ink">+<%= cash.(totals.over_billed) %></dd></div>
   <% end %>
   <% if totals.owed.positive? %>
     <div class="flex justify-between gap-4" id="quote-owed"><dt class="text-subtle">Owed back to you <span class="block text-sm2 text-muted">Billed for work that won't be done, or your discount on what was, with no bill left to take it off.</span></dt><dd class="money text-ink">+<%= cash.(totals.owed) %></dd></div>

@@ -84,7 +84,7 @@
           <div><dt>Changes since the quote</dt><dd class="money"><%= progress[:changes].positive? ? "+" : "−" %><%= money(progress[:changes].abs) %></dd></div>
         <% end %>
         <% if progress[:over_billed].positive? %><%# QTE-09: billed past what the work comes to %>
-          <div><dt>Over-billed, comes off a later bill where it can</dt><dd class="money">+<%= money(progress[:over_billed]) %></dd></div>
+          <div><dt>Over-billed, owed back if no later bill can take it off</dt><dd class="money">+<%= money(progress[:over_billed]) %></dd></div>
         <% end %>
         <% if progress[:owed].positive? %>
           <div><dt>Owed back to you</dt><dd class="money">+<%= money(progress[:owed]) %></dd></div>

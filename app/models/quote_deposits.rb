@@ -47,7 +47,7 @@ class QuoteDeposits
   # Cents. asked: what the sent deposits ask for; paid, applied, left, over_applied and owed, summed
   # (deposit by deposit); taken_off (credits alone) and taken_back (take-backs), applied's two parts,
   # shown apart so neither reads negative; unused: left once the quote is closed (or it's a series)
-  # with no work left to bill.
+  # with nothing left to charge.
   Summary = Data.define(:count, :asked, :paid, :applied, :taken_off, :taken_back, :left, :over_applied, :owed, :unused) do
     def any? = count.positive?
   end
@@ -98,10 +98,14 @@ class QuoteDeposits
     end
   end
 
-  # Nothing more will come off the deposits: the quote closed (or it's a series), and every work
-  # invoice went out. Completing the last job closes a quote before its work is billed, so until
-  # that invoice is sent, what's left still comes off it (#771).
-  def finished?(left) = left.positive? && (quote.closed? || quote.recurring?) && !work_to_come?
+  # Nothing more will come off the deposits: the quote closed (or it's a series) with nothing left to
+  # charge. Completing the last job closes a quote before its work is billed, so until that invoice is
+  # sent, what's left still comes off it, unless it comes to $0 (#771).
+  def finished?(left)
+    return false unless left.positive?
+
+    quote.recurring? ? !work_to_come? : quote.closed? && progress.forward_cents.zero?
+  end
 
   # --- The cap ----------------------------------------------------------------------------
 

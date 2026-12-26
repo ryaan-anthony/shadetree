@@ -41,7 +41,7 @@ class BillingLedger
     @progress.sort_by! { [ _1.invoice.sent_at ? 0 : 1, _1.invoice.sent_at || Time.at(0), _1.invoice_id, _1.position, _1.id ] }
     # QTE-10: claims whose work keeps a price a change order replaced (KeptPrices), read up front.
     @kept_claims = quote ? JobClaim.where(quote_line_item_id: @quote_lines.keys).where.not(kept_unit_price_cents: nil).includes(:job, :job_line_item, :invoice_line_item).to_a : []
-    @used = InvoiceCredit.counted.where(source_line_item_id: @progress.map(&:id)).where.not(invoice_id: @except_id)
+    @used = used_credits.where(source_line_item_id: @progress.map(&:id))
                          .group(:source_line_item_id).sum(:amount_cents)
   end
 
@@ -511,7 +511,8 @@ class BillingLedger
   def uncredited_cents = @progress.sum { remaining_cents(_1) }
 
   # The same with the tax it carried, as the client was charged, less what was refunded as owed back.
-  def uncredited_with_tax_cents = @progress.select { _1.invoice.sent_at }.sum { [ charged_with_tax(_1) - credited_with_tax(_1) - refunded_of(_1).sum, 0 ].max }
+  # { progress line id => cents }
+  def uncredited_with_tax = @progress.select { _1.invoice.sent_at }.to_h { [ _1.id, [ charged_with_tax(_1) - credited_with_tax(_1) - refunded_of(_1).sum, 0 ].max ] }
 
   # The same, by group (taxed or not).
   def uncredited_by_group = @progress.each_with_object(Hash.new(0)) { |line, sums| sums[group_of(line)] += remaining_cents(line) }
@@ -693,11 +694,18 @@ class BillingLedger
     end
   end
 
+  # The credits that count as used: those on other invoices that went out. A forecast bills what the
+  # drafts don't, so what they credit is used too (#772).
+  def used_credits
+    credits = InvoiceCredit.joins(:invoice).where.not(invoices: { status: "void" }).where.not(invoice_id: @except_id)
+    @forecast ? credits : credits.where.not(invoices: { sent_at: nil })
+  end
+
   # What's been credited of a progress line, with the tax each credit carries.
   def credited_with_tax(line) = @used.fetch(line.id, 0) + (line.invoice.prices_include_tax ? 0 : used_tax.fetch(line.id, 0))
 
   def used_tax
-    @used_tax ||= InvoiceCredit.counted.where(source_line_item_id: @progress.map(&:id)).where.not(invoice_id: @except_id)
+    @used_tax ||= used_credits.where(source_line_item_id: @progress.map(&:id))
                                .pluck(:source_line_item_id, :tax_charged).each_with_object(Hash.new(0)) { |(id, taxes), sums| sums[id] += taxes.sum { _1["cents"].to_i } }
   end
 
@@ -717,9 +725,9 @@ class BillingLedger
 
   def tax_over_charged_cents = tax_over_charged_by_rate.values.sum
 
-  # No work is left to bill, so no later invoice can credit anything: every live job line billed
-  # and nothing to do.
-  def nothing_left_to_bill? = finishes?([]) && @quote_lines.values.none? { _1.to_do_quantity.positive? }
+  # No work is left to bill, so no later invoice can credit anything: every live job line billed on
+  # an invoice that went out, and nothing to do. (A draft credits what it can when it's sent, #756.)
+  def nothing_left_to_bill? = finishes?([]) && @quote_lines.values.none? { _1.to_do_quantity.positive? } && @finals.all? { _1.invoice.sent_at }
 
   private
 
@@ -761,14 +769,14 @@ class BillingLedger
 
   # What credits that went out (on other invoices) have taken of each progress invoice, per rate.
   def taxes_credited
-    @taxes_credited ||= InvoiceCredit.counted.where(source_invoice_id: @progress.map(&:invoice_id).uniq).where.not(invoice_id: @except_id)
+    @taxes_credited ||= used_credits.where(source_invoice_id: @progress.map(&:invoice_id).uniq)
                                      .pluck(:source_invoice_id, :amount_cents, :tax_rates)
                                      .each_with_object(Hash.new(0)) { |(id, cents, rates), sums| self.class.rates_from(rates).each { sums[[ id, _1 ]] += cents } }
   end
 
   # What credits that went out (on other invoices) carry of each progress invoice's tax, per rate.
   def taxes_carried
-    @taxes_carried ||= InvoiceCredit.counted.where(source_invoice_id: @progress.map(&:invoice_id).uniq).where.not(invoice_id: @except_id)
+    @taxes_carried ||= used_credits.where(source_invoice_id: @progress.map(&:invoice_id).uniq)
                                     .pluck(:source_invoice_id, :tax_charged).each_with_object(Hash.new(0)) do |(id, taxes), sums|
       taxes.each { sums[[ id, Pricing::TaxRate.new(name: _1["name"], percent: _1["percent"]) ]] += _1["cents"].to_i }
     end

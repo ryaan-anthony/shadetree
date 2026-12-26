@@ -95,6 +95,8 @@ for the amount, ready to send.
 
 ## Deposit money that isn't used
 
-If the quote closes and all its work is billed with deposit money no invoice used (some work didn't
-go ahead), the quote shows **Unused deposit**. Until you've sent the last invoice for the work, it
-shows as **Deposit left**: that invoice takes it off, so don't refund it. Refund it from your payment provider's dashboard, or the way you were paid.
+If the quote closes with deposit money no invoice used (some work didn't go ahead), the quote shows
+**Unused deposit**. Refund it from your payment provider's dashboard, or the way you were paid.
+
+While the last invoice for the work is still to send, it shows as **Deposit left** instead: that
+invoice takes it off.

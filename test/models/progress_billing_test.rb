@@ -1116,6 +1116,34 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal [ :refund_later, nil ], advice, "they've paid some and owe more than that"
   end
 
+  test "over-billing a draft will credit isn't owed back while it waits to go out (#756)" do
+    approved_quote([ [ "a", "Alpha", 1, 500 ], [ "b", "Beta", 1, 800 ] ], tax: "10")
+    early = as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner).tap { |i| i.line_items.find_by!(name: "Beta").destroy! } }
+    send!(early)
+    pay!(early, "550")
+    drop!("a")
+    last = bill_job(complete(make(b: 1)))
+    rows = -> { figures.then { [ _1.changes, _1.over_billed, _1.owed, _1.still_expected ] } }
+    assert_equal [ 330_00, [ 0, 0, 0, 330_00 ] ], [ total(last), rows.call ]
+    send!(last)
+    assert_equal [ 0, 0, 0, 0 ], rows.call
+  end
+
+  test "drafts and the rest of the work credit the same over-billing once (#772)" do
+    approved_quote(%w[a b c d].map { [ _1, _1.upcase, 1, 500 ] })
+    early = as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner).tap { |i| i.line_items.where.not(name: "A").destroy_all } }
+    send!(early)
+    drop!("a")
+    rows = -> { figures.then { [ _1.changes, _1.over_billed, _1.still_expected ] } }
+    assert_equal [ 0, 0, 1000_00 ], rows.call
+    drafts = [ :b, :c ].map { bill_job(complete(make(_1 => 1))) }
+    assert_equal [ 0, 0, 1000_00 ], rows.call, "one draft, or two, or neither: the same"
+    send!(drafts.first)
+    assert_equal [ 0, 0, 1000_00 ], rows.call
+    send!(drafts.last)
+    assert_equal [ 500_00, [ 0, 0, 500_00 ] ], [ total(drafts.last), rows.call ]
+  end
+
   # #772 (seed 518045457151, scenario 39): voiding would have given the refunded part twice.
   test "owed to the client: a progress invoice partly given back by a refund isn't the one to void" do
     approved_quote([ [ "a", "Alpha", 1, 1000 ], [ "b", "Beta", 1, 500 ] ])

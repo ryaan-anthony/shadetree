@@ -383,6 +383,24 @@ class DepositsTest < ActiveSupport::TestCase
     assert_equal [ 250_00, 0, 0 ], [ due(draft), deposits.left, deposits.unused ]
   end
 
+  test "a deposit with nothing left to charge is unused, billed or not (#771)" do
+    approved_quote(tax: nil, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "1000" } ])
+    pay!(send!(deposit!("500")))
+    job = make(a: 1)
+    pay!(send!(as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner) }))
+    assert_equal 0, deposits.unused, "the job isn't done"
+    complete(job)
+    assert_equal [ 0, 500_00 ], [ totals.still_expected, deposits.unused ], "$1,500 paid for $1,000 of work"
+  end
+
+  test "a deposit is unused when the job was completed with none of it done (#771)" do
+    approved_quote(tax: nil, lines: [ AB.first ])
+    pay!(send!(deposit!("150")))
+    job = make(a: 1)
+    as_business(@business) { job.reload.complete!(by: @owner, done: { job.line_items.sole.id => "0" }) }
+    assert_equal 150_00, deposits.unused
+  end
+
   test "a deposit past what the last of the work comes to is unused once that's billed (#771)" do
     approved_quote(tax: nil, lines: AB)
     pay!(send!(deposit!("700")))

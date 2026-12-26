@@ -11,8 +11,8 @@
       <div><dt class="text-muted">Credited on final invoices</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:credited], currency)) %></dd></div>
     <% end %>
     <% if summary[:over_billed].positive? %>
-      <div><dt class="text-muted">Over-billed</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:over_billed], currency)) %></dd>
-        <dd class="text-muted">Credited on the next invoice.</dd></div>
+      <div><dt class="text-muted">Progress on work not done</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:over_billed], currency)) %></dd>
+        <dd class="text-muted">The next invoices take off what they can.</dd></div>
     <% end %>
     <% if summary[:owed].to_i.positive? %>
       <div id="<%= id %>-owed"><dt class="text-muted">Owed to the client</dt><dd class="money font-semibold text-ink"><%= money(Money.new(summary[:owed], currency)) %></dd>
