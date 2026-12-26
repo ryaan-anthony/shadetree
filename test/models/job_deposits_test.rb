@@ -81,6 +81,32 @@ class JobDepositsTest < ActiveSupport::TestCase
     assert_equal [ 0, 0, 2_000_00 - charged ], spare.call
   end
 
+  test "the client's progress invoice splits the deposit as the job page does: a discounted draft, then nothing left" do
+    job!
+    pay!(send!(deposit!("2000")), 2_000_00)
+    progress = send!(as_business(@business) { WorkBilling.bill_progress!(@job.reload, by: @owner, percent: "20") })
+    agree = lambda do |message|
+      row = as_business(@business) { Invoice.find(progress.id).progress_summary }
+      assert_equal summary.then { [ _1.to_come_off, _1.spare + _1.unused ] }, [ row[:deposit_left].cents, row[:deposit_spare].cents ], message
+    end
+    as_business(@business) { @job.reload.complete!(by: @owner) }
+    draft = as_business(@business) { Invoice.from_job!(@job.reload, by: @owner) }
+    as_business(@business) { draft.reload.set_discount("amount", "100"); draft.save! }
+    agree.call("a discount on the draft")
+    send!(draft)
+    agree.call("all billed")
+    assert_operator summary.unused, :>, 0
+  end
+
+  test "a cancelled job's progress invoice says none of the deposit will be used" do
+    job!
+    pay!(send!(deposit!("900")), 900_00)
+    progress = send!(as_business(@business) { WorkBilling.bill_progress!(@job.reload, by: @owner, percent: "20") })
+    as_business(@business) { @job.reload.cancel!(by: @owner) }
+    row = as_business(@business) { Invoice.find(progress.id).progress_summary }
+    assert_equal [ 900_00, 0, 900_00 ], [ summary.unused, row[:deposit_left].cents, row[:deposit_spare].cents ]
+  end
+
   test "a job from a quote takes its deposit on the quote; a completed job takes none" do
     job!
     as_business(@business) { @job.reload.complete!(by: @owner) }

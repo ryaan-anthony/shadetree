@@ -20,6 +20,8 @@ class JobDeposits < QuoteDeposits
     drafts.any? && !WorkBilling.billable?(job) ? drafts.sum { _1.totals.charged.cents } : still_expected_cents
   end
 
+  def rounding_cents = 0
+
   # The job's value less what its work and progress invoices that went out charged, before deposits.
   def still_expected_cents
     @still_expected_cents ||= [ job.totals.total.cents - work_invoices.select(&:sent_at).sum { _1.charged_document.totals.charged.cents }, 0 ].max

@@ -448,6 +448,33 @@ class DepositsTest < ActiveSupport::TestCase
     assert_equal 460_00, credits(final).find { _1.first == "deposit" }.last, "$360 of work and $100 taken back"
   end
 
+  test "a deposit isn't unused while a $0 last invoice still takes another one's refund back" do
+    approved_quote(tax: nil, lines: AB)
+    first = send!(deposit!("400"))
+    payment = pay_online!(first, 400_00, "pi_zero")
+    send!(bill_job!(complete(make(a: 1))))
+    refund!(first, payment, 100_00)
+    pay!(send!(deposit!("100")))
+    job = make(b: 1)
+    send!(as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner) })
+    complete(job)
+    assert_equal [ 100_00, 0, 0 ], deposits.then { [ _1.to_come_off, _1.spare, _1.unused ] }
+    final = send!(bill_job!(job))
+    assert_equal [ 100_00, 100_00 ], credits(final).map(&:last), "the deposit pays for what's taken back"
+    assert_equal [ 0, 0 ], deposits.then { [ _1.left, _1.unused ] }
+  end
+
+  test "a cent of rounding between drafts isn't said to be left over" do
+    approved_quote(tax: "6.25", lines: %w[a b c].map { { "key" => _1, "name" => "Phase #{_1}", "quantity" => "1", "unit_price" => "33.37" } })
+    pay!(send!(deposit!("100", kind: "percent")))
+    drafts = %i[a b c].map { bill_job!(complete(make(_1 => 1))) }
+    drafts.each do |draft|
+      send!(draft)
+      assert_equal 0, deposits.spare
+    end
+    assert_equal [ 0, 0 ], deposits.then { [ _1.left, _1.unused ] }
+  end
+
   test "mixed tax and a quote discount: the deposit comes off after tax and the shares are unchanged" do
     approved_quote(discount: "170", lines: [ { "key" => "t", "name" => "Trees", "quantity" => "10", "unit_price" => "100" },
                                              { "key" => "p", "name" => "Permit", "quantity" => "1", "unit_price" => "700", "taxable" => "0" } ])

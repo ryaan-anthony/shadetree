@@ -96,10 +96,11 @@ module BillingCredits
       billed = earlier.sum { _1.charged_document.totals.charged.cents } + this
     end
     after = billed - before - this
-    # A deposit beyond what's left to bill (and what an invoice takes back) won't come off anything: its
-    # own row. A recurring quote's total here is one visit's, so its series says how much that is.
+    # What the deposits have that nothing will use is its own row, the same figure as the quote's and the
+    # job's page. A draft counts as billed here, so what it leaves for them to come off can be less.
     deposit = deposits&.left.to_i
-    spare = quote&.recurring? ? deposits.spare + deposits.unused : [ deposit - [ total - billed, 0 ].max - deposits&.over_applied.to_i, 0 ].max
+    spare = deposits ? deposits.spare + deposits.unused : 0
+    spare = [ spare, deposit - [ total - billed, 0 ].max - deposits&.over_applied.to_i ].max unless sent_at
     # Changes since the quote leave out over-billing and what's owed back: their own rows (QTE-09).
     { source:, quoted: (money.(quoted) if quoted), changes: money.(quoted ? total + extra - over - owed - refunded - quoted : 0), over_billed: money.(over), owed: money.(owed), refunded: money.(refunded),
       extra: money.(extra), total: money.(total), before: money.(before),

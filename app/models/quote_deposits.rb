@@ -103,11 +103,12 @@ class QuoteDeposits
 
   # Nothing more will come off the deposits: the quote closed (or it's a series) with nothing left to
   # charge. Completing the last job closes a quote before its work is billed, so until that invoice is
-  # sent, what's left still comes off it, unless it comes to $0 (#771).
+  # sent, what's left still comes off it, unless it comes to $0 (#771). Even at $0 it can still take back
+  # a refunded deposit, and another deposit pays for that.
   def finished?(left)
     return false unless left.positive?
 
-    quote.recurring? ? !work_to_come? : quote.closed? && progress.forward_cents.zero?
+    quote.recurring? ? !work_to_come? : quote.closed? && progress.forward_cents.zero? && !(deposits.any? { _1.over_applied.positive? } && work_to_come?)
   end
 
   # What's left that the work still to come won't use, as things stand (owner, 2026-12-26): said before
@@ -115,7 +116,16 @@ class QuoteDeposits
   def spare_cents(left, over_applied)
     return 0 unless left.positive? && (coming = coming_cents)
 
-    (left - coming - over_applied).clamp(0, left)
+    spare = (left - coming - over_applied).clamp(0, left)
+    spare > rounding_cents ? spare : 0
+  end
+
+  # Several invoices still to come each round their tax as if they went out next, so together they can be
+  # a cent per rate off what they'll charge in the end. That isn't money left over.
+  def rounding_cents
+    return 0 if quote.recurring?
+
+    [ progress.unsent_work_drafts.size + (progress.forward_invoice ? 1 : 0) - 1, 0 ].max * quote.tax_rate_list.size
   end
 
   # What the invoices still to come charge, before deposits. Nil for a series with no end: there's always

@@ -33,7 +33,9 @@ MUTATIONS = [
   [ "V09", "app/models/quote_deposits.rb", "(left - coming - over_applied).clamp(0, left)", "(left - coming).clamp(0, left)" ],
   [ "V10", "app/models/quote_deposits.rb", "still_expected if quote.series.planned_count || quote.series.made_all?", "still_expected" ],
   [ "V11", "app/models/job_deposits.rb", "drafts.any? && !WorkBilling.billable?(job) ? drafts", "false ? drafts" ],
-  [ "V12", "app/models/concerns/billing_credits.rb", "[ total - billed, 0 ].max - deposits&.over_applied.to_i, 0 ].max", "[ total - billed, 0 ].max, 0 ].max" ],
+  [ "V12", "app/models/concerns/billing_credits.rb", "spare = deposits ? deposits.spare + deposits.unused : 0", "spare = 0" ],
+  [ "V13", "app/models/quote_deposits.rb", " && !(deposits.any? { _1.over_applied.positive? } && work_to_come?)", "" ],
+  [ "V14", "app/models/quote_deposits.rb", "spare > rounding_cents ? spare : 0", "spare" ],
   # Money: rounding, splitting.
   [ "M01", "app/models/money.rb", "ROUNDING = BigDecimal::ROUND_HALF_UP", "ROUNDING = BigDecimal::ROUND_DOWN" ],
   [ "M02", "app/models/money.rb", "[ -(share - share.floor), index ]", "[ (share - share.floor), index ]" ],
