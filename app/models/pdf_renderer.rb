@@ -5,12 +5,14 @@
 # even if content were ever mis-escaped.
 #
 # Renders take turns, one per process: a render waits at most WAIT for its turn, so a hung
-# Chrome fails a few downloads quickly instead of holding every web thread. (Solid Queue runs
-# in its own process, so a host renders at most two at once.)
+# Chrome fails a few downloads quickly instead of holding every web thread. Solid Queue's threads are
+# in the same process (config/puma.rb), so a container runs one Chrome at a time: each takes about
+# 300 MB (#773). Jobs line up for it outside the process instead of waiting here (OnePdfAtATime).
 #
 #   PdfRenderer.render(html, paper: :a4, footer: "<div>…</div>") # => binary PDF string
 class PdfRenderer
   class Error < StandardError; end
+  class Busy < Error; end # another PDF is being made: try again soon
 
   PAPER = { letter: { paper_width: 8.5, paper_height: 11 }, a4: { paper_width: 8.27, paper_height: 11.69 } }.freeze
   # Countries that use US Letter; everyone else uses A4.
@@ -25,7 +27,7 @@ class PdfRenderer
   def self.paper_for(country) = LETTER_COUNTRIES.include?(country.to_s.upcase) ? :letter : :a4
 
   def self.render(html, paper: :letter, footer: nil)
-    raise Error, "PDF renderer busy" unless TURN.try_acquire(1, WAIT)
+    raise Busy, "PDF renderer busy" unless TURN.try_acquire(1, WAIT)
 
     begin
       print(html, paper:, footer:)

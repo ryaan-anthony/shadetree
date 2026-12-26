@@ -96,8 +96,8 @@ class DataExport::Archive
     tries = 0
     begin
       yield
-    rescue PdfRenderer::Error => error
-      raise unless error.message.include?("busy") && (tries += 1) < PDF_TRIES
+    rescue PdfRenderer::Busy
+      raise unless (tries += 1) < PDF_TRIES
 
       sleep 2
       retry

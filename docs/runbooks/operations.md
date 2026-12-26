@@ -223,7 +223,7 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `JOB_FAILED_THRESHOLD`, `JOB_ALERT_REPEAT_MINUTES` | vars, optional | `1`, `60` | same | New failed jobs that raise an alert; how often each kind of job alert may repeat |
 | `SENTRY_DSN` | secret, optional | the Sentry project's DSN | same DSN | Error tracking (PLT-10, ADR 0027). Unset: errors and alerts reach the log only |
 | `SENTRY_ENVIRONMENT` | var, optional | (`staging`) | (`production`) | Overrides the environment name Sentry shows; default the deploy's environment |
-| `JOB_CONCURRENCY` | var, optional | `1` | `1` | Solid Queue worker processes |
+| `JOB_CONCURRENCY` | var, optional | `1` | `1` | Solid Queue worker processes; 1 runs it inside Puma |
 | `APP_MEMORY` | var, optional | `1g` | `1g` (`1536m` on a 4 GB VM) | The container's memory limit |
 | `MIN_FREE_MB` | var, optional | `3072` | `3072` | Free disk a deploy needs |
 | `RAILS_LOG_LEVEL` | var, optional | `info` | `info` | |
@@ -544,10 +544,15 @@ Tuning (environment variables in the GitHub environment, all optional): `SLOW_RE
 seconds the oldest has waited), `JOB_FAILED_THRESHOLD` (1 new failed job), `JOB_ALERT_REPEAT_MINUTES`
 (60: a backlog that lasts is alerted again at most this often). Change one and re-run the last deploy.
 
-`JOB_CONCURRENCY` is the number of Solid Queue worker processes (default 1, three threads each).
-Each extra process is another copy of the app in memory, about 150–250 MB, inside the
-container's `APP_MEMORY` (1 GB) together with Puma (about 250–350 MB) and Chrome while it prints a
-PDF (100–200 MB). On the 2 GB VMs keep it at 1; raise `APP_MEMORY` with it.
+At `JOB_CONCURRENCY` 1 (the default) Solid Queue runs as threads inside Puma: three job threads, one
+PDF at a time. Measured on 2026-12-26 (#773): 250 MB at rest, 270 MB after 1,200 pages, 555 MB at most
+while printing PDFs (Chrome is about 300 MB of it). Above 1 it forks: four processes at least besides
+Puma, 420 MB at rest and 900 MB while printing, and a download can start a second Chrome, which doesn't
+fit in 1 GB. On the 2 GB VMs keep it at 1; set `APP_MEMORY` to 2 GB or more before raising it.
+
+If every page answers 502 for a few minutes and comes back by itself, look for the out-of-memory
+killer: `dmesg -T | grep -i oom` on the VM, and `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}'`
+with the container's name.
 
 ### Alerts
 

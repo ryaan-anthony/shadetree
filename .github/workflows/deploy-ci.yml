@@ -219,6 +219,8 @@ jobs:
           queue() { docker exec postgres psql -U postgres -d shadetree_staging_queue -Atc "$1"; }
           for _ in $(seq 1 30); do [ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker'")" -gt 0 ] && break; sleep 2; done
           expect "Solid Queue's workers run in the app (SOLID_QUEUE_IN_PUMA)" yes "$([ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Worker'")" -gt 0 ] && echo yes || echo no)"
+          expect "Solid Queue is threads of Puma, not more copies of the app (#773)" "Supervisor(async) 1" \
+            "$(queue "SELECT max(kind) FILTER (WHERE kind LIKE 'Supervisor%') || ' ' || count(DISTINCT pid) FROM solid_queue_processes")"
           expect "the scheduler runs (recurring tasks)" yes "$([ "$(queue "SELECT count(*) FROM solid_queue_processes WHERE kind = 'Scheduler'")" -gt 0 ] && echo yes || echo no)"
           expect "with MAIL_SANDBOX=true, mail goes through the sandbox" true \
             "$(docker exec "$APP_C" bin/rails runner 'print Mail.class_variable_get(:@@delivery_interceptors).include?(MailSandbox)' | tail -n 1)"

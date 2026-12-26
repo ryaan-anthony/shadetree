@@ -34,4 +34,7 @@ business context explicitly (ADR 0003).
 - Throughput is lower than Sidekiq's, but far beyond launch needs.
 - PLT-10 adds alerting for failed jobs and queue backlog. An operator-only Mission Control
   dashboard can be mounted behind operator authentication (OPS-01).
+- Inside Puma it runs as threads (`solid_queue_mode :async`), not four more processes: the app uses
+  about 270 MB at work instead of 580 (#773). Jobs then share Puma's CPU time, so a heavy one can slow
+  pages; `JOB_CONCURRENCY` above 1 goes back to worker processes, with a bigger `APP_MEMORY`.
 - **Cost:** none beyond the shared database.
