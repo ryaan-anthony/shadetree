@@ -154,7 +154,7 @@ class QuoteProgress
       work_total = billed + still
       summary = ledger.summary
       Totals.new(approved:, added: work_total + extra + dropped + short - approved, not_going_ahead: dropped, shortfall: short, billed:, extra_discount: extra,
-                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], refunded: summary[:refunded], deposits: deposits.summary, still_expected: still)
+                 work_total:, over_billed: over_billed_cents, owed: summary[:owed], refunded: summary[:refunded], deposits: deposits.summary, still_expected: still)
     end
   end
 
@@ -199,6 +199,20 @@ class QuoteProgress
     invoice.send(:assign_tax_prior)
     invoice.send(:work_out_credits)
     @forward_invoice = invoice
+  end
+
+  # Over-billed: what was charged past the work's value that no invoice still to come can take off
+  # (the drafts as they stand, and one more for the rest of the work): progress it can't credit, with
+  # tax and less what was refunded as owed back, and the quote's discount it has no room for. So
+  # billing past what's left of a line shows as that at once, not as work added (#756, #772). Once
+  # nothing is left to bill it's owed to the client instead (BillingLedger#summary).
+  def over_billed_cents
+    return ledger.summary[:over_billed] if ledger.nothing_left_to_bill?
+
+    coming = unsent_work_drafts + [ forward_invoice ].compact
+    credited = coming.flat_map(&:credits).select(&:pre_tax?).sum { _1.amount_cents + _1.tax_charged.sum { |tax| tax["cents"].to_i } }
+    no_room = ledger.discount_left_over_cents.positive? ? 0 : BillingLedger.discount_owed_cents(coming.flat_map(&:quote_discount_parts)) # else it's owed already (#759)
+    [ ledger.uncredited_with_tax_cents - credited, 0 ].max + no_room
   end
 
   # The quote's work invoices not sent yet (drafts, not void): what they'll charge when they go out.

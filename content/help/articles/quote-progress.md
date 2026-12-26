@@ -3,7 +3,7 @@ title: Show your client how the work is going
 summary: What your client sees on their quote page once the work starts, how to mark work that won't be done, and when a quote closes.
 category: quotes
 topics: []
-reviewed: 2026-12-21
+reviewed: 2026-12-26
 screenshots:
   - name: client-quote-progress
     path: /admin/quotes/:quote/preview
@@ -51,9 +51,11 @@ Below that are the money totals, with tax:
 - **Extra discount on invoices**: shown only when you took something off an invoice yourself (a
   discount on the invoice or one of its lines, a lower price, or a line with a minus price), so it
   isn't counted as still owed.
-- **Over-billed**: progress billed for work that's now not going ahead or was done short. It's
-  part of **Billed so far** but pays for no work, so it's added back here. It comes off a later
-  invoice for the quote when there's matching work left to take it off (work taxed the same way).
+- **Over-billed**: what's billed past what the work comes to: progress on work that's now not
+  going ahead or was done short, or a [refund](refunds) they owe again after you billed that work
+  a second time. It's part of **Billed so far** but pays for no work, so it's added back here. Any
+  part the work still to bill can take off is already out of **Still expected**, so it isn't
+  shown.
 - **Owed back to you**: over-billing that nothing left on the quote can take off. Refund it to your
   client yourself.
 - **Refunded to you**: what you've [refunded](refunds) and said was owed back.

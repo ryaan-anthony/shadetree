@@ -3,7 +3,7 @@ title: Take a deposit
 summary: Take money up front on an approved quote or a job, and see how it comes off the invoices for the work.
 category: invoices-payments
 topics: [deposits]
-reviewed: 2026-12-12
+reviewed: 2026-12-26
 screenshots:
   - name: quote-deposits-card
     path: /admin/quotes/:quote
@@ -95,5 +95,6 @@ for the amount, ready to send.
 
 ## Deposit money that isn't used
 
-If the quote closes with deposit money no invoice used (some work didn't go ahead), the quote shows
-**Unused deposit**. Refund it from your payment provider's dashboard, or the way you were paid.
+If the quote closes and all its work is billed with deposit money no invoice used (some work didn't
+go ahead), the quote shows **Unused deposit**. Until you've sent the last invoice for the work, it
+shows as **Deposit left**: that invoice takes it off, so don't refund it. Refund it from your payment provider's dashboard, or the way you were paid.

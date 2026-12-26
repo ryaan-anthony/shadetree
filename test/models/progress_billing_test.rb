@@ -1097,6 +1097,39 @@ class ProgressBillingTest < ActiveSupport::TestCase
     assert_equal 220_00, as_business(@business) { Invoice.where(quote_id: @quote.id).or(Invoice.where(id: [ final.id, again.id ])).sum("total_cents - refund_credit_cents") }
   end
 
+  # #772: the nightly Money checks, 2026-12-26 (seed 519609418991, scenario 243).
+  test "a refund changed to still owed after that work was billed again: over-billed, not added, and the final bills take it off" do
+    approved_quote([ [ "a", "Alpha", 1, 100 ], [ "b", "Beta", 1, 100 ] ], tax: "10")
+    early = progress(@quote)
+    send!(early)
+    cash = pay!(early, "220")
+    refund = as_business(@business) { early.reload.record_refund!(cash, kind: "owed_back", by: @owner, amount: "110", refunded_on: @business.today, reason: "x") }
+    beta = make(b: 1)
+    again = progress(beta)
+    send!(again)
+    assert_equal 55_00, total(again), "half of what the refund gave back was on Beta"
+    as_business(@business) { early.reload.change_refund_decision!(refund.live_decisions.sole, kind: "still_owed", reason: "Wrong", by: @owner, due_on: @business.today + 7) }
+    assert_equal [ 0, 55_00, 275_00, 0 ], figures.then { [ _1.changes, _1.over_billed, _1.billed, _1.still_expected ] }
+
+    [ make(a: 1), beta ].each { send!(bill_job(complete(_1))) }
+    assert_equal [ 0, 0, 55_00 ], figures.then { [ _1.changes, _1.over_billed, _1.owed ] }, "nothing left to take it off: it's owed back"
+    assert_equal [ :refund_later, nil ], advice, "they've paid some and owe more than that"
+  end
+
+  # #772 (seed 518045457151, scenario 39): voiding would have given the refunded part twice.
+  test "owed to the client: a progress invoice partly given back by a refund isn't the one to void" do
+    approved_quote([ [ "a", "Alpha", 1, 1000 ], [ "b", "Beta", 1, 500 ] ])
+    done = bill_job(complete(make(a: 1)))
+    send!(done)
+    cash = pay!(done, "1000")
+    early = progress(@quote)
+    send!(early)
+    drop!("b")
+    assert_equal [ 500_00, [ :void, early ] ], [ figures.owed, advice ]
+    as_business(@business) { done.reload.record_refund!(cash, kind: "owed_back", by: @owner, amount: "200", refunded_on: @business.today, reason: "x") }
+    assert_equal [ 300_00, [ :refund_later, nil ] ], [ figures.owed, advice ], "voiding $500 would leave the business $200 short"
+  end
+
   # Owner, 2026-12-22: the business is told when it's the one left short; nothing bills for it.
   test "the last of the work dropped after an invoice gave more discount than its work earned: told how much, with its tax" do
     approved_quote([ [ "a", "Service", 3, 100 ] ], tax: "10", percent: "10")

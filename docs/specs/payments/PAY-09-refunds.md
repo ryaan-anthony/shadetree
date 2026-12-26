@@ -77,6 +77,9 @@ was for, and only that decision changes what's due or what a quote owes the clie
 
 ## Implementation notes
 
+- #772: a decision changed to "They still owe it" after that work was billed again leaves it billed
+  twice: shown as Over-billed, and settled as over-billing is. A progress invoice is advised to be
+  voided only while all of it is still owed, never when a refund gave some of it back.
 - [ADR 0035](../../adr/0035-refunds-are-entries-people-decide.md). A refund that only gives back an
   overpayment, or a deposit's money PAY-07 bills back, leaves nothing more to pay, so there's nothing
   to decide. A failed card refund needs two more events on the webhook ([runbook](../../runbooks/stripe.md)).

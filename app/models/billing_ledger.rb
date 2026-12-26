@@ -380,9 +380,13 @@ class BillingLedger
   # as over-billed (owner, 2026-11-24). With tax at its rates: what the client paid on it.
   def discount_owed_cents(with_tax: false, sent: false)
     parts = sent ? work_invoices.where.not(sent_at: nil).order(:id).pluck(:quote_discount_parts).flatten : earlier_parts
-    parts.select { _1["owed"] }.sum do |part|
+    self.class.discount_owed_cents(parts, with_tax:)
+  end
+
+  def self.discount_owed_cents(parts, with_tax: true)
+    parts.compact.select { _1["owed"] }.sum do |part|
       cents = part["cents"].to_i
-      with_tax ? cents + self.class.rates_from(part["rates"]).sum { (cents * _1.percent / 100).round(0, Money::ROUNDING).to_i } : cents
+      with_tax ? cents + rates_from(part["rates"]).sum { (cents * _1.percent / 100).round(0, Money::ROUNDING).to_i } : cents
     end
   end
 
@@ -505,6 +509,9 @@ class BillingLedger
   # still take off. (A progress draft isn't charged yet: it's checked against what's left when
   # it's sent.)
   def uncredited_cents = @progress.sum { remaining_cents(_1) }
+
+  # The same with the tax it carried, as the client was charged, less what was refunded as owed back.
+  def uncredited_with_tax_cents = @progress.select { _1.invoice.sent_at }.sum { [ charged_with_tax(_1) - credited_with_tax(_1) - refunded_of(_1).sum, 0 ].max }
 
   # The same, by group (taxed or not).
   def uncredited_by_group = @progress.each_with_object(Hash.new(0)) { |line, sums| sums[group_of(line)] += remaining_cents(line) }

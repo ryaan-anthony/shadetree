@@ -252,6 +252,26 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_select "#quote-deposit-unused", 0, "staff only"
   end
 
+  test "the job done but not billed yet: neither page says to refund the deposit (#771)" do
+    pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
+    job = make
+    as_business(@business) { job.reload.complete!(by: @owner) }
+    link = client_link_path(as_business(@business) { @quote.client_link! }.token)
+    read = lambda do
+      get admin_quote_path(@quote)
+      assert_select "#quote-deposit-unused", 0
+      get link
+      assert_select "#quote-progress-deposits", text: /to be refunded/, count: 0
+      assert_select "#quote-progress-deposits", /Deposit left\s*Comes off the next invoice for the work\.\s*\$300\.00/
+    end
+    read.call
+    invoice = as_business(@business) { Invoice.from_job!(job.reload, by: @owner) }
+    read.call
+    send!(invoice)
+    get link
+    assert_select "#quote-deposit-left", "$0.00"
+  end
+
   test "Owners, Admins and office roles take deposits; technicians and quote-only members can't" do
     assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_quote_deposits_path(@quote), params: { amount: "1", deposit_kind: "amount" } }
     assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_quote_take_back_path(@quote) }

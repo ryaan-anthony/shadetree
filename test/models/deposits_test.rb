@@ -371,6 +371,29 @@ class DepositsTest < ActiveSupport::TestCase
     assert_equal 0, t.still_expected
   end
 
+  test "a deposit isn't unused while the finished work is still to bill (#771)" do
+    approved_quote(tax: nil, lines: [ AB.first ])
+    pay!(send!(deposit!("150")))
+    job = complete(make(a: 1))
+    assert as_business(@business) { @quote.reload.closed? }, "completing the last job closes the quote"
+    assert_equal [ 150_00, 0 ], [ deposits.left, deposits.unused ], "not billed yet"
+    draft = bill_job!(job)
+    assert_equal [ 150_00, 0 ], [ deposits.left, deposits.unused ], "a draft will take it off"
+    send!(draft)
+    assert_equal [ 250_00, 0, 0 ], [ due(draft), deposits.left, deposits.unused ]
+  end
+
+  test "a deposit past what the last of the work comes to is unused once that's billed (#771)" do
+    approved_quote(tax: nil, lines: AB)
+    pay!(send!(deposit!("700")))
+    job = make(a: 1)
+    as_business(@business) { @quote.reload.drop_work!("b", quantity: nil, note: nil, by: @owner) }
+    complete(job)
+    assert_equal [ 700_00, 0 ], [ deposits.left, deposits.unused ]
+    send!(bill_job!(job))
+    assert_equal [ 300_00, 300_00 ], [ deposits.left, deposits.unused ]
+  end
+
   test "mixed tax and a quote discount: the deposit comes off after tax and the shares are unchanged" do
     approved_quote(discount: "170", lines: [ { "key" => "t", "name" => "Trees", "quantity" => "10", "unit_price" => "100" },
                                              { "key" => "p", "name" => "Permit", "quantity" => "1", "unit_price" => "700", "taxable" => "0" } ])

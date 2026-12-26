@@ -308,7 +308,7 @@ class MoneyFlowTest < ActiveSupport::TestCase
     sums = @quote.reload.progress.totals
     sent = Invoice.where(client_id: @quote.client_id).where.not(sent_at: nil).where.not(status: "void").to_a
     assert_equal sums.billed + sums.deposits.asked - sums.deposits.applied, sent.sum(&:total_cents), "invoices due = billed + deposits asked - deposits applied"
-    charged_for_the_work! unless @changed_since # until #756: the forecast can be off meanwhile (never at the end)
+    charged_for_the_work!
     advice_works!
     assert_operator sums.still_expected, :>=, 0, "never less than nothing expected"
     QuoteDeposits.new(@quote).deposits.each do |deposit|

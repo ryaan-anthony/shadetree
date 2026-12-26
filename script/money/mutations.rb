@@ -21,6 +21,12 @@ MUTATIONS = [
   [ "F13", "app/models/invoice.rb", "due_on: ...today, refund_review_cents: 0", "due_on: ...today" ],
   [ "F14", "app/models/automation.rb", "%w[sent partially_paid], refund_review_cents: 0,", "%w[sent partially_paid]," ],
   [ "F15", "app/models/quote_progress.rb", "- owed - refunded\n", "- owed\n" ],
+  # What's over-billed, and what to do about it (#756, #771, #772).
+  [ "V01", "app/models/quote_progress.rb", "[ ledger.uncredited_with_tax_cents - credited, 0 ].max", "[ ledger.uncredited_with_tax_cents, 0 ].max" ],
+  [ "V02", "app/models/quote_progress.rb", ".max + no_room", ".max" ],
+  [ "V03", "app/models/billing_ledger.rb", "credited_with_tax(_1) - refunded_of(_1).sum, 0 ].max }", "credited_with_tax(_1), 0 ].max }" ],
+  [ "V04", "app/models/owed_to_client.rb", "item.total_cents <= cents + ROUNDING && ", "" ],
+  [ "V05", "app/models/quote_deposits.rb", "(quote.closed? || quote.recurring?) && !work_to_come?", "(quote.closed? || !work_to_come?)" ],
   # Money: rounding, splitting.
   [ "M01", "app/models/money.rb", "ROUNDING = BigDecimal::ROUND_HALF_UP", "ROUNDING = BigDecimal::ROUND_DOWN" ],
   [ "M02", "app/models/money.rb", "[ -(share - share.floor), index ]", "[ (share - share.floor), index ]" ],

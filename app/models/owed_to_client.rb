@@ -3,8 +3,8 @@
 #
 # - :bill_again: it's all the quote's discount left over, and one invoice they haven't paid has the
 #   work to take it. Void that one and bill it again: it's then the last, so it takes the discount.
-# - :void: a progress invoice they haven't paid, all of it for work that isn't happening. What's still
-#   owed after that has its own step.
+# - :void: a progress invoice they haven't paid, all of it for work that isn't happening and none of it
+#   given back already by a refund. What's still owed after that has its own step.
 # - :bill_all_again: they've paid nothing, but no one invoice will do. Void them all, newest first
 #   (the order credits need; a $0 one can hold discount too), and bill the work again.
 # - :refund: they've paid, and owe nothing more.
@@ -44,12 +44,16 @@ class OwedToClient
     return @invoice if defined?(@invoice)
 
     unpaid = invoices.reverse.select { _1.status == "sent" && _1.refund_credit_cents.zero? } # PAY-09: a credit would go with a void one
-    @invoice = unpaid.find { takes_it?(_1) && _1.voidable? } || unpaid.find { @ledger.all_over_billed?(_1) && _1.voidable? }
+    @invoice = unpaid.find { takes_it?(_1) && _1.voidable? } || unpaid.find { all_owed?(_1) && _1.voidable? }
   end
 
   private
 
   def takes_it?(item) = item.kind == "work" && @discount.positive? && cents == @discount && @ledger.takes_discount_left?(item)
+
+  # All of it for work that isn't happening, and still owed: a refund that was owed back can have
+  # given some of it already, and voiding it all would then give that part twice (#772).
+  def all_owed?(item) = item.total_cents <= cents + ROUNDING && @ledger.all_over_billed?(item)
 
   # The work's: a deposit is money held for it, not payment of it.
   def invoices
