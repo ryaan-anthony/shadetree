@@ -1,6 +1,6 @@
 # Jobs that make PDFs run one at a time (#773): the rest wait in the queue, not on a worker's thread,
 # so email with no PDF isn't held up behind them, and a second job for the same document finds the
-# first one's file. When a download has Chrome, the job tries again shortly.
+# first one's file. An email keeps the turn while it's sent, even when its PDF is already stored. When a download has Chrome, the job tries again shortly.
 #
 # A class whose jobs only sometimes make one overrides `makes_pdf?`.
 module OnePdfAtATime
@@ -8,7 +8,8 @@ module OnePdfAtATime
 
   BUSY_WAIT = 10.seconds
   BUSY_ATTEMPTS = 60 # ten minutes and more
-  # Solid Queue lets the next one start after this, if a worker died holding the turn.
+  # If a worker died holding the turn, the next one starts within a minute of this
+  # (concurrency_maintenance_interval, config/queue.yml).
   TURN = 5.minutes
 
   included do

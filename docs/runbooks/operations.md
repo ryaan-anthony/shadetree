@@ -231,7 +231,7 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `R2_BUCKET` | var, **required** | `shadetree-staging-files` | `shadetree-production-files` | The environment's own bucket; the deploy refuses a name without the environment's in it |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secrets, **required** | staging's R2 token | production's R2 token | An R2 API token with Object Read & Write on that bucket only ("File storage") |
 | `SSH_LOG_LEVEL` | var, optional | `fatal` | `fatal` | `debug` while chasing an SSH or host key error in a deploy (the SSH library's log appears in Kamal's output); delete it afterwards |
-| `EXTRA_SETTINGS` | var, optional | | | Any other non-secret setting, `NAME=value` per line (e.g. `FORMS_LOCKDOWN=true`). It can't set anything above, nor `STRIPE_*`, `PG*`, `DATABASE_*`, `TLS_*`, `SMTP_*`, `MAIL_*`, `SENTRY_*`, `INBOUND_EMAIL_*`, `R2_*` or `SECRET_KEY_BASE*` |
+| `EXTRA_SETTINGS` | var, optional | | | Any other non-secret setting, `NAME=value` per line (e.g. `FORMS_LOCKDOWN=true`, or `DB_POOL`: connections per database, 15). It can't set anything above, nor `STRIPE_*`, `PG*`, `DATABASE_*`, `TLS_*`, `SMTP_*`, `MAIL_*`, `SENTRY_*`, `INBOUND_EMAIL_*`, `R2_*` or `SECRET_KEY_BASE*` |
 
 The deploy stops with a message when a required value is missing or malformed (the four R2
 settings included: without them the app would refuse to start anyway), when a value that
@@ -545,14 +545,14 @@ seconds the oldest has waited), `JOB_FAILED_THRESHOLD` (1 new failed job), `JOB_
 (60: a backlog that lasts is alerted again at most this often). Change one and re-run the last deploy.
 
 At `JOB_CONCURRENCY` 1 (the default) Solid Queue runs as threads inside Puma: three job threads, one
-PDF at a time. Measured on 2026-12-26 (#773): 250 MB at rest, 270 MB after 1,200 pages, 555 MB at most
-while printing PDFs (Chrome is about 300 MB of it). Above 1 it forks: four processes at least besides
-Puma, 420 MB at rest and 900 MB while printing, and a download can start a second Chrome, which doesn't
-fit in 1 GB. On the 2 GB VMs keep it at 1; set `APP_MEMORY` to 2 GB or more before raising it.
+PDF at a time. Measured on 2026-12-26 (#773): 250 MB at rest, 270 MB after 1,200 pages, 570 MB at most
+while printing PDFs (Chrome is about 300 MB of it). Above 1 it forks: a supervisor, dispatcher and
+scheduler besides the workers. With only one worker that was 430 MB at rest and 1 GB while printing,
+because a download can start a second Chrome, and each further worker adds 100 MB or more. On the 2 GB VMs keep it at 1; set `APP_MEMORY` to 2 GB or more before raising it.
 
 If every page answers 502 for a few minutes and comes back by itself, look for the out-of-memory
-killer: `dmesg -T | grep -i oom` on the VM, and `docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}'`
-with the container's name.
+killer: `dmesg -T | grep -i oom` on the VM, and `docker inspect -f '{{.RestartCount}}'` with the container's
+name. (`State.OOMKilled` is no help: it's cleared when the container starts again.)
 
 ### Alerts
 
@@ -560,7 +560,7 @@ with the container's name.
 | --- | --- | --- | --- |
 | `error` (unhandled) | A request or job failed | A bug, or a dependency down | Find the request or job id in the logs; fix, or retry the job |
 | `Background jobs failed` | `JobHealthCheckJob`, every 10 minutes, at most every `JOB_ALERT_REPEAT_MINUTES` | At least `JOB_FAILED_THRESHOLD` jobs failed for good since the last alert (counted and their classes listed; each failure also arrived as its own `error`) | See "Failed jobs" below |
-| `Job queue backlog over threshold` | Same, at most every `JOB_ALERT_REPEAT_MINUTES` | Too many jobs waiting, or the oldest due job has waited too long | Check Solid Queue's supervisor in the logs, then load: raise `JOB_CONCURRENCY` |
+| `Job queue backlog over threshold` | Same, at most every `JOB_ALERT_REPEAT_MINUTES` | Too many jobs waiting, or the oldest due job has waited too long | Check Solid Queue's supervisor in the logs, then load (memory first: see `JOB_CONCURRENCY` above). PDFs run one at a time whatever it is |
 | `job-health` monitor failed or missed | Sentry Cron (production's check checks in every run; staging doesn't) | Failed: a backlog (failed jobs don't fail it; database backups are op-works' and alert there, #628). Missed: the check didn't run, so workers or dispatcher are down | As above; for a missed one, `docker restart` the app container (`docker ps --filter label=destination=production`) |
 | Jobs stalled | The missed `job-health` check-in above (`/up/jobs` answers 503 too; not polled yet) | The oldest due job has waited over `JOB_WAIT_THRESHOLD`: workers or dispatcher down | `docker restart` the app container; if it persists, re-run the last deploy |
 | Site down | Sentry uptime monitor on production `/up` | Three checks in a row failed (no answer, or not 2xx) | Check the VM, the container (`docker ps`) and the tunnel; roll back the last deploy if it's the cause |

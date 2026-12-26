@@ -42,6 +42,28 @@ class OnePdfAtATimeTest < ActiveSupport::TestCase
     end
   end
 
+  test "PDF jobs waiting their turn count as a backlog" do
+    with_solid_queue_tables do
+      travel_to(1.hour.ago) { 2.times { SolidQueue::Job.enqueue(QuotePdfJob.new(1, _1)) } }
+      SolidQueue::ReadyExecution.delete_all
+      assert_equal 1, SolidQueue::BlockedExecution.count
+      health = JobHealth.current
+      assert_equal 1, health.backlog
+      assert_in_delta 3600, health.oldest_wait, 5
+    end
+  end
+
+  # Solid Queue 1.7.2 did it the other way round: a job caught by a deploy ran twice (#773).
+  test "when the app stops, running jobs finish before the queue gives them to anyone else" do
+    configuration = SolidQueue::Configuration.new(mode: :async, standalone: false)
+    supervisor = SolidQueue::AsyncSupervisor.new(configuration)
+    order = []
+    %i[terminate_gracefully deregister stop_heartbeat run_exit_hooks].each { |step| supervisor.define_singleton_method(step) { order << step } }
+    supervisor.send(:shutdown)
+    assert_equal :terminate_gracefully, order.first
+    assert_operator order.index(:terminate_gracefully), :<, order.index(:deregister)
+  end
+
   test "Puma runs the queue as threads, and as processes when more than one is asked for" do
     { nil => :async, "1" => :async, "2" => :fork }.each do |concurrency, mode|
       env = { "SOLID_QUEUE_IN_PUMA" => "1", "JOB_CONCURRENCY" => concurrency }

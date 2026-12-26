@@ -37,4 +37,6 @@ business context explicitly (ADR 0003).
 - Inside Puma it runs as threads (`solid_queue_mode :async`), not four more processes: the app uses
   about 270 MB at work instead of 580 (#773). Jobs then share Puma's CPU time, so a heavy one can slow
   pages; `JOB_CONCURRENCY` above 1 goes back to worker processes, with a bigger `APP_MEMORY`.
+  If Solid Queue's supervisor thread dies, nothing restarts it (forked, Puma would stop and the container
+  restart): `/up/jobs` and the missed `job-health` check-in show it. Its other threads are replaced.
 - **Cost:** none beyond the shared database.

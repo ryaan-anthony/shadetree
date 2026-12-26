@@ -37,7 +37,7 @@ class ClientMailDeliveryJob < ActionMailer::MailDeliveryJob
 
   # Chrome is making another PDF: soon, not with the backoff a mail server's trouble needs (#773).
   retry_on PdfRenderer::Busy, wait: BUSY_WAIT, attempts: BUSY_ATTEMPTS do |job, _error|
-    job.email_message&.mark!("failed", error: "The PDF couldn't be made (busy).", attempts: BUSY_ATTEMPTS, announce: true)
+    job.email_message&.mark!("failed", error: "The PDF couldn't be made in time. Send it again.", attempts: BUSY_ATTEMPTS, announce: true)
   end
 
   # Handlers are tried last-declared first, so the specific ones win.
