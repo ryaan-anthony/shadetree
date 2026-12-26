@@ -63,6 +63,24 @@ class JobDepositsTest < ActiveSupport::TestCase
                  "the rest of the deposit is still asked for on its own"
   end
 
+  test "a deposit past what the job's work left comes to is said before the invoice goes out, from the draft's own amounts" do
+    job!
+    pay!(send!(deposit!("2000")), 2_000_00)
+    spare = -> { summary.then { [ _1.to_come_off, _1.spare, _1.unused ] } }
+    assert_equal [ 2_000_00, 0, 0 ], spare.call
+    send!(as_business(@business) { WorkBilling.bill_progress!(@job.reload, by: @owner, percent: "20") })
+    assert_equal [ 1_800_00, 200_00, 0 ], spare.call, "$450 of the $2,250 is billed"
+    as_business(@business) { @job.reload.complete!(by: @owner) }
+    draft = as_business(@business) { Invoice.from_job!(@job.reload, by: @owner) }
+    assert_equal [ 1_800_00, 200_00, 0 ], spare.call
+    as_business(@business) { draft.reload.set_discount("amount", "100"); draft.save! }
+    charged = as_business(@business) { draft.reload.totals.charged.cents }
+    assert_operator charged, :<, 1_800_00
+    assert_equal [ charged, 2_000_00 - charged, 0 ], spare.call, "a discount on the draft leaves less for it to come off"
+    send!(draft)
+    assert_equal [ 0, 0, 2_000_00 - charged ], spare.call
+  end
+
   test "a job from a quote takes its deposit on the quote; a completed job takes none" do
     job!
     as_business(@business) { @job.reload.complete!(by: @owner) }

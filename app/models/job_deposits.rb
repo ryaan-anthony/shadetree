@@ -14,6 +14,12 @@ class JobDeposits < QuoteDeposits
   # Nothing more will come off the deposits: the job is completed or cancelled and nothing is left to bill.
   def finished?(_left) = !work_to_come?
 
+  # Once all the work is on invoices, the drafts' own amounts (prices can change on them).
+  def coming_cents
+    drafts = work_invoices.select { _1.kind == "work" && _1.sent_at.nil? }
+    drafts.any? && !WorkBilling.billable?(job) ? drafts.sum { _1.totals.charged.cents } : still_expected_cents
+  end
+
   # The job's value less what its work and progress invoices that went out charged, before deposits.
   def still_expected_cents
     @still_expected_cents ||= [ job.totals.total.cents - work_invoices.select(&:sent_at).sum { _1.charged_document.totals.charged.cents }, 0 ].max

@@ -111,6 +111,9 @@
       <% if progress[:deposit_left].positive? %><%# PAY-07: the figures above are before deposits; what's paid up front comes off the work's invoices %>
         <div><dt>Deposit paid, comes off a later invoice</dt><dd class="money" id="invoice-deposit-left"><%= money(progress[:deposit_left]) %></dd></div>
       <% end %>
+      <% if progress[:deposit_spare].positive? %>
+        <div><dt>Deposit not needed for the work left, to be refunded unless work is added</dt><dd class="money" id="invoice-deposit-spare"><%= money(progress[:deposit_spare]) %></dd></div>
+      <% end %>
     </dl>
     <% if progress[:percent] %><p class="quote-doc-kicker mt-2"><%= progress[:percent] %>% of the <%= !progress[:changes].zero? || progress[:extra].positive? ? "work" : work %> is billed so far.</p><% end %>
   </div>

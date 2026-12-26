@@ -412,6 +412,42 @@ class DepositsTest < ActiveSupport::TestCase
     assert_equal [ 300_00, 300_00 ], [ deposits.left, deposits.unused ]
   end
 
+  # Owner, 2026-12-26: an $800 deposit with $300 of work left says so before the invoice goes out.
+  test "a deposit past what the work left comes to is said before the last invoice, and is what's unused after it" do
+    approved_quote(tax: 10, lines: [ { "key" => "a", "name" => "Phase A", "quantity" => "1", "unit_price" => "300" }, { "key" => "b", "name" => "Phase B", "quantity" => "1", "unit_price" => "600" } ])
+    pay!(send!(deposit!("800")))
+    spare = -> { deposits.then { [ _1.left, _1.to_come_off, _1.spare, _1.unused ] } }
+    assert_equal [ 800_00, 800_00, 0, 0 ], spare.call, "$990 of work left with tax"
+    job = make(a: 1)
+    as_business(@business) { @quote.reload.drop_work!("b", quantity: nil, note: nil, by: @owner) }
+    assert_equal [ 800_00, 330_00, 470_00, 0 ], spare.call, "$330 with tax"
+    complete(job)
+    assert_equal [ 800_00, 330_00, 470_00, 0 ], spare.call, "the quote closed, the work not billed yet"
+    draft = bill_job!(job)
+    assert_equal [ 800_00, 330_00, 470_00, 0 ], spare.call, "on a draft"
+    send!(draft)
+    assert_equal [ 470_00, 0, 0, 470_00 ], spare.call
+    assert_equal 330_00, deposits.applied, "what it said would come off"
+  end
+
+  test "a refund the next invoice takes back leaves more room for another deposit" do
+    approved_quote(tax: nil, lines: AB)
+    first = send!(deposit!("400"))
+    payment = pay_online!(first, 400_00, "pi_spare")
+    send!(bill_job!(complete(make(a: 1))))
+    pay!(send!(deposit!("600")))
+    refund!(first, payment, 100_00)
+    job = make(b: 1)
+    assert_equal [ 600_00, 100_00, 0 ], deposits.then { [ _1.left, _1.over_applied, _1.spare ] }
+    as_business(@business) { job.line_items.sole.update!(unit_price_cents: 450_00) }
+    assert_equal [ 550_00, 50_00 ], [ deposits.to_come_off, deposits.spare ], "$450 of work and $100 taken back"
+    progress = send!(as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner, percent: "20") })
+    summary = as_business(@business) { progress.reload.progress_summary }
+    assert_equal [ deposits.to_come_off, deposits.spare ], [ summary[:deposit_left].cents, summary[:deposit_spare].cents ], "the invoice and the quote agree"
+    final = send!(bill_job!(complete(job)))
+    assert_equal 460_00, credits(final).find { _1.first == "deposit" }.last, "$360 of work and $100 taken back"
+  end
+
   test "mixed tax and a quote discount: the deposit comes off after tax and the shares are unchanged" do
     approved_quote(discount: "170", lines: [ { "key" => "t", "name" => "Trees", "quantity" => "10", "unit_price" => "100" },
                                              { "key" => "p", "name" => "Permit", "quantity" => "1", "unit_price" => "700", "taxable" => "0" } ])
@@ -551,6 +587,8 @@ class DepositsTest < ActiveSupport::TestCase
     progress = send!(as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner, percent: "50") })
     summary = as_business(@business) { progress.reload.progress_summary }
     assert_equal [ 500_00, 900_00, 500_00 ], [ summary[:left].cents, summary[:deposit_paid].cents, summary[:deposit_left].cents ]
+    assert_equal [ 400_00, 400_00 ], [ summary[:deposit_spare].cents, deposits.spare ], "the rest is said, not left out"
+    assert_includes as_business(@business) { progress.progress_fingerprint }, "spare", "a stored PDF is made again when it changes"
   end
 
   test "unpaid deposits are flagged when a work draft bills the last of the work" do

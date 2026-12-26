@@ -24,6 +24,15 @@
     <div class="flex justify-between gap-4"><dt class="text-subtle">Deposits paid</dt><dd class="money text-ink"><%= cash.(deposits.paid) %></dd></div>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Taken off invoices</dt><dd class="money text-ink"><%= cash.(deposits.taken_off) %></dd></div>
     <% if deposits.taken_back.positive? %><div class="flex justify-between gap-4"><dt class="text-subtle">Refunded, then billed back</dt><dd class="money text-ink">+<%= cash.(deposits.taken_back) %></dd></div><% end %>
-    <div class="flex justify-between gap-4"><dt class="text-subtle"><% if deposits.unused.positive? %>Unused deposit, to be refunded<% else %>Deposit left <span class="block text-sm2 text-muted">Comes off the next visit's invoice.</span><% end %></dt><dd class="money text-ink" data-figure="deposit-left"><%= cash.(deposits.left) %></dd></div>
+    <% if deposits.unused.positive? %>
+      <div class="flex justify-between gap-4"><dt class="text-subtle">Unused deposit, to be refunded</dt><dd class="money text-ink" data-figure="deposit-left"><%= cash.(deposits.unused) %></dd></div>
+    <% else %>
+      <% if deposits.to_come_off.positive? || deposits.spare.zero? %>
+        <div class="flex justify-between gap-4"><dt class="text-subtle">Deposit left <span class="block text-sm2 text-muted">Comes off the next visit's invoice.</span></dt><dd class="money text-ink" data-figure="deposit-left"><%= cash.(deposits.to_come_off) %></dd></div>
+      <% end %>
+      <% if deposits.spare.positive? %><%# owner, 2026-12-26: said before the last invoice, not after it %>
+        <div class="flex justify-between gap-4" data-figure="deposit-spare"><dt class="text-subtle">Deposit not needed <span class="block text-sm2 text-muted">More than the work left comes to. It's to be refunded unless work is added.</span></dt><dd class="money text-ink"><%= cash.(deposits.spare) %></dd></div>
+      <% end %>
+    <% end %>
   </dl>
 <% end %>

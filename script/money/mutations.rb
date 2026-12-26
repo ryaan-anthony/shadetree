@@ -30,6 +30,10 @@ MUTATIONS = [
   [ "V06", "app/models/billing_ledger.rb", "_1.to_do_quantity.positive? } && @finals.all? { _1.invoice.sent_at }", "_1.to_do_quantity.positive? }" ],
   [ "V07", "app/models/billing_ledger.rb", "@forecast ? credits : credits.where", "credits.where" ],
   [ "V08", "app/models/quote_progress.rb", " + credited_twice_cents + [", " + [" ],
+  [ "V09", "app/models/quote_deposits.rb", "(left - coming - over_applied).clamp(0, left)", "(left - coming).clamp(0, left)" ],
+  [ "V10", "app/models/quote_deposits.rb", "still_expected if quote.series.planned_count || quote.series.made_all?", "still_expected" ],
+  [ "V11", "app/models/job_deposits.rb", "drafts.any? && !WorkBilling.billable?(job) ? drafts", "false ? drafts" ],
+  [ "V12", "app/models/concerns/billing_credits.rb", "[ total - billed, 0 ].max - deposits&.over_applied.to_i, 0 ].max", "[ total - billed, 0 ].max, 0 ].max" ],
   # Money: rounding, splitting.
   [ "M01", "app/models/money.rb", "ROUNDING = BigDecimal::ROUND_HALF_UP", "ROUNDING = BigDecimal::ROUND_DOWN" ],
   [ "M02", "app/models/money.rb", "[ -(share - share.floor), index ]", "[ (share - share.floor), index ]" ],

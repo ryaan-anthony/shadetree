@@ -99,4 +99,7 @@ If the quote closes with deposit money no invoice used (some work didn't go ahea
 **Unused deposit**. Refund it from your payment provider's dashboard, or the way you were paid.
 
 While the last invoice for the work is still to send, it shows as **Deposit left** instead: that
-invoice takes it off.
+invoice takes it off. If the deposit is more than the work left comes to, the quote says so before
+you send that invoice. With $800 left and $300 of work to bill, it says **$500.00 of the deposit won't
+be used**, and your client's page shows it as **Deposit not needed**. Unless you add work, refund it
+once the last invoice is sent. A job without a quote says the same under **Invoices**.
