@@ -614,7 +614,8 @@ class Invoice < ApplicationRecord
   def progress_fingerprint
     summary = progress_summary or return []
     figures = summary.values_at(:quoted, :changes, :over_billed, :owed, :extra, :total, :before, :this, :after, :billed, :left, :percent).map { _1.respond_to?(:cents) ? _1.cents : _1 }
-    figures + ([ summary[:deposit_left].cents ] if summary[:deposit_left].positive?).to_a # PAY-07, only when shown
+    # PAY-07: only when shown, so other invoices' stored PDFs still match.
+    figures + ([ summary[:deposit_left].cents ] if summary[:deposit_left].positive?).to_a + ([ "spare", summary[:deposit_spare].cents ] if summary[:deposit_spare].positive?).to_a
   end
 
   def pdf_footer

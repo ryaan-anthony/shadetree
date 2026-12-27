@@ -155,7 +155,8 @@
       <%= render "admin/invoices/unused_discount", ledger: (ledger if job.quote&.approved?), currency: job.currency, id: "job-discount-unused" %>
       <% if !job.quote && (taken = QuoteDeposits.for(job).then { _1.summary if _1.any? })&.any? %><%# #645: a job's own deposits (a quote's are on the quote) %>
         <p class="border-t border-line px-5 py-3 text-sm2 text-muted" id="job-deposits">Deposits: <%= money(Money.new(taken.paid, job.currency)) %> paid,
-          <%= money(Money.new(taken.taken_off, job.currency)) %> taken off invoices, <%= money(Money.new(taken.left, job.currency)) %> left<%= taken.unused.positive? ? " and not used: refund it from where it was paid" : "" %>.</p>
+          <%= money(Money.new(taken.taken_off, job.currency)) %> taken off invoices, <%= money(Money.new(taken.left, job.currency)) %> left<%= taken.unused.positive? ? " and not used: refund it from where it was paid" : "" %>.<% if taken.spare.positive? %>
+          <%= money(Money.new(taken.spare, job.currency)) %> is more than the work left comes to. Unless you add work, refund it once the last invoice is sent.<% end %></p>
       <% end %>
       <% job_payments = Payment.where(invoice_id: invoices.map(&:id)).includes(:invoice).chronological.to_a %>
       <% if job_payments.any? %><%# PAY-05: what's been paid on them; Stripe's reference is only on the invoice (PLT-18) %>

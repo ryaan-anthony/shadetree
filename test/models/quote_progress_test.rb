@@ -131,9 +131,30 @@ class QuoteProgressTest < ActiveSupport::TestCase
     as_business(@business) { invoice.line_items.where.not(name: "Shed").destroy_all }
     send!(invoice)
     drop("s", note: "Keeping the shed")
-    assert_equal 500_00, totals.over_billed, "taken off the next bill (PAY-08)"
+    assert_equal [ 0, 0 ], [ totals.over_billed, totals.changes ], "the next bill takes it off (PAY-08), so it's already out of what's expected"
+    assert_equal 500_00, as_business(@business) { @quote.reload.progress.ledger.summary[:over_billed] }, "staff still see it on the job"
     assert_equal 500_00, totals.billed
     assert_equal 1_700_00 - 600_00 - 500_00 - 500_00, totals.still_expected
+  end
+
+  test "work dropped after it was billed as progress is over-billed, not a change to the work (#756)" do
+    approved_quote(lines: [ { "key" => "a", "name" => "Mowing", "quantity" => "8", "unit_price" => "100" },
+                            { "key" => "b", "name" => "Hedges", "quantity" => "4", "unit_price" => "154.73", "discount_kind" => "percent", "discount_value" => "5" } ])
+    send!(as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner) })
+    drop("b", "1")
+    assert_equal 0, totals.changes, "nothing was added"
+    assert_equal [ 161_69, 161_69, 0 ], [ totals.not_going_ahead, totals.over_billed, totals.still_expected ]
+  end
+
+  test "work dropped with no room left for its part of the discount is over-billed by that much (#756)" do
+    approved_quote(discount: "151.65", lines: [ { "key" => "a", "name" => "Mowing", "quantity" => "3", "unit_price" => "87.20" },
+                                                { "key" => "b", "name" => "Permits", "quantity" => "4", "unit_price" => "69.54", "taxable" => "0" },
+                                                { "key" => "c", "name" => "Shed", "quantity" => "1", "unit_price" => "497.11" } ])
+    send!(as_business(@business) { Invoice.from_job!(complete(make(a: 3, b: 3)).reload, by: @owner) })
+    send!(as_business(@business) { WorkBilling.bill_progress!(@quote.reload, by: @owner) })
+    drop("b")
+    assert_equal [ 0, 0 ], [ totals.changes, totals.still_expected ]
+    assert_equal totals.not_going_ahead, totals.over_billed
   end
 
   # #642 (D2): a "Billed as used" service on the quote; anything else added waits for a change order.

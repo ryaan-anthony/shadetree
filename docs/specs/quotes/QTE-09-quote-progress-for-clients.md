@@ -95,6 +95,6 @@ the quote closes once everything is done or not going ahead.
 - One money definition with #506's summary (`QuoteProgress#totals`, ADR 0031): Still expected =
   Left to bill = PAY-08's forward figure (unsent work drafts + the rest priced as one more invoice
   would bill it); total = billed + it. Not going ahead and shortfall are QuoteValue differences;
-  "added" balances the rows. Extra: a work invoice's staff discounts against its job or quote line.
+  "added" balances the rows; Over-billed is only what no invoice to come can take off (#756, #772). Extra: a work invoice's staff discounts against its job or quote line.
 - Later: PAY-07 adds deposits to `_progress_totals`, capped by `still_expected_cents`; JOB-10's
   `recurring?` hides this view, refuses marking and stops closing.

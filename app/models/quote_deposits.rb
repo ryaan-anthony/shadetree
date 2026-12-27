@@ -46,10 +46,11 @@ class QuoteDeposits
 
   # Cents. asked: what the sent deposits ask for; paid, applied, left, over_applied and owed, summed
   # (deposit by deposit); taken_off (credits alone) and taken_back (take-backs), applied's two parts,
-  # shown apart so neither reads negative; unused: left once the quote is closed (or a series has
-  # nothing left to bill).
-  Summary = Data.define(:count, :asked, :paid, :applied, :taken_off, :taken_back, :left, :over_applied, :owed, :unused) do
+  # shown apart so neither reads negative; unused: left once the quote is closed (or it's a series)
+  # with nothing left to charge; spare: until then, what's left past what the work still to come can take.
+  Summary = Data.define(:count, :asked, :paid, :applied, :taken_off, :taken_back, :left, :over_applied, :owed, :unused, :spare) do
     def any? = count.positive?
+    def to_come_off = left - spare - unused
   end
 
   attr_reader :quote
@@ -92,14 +93,48 @@ class QuoteDeposits
     @summary ||= begin
       sent = deposits.select { _1.invoice.sent_at }
       left = sent.sum(&:left)
+      over_applied = sent.sum(&:over_applied)
       done = finished?(left)
       Summary.new(count: sent.size, asked: sent.sum(&:amount), paid: sent.sum(&:paid), applied: sent.sum(&:applied), taken_off: sent.sum(&:gross),
-                  taken_back: sent.sum(&:taken_back), left:, over_applied: sent.sum(&:over_applied), owed: sent.sum(&:owed), unused: done ? left : 0)
+                  taken_back: sent.sum(&:taken_back), left:, over_applied:, owed: sent.sum(&:owed), unused: done ? left : 0,
+                  spare: done ? 0 : spare_cents(left, over_applied))
     end
   end
 
-  # Nothing more will come off the deposits: the quote closed, or a series with nothing left to bill.
-  def finished?(left) = quote.closed? || (quote.recurring? && left.positive? && !work_to_come?)
+  # Nothing more will come off the deposits: the quote closed (or it's a series) with nothing left to
+  # charge. Completing the last job closes a quote before its work is billed, so until that invoice is
+  # sent, what's left still comes off it, unless it comes to $0 (#771). Even at $0 it can still take back
+  # a refunded deposit, and another deposit pays for that.
+  def finished?(left)
+    return false unless left.positive?
+
+    quote.recurring? ? !work_to_come? : quote.closed? && progress.forward_cents.zero? && !(deposits.any? { _1.over_applied.positive? } && work_to_come?)
+  end
+
+  # What's left that the work still to come won't use, as things stand (owner, 2026-12-26): said before
+  # the last invoice, not after it. Invoices take deposits up to what they charge plus what they take back.
+  def spare_cents(left, over_applied)
+    return 0 unless left.positive? && (coming = coming_cents)
+
+    spare = (left - coming - over_applied).clamp(0, left)
+    spare > rounding_cents ? spare : 0
+  end
+
+  # Several invoices still to come each round their tax as if they went out next, so together they can be
+  # a cent per rate off what they'll charge in the end. That isn't money left over.
+  def rounding_cents
+    return 0 if quote.recurring?
+
+    [ progress.unsent_work_drafts.size + (progress.forward_invoice ? 1 : 0) - 1, 0 ].max * quote.tax_rate_list.size
+  end
+
+  # What the invoices still to come charge, before deposits. Nil for a series with no end: there's always
+  # another visit. (Not `still_expected_cents`: a quote's totals read this summary.)
+  def coming_cents
+    return progress.forward_cents unless quote.recurring?
+
+    series_progress.totals.still_expected if quote.series.planned_count || quote.series.made_all?
+  end
 
   # --- The cap ----------------------------------------------------------------------------
 

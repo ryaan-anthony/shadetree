@@ -154,14 +154,14 @@ class QuoteProgress
       work_total = billed + still
       summary = ledger.summary
       Totals.new(approved:, added: work_total + extra + dropped + short - approved, not_going_ahead: dropped, shortfall: short, billed:, extra_discount: extra,
-                 work_total:, over_billed: summary[:over_billed], owed: summary[:owed], refunded: summary[:refunded], deposits: deposits.summary, still_expected: still)
+                 work_total:, over_billed: over_billed_cents, owed: summary[:owed], refunded: summary[:refunded], deposits: deposits.summary, still_expected: still)
     end
   end
 
   # PAY-08's figure for what's still to come, with tax: the quote's work drafts not sent yet as they
   # stand, and the rest of its work as one more work invoice would bill it (`forward_invoice`).
   def forward_cents
-    @forward_cents ||= unsent_work_drafts.sum { _1.totals.charged.cents } + [ forward_invoice&.totals&.charged&.cents.to_i, 0 ].max
+    @forward_cents ||= unsent_work_drafts.sum { _1.totals.charged.cents } + credited_twice_cents + [ forward_invoice&.totals&.charged&.cents.to_i, 0 ].max
   end
 
   # The rest of the quote's work as one work invoice, in memory, never saved: each live job's lines
@@ -201,9 +201,35 @@ class QuoteProgress
     @forward_invoice = invoice
   end
 
+  # Over-billed: what was charged past the work's value that no invoice still to come can take off
+  # (the drafts as they stand, and one more for the rest of the work): progress it can't credit, with
+  # tax and less what was refunded as owed back, and the quote's discount it has no room for. So
+  # billing past what's left of a line shows as that at once, not as work added (#756, #772). Once
+  # nothing is left to bill it's owed to the client instead (BillingLedger#summary).
+  def over_billed_cents
+    return ledger.summary[:over_billed] if ledger.nothing_left_to_bill?
+
+    coming = unsent_work_drafts + [ forward_invoice ].compact
+    credited = coming.flat_map { credits_with_tax(_1) }.sum(&:last) - credited_twice_cents
+    no_room = ledger.discount_left_over_cents.positive? ? 0 : BillingLedger.discount_owed_cents(coming.flat_map(&:quote_discount_parts)) # else it's owed already (#759)
+    [ ledger.uncredited_with_tax.values.sum - credited, 0 ].max + no_room
+  end
+
+  # Each draft credits as if it goes out next, so two can credit the same progress: the second is worked
+  # out again once the first is sent, and charges this much more.
+  def credited_twice_cents
+    @credited_twice_cents ||= begin
+      left = ledger.uncredited_with_tax
+      unsent_work_drafts.flat_map { credits_with_tax(_1) }.group_by(&:first).sum { |id, credits| [ credits.sum(&:last) - left.fetch(id, 0), 0 ].max }
+    end
+  end
+
+  # [progress line id, cents with tax] for each credit an invoice takes before tax.
+  def credits_with_tax(invoice) = invoice.credits.select(&:pre_tax?).map { [ _1.source_line_item_id, _1.amount_cents + _1.tax_charged.sum { |tax| tax["cents"].to_i } ] }
+
   # The quote's work invoices not sent yet (drafts, not void): what they'll charge when they go out.
   def unsent_work_drafts
-    Invoice.where(quote_id: quote.id).or(Invoice.where(id: InvoiceJob.where(job_id: @jobs.keys).select(:invoice_id)))
+    @unsent_work_drafts ||= Invoice.where(quote_id: quote.id).or(Invoice.where(id: InvoiceJob.where(job_id: @jobs.keys).select(:invoice_id)))
            .where(kind: "work", status: "draft", sent_at: nil).includes(:line_items, :revisions, credits: :source_invoice).to_a
   end
 

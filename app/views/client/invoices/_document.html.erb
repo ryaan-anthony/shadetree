@@ -83,8 +83,8 @@
         <% if !progress[:changes].zero? %><%# work added on site, prices or tax changed, less work done %>
           <div><dt>Changes since the quote</dt><dd class="money"><%= progress[:changes].positive? ? "+" : "−" %><%= money(progress[:changes].abs) %></dd></div>
         <% end %>
-        <% if progress[:over_billed].positive? %><%# QTE-09: billed for work that won't be done %>
-          <div><dt>Over-billed, comes off a later bill where it can</dt><dd class="money">+<%= money(progress[:over_billed]) %></dd></div>
+        <% if progress[:over_billed].positive? %><%# QTE-09: billed past what the work comes to %>
+          <div><dt>Over-billed, owed back if no later bill can take it off</dt><dd class="money">+<%= money(progress[:over_billed]) %></dd></div>
         <% end %>
         <% if progress[:owed].positive? %>
           <div><dt>Owed back to you</dt><dd class="money">+<%= money(progress[:owed]) %></dd></div>
@@ -110,6 +110,9 @@
       <div><dt>Left to bill</dt><dd class="money" id="invoice-left-to-bill"><%= money(progress[:left]) %></dd></div>
       <% if progress[:deposit_left].positive? %><%# PAY-07: the figures above are before deposits; what's paid up front comes off the work's invoices %>
         <div><dt>Deposit paid, comes off a later invoice</dt><dd class="money" id="invoice-deposit-left"><%= money(progress[:deposit_left]) %></dd></div>
+      <% end %>
+      <% if progress[:deposit_spare].positive? %>
+        <div><dt>Deposit not needed for the work left, to be refunded unless work is added</dt><dd class="money" id="invoice-deposit-spare"><%= money(progress[:deposit_spare]) %></dd></div>
       <% end %>
     </dl>
     <% if progress[:percent] %><p class="quote-doc-kicker mt-2"><%= progress[:percent] %>% of the <%= !progress[:changes].zero? || progress[:extra].positive? ? "work" : work %> is billed so far.</p><% end %>

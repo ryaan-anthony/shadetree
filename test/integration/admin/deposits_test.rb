@@ -252,6 +252,60 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     assert_select "#quote-deposit-unused", 0, "staff only"
   end
 
+  test "the job done but not billed yet: neither page says to refund the deposit (#771)" do
+    pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "300", by: @owner) }))
+    job = make
+    as_business(@business) { job.reload.complete!(by: @owner) }
+    link = client_link_path(as_business(@business) { @quote.client_link! }.token)
+    read = lambda do
+      get admin_quote_path(@quote)
+      assert_select "#quote-deposit-unused", 0
+      get link
+      assert_select "#quote-progress-deposits", text: /to be refunded/, count: 0
+      assert_select "#quote-progress-deposits", /Deposit left\s*Comes off the next invoice for the work\.\s*\$300\.00/
+    end
+    read.call
+    invoice = as_business(@business) { Invoice.from_job!(job.reload, by: @owner) }
+    read.call
+    send!(invoice)
+    get link
+    assert_select "#quote-deposit-left", "$0.00"
+  end
+
+  test "a deposit bigger than the work left: both pages say what won't be used before the invoice goes out" do
+    pay!(send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "800", by: @owner) }))
+    job = make
+    as_business(@business) { job.reload.line_items.first.update!(unit_price_cents: 300_00) }
+    link = client_link_path(as_business(@business) { @quote.client_link! }.token)
+    get admin_quote_path(@quote)
+    assert_select "#quote-deposit-spare", /\$470\.00 of the deposit won't be used\s*The work left to bill only takes \$330\.00\./
+    assert_select "#quote-deposit-unused", 0
+    get link
+    assert_select "#quote-deposit-left", "$330.00"
+    assert_select "#quote-progress-deposits [data-figure=deposit-spare]", /Deposit not needed\s*More than the work left comes to\. It's to be refunded unless work is added\.\s*\$470\.00/
+    assert_select "#quote-deposit-spare", text: /don't collect it/, count: 0
+    progress = send!(as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner, percent: "50") })
+    get client_link_path(as_business(@business) { progress.client_link! }.token)
+    assert_select "#invoice-deposit-left", "$165.00"
+    assert_select "#invoice-deposit-spare", "$635.00"
+    as_business(@business) { job.reload.complete!(by: @owner) }
+    send!(as_business(@business) { Invoice.from_job!(job.reload, by: @owner) })
+    get admin_quote_path(@quote)
+    assert_select "#quote-deposit-spare", 0
+    assert_select "#quote-deposit-unused", /Unused deposit \$635\.00/
+    get link
+    assert_select "#quote-progress-deposits", /Unused deposit, to be refunded\s*\$635\.00/
+  end
+
+  test "a part-paid deposit bigger than the work left: staff are told not to collect the rest of it" do
+    deposit = send!(as_business(@business) { QuoteDeposits.take!(@quote, kind: "amount", value: "800", by: @owner) })
+    as_business(@business) { deposit.record_payment!(by: @owner, amount: "500", received_on: @business.today, payment_method: "cash") }
+    job = make
+    as_business(@business) { job.reload.line_items.first.update!(unit_price_cents: 300_00) }
+    get admin_quote_path(@quote)
+    assert_select "#quote-deposit-spare", /refund \$170\.00 once the last invoice is sent.*still asks for \$300\.00: don't collect it unless you add work\./m
+  end
+
   test "Owners, Admins and office roles take deposits; technicians and quote-only members can't" do
     assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_quote_deposits_path(@quote), params: { amount: "1", deposit_kind: "amount" } }
     assert_permission_matrix(owner: true, admin: true, technician: false) { post admin_quote_take_back_path(@quote) }
@@ -316,6 +370,10 @@ class Admin::DepositsTest < ActionDispatch::IntegrationTest
     get admin_job_path(job)
     assert_select "button#job-progress-invoice", /Create progress invoice/
     assert_select "#job-progress-invoice-deposit-note", /Deposits paid: \$1,035\.00/
+    assert_select "#job-deposits", text: /more than the work left/, count: 0
+    send!(as_business(@business) { WorkBilling.bill_progress!(job.reload, by: @owner, percent: "80") })
+    get admin_job_path(job)
+    assert_select "#job-deposits", /\$621\.00 is more than the work left comes to\. Unless you add work, refund it once the last invoice is sent\./
   end
 
   test "#645: office roles take a job's deposit; technicians can't; another business's job isn't found; a quote's job uses the quote" do

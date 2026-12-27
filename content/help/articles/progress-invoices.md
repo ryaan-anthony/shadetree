@@ -3,7 +3,7 @@ title: Progress invoices and the quote discount
 summary: Bill part of a job before it's finished, share a quote's discount across invoices, and what to do when you've billed too much.
 category: invoices-payments
 topics: [progress_billing]
-reviewed: 2026-12-21
+reviewed: 2026-12-26
 screenshots:
   - name: progress-summary
     path: /admin/quotes/:quote
@@ -130,7 +130,7 @@ listed.
 
 ## If you billed too much
 
-- **Over-billed** is progress that went past the work done. It's taken off a later invoice for the
+- **Progress on work not done** is progress that went past the work done. It's taken off a later invoice for the
   same quote when there's matching work left to take it off (work taxed the same way).
 - **Owed to the client** is what's left when there's no later invoice to take it off. Shadetree
   credits nothing automatically, but tells you what to do: void an invoice your client hasn't paid,

@@ -39,6 +39,14 @@
       <% end %>
     </div>
   <% end %>
+  <% if summary.spare.positive? %>
+    <div class="border-t border-line px-4.5 py-3 text-sm2" id="quote-deposit-spare">
+      <p class="font-semibold text-ink"><%= cash.(summary.spare) %> of the deposit won't be used</p>
+      <p class="mt-0.5 text-muted"><%= summary.to_come_off.positive? ? "The work left to bill only takes #{cash.(summary.to_come_off)}." : "There's no work left to bill." %>
+        Unless you add work, refund <%= cash.(summary.spare) %> once the last invoice is sent. Your client's page says so too.
+        <% if summary.owed.positive? %>The deposit still asks for <%= cash.(summary.owed) %>: don't collect it unless you add work.<% end %></p>
+    </div>
+  <% end %>
   <% if summary.unused.positive? %>
     <div class="border-t border-line px-4.5 py-3 text-sm2" id="quote-deposit-unused">
       <p class="font-semibold text-ink">Unused deposit <%= cash.(summary.unused) %></p>

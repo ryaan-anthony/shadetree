@@ -285,6 +285,6 @@ class Admin::QuoteProgressTest < ActionDispatch::IntegrationTest
       assert_select "#quote-still-expected", "$100.00"
     end
     get client_link_path(as_business(@business) { early.client_link! }.token)
-    assert_select "#invoice-progress-summary", /Changes since the quote\s*−\$550\.00.*Over-billed, comes off a later bill where it can\s*\+\$275\.00.*Left to bill\s*\$100\.00/m
+    assert_select "#invoice-progress-summary", /Changes since the quote\s*−\$550\.00.*Over-billed, owed back if no later bill can take it off\s*\+\$275\.00.*Left to bill\s*\$100\.00/m
   end
 end

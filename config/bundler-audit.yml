@@ -2,4 +2,7 @@
 # Ignore an advisory only when it doesn't apply or its fix needs a planned upgrade.
 # Every entry needs a reason and the issue that removes it.
 
-ignore: []
+ignore:
+  # pdf-reader (no fixed release yet): slow on a crafted PDF. Test-only, and it only reads PDFs our own
+  # tests made. #787 removes this.
+  - GHSA-c435-jmvx-qpw9

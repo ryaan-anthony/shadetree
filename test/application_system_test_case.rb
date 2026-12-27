@@ -191,12 +191,23 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   def sign_in_with_form(email, password = "password123")
     fill_in "Email", with: email
     fill_in "Password", with: password
+    execute_script("window.__signInPage = true")
     begin
       click_button "Sign in" # the navigation has a "Sign in" link too (MKT-01)
     rescue Selenium::WebDriver::Error::UnknownError => error
       raise unless error.message.include?("does not belong to the document")
     end
+    wait_for_sign_in_page_to_go
     wait_for_controllers
     ensure_input_reaches_page # a full page load outside visit
+  end
+
+  # The click returns before the next page replaces this one, which has its controllers and gets
+  # input too: the checks after it could pass here and say nothing about the page the test uses
+  # (tooltips and menus on Home then never opened). The marker goes with the page.
+  def wait_for_sign_in_page_to_go
+    page.document.synchronize(10, errors: [ Capybara::ExpectationNotMet, Selenium::WebDriver::Error::WebDriverError ]) do
+      raise Capybara::ExpectationNotMet, "still on the sign-in page" if evaluate_script("window.__signInPage === true")
+    end
   end
 end

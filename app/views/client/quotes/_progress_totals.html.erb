@@ -23,7 +23,7 @@
   <%# Billed so far includes money that pays for no work: over-billed (taken off a later bill where
       there's matching work) and what's owed back. Their own rows, added back, so the column adds up. %>
   <% if totals.over_billed.positive? %>
-    <div class="flex justify-between gap-4" id="quote-over-billed"><dt class="text-subtle">Over-billed <span class="block text-sm2 text-muted">Billed for work that won't be done; it comes off a later bill where there's matching work.</span></dt><dd class="money text-ink">+<%= cash.(totals.over_billed) %></dd></div>
+    <div class="flex justify-between gap-4" id="quote-over-billed"><dt class="text-subtle">Over-billed <span class="block text-sm2 text-muted">Billed past what the work comes to. If no later bill can take it off, it's owed back to you.</span></dt><dd class="money text-ink">+<%= cash.(totals.over_billed) %></dd></div>
   <% end %>
   <% if totals.owed.positive? %>
     <div class="flex justify-between gap-4" id="quote-owed"><dt class="text-subtle">Owed back to you <span class="block text-sm2 text-muted">Billed for work that won't be done, or your discount on what was, with no bill left to take it off.</span></dt><dd class="money text-ink">+<%= cash.(totals.owed) %></dd></div>
@@ -41,7 +41,16 @@
     <div class="flex justify-between gap-4"><dt class="text-subtle">Deposits paid</dt><dd class="money text-ink"><%= cash.(deposits.paid) %></dd></div>
     <div class="flex justify-between gap-4"><dt class="text-subtle">Taken off invoices</dt><dd class="money text-ink"><%= cash.(deposits.taken_off) %></dd></div>
     <% if deposits.taken_back.positive? %><div class="flex justify-between gap-4"><dt class="text-subtle">Refunded, then billed back</dt><dd class="money text-ink">+<%= cash.(deposits.taken_back) %></dd></div><% end %>
-    <div class="flex justify-between gap-4"><dt class="text-subtle"><% if deposits.unused.positive? %>Unused deposit, to be refunded<% else %>Deposit left <span class="block text-sm2 text-muted">Comes off the next invoice for the work.</span><% end %></dt><dd class="money text-ink" id="quote-deposit-left"><%= cash.(deposits.left) %></dd></div>
+    <% if deposits.unused.positive? %>
+      <div class="flex justify-between gap-4"><dt class="text-subtle">Unused deposit, to be refunded</dt><dd class="money text-ink" id="quote-deposit-left"><%= cash.(deposits.unused) %></dd></div>
+    <% else %>
+      <% if deposits.to_come_off.positive? || deposits.spare.zero? %>
+        <div class="flex justify-between gap-4"><dt class="text-subtle">Deposit left <span class="block text-sm2 text-muted">Comes off the next invoice for the work.</span></dt><dd class="money text-ink" id="quote-deposit-left"><%= cash.(deposits.to_come_off) %></dd></div>
+      <% end %>
+      <% if deposits.spare.positive? %><%# owner, 2026-12-26: said before the last invoice, not after it %>
+        <div class="flex justify-between gap-4" data-figure="deposit-spare"><dt class="text-subtle">Deposit not needed <span class="block text-sm2 text-muted">More than the work left comes to. It's to be refunded unless work is added.</span></dt><dd class="money text-ink"><%= cash.(deposits.spare) %></dd></div>
+      <% end %>
+    <% end %>
   </dl>
 <% end %>
 <p class="mt-2 text-sm2 text-muted">Amounts include tax. Billed so far is what the invoices sent so far charged<%= " for the work, before deposits" if deposits&.any? %>.</p>

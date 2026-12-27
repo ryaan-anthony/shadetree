@@ -3,7 +3,7 @@ title: Take a deposit
 summary: Take money up front on an approved quote or a job, and see how it comes off the invoices for the work.
 category: invoices-payments
 topics: [deposits]
-reviewed: 2026-12-12
+reviewed: 2026-12-26
 screenshots:
   - name: quote-deposits-card
     path: /admin/quotes/:quote
@@ -97,3 +97,9 @@ for the amount, ready to send.
 
 If the quote closes with deposit money no invoice used (some work didn't go ahead), the quote shows
 **Unused deposit**. Refund it from your payment provider's dashboard, or the way you were paid.
+
+While the last invoice for the work is still to send, it shows as **Deposit left** instead: that
+invoice takes it off. If the deposit is more than the work left comes to, the quote says so before
+you send that invoice. With $800 left and $300 of work to bill, it says **$500.00 of the deposit won't
+be used**, and your client's page shows it as **Deposit not needed**. Unless you add work, refund it
+once the last invoice is sent. A job without a quote says the same under **Invoices**.

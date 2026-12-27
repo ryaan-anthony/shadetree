@@ -96,13 +96,17 @@ module BillingCredits
       billed = earlier.sum { _1.charged_document.totals.charged.cents } + this
     end
     after = billed - before - this
+    # What the deposits have that nothing will use is its own row, the same figure as the quote's and the
+    # job's page. A draft counts as billed here, so what it leaves for them to come off can be less.
+    deposit = deposits&.left.to_i
+    spare = deposits ? deposits.spare + deposits.unused : 0
+    spare = [ spare, deposit - [ total - billed, 0 ].max - deposits&.over_applied.to_i ].max unless sent_at
     # Changes since the quote leave out over-billing and what's owed back: their own rows (QTE-09).
     { source:, quoted: (money.(quoted) if quoted), changes: money.(quoted ? total + extra - over - owed - refunded - quoted : 0), over_billed: money.(over), owed: money.(owed), refunded: money.(refunded),
       extra: money.(extra), total: money.(total), before: money.(before),
       this: money.(this), after: money.(after), billed: money.(billed), left: money.([ total - billed, 0 ].max),
       percent: total.positive? ? (billed * 100 / total.to_d).floor.clamp(0, 100) : nil,
-      # A deposit beyond what's left to bill won't come off anything: the row shows at most Left to bill.
-      deposit_paid: money.(deposits&.paid.to_i), deposit_left: money.([ deposits&.left.to_i, total - billed ].min.clamp(0..)) }
+      deposit_paid: money.(deposits&.paid.to_i), deposit_left: money.(deposit - spare), deposit_spare: money.(spare) }
   end
 
   # #507: a progress invoice's prices leave out the client's share of the quote's discount (PAY-08:

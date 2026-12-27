@@ -41,9 +41,9 @@ used up, so the client never pays twice and always sees how much of the deposit 
       take-back credit). With no work invoice left to come, **Take back** on the quote makes a
       take-back invoice for it. Money applied stays settled, even after a void: the deposit
       never asks for it again; a refund of the unapplied part is asked again, as on any invoice.
-- [x] When the quote closes (QTE-09) with deposit money unused, staff see "Unused deposit $X" on
+- [x] When the quote closes (QTE-09), nothing left to charge (#771), with deposit money unused, staff see "Unused deposit $X" on
       the quote. Refunds stay in the provider's dashboard (07-payments D4).
-- [x] The client's quote page shows deposits paid, applied and left (QTE-09).
+- [x] The client's quote page shows deposits paid, applied and left (QTE-09); both sides see what the work left won't use before the last invoice (owner, 2026-12-26).
 - [x] #645 (owner, D1, M5): a job without a quote takes deposits the same way ($ or % of the job's
       total, at most its value less what's billed and deposits not yet applied), on its own work
       invoices; the job page shows paid, taken off and left.
