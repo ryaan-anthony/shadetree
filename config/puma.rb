@@ -42,7 +42,13 @@ http_content_length_limit 26 * 1024 * 1024
 plugin :tmp_restart
 
 # Run the Solid Queue supervisor inside of Puma for single-server deployments
-plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
+# (ADR 0007), as threads of this process. Forked, its supervisor, dispatcher, scheduler and worker are
+# four more copies of the app: about 580 MB at work instead of 270, which with a PDF's Chrome (300 MB)
+# reached the container's 1 GB (#773). JOB_CONCURRENCY above 1 asks for worker processes, so it forks.
+if ENV["SOLID_QUEUE_IN_PUMA"]
+  plugin :solid_queue
+  solid_queue_mode ENV["JOB_CONCURRENCY"].to_i > 1 ? :fork : :async
+end
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.

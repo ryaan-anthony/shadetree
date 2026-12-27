@@ -12,6 +12,8 @@
 # server's reply text, which can name the address, isn't stored or logged.
 class ClientMailDeliveryJob < ActionMailer::MailDeliveryJob
   include ReportsUnhandledErrors # PLT-10
+  include OnePdfAtATime
+  PDF_EMAILS = { "QuoteMailer" => %w[sent approved], "InvoiceMailer" => %w[sent] }.freeze # those that attach one
   ATTEMPTS = 10 # polynomial backoff: about four hours in all
   # Enhanced status codes that mean "this mailbox can't receive" (RFC 3463): bad mailbox, bad
   # system, bad address syntax, mailbox moved, no MX; mailbox disabled.
@@ -31,6 +33,11 @@ class ClientMailDeliveryJob < ActionMailer::MailDeliveryJob
 
   retry_on Temporary, wait: :polynomially_longer, attempts: ATTEMPTS do |job, error|
     job.email_message&.mark!("failed", error: "The mail server couldn't take the email (#{error.message}).", attempts: ATTEMPTS, announce: true)
+  end
+
+  # Chrome is making another PDF: soon, not with the backoff a mail server's trouble needs (#773).
+  retry_on PdfRenderer::Busy, wait: BUSY_WAIT, attempts: BUSY_ATTEMPTS do |job, _error|
+    job.email_message&.mark!("failed", error: "The PDF couldn't be made in time. Send it again.", attempts: BUSY_ATTEMPTS, announce: true)
   end
 
   # Handlers are tried last-declared first, so the specific ones win.
@@ -61,8 +68,10 @@ class ClientMailDeliveryJob < ActionMailer::MailDeliveryJob
     super
   rescue *NETWORK_ERRORS => error
     raise Temporary, error.class.name.demodulize
+  rescue PdfRenderer::Busy
+    raise
   rescue PdfRenderer::Error
-    raise Temporary, "the PDF couldn't be made yet" # an attached PDF (QTE-04): busy or slow Chrome
+    raise Temporary, "the PDF couldn't be made yet" # an attached PDF (QTE-04): slow or missing Chrome
   rescue Net::SMTPError => error
     raise self.class.classify(error)
   rescue ActiveRecord::RecordNotFound
@@ -84,6 +93,8 @@ class ClientMailDeliveryJob < ActionMailer::MailDeliveryJob
 
     Permanent.new(label)
   end
+
+  def makes_pdf? = PDF_EMAILS.fetch(arguments.first, []).include?(arguments.second)
 
   def cc? = arguments.last.is_a?(Hash) && arguments.last.dig(:params, :cc).present?
 

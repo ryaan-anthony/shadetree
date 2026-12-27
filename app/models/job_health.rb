@@ -79,14 +79,15 @@ class JobHealth
     @newest_failure_id = SolidQueue::FailedExecution.maximum(:id)
     @new_failures = fresh.count
     @new_failed_classes = fresh.group("solid_queue_jobs.class_name").order(count_all: :desc).limit(5).count
-    @backlog = SolidQueue::ReadyExecution.count
+    @backlog = SolidQueue::ReadyExecution.count + SolidQueue::BlockedExecution.count
     @oldest_wait = self.class.oldest_wait(now)
   end
 
   # Seconds the oldest due job has waited: ready jobs nobody picked up (workers down) and
-  # scheduled ones not yet dispatched (dispatcher down). Two small queries, for /up/jobs too.
+  # scheduled ones not yet dispatched (dispatcher down), and PDF jobs waiting their turn
+  # (OnePdfAtATime). Three small queries, for /up/jobs too.
   def self.oldest_wait(now = Time.current)
-    oldest = [ SolidQueue::ReadyExecution.minimum(:created_at),
+    oldest = [ SolidQueue::ReadyExecution.minimum(:created_at), SolidQueue::BlockedExecution.minimum(:created_at),
                SolidQueue::ScheduledExecution.where(scheduled_at: ..now).minimum(:scheduled_at) ].compact.min
     oldest ? (now - oldest).to_i : 0
   end

@@ -189,7 +189,7 @@ jobs:
         with:
           name: kamal-gems
           path: kamal-gem-files
-          retention-days: 1
+          retention-days: 30 # as long as GitHub lets a run be re-run: "Re-run failed jobs" doesn't make it again
 
   deploy:
     name: Deploy to ${{ needs.gate.outputs.environment }}

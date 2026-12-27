@@ -391,10 +391,24 @@ class Admin::QuoteSendsTest < ActionDispatch::IntegrationTest
   end
 
   test "a PDF that can't be made yet is retried, not failed" do
-    with_fake_pdf_renderer(fail_with: PdfRenderer::Error.new("PDF renderer busy")) do
+    with_fake_pdf_renderer(fail_with: PdfRenderer::Error.new("Chrome timed out")) do
       send_email
       perform_enqueued_jobs
       assert_enqueued_jobs 1, only: ClientMailDeliveryJob
+      assert_equal "queued", as_business(@business) { @quote.sends.first.email_message.status }
+    end
+  end
+
+  # #773: the mail server's backoff here once held an approval email for 20 minutes.
+  test "while Chrome makes another PDF, the email tries again in seconds, every time" do
+    freeze_time
+    with_fake_pdf_renderer(fail_with: PdfRenderer::Busy.new("PDF renderer busy")) do
+      send_email
+      6.times do
+        perform_enqueued_jobs(only: ClientMailDeliveryJob, at: 1.hour.from_now)
+        retried = enqueued_jobs.select { _1["job_class"] == "ClientMailDeliveryJob" }.sole
+        assert_in_delta OnePdfAtATime::BUSY_WAIT, Time.zone.parse(retried["scheduled_at"]) - Time.current, 2
+      end
       assert_equal "queued", as_business(@business) { @quote.sends.first.email_message.status }
     end
   end

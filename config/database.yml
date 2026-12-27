@@ -25,6 +25,9 @@ test:
 production:
   primary: &primary_production
     <<: *default
+    # Per database: the web threads and, in the same process (config/puma.rb), the job threads and
+    # Solid Queue's own (polling, heartbeats, dispatching, scheduling). Opened only when needed.
+    pool: <%= ENV.fetch("DB_POOL", 15) %>
     host: <%= ENV.fetch("PGHOST", "postgres") %>
     database: <%= ENV.fetch("DATABASE_NAME", "shadetree_production") %>
     username: <%= ENV.fetch("DATABASE_USER", "shadetree") %>

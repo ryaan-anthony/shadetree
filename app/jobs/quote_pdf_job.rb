@@ -2,7 +2,10 @@
 # whenever a quote's status changes to one the client sees (sent, approved, …). A download
 # before it has run renders inline instead.
 class QuotePdfJob < ApplicationJob
+  include OnePdfAtATime
+
   retry_on PdfRenderer::Error, wait: :polynomially_longer, attempts: 3
+  retry_on PdfRenderer::Busy, wait: BUSY_WAIT, attempts: BUSY_ATTEMPTS
 
   def perform(business_id, quote_id)
     business = Business.find_by(id: business_id) or return

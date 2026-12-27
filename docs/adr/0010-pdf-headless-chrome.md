@@ -40,4 +40,6 @@ Regenerate only when a new revision is sent.
 - A PDF draws only the fonts installed in the image (Liberation, Noto CJK, Noto core and Noto
   colour emoji, about 146 MB installed, 91 MB of it CJK): QTE-02 lists them, and Deploy CI checks that emoji and
   the major non-Latin scripts come out as text, not boxes (#489).
+- One Chrome at a time in the whole container, about 300 MB (#773): jobs that make PDFs run one at a
+  time in the queue (`OnePdfAtATime`), and web and job threads share a process (ADR 0007).
 - **Cost:** none beyond VPS memory headroom.
