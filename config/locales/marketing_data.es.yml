@@ -10,12 +10,12 @@
 #                      2026-12-12: "plan Gratis"); billing and the app keep the plan's own name
 es:
   industries:
-    landscaping: "Jardinería y mantenimiento de pasto"
+    landscaping: "Jardinería y corte de pasto"
     cleaning: "Limpieza de casas"
     office_cleaning: "Limpieza de oficinas y comercios"
     carpet_cleaning: "Limpieza de alfombras"
     window_washing: "Limpieza de ventanas"
-    maintenance: "Mantenimiento del hogar y reparaciones"
+    maintenance: "Handyman y reparaciones del hogar"
     hvac: "Aire acondicionado y calefacción"
     plumbing: "Plomería"
     electrical: "Electricidad"
@@ -35,20 +35,20 @@ es:
     other: "Otro"
   plan_features:
     remove_powered_by: "Sin “Powered by Shadetree” en las páginas y correos para tus clientes"
-    message_templates: "Plantillas de mensajes editables"
+    message_templates: "Edición de los correos para tus clientes"
     automations: "Automatizaciones"
-    custom_roles: "Roles personalizados"
-    locations: "Sucursales ilimitadas"
+    custom_roles: "Permisos a tu medida"
+    locations: "Sin límite de sucursales"
     sms: "Mensajes de texto"
-    priority_support: "Soporte prioritario"
+    priority_support: "Atención prioritaria"
   plan_limits:
     clients_served: "Clientes atendidos al mes"
-    team_members: "Miembros del equipo"
+    team_members: "Personas en tu equipo"
     active_automations: "Automatizaciones activas"
-    storage_bytes: "Fotos y archivos adjuntos"
+    storage_bytes: "Espacio para fotos y archivos"
   plan_descriptions:
     free: "Todo lo que necesitas para cotizar, agendar y cobrar."
-    pro: "Para equipos con mucho trabajo que atienden clientes cada semana."
-    business: "Miembros del equipo y sucursales ilimitados."
+    pro: "Para equipos con trabajo todas las semanas."
+    business: "Sin límite de personas ni de sucursales."
   plan_names:
     free: "Gratis"
