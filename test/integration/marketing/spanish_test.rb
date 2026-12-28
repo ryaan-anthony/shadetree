@@ -85,6 +85,7 @@ class MarketingSpanishTest < ActionDispatch::IntegrationTest
       assert_select "#plan-business", /Sin límite de personas ni de sucursales.*150 GB para fotos y archivos.*Sin límite de sucursales/m
       assert_select "header a[href='/es/users/sign_up']", "Prueba Pro gratis" # the full wording doesn't fit the Spanish header
       assert_select "li", "Recordatorios de visitas y aviso de “Voy en camino”"
+      assert_select "li", "Ayuda por correo, en español" # someone answers in Spanish (owner, 2026-12-27)
       assert_select "#faq ~ div details summary", text: /¿Qué cuenta como un cliente atendido\?/
       assert_select "#faq ~ div details summary", text: /¿Cuánto espacio hay para fotos y archivos\?/
       assert_select "#faq ~ div details p", text: /1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business/

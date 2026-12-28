@@ -238,8 +238,7 @@ mostly in cash (Hispanic crews in the US). Rules this round follows, for phase 2
 
 Five of these replace the owner's own edits of 2026-12-14: the hero, the text of steps 1, 2 and 4, and step 4's title.
 
-Not added, waiting for the owner: "en español" beside email support and on the contact page. It's a
-promise to answer in Spanish now.
+Email support and the contact page say "en español": someone can answer in Spanish now (owner, 2026-12-27).
 
 ### marketing.es.yml
 
@@ -334,7 +333,7 @@ promise to answer in Spanish now.
 | `pricing.index.included.6` | Facturas y registro de pagos | Facturas y control de lo que te pagan |
 | `pricing.index.included.8` | Servicios iniciales para tu tipo de negocio | Servicios ya cargados para tu tipo de negocio |
 | `pricing.index.included.9` | Exporta todos tus datos | Descarga de todos tus datos |
-| `pricing.index.included.10` | Soporte por correo electrónico | Ayuda por correo |
+| `pricing.index.included.10` | Soporte por correo electrónico | Ayuda por correo, en español |
 | `pricing.index.clients_answer` | Un cliente cuenta una sola vez al mes cuando le envías una cotización, le agendas una visita o le envías una factura, sin importar cuántas reciba. Los borradores, las solicitudes y los pagos de facturas que ya enviaste nunca cuentan, y puedes guardar todos los clientes que quieras. | Un cliente cuenta una sola vez al mes cuando le mandas una cotización, le agendas una visita o le mandas una factura, sin importar cuántas. Los borradores, las solicitudes y los pagos de facturas que ya mandaste nunca cuentan, y puedes guardar todos los clientes que quieras. |
 | `pricing.index.limit_answer` | Te avisamos cuando te estés acercando. Al llegar al límite: / - Con los clientes que ya atendiste este mes sigues trabajando igual: más cotizaciones, visitas y facturas. / - El trabajo ya acordado sigue adelante, como agendar una cotización aprobada o facturar un trabajo. / - Tu página de solicitudes sigue recibiendo solicitudes y tus clientes siempre pueden pagar. / - Lo único que espera es empezar algo con un cliente nuevo, hasta que se reinicie tu conteo: el día 1 de cada mes (en tu zona horaria) en el plan Gratis, o tu fecha de facturación en un plan de pago. | Te avisamos cuando te estés acercando. Si llegas al límite: / - Con los clientes que ya atendiste este mes sigues igual: más cotizaciones, visitas y facturas. / - Lo que ya acordaste sigue adelante, como agendar una cotización aprobada o facturar un trabajo. / - Te siguen llegando solicitudes y tus clientes siempre te pueden pagar. / - Lo único que espera es empezar algo con un cliente nuevo, hasta que se reinicie tu conteo: el día 1 de cada mes (en tu zona horaria) en el plan Gratis, o tu fecha de facturación en un plan de pago. |
 | `pricing.index.people_answer` | No. Cada plan incluye cierto número de miembros del equipo%{free_plan}. Si cambias a un plan con menos, primero se retiran las invitaciones que no se han aceptado y luego pierden el acceso las personas que se unieron más recientemente (nunca el dueño). Antes de cambiar, la página de tu plan te dice quiénes, para que, si quieres, desactives antes a otros y decidas quién se queda. No se borra nada de lo que hicieron. | No. Cada plan incluye cierto número de personas%{free_plan}. Si cambias a un plan con menos lugares, primero se cancelan las invitaciones pendientes y luego pierden el acceso las últimas personas que se unieron (nunca el dueño). Antes de cambiar, la página de tu plan te dice quiénes serían. Si quieres decidir quién se queda, desactiva antes a otras personas. No se borra nada de lo que hicieron. |
@@ -353,8 +352,8 @@ promise to answer in Spanish now.
 | `about.index.promises.5.title` | Menos funciones, bien terminadas | Pocas cosas, pero bien hechas |
 | `about.index.promises.5.text` | Preferimos que lo esencial funcione rápido y sin fallas antes que agregar pantallas que nadie pidió. | Preferimos que lo básico funcione rápido y sin fallas, en vez de agregar pantallas que nadie pidió. |
 | `about.index.promises.6.text` | Cada página está hecha para cargar rápido en un celular común, aunque la señal sea mala. | Cada página está hecha para cargar rápido en un celular común, aunque tengas mala señal. |
-| `contact.index.description` | ¿Preguntas sobre Shadetree, los precios o cómo pasarte de otra herramienta? Escríbenos y te responderá una persona. | ¿Tienes preguntas sobre Shadetree, los precios o cómo pasarte de otro programa? Escríbenos y te contesta una persona. |
-| `contact.index.lede` | ¿Preguntas sobre Shadetree, los precios o cómo pasarte de otra herramienta? Escríbenos y te responderá una persona. | ¿Tienes preguntas sobre Shadetree, los precios o cómo pasarte de otro programa? Escríbenos y te contesta una persona. |
+| `contact.index.description` | ¿Preguntas sobre Shadetree, los precios o cómo pasarte de otra herramienta? Escríbenos y te responderá una persona. | ¿Tienes preguntas sobre Shadetree, los precios o cómo pasarte de otro programa? Escríbenos en español y te contesta una persona. |
+| `contact.index.lede` | ¿Preguntas sobre Shadetree, los precios o cómo pasarte de otra herramienta? Escríbenos y te responderá una persona. | ¿Tienes preguntas sobre Shadetree, los precios o cómo pasarte de otro programa? Escríbenos en español y te contesta una persona. |
 | `contact.index.email_help` | Te responderemos a este correo. | Te contestamos a este correo. |
 | `contact.sent.thanks` | Gracias por escribirnos. Te responderemos al correo que nos diste. | Gracias por escribirnos. Te contestamos al correo que nos diste. |
 | `contact.sent.emailed` | Te enviamos un correo de confirmación (en inglés). | Te mandamos un correo de confirmación (en inglés). |

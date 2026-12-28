@@ -304,7 +304,7 @@ es:
         - "PDF con tu logo"
         - "Servicios ya cargados para tu tipo de negocio"
         - "Descarga de todos tus datos"
-        - "Ayuda por correo"
+        - "Ayuda por correo, en español"
       faq: "Preguntas frecuentes"
       clients_question: "¿Qué cuenta como un cliente atendido?"
       clients_answer: "Un cliente cuenta una sola vez al mes cuando le mandas una cotización, le agendas una visita o le mandas una factura, sin importar cuántas. Los borradores, las solicitudes y los pagos de facturas que ya mandaste nunca cuentan, y puedes guardar todos los clientes que quieras."
@@ -349,9 +349,9 @@ es:
   contact:
     index:
       title: "Contacto"
-      description: "¿Tienes preguntas sobre Shadetree, los precios o cómo pasarte de otro programa? Escríbenos y te contesta una persona."
+      description: "¿Tienes preguntas sobre Shadetree, los precios o cómo pasarte de otro programa? Escríbenos en español y te contesta una persona."
       heading: "Escríbenos"
-      lede: "¿Tienes preguntas sobre Shadetree, los precios o cómo pasarte de otro programa? Escríbenos y te contesta una persona."
+      lede: "¿Tienes preguntas sobre Shadetree, los precios o cómo pasarte de otro programa? Escríbenos en español y te contesta una persona."
       name: "Tu nombre"
       email: "Correo electrónico"
       email_help: "Te contestamos a este correo."
