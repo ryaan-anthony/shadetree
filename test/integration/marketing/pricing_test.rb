@@ -166,7 +166,7 @@ class MarketingPricingTest < ActionDispatch::IntegrationTest
     get pricing_path
     assert_select "#faq ~ div details p", text: /have room on every plan: 1 GB on Free, 50 GB on Pro, and 150 GB on Business\./
     get "/es/pricing"
-    assert_select "#faq ~ div details p", text: /fotos y archivos adjuntos: 1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business\./
+    assert_select "#faq ~ div details p", text: /fotos y archivos: 1 GB en el plan Gratis, 50 GB en el plan Pro y 150 GB en el plan Business\./
 
     plans(:business).update!(limits: plans(:business).limits.except("storage_bytes"))
     get "/pricing"

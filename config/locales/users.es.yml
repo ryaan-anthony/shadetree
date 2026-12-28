@@ -11,28 +11,28 @@ es:
         remember_me_hint: "En este dispositivo, por 4 semanas."
         submit: "Iniciar sesión"
         locked_out: "¿Se bloqueó tu cuenta?"
-        unlock: "Pide un enlace para desbloquearla (en inglés)"
+        unlock: "Pide un link para desbloquearla (en inglés)"
         too_many: "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en unos minutos."
     passwords:
       new:
         title: "Restablece tu contraseña"
-        lede: "Escribe tu correo y te enviaremos un enlace para elegir una nueva. Por ahora, ese correo y la página para cambiarla están en inglés."
-        submit: "Enviar enlace"
+        lede: "Escribe tu correo y te mandamos un link para elegir una nueva. Por ahora, ese correo y la página para cambiarla están en inglés."
+        submit: "Mandar link"
         too_many: "Demasiadas solicitudes. Inténtalo de nuevo en unos minutos."
       sent:
         title: "Revisa tu correo"
-        body: "Si hay una cuenta de Shadetree con ese correo, le enviamos un enlace para elegir una nueva contraseña (en inglés)."
-        not_there: "¿No llegó en unos minutos? Revisa la carpeta de spam o pide otro enlace."
-        again: "Enviar otro enlace"
+        body: "Si hay una cuenta de Shadetree con ese correo, le mandamos un link para elegir una nueva contraseña (en inglés)."
+        not_there: "¿No llegó en unos minutos? Revisa la carpeta de spam o pide otro link."
+        again: "Mandar otro link"
     registrations:
       new:
         title: "Crea tu cuenta"
-        lede: "Empieza gratis. Sin tarjeta."
+        lede: "Empieza gratis. No te pedimos tarjeta."
         lede_trial: "%{cta}. %{note}"
         have_account: "¿Ya tienes una cuenta?"
         sign_in: "Inicia sesión"
         email: "Tu correo electrónico"
-        email_help: "Te enviaremos un enlace para confirmarlo. Lo necesitarás antes de enviar algo a tus clientes o a tu equipo."
+        email_help: "Te mandamos un link para confirmarlo. Tienes que confirmarlo antes de mandarles algo a tus clientes o a tu equipo."
         suggestion_html: "¿Quisiste decir %{suggestion}? %{use_it} · %{keep_mine}"
         use_it: "Sí, usar ese"
         keep_mine: "No, dejar el mío"
@@ -49,7 +49,7 @@ es:
         sign_in: "Iniciar sesión"
         sign_up: "Crea tu cuenta"
       card:
-        description: "Inicia sesión en tu cuenta de Shadetree para manejar tus cotizaciones, tu agenda y tus facturas."
+        description: "Inicia sesión en tu cuenta de Shadetree para llevar tus cotizaciones, tu agenda y tus facturas."
       password_field:
         label: "Contraseña"
         help:

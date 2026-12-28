@@ -12,7 +12,7 @@ es:
       already_authenticated: "Ya iniciaste sesión."
       inactive: "Tu cuenta todavía no está activada."
       invalid: "%{authentication_keys} o contraseña incorrectos."
-      locked: "Demasiados intentos. Te enviamos un enlace por correo para desbloquearla."
+      locked: "Demasiados intentos. Te mandamos un link por correo para desbloquearla."
       last_attempt: "Te queda un intento antes de que se bloquee tu cuenta."
       not_found_in_database: "%{authentication_keys} o contraseña incorrectos."
       timeout: "Tu sesión expiró. Vuelve a iniciar sesión para continuar."
@@ -34,9 +34,9 @@ es:
       failure: "No pudimos verificar tu cuenta de %{kind} porque \"%{reason}\"."
       success: "Iniciaste sesión con tu cuenta de %{kind}."
     passwords:
-      no_token: "Solo puedes abrir esta página desde un correo para restablecer tu contraseña. Si vienes de ese correo, revisa que hayas usado el enlace completo."
+      no_token: "Solo puedes abrir esta página desde un correo para restablecer tu contraseña. Si vienes de ese correo, revisa que hayas usado el link completo."
       send_instructions: "En unos minutos recibirás un correo con instrucciones para restablecer tu contraseña."
-      send_paranoid_instructions: "Si tu correo está registrado, en unos minutos recibirás un enlace para restablecer tu contraseña (en inglés)."
+      send_paranoid_instructions: "Si tu correo está registrado, en unos minutos recibirás un link para restablecer tu contraseña (en inglés)."
       updated: "Cambiamos tu contraseña. Ya iniciaste sesión."
       updated_not_active: "Cambiamos tu contraseña."
     registrations:
@@ -44,8 +44,8 @@ es:
       signed_up: "¡Bienvenido! Tu cuenta está lista."
       signed_up_but_inactive: "Tu cuenta está lista, pero no pudimos iniciar tu sesión porque todavía no está activada."
       signed_up_but_locked: "Tu cuenta está lista, pero no pudimos iniciar tu sesión porque está bloqueada."
-      signed_up_but_unconfirmed: "Te enviamos un correo con un enlace de confirmación. Ábrelo para activar tu cuenta."
-      update_needs_confirmation: "Guardado. Te enviamos un enlace a tu nueva dirección: ábrelo para terminar el cambio."
+      signed_up_but_unconfirmed: "Te mandamos un correo con un link de confirmación. Ábrelo para activar tu cuenta."
+      update_needs_confirmation: "Guardado. Te mandamos un link a tu nueva dirección: ábrelo para terminar el cambio."
       updated: "Actualizamos tu cuenta."
       updated_but_not_signed_in: "Actualizamos tu cuenta, pero como cambiaste tu contraseña, tienes que volver a iniciar sesión."
     sessions:
@@ -59,7 +59,7 @@ es:
   errors:
     messages:
       already_confirmed: "ya estaba confirmado; intenta iniciar sesión"
-      confirmation_period_expired: "debe confirmarse en %{period}; pide un enlace nuevo"
+      confirmation_period_expired: "debe confirmarse en %{period}; pide un link nuevo"
       expired: "expiró; pide uno nuevo"
       not_found: "no se encontró"
       not_locked: "no estaba bloqueado"
