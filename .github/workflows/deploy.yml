@@ -11,8 +11,8 @@
 # short-lived registry token reaches `docker login` on the VM the same way, from a file deleted at
 # once). Kamal's log shows the non-secret settings' values.
 #
-#   staging     main's newest commit, once CI and Deploy CI have passed on it (workflow_run); or Run
-#               workflow on main
+#   staging     main's newest commit, once CI and Deploy CI have passed on it: CI's completed run starts
+#               this one, which waits for Deploy CI if it isn't done yet; or Run workflow on main
 #   production  a pushed tag vX.Y.Z on a commit that staging deployed successfully (promotion: the same
 #               image, which already passed CI and Deploy CI and ran on staging); or Run workflow on that
 #               tag. The repository's tag ruleset and the environment's required reviewer are what
@@ -25,13 +25,15 @@
 # environment's Cloudflare R2 bucket (ADR 0033).
 #
 # This runs on a self-hosted runner, so it never runs for pull requests: only for pushes to main
-# (through CI's and Deploy CI's completed runs, checked to be pushes to this repository), tags and
+# (through CI's completed run, checked to be a push to this repository), tags and
 # manual runs. Deploy CI fails if any workflow a pull request triggers uses a self-hosted runner.
 name: Deploy
 
 on:
   workflow_run:
-    workflows: [ CI, Deploy CI ]
+    # Only CI, which takes longer than Deploy CI. Listing both made two runs for each merge, the first
+    # one green with every deploy step skipped, like a deploy that had worked (#774).
+    workflows: [ CI ]
     types: [ completed ]
     branches: [ main ]
   push:
@@ -56,7 +58,7 @@ jobs:
         github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 50 # it may wait for Deploy CI, which has 40
     outputs:
       environment: ${{ steps.pick.outputs.environment }}
       sha: ${{ steps.pick.outputs.sha }}
@@ -70,7 +72,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          skip() { echo "::notice::$1: nothing to deploy"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          skip() { echo "::notice title=Nothing was deployed::$1"; echo "Nothing was deployed: $1" >> "$GITHUB_STEP_SUMMARY"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
           case "$EVENT:$GITHUB_REF" in
             workflow_run:*) environment=staging sha="$RUN_SHA" ;;
             workflow_dispatch:refs/heads/main) environment=staging sha="$GITHUB_SHA" ;;
@@ -102,25 +104,32 @@ jobs:
             done
             [ -n "$promoted" ] || { echo "::error::staging has not deployed $sha successfully: production only promotes a commit staging ran (tag main's commit once its staging deploy is green)"; exit 1; }
           else
-            # Staging always runs main's newest commit; an older run (a newer push is coming) does nothing.
-            head="$(gh api "repos/$REPO/commits/main" -q .sha)"
-            [ "$sha" = "$head" ] || skip "$sha is no longer main's head ($head)"
-            # CI and Deploy CI both passed on main for the commit. Staging is started by whichever finishes
-            # second; the first one's run finds the other still running and does nothing. GitHub's run search
-            # (head_sha=, branch=, event=) misses runs, so the commit's runs are found from its own check runs.
-            run_ids="$(gh api --paginate "repos/$REPO/commits/$sha/check-runs?per_page=100" -q '.check_runs[].details_url' \
-              | sed -n 's#.*/actions/runs/\([0-9][0-9]*\)/job.*#\1#p' | sort -u)"
-            found=""
-            for id in $run_ids; do
-              found+="$(gh api "repos/$REPO/actions/runs/$id" -q '[.path, .event, .head_branch, .head_sha, .status + ":" + (.conclusion // "")] | join(" ")')"$'\n'
+            # CI and Deploy CI both passed on main for the commit. CI starts this run; Deploy CI is normally done
+            # by then, and if it isn't this waits for it. GitHub's run search (head_sha=, branch=, event=) misses
+            # runs, so the commit's runs are found from its own check runs.
+            for attempt in {1..45}; do
+              # Staging always runs main's newest commit; an older run (a newer push is coming) does nothing.
+              head="$(gh api "repos/$REPO/commits/main" -q .sha)"
+              [ "$sha" = "$head" ] || skip "$sha is no longer main's head ($head)"
+              run_ids="$(gh api --paginate "repos/$REPO/commits/$sha/check-runs?per_page=100" -q '.check_runs[].details_url' \
+                | sed -n 's#.*/actions/runs/\([0-9][0-9]*\)/job.*#\1#p' | sort -u)"
+              found=""
+              for id in $run_ids; do
+                found+="$(gh api "repos/$REPO/actions/runs/$id" -q '[.path, .event, .head_branch, .head_sha, .status + ":" + (.conclusion // "")] | join(" ")')"$'\n'
+              done
+              waiting=""
+              for workflow in ci.yml deploy-ci.yml; do
+                runs="$(awk -v path=".github/workflows/$workflow" -v sha="$sha" '$1 == path && $2 == "push" && $3 == "main" && $4 == sha { printf "%s ", $5 }' <<< "$found")"
+                runs="${runs% }"
+                if [[ " $runs " == *" completed:success "* ]]; then continue; fi
+                if [[ "$runs" =~ (queued|in_progress|waiting|pending|requested) ]]; then waiting="$workflow"; continue; fi
+                echo "::error::$workflow has not passed on main for $sha (runs: ${runs:-none}). Once it has, re-run this run"; exit 1
+              done
+              [ -n "$waiting" ] || break
+              echo "$waiting is still running for $sha (check $attempt): looking again in a minute"
+              sleep 60
             done
-            for workflow in ci.yml deploy-ci.yml; do
-              runs="$(awk -v path=".github/workflows/$workflow" -v sha="$sha" '$1 == path && $2 == "push" && $3 == "main" && $4 == sha { printf "%s ", $5 }' <<< "$found")"
-              runs="${runs% }"
-              if [[ " $runs " == *" completed:success "* ]]; then continue; fi
-              if [[ "$runs" =~ (queued|in_progress|waiting|pending|requested) ]]; then skip "$workflow is still running for $sha"; fi
-              echo "::error::$workflow has not passed on main for $sha (runs: ${runs:-none})"; exit 1
-            done
+            [ -z "$waiting" ] || { echo "::error::$waiting is still running for $sha after 45 minutes. Once it has passed, re-run this run"; exit 1; }
           fi
           echo "Deploying $sha to $environment" | tee -a "$GITHUB_STEP_SUMMARY"
           { echo "environment=$environment"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"

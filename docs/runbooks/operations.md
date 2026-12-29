@@ -87,6 +87,22 @@ on the VM can send one too, so keep access to the VM's 80/443 to the tunnel conn
 
 The database needs no published port for the app: it reaches it on the `kamal` network.
 
+**Outgoing access.** If OPNsense limits what the VMs may reach, both VMs need HTTPS (443) to these
+for a deploy. The list is kept by hand in OPNsense, so change staging's and production's together:
+
+| Host | For |
+| --- | --- |
+| `ghcr.io`, `pkg-containers.githubusercontent.com` | The app's image, on every deploy |
+| `auth.docker.io`, `registry-1.docker.io`, `production.cloudfront.docker.com` | kamal-proxy's image from Docker Hub, on a new VM or when `config/deploy.yml` asks for a newer one |
+
+A blocked Docker Hub host shows only when kamal-proxy changes: the deploy then fails at "Replace
+kamal-proxy", as staging did on 2026-12-24 (#774). Docker sends the download itself to the third host,
+and has changed that host before ([its list](https://docs.docker.com/desktop/setup/allow-list/)). Check
+each VM before tagging a release that raises the version (this only downloads the image):
+`docker pull basecamp/kamal-proxy:<version in config/deploy.yml>`. The running app also needs its
+services: R2 (`<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`), `SMTP_ADDRESS`, and Stripe, Google and
+Sentry where they're set up.
+
 **Firewall.** Which hosts may reach the VM's ports 80 and 443 (the tunnel connector) and 22 (the
 runner) is decided on the network, in OPNsense ([ADR 0029](../adr/0029-zero-downtime-deploys-with-kamal.md)
 accepts that a LAN host that can reach port 443 could name a visitor's address, so that rule is
@@ -247,9 +263,10 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 
 ## Deploy
 
-- **Staging:** merge to `main`. When CI and Deploy CI have both passed, Actions → Deploy runs
-  (started by whichever finishes second). Only `main`'s newest commit deploys: a run for an older
-  one does nothing. By hand: Run workflow on `main`.
+- **Staging:** merge to `main`. When CI has passed, Actions → Deploy runs, waits for Deploy CI if it
+  isn't done, and deploys. One merge makes one run. If Deploy CI failed, so does the Deploy run: once
+  Deploy CI passes, re-run it. Only `main`'s newest commit deploys: a run for an older one ends green
+  with "Nothing was deployed" in its summary. By hand: Run workflow on `main`.
 - **Production** promotes what staging runs: once staging's deploy of a commit is green (Actions →
   Deploy, or the staging environment's deployments), tag that commit:
   `git tag v1.4.0 <sha> && git push origin v1.4.0`, then approve the run. It deploys the same image
