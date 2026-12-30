@@ -35,7 +35,7 @@ testimonials, blog, newsletter, demo booking, industry pages, and a knowledge ba
 - **R9** Privacy-respecting analytics (no cross-site tracking cookies) measure visits → sign-ups.
 - **R10** Copy is reviewed for plain language; claims are true (no invented metrics or fake
   testimonials).
-- **R11** Text messages are sold as part of the Business plan once a pilot has run and the legal pages cover them.
+- **R11** Text messages are sold as part of the Business plan once the legal pages cover them.
 
 ## Decisions
 

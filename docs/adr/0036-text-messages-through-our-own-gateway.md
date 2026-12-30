@@ -19,7 +19,7 @@ and posts incoming ones to a webhook.
    registration before the first user.
 2. **Our own gateway for good.** Almost free. A mobile line is made for one person's use: its carrier can
    filter, limit or cut it off, there are no delivery receipts, and every business shares one number.
-3. **Our own gateway for staging and a pilot, a provider when use picks up.**
+3. **Our own gateway first, a provider when use picks up.**
 
 ## Decision
 
@@ -35,5 +35,5 @@ person could type, and every notice that matters also has an email.
   and email carries on. Nothing we say promises delivery.
 - The app's servers must reach their router, and the router the app, on the private network only.
 - Moving later: the clients' consent records carry over. The number may not, so clients are told once.
-- MKT-05 says when to decide the move: about 15 businesses, or the first limit from the carrier.
+- When to move is the owner's call, as use grows.
 - **Cost:** two small monthly line fees. With a provider, roughly a cent or two a text plus a monthly fee.
