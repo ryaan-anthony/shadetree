@@ -1,0 +1,58 @@
+---
+id: NTF-07
+title: Text consent, settings and allowance
+domain: notifications
+milestone: M6
+depends_on: [NTF-06, BIL-01, BIL-02, CLI-01, CLI-03]
+---
+# NTF-07 · Text consent, settings and allowance
+
+> Requirements: [08-notifications](../../plans/08-notifications.md) R18, R19
+
+## Summary
+
+A Business plan business decides which texts its clients get and when, texts only people who agreed,
+and can see how many texts it has left this month.
+
+## User stories
+
+- As an owner, I want to choose which texts go out, so that clients aren't bothered.
+- As a 24/7 plumber, I want visit texts to go out at 2 am, because that's when I'm on my way.
+- As a client, I want to be asked before I'm texted.
+
+## Acceptance criteria
+
+- [ ] Texts are a Business plan feature, for paying businesses: not trials. Other plans see what it is
+      and how to get it. After a downgrade nothing sends; history stays readable.
+- [ ] A client's phone is texted only with recorded consent: who said yes, when, how, and the wording.
+      It comes from an unticked, optional box on the request form, from staff recording that the client
+      agreed (and how), or from the client texting the business first (enough to answer them).
+- [ ] Changing a number, or giving it to another client, drops its consent. Imports never add consent.
+- [ ] Each client shows Texts on, Not asked, or Stopped, and which number is texted when there are several.
+- [ ] Settings → Text messages: each kind of text (NTF-09) on or off, and quiet hours.
+- [ ] Quiet hours belong to the business: 8 am to 9 pm unless changed, or "Any time" for businesses that
+      work around the clock. They use the time zone of the location doing the work.
+- [ ] What a person sends right then (On my way, a reply, a quote or invoice) isn't held. Automatic
+      texts wait for the hours to start, except one about a visit that begins before they do.
+- [ ] Follow-ups and payment reminders (NTF-10) keep to 8 am to 9 pm, even with "Any time".
+- [ ] Each business has a monthly allowance, 1,000 texts to start, changeable per plan and per business.
+      Settings → Plan shows what's used and when it resets. Owners hear at 80% and when it's used up.
+- [ ] At the limit, notices go by email only and nothing is charged. Replies to a client who wrote in
+      the last day still go; so do STOP, START and HELP answers, which never count.
+- [ ] Owners and Admins change these settings. Tests cover roles, plans, consent, hours across time
+      zones and daylight saving, the allowance and tenancy.
+
+## Out of scope
+
+- Buying more texts, or billing for them. Client-by-client choices beyond texts on or off.
+
+## Decisions
+
+- Business plan only (owner, 2026-12-30). Consent from the form's box, or recorded by staff; texts and
+  email both for quotes and invoices, and the client's choice for visits (owner, 2026-12-30).
+- Quiet hours are per business, for round-the-clock trades (owner, 2026-12-30).
+- An allowance, "relatively high" (owner, 2026-12-30). 1,000 is about six texts for each of 160 visits.
+
+## Open questions
+
+- The consent wording: drafted here, approved by the owner before launch (MKT-05).
