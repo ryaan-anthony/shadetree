@@ -1,0 +1,118 @@
+# NTF-06: a text the gateway received, by its webhook or read from its inbox, stored once. What
+# happens to it:
+#
+# - command: STOP, START or HELP, done at once, whoever it's from;
+# - received: from a number one business has been texting, so it's that business's (NTF-08 shows it);
+# - unclear: more than one business could be meant, so an operator picks. Neither is told of the other;
+# - quarantined: junk until proven otherwise. A short code, a name, or a number no business has
+#   texted. No answer, no notice, deleted after 30 days, unless an operator gives it to a business.
+#
+# Not BusinessOwned: it has no business until we know whose it is, and only the console and NTF-08's
+# own queries (by business) read it.
+class IncomingText < ApplicationRecord
+  self.filter_attributes += %i[number sender body body_digest]
+
+  STATUSES = %w[received command unclear quarantined].freeze
+  KEPT_FOR = 30.days
+  MAX_LENGTH = 2000
+  REPLY_WINDOW = 90.days  # a reply is to the business that last texted, this long
+  UNCLEAR_WINDOW = 3.days # unless another did too, this recently
+  SAME_WITHIN = 1.day     # the webhook's copy and the inbox's of one text
+  AUTO_REPLY_EVERY = 1.hour
+  LOCK = 7_306_002
+  REASONS = { "not_a_number" => "Not a phone number", "never_texted" => "No business has texted this number" }.freeze
+
+  belongs_to :business, optional: true
+
+  validates :status, inclusion: { in: STATUSES }
+
+  before_validation { self.uid ||= SecureRandom.base58(BusinessOwned::UID_LENGTH) }
+
+  scope :newest_first, -> { order(received_at: :desc, id: :desc) }
+  scope :quarantined, -> { where(status: "quarantined") }
+  scope :unclear, -> { where(status: "unclear") }
+  scope :prunable, -> { quarantined.where(created_at: ...KEPT_FOR.ago) }
+
+  # The new record, or nil when we have this text already. gateway_key: from the inbox only.
+  def self.receive(sender:, body:, gateway_key: nil, received_at: nil)
+    sender = clean(sender).first(50)
+    body = clean(body).first(MAX_LENGTH)
+    return if sender.blank?
+
+    TextMessage.across do
+      transaction do
+        connection.execute("SELECT pg_advisory_xact_lock(#{LOCK})")
+        next if already_have?(sender, digest(body), gateway_key)
+
+        new(sender: TextNumber.normalize(sender) || sender, number: TextNumber.normalize(sender), body:, body_digest: digest(body), gateway_key:, webhook_seen: gateway_key.nil?,
+            received_at: received_at&.clamp(KEPT_FOR.ago, Time.current) || Time.current).tap(&:sort!)
+      end
+    end
+  end
+
+  def to_param = uid
+  def reason_label = REASONS[reason]
+
+  # Decides what it is, saves it, and does what a command asks.
+  def sort!
+    command = number && TextKeyword.of(body)
+    if command then self.status = "command"
+    elsif number.nil? then assign_attributes(status: "quarantined", reason: "not_a_number")
+    else route
+    end
+    save!
+    obey(command) if command
+  end
+
+  # An operator says whose it is.
+  def hand_over!(business) = update!(business:, status: "received", handed_over_at: Time.current)
+
+  class << self
+    private
+
+    def clean(value) = value.to_s.dup.force_encoding(Encoding::UTF_8).scrub("").delete("\u0000").strip
+
+    # The two routes can differ in spacing and line ends, so those don't count.
+    def digest(body) = OpenSSL::Digest::SHA256.hexdigest(body.gsub(/[[:space:]]+/, ""))
+
+    # One text comes twice, in either order: by webhook, and from the inbox with a key. Each copy
+    # is matched to one record only, so a client who writes "yes" twice is heard twice.
+    def already_have?(sender, body_digest, gateway_key)
+      return true if gateway_key && exists?(gateway_key:)
+
+      same = where(sender: TextNumber.normalize(sender) || sender, body_digest:, created_at: SAME_WITHIN.ago..).order(:id)
+      twin = gateway_key ? same.find_by(gateway_key: nil) : same.find_by(webhook_seen: false)
+      twin&.update!(gateway_key: gateway_key || twin.gateway_key, webhook_seen: true)
+      twin.present?
+    end
+  end
+
+  private
+
+  def route
+    latest = TextMessage.unscoped.where(number:, status: %w[sending sent]).where.not(kind: TextMessage::AUTOMATIC).where(attempted_at: REPLY_WINDOW.ago..)
+                        .group(:business_id).maximum(:attempted_at).sort_by { -_2.to_f }
+    return assign_attributes(status: "quarantined", reason: "never_texted") if latest.empty?
+    return self.status = "unclear" if latest.count { _2 > UNCLEAR_WINDOW.ago } > 1
+
+    assign_attributes(status: "received", business_id: latest.first.first)
+  end
+
+  def obey(command)
+    case command
+    when :stop then answer("stop_confirmation") if TextOptOut.stop!(number, keyword: body.first(50))
+    when :start then answer("start_confirmation") if TextOptOut.start!(number)
+    when :help then answer("help")
+    end
+  end
+
+  # Only someone a business has texted is answered, and nobody more than once an hour, so another
+  # robot can't keep us talking. It's sent as the business that texted them last.
+  def answer(kind)
+    texts = TextMessage.unscoped.where(number:)
+    return if texts.exists?(kind: TextMessage::AUTOMATIC, created_at: AUTO_REPLY_EVERY.ago..)
+
+    business = texts.where(status: %w[sending sent]).order(attempted_at: :desc).first&.business or return
+    Tenancy.with_business(business) { TextMessage.queue!(to: number, kind:, body: TextAnswers.fetch(kind), priority: 0, expires_in: 1.hour) }
+  end
+end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -296,6 +296,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.string "send_review_reason"
     t.string "send_review_detail"
     t.jsonb "approval_choices", default: ["By phone", "In person", "By email"], null: false
+    t.datetime "texts_paused_at"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -529,7 +530,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["created_at"], name: "index_connect_events_on_created_at"
     t.index ["event_id"], name: "index_connect_events_on_event_id", unique: true
     t.index ["status", "updated_at"], name: "index_connect_events_to_retry", where: "((status)::text = ANY (ARRAY[('received'::character varying)::text, ('failed'::character varying)::text]))"
-    t.check_constraint "status::text = ANY (ARRAY['received'::character varying::text, 'processed'::character varying::text, 'ignored'::character varying::text, 'failed'::character varying::text])", name: "connect_events_status"
+    t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'processed'::character varying, 'ignored'::character varying, 'failed'::character varying]::text[])", name: "connect_events_status"
   end
 
   create_table "contact_messages", force: :cascade do |t|
@@ -604,8 +605,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["created_at"], name: "index_email_events_on_created_at"
     t.index ["email_message_id"], name: "index_email_events_on_email_message_id"
     t.index ["event_key"], name: "index_email_events_on_event_key", unique: true
-    t.check_constraint "event_type::text = ANY (ARRAY['bounce'::character varying::text, 'complaint'::character varying::text])", name: "email_events_type"
-    t.check_constraint "recipient_role::text = ANY (ARRAY['to'::character varying::text, 'cc'::character varying::text])", name: "email_events_role"
+    t.check_constraint "event_type::text = ANY (ARRAY['bounce'::character varying, 'complaint'::character varying]::text[])", name: "email_events_type"
+    t.check_constraint "recipient_role::text = ANY (ARRAY['to'::character varying, 'cc'::character varying]::text[])", name: "email_events_role"
   end
 
   create_table "email_messages", force: :cascade do |t|
@@ -691,6 +692,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["words", "searched_on"], name: "index_help_search_misses_on_words_and_searched_on", unique: true
   end
 
+  create_table "incoming_texts", force: :cascade do |t|
+    t.string "uid", null: false
+    t.bigint "business_id"
+    t.string "number"
+    t.string "sender", null: false
+    t.text "body", null: false
+    t.string "body_digest", null: false
+    t.string "gateway_key"
+    t.boolean "webhook_seen", default: false, null: false
+    t.string "status", null: false
+    t.string "reason"
+    t.datetime "received_at", null: false
+    t.datetime "handed_over_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_incoming_texts_on_business_id"
+    t.index ["gateway_key"], name: "index_incoming_texts_on_gateway_key", unique: true
+    t.index ["sender", "body_digest", "created_at"], name: "index_incoming_texts_on_sender_and_body_digest_and_created_at"
+    t.index ["status", "received_at"], name: "index_incoming_texts_on_status_and_received_at"
+    t.index ["uid"], name: "index_incoming_texts_on_uid", unique: true
+    t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'command'::character varying, 'unclear'::character varying, 'quarantined'::character varying]::text[])", name: "incoming_texts_status"
+  end
+
   create_table "industry_presets", force: :cascade do |t|
     t.string "industry", null: false
     t.integer "default_visit_minutes", default: 60, null: false
@@ -742,7 +766,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["source_invoice_id"], name: "index_invoice_credits_on_source_invoice_id"
     t.index ["source_line_item_id"], name: "index_invoice_credits_on_source_line_item_id"
     t.check_constraint "amount_cents > 0", name: "invoice_credits_amount_positive"
-    t.check_constraint "kind::text = ANY (ARRAY['progress'::character varying::text, 'over_billed'::character varying::text, 'deposit'::character varying::text, 'take_back'::character varying::text])", name: "invoice_credits_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['progress'::character varying, 'over_billed'::character varying, 'deposit'::character varying, 'take_back'::character varying]::text[])", name: "invoice_credits_kind"
   end
 
   create_table "invoice_events", force: :cascade do |t|
@@ -798,7 +822,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["job_line_item_id"], name: "index_invoice_lines_one_final_bill_per_job_line", unique: true, where: "(final AND ((invoice_status)::text <> 'void'::text))"
     t.index ["quote_line_item_id"], name: "index_invoice_line_items_on_quote_line_item_id"
     t.index ["quote_line_item_id"], name: "index_invoice_lines_one_final_bill_per_quote_line", unique: true, where: "(final AND ((invoice_status)::text <> 'void'::text) AND (job_line_item_id IS NULL))"
-    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "invoice_lines_discount_kind"
+    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying, 'amount'::character varying]::text[]))", name: "invoice_lines_discount_kind"
     t.check_constraint "discount_share_cents >= 0", name: "invoice_line_items_discount_share_nonnegative"
     t.check_constraint "quantity >= 0::numeric", name: "invoice_lines_quantity_nonnegative"
   end
@@ -834,7 +858,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["email_message_id"], name: "index_invoice_sends_on_email_message_id"
     t.index ["invoice_id"], name: "index_invoice_sends_on_invoice_id"
     t.index ["user_id"], name: "index_invoice_sends_on_user_id"
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'link'::character varying::text])", name: "invoice_sends_channel"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'link'::character varying]::text[])", name: "invoice_sends_channel"
   end
 
   create_table "invoices", force: :cascade do |t|
@@ -915,13 +939,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.check_constraint "(payment_terms::text = ANY (ARRAY['due_on_receipt'::character varying, 'custom'::character varying]::text[])) OR payment_terms::text ~ '^net_[1-9][0-9]{0,2}$'::text AND SUBSTRING(payment_terms FROM 5)::integer <= 365", name: "invoices_payment_terms"
     t.check_constraint "amount_paid_cents >= 0", name: "invoices_amount_paid_nonnegative"
     t.check_constraint "discount_amount_cents IS NULL OR discount_amount_cents >= 0", name: "invoices_discount_amount_nonnegative"
-    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "invoices_discount_kind"
+    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying, 'amount'::character varying]::text[]))", name: "invoices_discount_kind"
     t.check_constraint "discount_percent IS NULL OR discount_percent >= 0::numeric AND discount_percent <= 100::numeric", name: "invoices_discount_percent_range"
     t.check_constraint "due_on >= issued_on", name: "invoices_due_after_issue"
-    t.check_constraint "kind::text = ANY (ARRAY['work'::character varying::text, 'progress'::character varying::text, 'deposit'::character varying::text, 'take_back'::character varying::text])", name: "invoices_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['work'::character varying, 'progress'::character varying, 'deposit'::character varying, 'take_back'::character varying]::text[])", name: "invoices_kind"
     t.check_constraint "quote_discount_chosen_cents IS NULL OR quote_discount_chosen_cents >= 0", name: "invoices_quote_discount_chosen_nonnegative"
     t.check_constraint "quote_discount_share_cents >= 0", name: "invoices_quote_discount_share_nonnegative"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'sent'::character varying::text, 'partially_paid'::character varying::text, 'paid'::character varying::text, 'void'::character varying::text])", name: "invoices_status"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'partially_paid'::character varying, 'paid'::character varying, 'void'::character varying]::text[])", name: "invoices_status"
   end
 
   create_table "job_claims", force: :cascade do |t|
@@ -971,7 +995,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["catalog_item_id"], name: "index_job_line_items_on_catalog_item_id"
     t.index ["extra_hours_for_id"], name: "index_job_line_items_on_extra_hours_for_id"
     t.index ["job_id", "position"], name: "index_job_line_items_on_job_id_and_position"
-    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "job_lines_discount_kind"
+    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying, 'amount'::character varying]::text[]))", name: "job_lines_discount_kind"
   end
 
   create_table "job_series", force: :cascade do |t|
@@ -1065,8 +1089,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["service_request_id"], name: "index_jobs_on_service_request_id"
     t.index ["uid"], name: "index_jobs_on_uid", unique: true
     t.check_constraint "(series_id IS NULL) = (occurrence IS NULL)", name: "jobs_series_occurrence"
-    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "jobs_discount_kind"
-    t.check_constraint "status::text = ANY (ARRAY['unscheduled'::character varying::text, 'scheduled'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])", name: "jobs_status"
+    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying, 'amount'::character varying]::text[]))", name: "jobs_discount_kind"
+    t.check_constraint "status::text = ANY (ARRAY['unscheduled'::character varying, 'scheduled'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])", name: "jobs_status"
   end
 
   create_table "location_members", force: :cascade do |t|
@@ -1213,7 +1237,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["business_id"], name: "index_payment_accounts_one_connected", unique: true, where: "(disconnected_at IS NULL)"
     t.index ["connected_by_id"], name: "index_payment_accounts_on_connected_by_id"
     t.index ["disconnected_by_id"], name: "index_payment_accounts_on_disconnected_by_id"
-    t.check_constraint "disconnected_reason IS NULL OR (disconnected_reason::text = ANY (ARRAY['owner'::character varying::text, 'provider'::character varying::text, 'business_deleted'::character varying::text]))", name: "payment_accounts_disconnected_reason"
+    t.check_constraint "disconnected_reason IS NULL OR (disconnected_reason::text = ANY (ARRAY['owner'::character varying, 'provider'::character varying, 'business_deleted'::character varying]::text[]))", name: "payment_accounts_disconnected_reason"
   end
 
   create_table "payments", force: :cascade do |t|
@@ -1245,10 +1269,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["provider_payment_id"], name: "index_payments_on_provider_payment_id", unique: true, where: "(provider_payment_id IS NOT NULL)"
     t.index ["recorded_by_id"], name: "index_payments_on_recorded_by_id"
     t.check_constraint "amount_cents > 0", name: "payments_amount_positive"
-    t.check_constraint "payment_method::text = ANY (ARRAY['cash'::character varying::text, 'check'::character varying::text, 'bank_transfer'::character varying::text, 'other'::character varying::text, 'card'::character varying::text, 'card_in_person'::character varying::text, 'zelle'::character varying::text, 'venmo'::character varying::text, 'cash_app'::character varying::text])", name: "payments_payment_method"
+    t.check_constraint "payment_method::text = ANY (ARRAY['cash'::character varying, 'check'::character varying, 'bank_transfer'::character varying, 'other'::character varying, 'card'::character varying, 'card_in_person'::character varying, 'zelle'::character varying, 'venmo'::character varying, 'cash_app'::character varying]::text[])", name: "payments_payment_method"
     t.check_constraint "refunded_cents >= 0 AND refunded_cents <= amount_cents", name: "payments_refund_within_amount"
     t.check_constraint "source::text = 'online'::text OR provider_payment_id IS NULL", name: "payments_provider_id_online"
-    t.check_constraint "source::text = ANY (ARRAY['recorded'::character varying::text, 'online'::character varying::text])", name: "payments_source"
+    t.check_constraint "source::text = ANY (ARRAY['recorded'::character varying, 'online'::character varying]::text[])", name: "payments_source"
   end
 
   create_table "plans", force: :cascade do |t|
@@ -1432,7 +1456,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["quote_id"], name: "index_quote_line_items_on_quote_id"
     t.check_constraint "char_length(not_going_ahead_note) <= 500", name: "quote_lines_not_going_ahead_note_length"
     t.check_constraint "claimed_quantity >= 0::numeric AND not_going_ahead_quantity >= 0::numeric AND (claimed_quantity + not_going_ahead_quantity) <= quantity", name: "quote_lines_claims_within_quantity"
-    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "quote_lines_discount_kind"
+    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying, 'amount'::character varying]::text[]))", name: "quote_lines_discount_kind"
     t.check_constraint "quantity >= 0::numeric", name: "quote_lines_quantity_nonnegative"
   end
 
@@ -1465,7 +1489,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["recorded_by_id"], name: "index_quote_responses_on_recorded_by_id"
     t.index ["uid"], name: "index_quote_responses_on_uid", unique: true
     t.check_constraint "kind::text <> 'approved'::text OR snapshot IS NOT NULL AND snapshot_digest IS NOT NULL AND signer_name IS NOT NULL", name: "quote_responses_approval_evidence"
-    t.check_constraint "kind::text = ANY (ARRAY['approved'::character varying::text, 'declined'::character varying::text, 'changes_requested'::character varying::text])", name: "quote_responses_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['approved'::character varying, 'declined'::character varying, 'changes_requested'::character varying]::text[])", name: "quote_responses_kind"
   end
 
   create_table "quote_revisions", force: :cascade do |t|
@@ -1499,7 +1523,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["email_message_id"], name: "index_quote_sends_on_email_message_id"
     t.index ["quote_id"], name: "index_quote_sends_on_quote_id"
     t.index ["user_id"], name: "index_quote_sends_on_user_id"
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'link'::character varying::text])", name: "quote_sends_channel"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'link'::character varying]::text[])", name: "quote_sends_channel"
   end
 
   create_table "quotes", force: :cascade do |t|
@@ -1558,7 +1582,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["service_request_id"], name: "index_quotes_on_service_request_id"
     t.index ["uid"], name: "index_quotes_on_uid", unique: true
     t.check_constraint "discount_amount_cents IS NULL OR discount_amount_cents >= 0", name: "quotes_discount_amount_nonnegative"
-    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying::text, 'amount'::character varying::text]))", name: "quotes_discount_kind"
+    t.check_constraint "discount_kind IS NULL OR (discount_kind::text = ANY (ARRAY['percent'::character varying, 'amount'::character varying]::text[]))", name: "quotes_discount_kind"
     t.check_constraint "discount_percent IS NULL OR discount_percent >= 0::numeric AND discount_percent <= 100::numeric", name: "quotes_discount_percent_range"
   end
 
@@ -1636,8 +1660,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["user_id"], name: "index_request_follow_ups_on_user_id"
     t.check_constraint "(timing::text = 'anytime'::text) = (starts_at IS NULL) AND (timing::text = 'window'::text) = (window_ends_at IS NOT NULL)", name: "request_follow_ups_times"
     t.check_constraint "duration_minutes >= 5 AND duration_minutes <= 1440", name: "request_follow_ups_duration"
-    t.check_constraint "kind::text = ANY (ARRAY['visit'::character varying::text, 'call'::character varying::text])", name: "request_follow_ups_kind"
-    t.check_constraint "timing::text = ANY (ARRAY['exact'::character varying::text, 'window'::character varying::text, 'anytime'::character varying::text])", name: "request_follow_ups_timing"
+    t.check_constraint "kind::text = ANY (ARRAY['visit'::character varying, 'call'::character varying]::text[])", name: "request_follow_ups_kind"
+    t.check_constraint "timing::text = ANY (ARRAY['exact'::character varying, 'window'::character varying, 'anytime'::character varying]::text[])", name: "request_follow_ups_timing"
   end
 
   create_table "role_events", force: :cascade do |t|
@@ -1674,7 +1698,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["business_id"], name: "index_service_request_events_on_business_id"
     t.index ["service_request_id"], name: "index_service_request_events_on_service_request_id"
     t.index ["user_id"], name: "index_service_request_events_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['assigned'::character varying::text, 'reassigned'::character varying::text, 'rescheduled'::character varying::text, 'updated'::character varying::text, 'unassigned'::character varying::text, 'ended'::character varying::text, 'done'::character varying::text, 'passed_back'::character varying::text, 'photos_left_out'::character varying::text])", name: "service_request_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['assigned'::character varying, 'reassigned'::character varying, 'rescheduled'::character varying, 'updated'::character varying, 'unassigned'::character varying, 'ended'::character varying, 'done'::character varying, 'passed_back'::character varying, 'photos_left_out'::character varying]::text[])", name: "service_request_events_kind"
   end
 
   create_table "service_request_notes", force: :cascade do |t|
@@ -1725,8 +1749,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["created_by_id"], name: "index_service_requests_on_created_by_id"
     t.index ["property_id"], name: "index_service_requests_on_property_id"
     t.index ["uid"], name: "index_service_requests_on_uid", unique: true
-    t.check_constraint "source::text = ANY (ARRAY['form'::character varying::text, 'phone'::character varying::text, 'email'::character varying::text, 'walk_in'::character varying::text, 'other'::character varying::text])", name: "service_requests_source"
-    t.check_constraint "status::text = ANY (ARRAY['new'::character varying::text, 'in_progress'::character varying::text, 'quoted'::character varying::text, 'job_created'::character varying::text, 'archived'::character varying::text])", name: "service_requests_status"
+    t.check_constraint "source::text = ANY (ARRAY['form'::character varying, 'phone'::character varying, 'email'::character varying, 'walk_in'::character varying, 'other'::character varying]::text[])", name: "service_requests_source"
+    t.check_constraint "status::text = ANY (ARRAY['new'::character varying, 'in_progress'::character varying, 'quoted'::character varying, 'job_created'::character varying, 'archived'::character varying]::text[])", name: "service_requests_status"
   end
 
   create_table "storage_cleanups", force: :cascade do |t|
@@ -1741,7 +1765,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["business_id", "created_at"], name: "index_storage_cleanups_on_business_id_and_created_at"
     t.index ["uid"], name: "index_storage_cleanups_on_uid", unique: true
     t.index ["user_id"], name: "index_storage_cleanups_on_user_id"
-    t.check_constraint "kind::text = ANY (ARRAY['retention'::character varying::text, 'cleanup'::character varying::text])", name: "storage_cleanups_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['retention'::character varying, 'cleanup'::character varying]::text[])", name: "storage_cleanups_kind"
   end
 
   create_table "stored_file_purges", force: :cascade do |t|
@@ -1840,8 +1864,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["opened_by_id"], name: "index_support_tickets_on_opened_by_id"
     t.index ["status", "last_message_at"], name: "index_support_tickets_on_status_and_last_message_at"
     t.index ["uid"], name: "index_support_tickets_on_uid", unique: true
-    t.check_constraint "category::text = ANY (ARRAY['question'::character varying::text, 'bug'::character varying::text, 'billing'::character varying::text, 'feature'::character varying::text])", name: "support_tickets_category"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'waiting'::character varying::text, 'resolved'::character varying::text])", name: "support_tickets_status"
+    t.check_constraint "category::text = ANY (ARRAY['question'::character varying, 'bug'::character varying, 'billing'::character varying, 'feature'::character varying]::text[])", name: "support_tickets_category"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'waiting'::character varying, 'resolved'::character varying]::text[])", name: "support_tickets_status"
   end
 
   create_table "tax_rate_changes", force: :cascade do |t|
@@ -1869,6 +1893,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["business_id"], name: "index_tax_rates_on_business_id"
     t.index ["uid"], name: "index_tax_rates_on_uid", unique: true
     t.check_constraint "percent > 0::numeric AND percent <= 100::numeric", name: "tax_rates_percent_range"
+  end
+
+  create_table "text_messages", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "uid", null: false
+    t.bigint "client_id"
+    t.string "related_type"
+    t.bigint "related_id"
+    t.string "number", null: false
+    t.string "kind", null: false
+    t.text "body", null: false
+    t.string "status", default: "queued", null: false
+    t.string "reason"
+    t.string "error_code"
+    t.integer "priority", default: 5, null: false
+    t.integer "attempts", default: 0, null: false
+    t.integer "parts"
+    t.datetime "next_attempt_at"
+    t.datetime "expires_at", null: false
+    t.datetime "attempted_at"
+    t.datetime "sent_at"
+    t.datetime "failed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["attempted_at"], name: "index_text_messages_on_attempted_at"
+    t.index ["business_id", "uid"], name: "index_text_messages_on_business_id_and_uid", unique: true
+    t.index ["business_id"], name: "index_text_messages_on_business_id"
+    t.index ["client_id"], name: "index_text_messages_on_client_id"
+    t.index ["number", "created_at"], name: "index_text_messages_on_number_and_created_at"
+    t.index ["priority", "id"], name: "index_text_messages_on_queue", where: "((status)::text = 'queued'::text)"
+    t.index ["related_type", "related_id"], name: "index_text_messages_on_related"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sending'::character varying, 'sent'::character varying, 'not_sent'::character varying]::text[])", name: "text_messages_status"
+  end
+
+  create_table "text_opt_outs", force: :cascade do |t|
+    t.string "number", null: false
+    t.string "keyword", null: false
+    t.datetime "opted_out_at", null: false
+    t.datetime "opted_in_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["number"], name: "index_text_opt_outs_on_number", unique: true
   end
 
   create_table "time_entries", force: :cascade do |t|
@@ -1999,7 +2065,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.jsonb "data", default: {}, null: false
     t.datetime "occurred_at", null: false
     t.index ["visit_id"], name: "index_visit_events_on_visit_id"
-    t.check_constraint "kind::text = ANY (ARRAY['scheduled'::character varying::text, 'rescheduled'::character varying::text, 'reassigned'::character varying::text, 'updated'::character varying::text, 'cancelled'::character varying::text, 'restored'::character varying::text, 'started'::character varying::text, 'completed'::character varying::text, 'reopened'::character varying::text, 'on_the_way'::character varying::text, 'reschedule_asked'::character varying::text])", name: "visit_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['scheduled'::character varying, 'rescheduled'::character varying, 'reassigned'::character varying, 'updated'::character varying, 'cancelled'::character varying, 'restored'::character varying, 'started'::character varying, 'completed'::character varying, 'reopened'::character varying, 'on_the_way'::character varying, 'reschedule_asked'::character varying]::text[])", name: "visit_events_kind"
   end
 
   create_table "visit_notes", force: :cascade do |t|
@@ -2045,8 +2111,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["uid"], name: "index_visits_on_uid", unique: true
     t.check_constraint "(timing::text = 'anytime'::text) = (starts_at IS NULL) AND (timing::text = 'window'::text) = (window_ends_at IS NOT NULL)", name: "visits_times"
     t.check_constraint "duration_minutes >= 5 AND duration_minutes <= 1440", name: "visits_duration"
-    t.check_constraint "status::text = ANY (ARRAY['scheduled'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])", name: "visits_status"
-    t.check_constraint "timing::text = ANY (ARRAY['exact'::character varying::text, 'window'::character varying::text, 'anytime'::character varying::text])", name: "visits_timing"
+    t.check_constraint "status::text = ANY (ARRAY['scheduled'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])", name: "visits_status"
+    t.check_constraint "timing::text = ANY (ARRAY['exact'::character varying, 'window'::character varying, 'anytime'::character varying]::text[])", name: "visits_timing"
   end
 
   create_table "work_entries", force: :cascade do |t|
@@ -2065,7 +2131,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.index ["recorded_by_id"], name: "index_work_entries_on_recorded_by_id"
     t.index ["user_id"], name: "index_work_entries_on_user_id"
     t.index ["visit_id"], name: "index_work_entries_on_visit_id"
-    t.check_constraint "source::text = ANY (ARRAY['logged'::character varying::text, 'time'::character varying::text])", name: "work_entries_source"
+    t.check_constraint "source::text = ANY (ARRAY['logged'::character varying, 'time'::character varying]::text[])", name: "work_entries_source"
   end
 
   add_foreign_key "abuse_reports", "businesses", on_delete: :cascade
@@ -2118,6 +2184,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   add_foreign_key "email_messages", "businesses", on_delete: :cascade
   add_foreign_key "email_suppressions", "businesses", on_delete: :cascade
   add_foreign_key "email_suppressions", "email_messages", on_delete: :nullify
+  add_foreign_key "incoming_texts", "businesses"
   add_foreign_key "invitations", "businesses", on_delete: :cascade
   add_foreign_key "invitations", "roles"
   add_foreign_key "invitations", "users", column: "accepted_by_id", on_delete: :nullify
@@ -2299,6 +2366,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   add_foreign_key "tax_rate_changes", "tax_rates", on_delete: :cascade
   add_foreign_key "tax_rate_changes", "users", column: "changed_by_id", on_delete: :nullify
   add_foreign_key "tax_rates", "businesses", on_delete: :cascade
+  add_foreign_key "text_messages", "businesses"
+  add_foreign_key "text_messages", "clients", on_delete: :nullify
   add_foreign_key "time_entries", "businesses"
   add_foreign_key "time_entries", "job_line_items", on_delete: :nullify
   add_foreign_key "time_entries", "jobs", on_delete: :cascade

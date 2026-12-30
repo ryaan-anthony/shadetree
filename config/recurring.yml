@@ -16,6 +16,15 @@ production:
   release_held_emails: # #673: new accounts' client email held over a day's limit
     class: ReleaseHeldEmailsJob
     schedule: every hour at minute 7
+  send_texts: # NTF-06: queued texts whose own run was lost
+    class: SendTextsJob
+    schedule: every minute
+  check_text_inbox: # NTF-06: texts the gateway's webhook couldn't deliver
+    class: CheckTextInboxJob
+    schedule: every 3 minutes
+  prune_incoming_texts: # NTF-06: quarantined texts, after 30 days
+    class: PruneIncomingTextsJob
+    schedule: every day at 4:25am
   prune_notifications: # NTF-02
     class: PruneNotificationsJob
     schedule: every day at 4:20am

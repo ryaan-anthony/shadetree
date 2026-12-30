@@ -1,0 +1,88 @@
+require "test_helper"
+
+# NTF-06: texts in the operator console.
+class Ops::TextsTest < ActionDispatch::IntegrationTest
+  setup { @one, @two = businesses(:one), businesses(:two) }
+
+  def audits(action) = AuditEntry.where(action:)
+
+  test "only operators, with a fresh code to change anything" do
+    sign_in users(:one)
+    get ops_texts_path
+    assert_response :not_found
+    sign_in_operator
+    travel 6.minutes
+    patch settings_ops_texts_path, params: { paused: "1" }
+    assert_redirected_to new_ops_two_factor_verification_path(recent: 1)
+    assert_not PlatformSetting.get("texts_paused")
+  end
+
+  test "the page and the console's home say how texting is going" do
+    sign_in_operator
+    get ops_texts_path
+    assert_select "#text-status", /Not set up/
+    with_text_gateway do
+      texted!(@one)
+      queue_text(to: "2155550101")
+      [ ops_texts_path, ops_root_path ].each do |path|
+        get path
+        assert_response :success
+        assert_select "#text-status", /Working/
+        assert_select "#texts-queued", "1"
+        assert_select "#texts-today", "1 of 800"
+      end
+    end
+  end
+
+  test "the switch and the limits" do
+    sign_in_operator
+    patch settings_ops_texts_path, params: { texts_per_minute: "5", texts_per_day: "400" }
+    assert_equal [ 5, 400 ], [ PlatformSetting.get("texts_per_minute"), PlatformSetting.get("texts_per_day") ]
+    patch settings_ops_texts_path, params: { texts_per_minute: "0", texts_per_day: "400" }
+    assert_equal 5, PlatformSetting.get("texts_per_minute")
+    patch settings_ops_texts_path, params: { paused: "1" }
+    assert PlatformSetting.get("texts_paused")
+    patch settings_ops_texts_path, params: { paused: "0" }
+    assert_not PlatformSetting.get("texts_paused")
+    assert_equal 3, audits("texts.settings_changed").count
+  end
+
+  test "one business is switched off and on from its page" do
+    sign_in_operator
+    patch ops_business_texts_path(@one), params: { paused: "1" }
+    assert @one.reload.texts_paused_at
+    get ops_business_path(@one)
+    assert_select "#texts button", "Turn texts back on"
+    patch ops_business_texts_path(@one), params: { paused: "0" }
+    assert_nil @one.reload.texts_paused_at
+  end
+
+  test "an unclear reply is given to one of the businesses it could be for" do
+    texted!(@one, at: 2.hours.ago)
+    texted!(@two, at: 1.hour.ago)
+    text = IncomingText.receive(sender: "2155550100", body: "Can we move it?")
+    sign_in_operator
+    get ops_texts_path
+    assert_select "#nav-texts span", "1"
+    assert_select "#incoming-text-#{text.uid} button", 2
+    patch ops_text_path(text), params: { business: @two.uid }
+    assert_equal [ "received", @two ], text.reload.then { [ _1.status, _1.business ] }
+    entry = audits("texts.handed_over").sole
+    assert_no_match(/5550100|move it/, entry.attributes.to_s)
+    patch ops_text_path(text), params: { business: @one.uid }
+    assert_response :not_found, "it has a business now"
+  end
+
+  test "junk stays in the quarantine, as plain text, until it's given to a business" do
+    text = IncomingText.receive(sender: "3025550187", body: "<a href='https://x.test'>Win</a>")
+    short = IncomingText.receive(sender: "7726", body: "Bill due")
+    sign_in_operator
+    get ops_texts_path(tab: "quarantined")
+    assert_select "#incoming-texts a", 0
+    assert_select "#incoming-text-#{short.uid} form", 0
+    patch ops_text_path(text), params: { business: "nope" }
+    assert_equal "quarantined", text.reload.status
+    patch ops_text_path(text), params: { business: @one.uid }
+    assert_equal @one, text.reload.business
+  end
+end

@@ -1,0 +1,42 @@
+# NTF-06: is the gateway working? A few failures in a row raise one alert an hour
+# (Observability.alert, as JobHealth), with counts and codes only. The console shows the rest from
+# the texts themselves.
+module TextGatewayHealth
+  UNREACHABLE = "Text gateway can't be reached"
+  REFUSING = "Text gateway refuses texts"
+  IN_A_ROW = 3
+  REPEAT = 1.hour
+  KEPT = 1.day
+
+  module_function
+
+  def sent(result)
+    case result.outcome
+    when :sent then clear(UNREACHABLE, REFUSING)
+    when :refused
+      clear(UNREACHABLE)
+      count(REFUSING, result.code)
+    else count(UNREACHABLE, result.code)
+    end
+  end
+
+  def checked(error = nil)
+    Rails.cache.write("texts/checked_at", Time.current, expires_in: KEPT) unless error
+    error ? count(UNREACHABLE, error) : clear(UNREACHABLE)
+  end
+
+  def last_checked_at = Rails.cache.read("texts/checked_at")
+  def failing?(kind = UNREACHABLE) = Rails.cache.read(key(kind)).to_i >= IN_A_ROW
+
+  def key(kind) = "texts/failures/#{kind.parameterize}"
+
+  def clear(*kinds) = kinds.each { Rails.cache.delete(key(_1)) }
+
+  def count(kind, code)
+    failures = Rails.cache.increment(key(kind), 1, expires_in: KEPT).to_i
+    return if failures < IN_A_ROW
+    return unless Rails.cache.write("#{key(kind)}/alerted", true, unless_exist: true, expires_in: REPEAT)
+
+    Observability.alert(kind, failures:, code:)
+  end
+end

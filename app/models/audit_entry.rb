@@ -54,6 +54,10 @@ class AuditEntry < ApplicationRecord
     "ticket.noted" => "Added a note to a support ticket",
     "ticket.status_changed" => "Changed a support ticket's status",
     "ticket.auto_resolved" => "Support ticket resolved automatically",
+    "texts.viewed" => "Opened incoming texts",
+    "texts.handed_over" => "Gave an incoming text to a business",
+    "texts.settings_changed" => "Changed the texting switch or limits",
+    "texts.business_switched" => "Switched a business's texts on or off",
     "support_files.retention_changed" => "Changed how long support files are kept", # #625
     "support_files.purged" => "Ran the support-file clean-up"
   }.freeze
