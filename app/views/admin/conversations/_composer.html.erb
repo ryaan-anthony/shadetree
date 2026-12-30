@@ -1,7 +1,9 @@
 <%# locals: (client:, conversation:, composer:, from:) -%>
 <%# The box, or why they can't be texted and what to do about it. %>
 <div class="border-t border-line bg-surface px-3 py-3 sm:px-5" id="text-composer">
-  <% if composer.ready? %>
+  <% if composer.ready? && !current_user.can_send_to_clients? %>
+    <p class="text-sm">Confirm your email address before texting clients. Check your inbox for the link.</p>
+  <% elsif composer.ready? %>
     <% if conversation && from.nil? && current_business.requests_on? && conversation.incoming.exists? && !client.open_work? %>
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sunken px-3 py-2 text-sm2" id="no-open-work"><span><%= client.display_name %> has no open work.</span>
         <%= button_to start_request_admin_conversation_path(client), class: button_classes(:secondary, :sm) do %><%= icon "inbox" %> Start a request<% end %></div>

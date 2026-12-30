@@ -37,6 +37,6 @@ class TextComposer
     return "no_number" if texting.numbers.empty?
     return "stopped" if texting.state == :stopped
 
-    refusal(texting.choices.keys.first || texting.numbers.keys.first)
+    refusal(texting.choices.keys.first || texting.numbers.keys.first) || "no_consent" # another client wrote from it, not this one
   end
 end

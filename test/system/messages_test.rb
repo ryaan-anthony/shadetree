@@ -37,7 +37,7 @@ class MessagesTest < ApplicationSystemTestCase
         click_link @client.display_name
         assert_selector "#text-thread .text-in", text: "Running 15 min late"
         assert_axe_clean "a conversation at #{size.first}"
-        assert_equal size.first, evaluate_script("document.documentElement.scrollWidth"), "no sideways scroll"
+        assert_equal evaluate_script("document.documentElement.clientWidth"), evaluate_script("document.documentElement.scrollWidth"), "no sideways scroll"
       end
       fill_in "text-body", with: "x" * 150
       assert_text "10 left in this text"

@@ -49,7 +49,7 @@ class TextMessage < ApplicationRecord
   belongs_to_business_record :client, optional: true
   belongs_to :related, polymorphic: true, optional: true
 
-  normalizes :body, with: ->(body) { body.to_s.delete("\u0000").strip }
+  normalizes :body, with: ->(body) { body.to_s.delete("\u0000").gsub("\r\n", "\n").strip }
 
   belongs_to :sent_by, class_name: "User", optional: true
 

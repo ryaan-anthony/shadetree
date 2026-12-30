@@ -96,7 +96,7 @@ class Admin::ConversationsTest < ActionDispatch::IntegrationTest
       post texts_admin_conversation_path(@client), params: { body: "On our way" }
       send_all_texts
       assert_equal %w[not_sent sent], said.map(&:second)
-      [ "", "x" * 1001 ].each { |body| post texts_admin_conversation_path(@client), params: { body: } }
+      [ "", "#{@business.name}: ", "x" * 1001 ].each { |body| post texts_admin_conversation_path(@client), params: { body: } }
       receive("STOP")
       post texts_admin_conversation_path(@client), params: { body: "Wait" }
       assert_equal 2, said.size
@@ -141,7 +141,9 @@ class Admin::ConversationsTest < ActionDispatch::IntegrationTest
       sign_in users(:one)
       get admin_conversation_path(@client)
       assert_select "#no-open-work button", /Start a request/
-      patch done_admin_conversation_path(@client)
+      patch done_admin_conversation_path(@client), params: { seen: "older" }
+      assert_not conversation.done?
+      patch done_admin_conversation_path(@client), params: { seen: text.uid }
       get admin_conversations_path(tab: "done")
       assert_select "#conversation-#{@client.uid}"
       patch reopen_admin_conversation_path(@client)
@@ -157,9 +159,9 @@ class Admin::ConversationsTest < ActionDispatch::IntegrationTest
       as_business(@business) { assert_not TextBlock.on?(@business, NUMBER) }
       patch move_admin_conversation_path(@client), params: { to: "nobody" }
       assert_equal @client.id, text.reload.client_id
-      patch move_admin_conversation_path(@client), params: { to: other.uid }
+      patch move_admin_conversation_path(@client), params: { to: other.uid, seen: text.uid }
       assert_equal other.id, text.reload.client_id
-      patch send_back_admin_conversation_path(other)
+      patch send_back_admin_conversation_path(other), params: { seen: text.uid }
       assert_equal "unclear", text.reload.status
     end
   end
@@ -190,6 +192,42 @@ class Admin::ConversationsTest < ActionDispatch::IntegrationTest
     visit_on(@business.today, user: users(:one))
     get admin_conversations_path
     assert_select "#conversation_results li", 0
+  end
+
+  test "someone who hasn't confirmed their email can't text clients" do
+    users(:one).update_columns(confirmed_at: nil)
+    with_text_gateway do
+      sign_in users(:one)
+      get admin_conversation_path(@client)
+      assert_select "#text-composer textarea", 0
+      post texts_admin_conversation_path(@client), params: { body: "Hi" }
+      assert_empty said
+    end
+  end
+
+  test "a technician doesn't see texts about quotes and invoices" do
+    texted!(@business, kind: "invoice_ready")
+    texted!(@business, kind: "visit_reminder")
+    technician!
+    visit_on(@business.today)
+    get admin_conversation_path(@client)
+    assert_select "#text-thread .text-bubble", 1
+    sign_in users(:one)
+    get admin_conversation_path(@client)
+    assert_select "#text-thread .text-bubble", 2
+  end
+
+  test "a block can be undone when the conversation has gone" do
+    with_text_gateway do
+      texted!(@business)
+      text = receive("Hi")
+      sign_in users(:one)
+      patch block_admin_conversation_path(@client)
+      patch send_back_admin_conversation_path(@client), params: { seen: text.uid }
+      assert_nil conversation
+      patch unblock_admin_conversation_path(@client)
+      as_business(@business) { assert_not TextBlock.on?(@business, NUMBER) }
+    end
   end
 
   test "another business's client is not found" do

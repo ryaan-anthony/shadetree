@@ -27,6 +27,7 @@ class TextKind
 
   REPLY = "reply"
   AUTO_REPLY = "auto_reply"
+  MONEY = %w[quote_ready change_to_approve invoice_ready payment_receipt quote_follow_up payment_reminder].freeze # for the office only
   ANSWERS = [ REPLY, AUTO_REPLY ].freeze # to someone who wrote in
 
   def self.fetch(key) = ALL.fetch(key.to_s)

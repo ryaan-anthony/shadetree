@@ -25,6 +25,8 @@ class CreateTextConversations < ActiveRecord::Migration[8.1]
     add_reference :incoming_texts, :client, foreign_key: { on_delete: :nullify }
     add_reference :incoming_texts, :returned_by, foreign_key: { to_table: :businesses, on_delete: :nullify }
 
+    add_reference :incoming_texts, :service_request, foreign_key: { on_delete: :nullify }
+
     change_table :businesses, bulk: true do |t|
       t.string :text_idle_action, null: false, default: "notify"
       t.text :text_idle_reply

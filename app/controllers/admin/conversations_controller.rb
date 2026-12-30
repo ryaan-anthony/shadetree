@@ -5,15 +5,15 @@ class Admin::ConversationsController < Admin::BaseController
   impersonation :read_only, reads: %i[search] # OPS-03: support never writes to a client
   READING = %i[index show thread search].freeze
   PER_PAGE = 50
-  SENT_TWICE = 10.seconds
 
   allow_any_member only: READING # and #readers_only
   requires_permission :office
   leaves_session_alone only: %i[search thread]
   before_action { raise ActionController::RoutingError, "Not Found" unless TextConversation.shown?(current_business) }
+  before_action :require_confirmed_sender, only: :write
   before_action :readers_only, only: READING
   before_action :set_client, except: %i[index search new create]
-  before_action :set_conversation, only: %i[done reopen move send_back start_request block unblock]
+  before_action :set_conversation, only: %i[done reopen move send_back start_request block]
 
   def index = load_list
 
@@ -32,11 +32,14 @@ class Admin::ConversationsController < Admin::BaseController
 
   # What's new since the page was opened: nothing, or the texts again.
   def thread
+    @conversation = TextConversation.find_by(client: @client)
+    @conversation&.read! if reading?
     load_thread
     return head(:no_content) if params[:seen] == @thread.version
 
-    TextConversation.find_by(client: @client)&.read! if reading?
-    render turbo_stream: turbo_stream.update("text-thread", partial: "thread", locals: { thread: @thread })
+    streams = [ turbo_stream.update("text-thread", partial: "thread", locals: { thread: @thread }) ]
+    streams << turbo_stream.update("conversation-actions", partial: "actions", locals: { conversation: @conversation, client: @client }) if office? && @conversation
+    render turbo_stream: streams
   end
 
   def new; end
@@ -48,19 +51,19 @@ class Admin::ConversationsController < Admin::BaseController
 
   def write
     body = params[:body].to_s.strip
-    return back(alert: "Write something to send.") if body.empty?
+    return back(alert: "Write something to send.") if body.empty? || body == "#{current_business.name}:" # what the box starts with
     return back(alert: "That's too long for a text.") if body.length > TextMessage::MAX_LENGTH
 
     composer = TextComposer.new(@client, by: current_user)
     return back unless composer.ready? # the page says why
-    return back if TextMessage.where(client: @client, body:, sent_by: current_user, created_at: SENT_TWICE.ago..).where.not(status: "not_sent").exists?
 
     TextConversation.write!(@client, number: composer.number, body:, by: current_user)
     back
   end
 
   def done
-    @conversation.done!
+    return newer unless @conversation.done!(seen: params[:seen])
+
     redirect_to admin_conversations_path, notice: "Marked done. It comes back when #{@client.display_name} texts."
   end
 
@@ -73,12 +76,14 @@ class Admin::ConversationsController < Admin::BaseController
     other = @conversation.others_with_number.find_by(uid: params[:to].to_s)
     return back(alert: "Choose a client with the same number.") unless other
 
-    @conversation.move_to!(other)
+    return newer unless @conversation.as_seen(params[:seen]) { @conversation.move_to!(other) }
+
     redirect_to admin_conversation_path(other), notice: "Moved to #{other.display_name}."
   end
 
   def send_back
-    @conversation.send_back!
+    return newer unless @conversation.as_seen(params[:seen]) { @conversation.send_back! }
+
     redirect_to admin_conversations_path, notice: "Sent to Shadetree to find who it's for."
   end
 
@@ -94,7 +99,8 @@ class Admin::ConversationsController < Admin::BaseController
   end
 
   def unblock
-    TextBlock.where(number: @conversation.number).delete_all
+    numbers = ClientTexting.new(@client).numbers.keys | [ TextConversation.where(client: @client).pick(:number) ].compact
+    TextBlock.where(number: numbers).delete_all
     back(notice: "Unblocked.")
   end
 
@@ -113,7 +119,7 @@ class Admin::ConversationsController < Admin::BaseController
 
   def set_conversation = @conversation = TextConversation.find_by!(client: @client)
 
-  def load_thread = @thread = TextThread.new(@client, limit: params[:show])
+  def load_thread = @thread = TextThread.new(@client, limit: params[:show], money: office?)
 
   def load_list(done: false)
     @query = params[:q].to_s.strip.first(100)
@@ -128,6 +134,9 @@ class Admin::ConversationsController < Admin::BaseController
     @snippets = TextSnippets.for(@conversations)
     @any = @counts.values.sum.positive? || (@query.present? && TextConversation.where(client_id: visible.select(:id)).exists?)
   end
+
+  # They wrote again after the page was opened, so it's shown before anything's done with it.
+  def newer = back(alert: "#{@client.display_name} just texted again. Have a look first.")
 
   def back(**flash) = redirect_to(params[:from] == "client" ? admin_client_path(@client, anchor: "client-conversation") : admin_conversation_path(@client), **flash)
 end

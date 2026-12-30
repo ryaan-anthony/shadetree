@@ -1,3 +1,4 @@
+<%# locals: (wide_only: false) -%>
 <%= page_header "Messages" do %>
-  <% if office? && TextPolicy.available?(current_business) %><%= link_to new_admin_conversation_path, class: button_classes(:primary) do %><%= icon "edit-2" %> New message<% end %><% end %>
+  <% if office? && TextPolicy.available?(current_business) %><%= link_to new_admin_conversation_path, class: button_classes(:primary, extra: ("max-lg:hidden" if wide_only)) do %><%= icon "edit-2" %> New message<% end %><% end %>
 <% end %>

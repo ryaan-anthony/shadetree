@@ -1,6 +1,6 @@
 <%# locals: (thread:, from: nil) -%>
 <%# Texts both ways, oldest first. What clients write is plain text: links in it can't be clicked. %>
-<div class="flex flex-col" data-version="<%= thread.version %>" data-newest="<%= thread.items.reverse.find(&:incoming?)&.key %>">
+<div class="flex flex-col" data-version="<%= thread.version %>" data-newest="<%= thread.newest&.text&.id %>">
   <% if thread.more? && from.nil? %><p class="mb-3 text-center"><%= link_to "Show earlier texts", admin_conversation_path(thread.client, show: thread.limit + TextThread::PAGE), class: button_classes(:tertiary, :sm) %></p><% end %>
   <% if thread.items.empty? %><p class="m-auto py-6 text-sm text-muted">No texts yet.</p><% end %>
   <% day = nil %>

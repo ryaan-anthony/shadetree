@@ -28,7 +28,7 @@ in a Messages list, where the office reads and replies. Texts say which quote, v
 - [x] If two businesses texted it in the last 3 days, the reply waits in the operator console, with an
       alert, and the operator picks the business. Neither is told about the other. STOP doesn't wait.
 - [x] A business can send a message back as "not for us", and it waits in the console the same way.
-- [x] A text for a client who has since been deleted or erased waits in the console, not lost.
+- [x] A text for a client the business has since deleted waits in the console, with an alert.
 - [x] If two of a business's clients share the number, the reply goes to the one last texted, and staff can move it.
 - [x] Messages lists conversations, unread first, with search. The client page shows the same one.
       Texts also appear on the client's timeline.
@@ -58,7 +58,9 @@ in a Messages list, where the office reads and replies. Texts say which quote, v
 - The Messages mockup (#803) is approved (owner, 2026-12-30).
 - Technicians read and don't write. Moving and "Not for us" act on the client's latest texts since our last
   one. One notice while a conversation stays unread, and another after an hour. The automatic reply goes at
-  any hour, once a day at most. A blocked number isn't texted either, and its texts wait in the console.
+  any hour, once a day at most. A blocked number isn't texted either, and its texts are
+  quarantined. Technicians don't see texts about quotes and invoices: they have amounts and the client's links.
+- The help article and demo data come with MKT-05, when texts go on sale.
 
 ## Open questions
 

@@ -1,29 +1,28 @@
 <%# locals: (conversation:, client:) -%>
-<div class="flex shrink-0 items-center gap-2">
+<% seen = conversation.newest %><%# what this acts on, if nothing newer has come %>
   <% if conversation.done? %>
     <%= button_to reopen_admin_conversation_path(client), method: :patch, class: button_classes(:secondary, :sm), form: { class: "contents" } do %><%= icon "rotate-ccw" %> Reopen<% end %>
   <% else %>
-    <%= button_to done_admin_conversation_path(client), method: :patch, class: button_classes(:secondary, :sm), form: { class: "contents" } do %><%= icon "check" %> Done<% end %>
+    <%= button_to done_admin_conversation_path(client), method: :patch, params: { seen: }, class: button_classes(:secondary, :sm), form: { class: "contents" } do %><%= icon "check" %> Done<% end %>
   <% end %>
   <% blocked = TextBlock.on?(current_business, conversation.number) %>
-  <% others = conversation.others_with_number.limit(5).to_a %>
+  <% others = conversation.others_with_number.limit(20).to_a %>
   <% count = conversation.last_run.count %>
   <%= menu label: "More actions", size: :sm do %>
     <% if count.positive? %>
       <% what = count == 1 ? "their last text" : "their last #{count} texts" %>
       <% others.each do |other| %>
-        <%= button_to move_admin_conversation_path(client), method: :patch, params: { to: other.uid }, class: "menu-item",
+        <%= button_to move_admin_conversation_path(client), method: :patch, params: { to: other.uid, seen: }, class: "menu-item",
                       form: { class: "contents", data: { turbo_confirm_title: "Move #{what} to #{other.display_name}?", turbo_confirm: "Move #{what} to #{other.display_name}? They have the same number.", turbo_confirm_button: "Move" } } do %><%= icon "users" %> Move to <%= other.display_name %><% end %>
       <% end %>
-      <%= button_to send_back_admin_conversation_path(client), method: :patch, class: "menu-item",
+      <%= button_to send_back_admin_conversation_path(client), method: :patch, params: { seen: }, class: "menu-item",
                     form: { class: "contents", data: { turbo_confirm_title: "Send #{what} to Shadetree?", turbo_confirm: "Send #{what} to Shadetree? We'll find who it's for, and it leaves your messages.", turbo_confirm_button: "Not for us" } } do %><%= icon "corner-up-left" %> Not for us<% end %>
       <div class="menu-sep"></div>
     <% end %>
     <% if blocked %>
       <%= button_to unblock_admin_conversation_path(client), method: :patch, class: "menu-item", form: { class: "contents" } do %><%= icon "phone" %> Unblock this number<% end %>
     <% else %>
-      <%= button_to block_admin_conversation_path(client), method: :patch, class: "menu-item text-danger",
-                    form: { class: "contents", data: { turbo_confirm_title: "Block #{phone_number(conversation.number)}?", turbo_confirm: "Block #{phone_number(conversation.number)}? You won't get texts from it or send any to it.", turbo_confirm_button: "Block", turbo_confirm_variant: "destructive" } } do %><%= icon "slash" %> Block this number<% end %>
+      <%= button_to block_admin_conversation_path(client), method: :patch, class: "menu-item",
+                    form: { class: "contents", data: { turbo_confirm_title: "Block #{phone_number(conversation.number)}?", turbo_confirm: "Block #{phone_number(conversation.number)}? You won't get texts from it or send any to it.", turbo_confirm_button: "Block" } } do %><%= icon "slash" %> Block this number<% end %>
     <% end %>
   <% end %>
-</div>

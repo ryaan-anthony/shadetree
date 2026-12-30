@@ -717,11 +717,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000100) do
     t.datetime "updated_at", null: false
     t.bigint "client_id"
     t.bigint "returned_by_id"
+    t.bigint "service_request_id"
     t.index ["business_id"], name: "index_incoming_texts_on_business_id"
     t.index ["client_id"], name: "index_incoming_texts_on_client_id"
     t.index ["gateway_key"], name: "index_incoming_texts_on_gateway_key", unique: true
     t.index ["returned_by_id"], name: "index_incoming_texts_on_returned_by_id"
     t.index ["sender", "body_digest", "created_at"], name: "index_incoming_texts_on_sender_and_body_digest_and_created_at"
+    t.index ["service_request_id"], name: "index_incoming_texts_on_service_request_id"
     t.index ["status", "received_at"], name: "index_incoming_texts_on_status_and_received_at"
     t.index ["uid"], name: "index_incoming_texts_on_uid", unique: true
     t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'command'::character varying, 'unclear'::character varying, 'quarantined'::character varying]::text[])", name: "incoming_texts_status"
@@ -2253,6 +2255,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000100) do
   add_foreign_key "incoming_texts", "businesses"
   add_foreign_key "incoming_texts", "businesses", column: "returned_by_id", on_delete: :nullify
   add_foreign_key "incoming_texts", "clients", on_delete: :nullify
+  add_foreign_key "incoming_texts", "service_requests", on_delete: :nullify
   add_foreign_key "invitations", "businesses", on_delete: :cascade
   add_foreign_key "invitations", "roles"
   add_foreign_key "invitations", "users", column: "accepted_by_id", on_delete: :nullify

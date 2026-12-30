@@ -5,10 +5,12 @@ import { Controller } from "@hotwired/stimulus"
 // says so to a screen reader when the client wrote.
 export default class extends Controller {
   static targets = ["status"]
-  static values = { url: String, new: String, every: { type: Number, default: 8000 } }
+  static values = { url: String, new: String, at: String, every: { type: Number, default: 8000 } }
 
   connect() {
-    this.toEnd()
+    const at = this.atValue && document.getElementById(this.atValue) // "Show earlier texts": stay where they were
+    if (at) this.element.scrollTop += at.getBoundingClientRect().top - this.element.getBoundingClientRect().top
+    else this.toEnd()
     if (this.hasUrlValue) this.timer = setInterval(() => this.check(), this.everyValue)
   }
 
@@ -31,7 +33,7 @@ export default class extends Controller {
       window.Turbo.renderStreamMessage(await response.text())
       requestAnimationFrame(() => {
         if (atEnd) this.toEnd()
-        if (this.hasStatusTarget && this.thread?.dataset.newest !== newest) this.statusTarget.textContent = this.newValue
+        if (this.hasStatusTarget && Number(this.thread?.dataset.newest) > Number(newest)) this.statusTarget.textContent = this.newValue
       })
     } catch {
       // Offline for a moment: the next check catches up.

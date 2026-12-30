@@ -25,7 +25,7 @@ class Ops::TextsController < Ops::BaseController
 
     tab = text.status
     given = IncomingText.transaction { text.hand_over!(business).tap { audit!("texts.handed_over", business:, text: text.uid) if _1 } }
-    return redirect_to(ops_texts_path(tab:), alert: "#{business.name} has no client with that number, or blocked it.") unless given
+    return redirect_to(ops_texts_path(tab:), alert: "It wasn't given: #{business.name} has no client with that number, or blocked it, or someone just placed it.") unless given
 
     redirect_to ops_texts_path(tab:), notice: "Given to #{business.name}."
   end

@@ -10,6 +10,8 @@ class TextConversation < ApplicationRecord
 
   NOTICE_EVERY = 1.hour # one notice while it stays unread, and another after this
   AUTO_REPLY_EVERY = 1.day
+  AUTO_REPLY_WITHIN = 1.hour # of their text: one found late is answered by a person
+  SENT_TWICE = 10.seconds
   IDLE_ACTIONS = %w[notify request reply].freeze # a client with no open work texts (Business#text_idle_action)
   IDLE_REPLY_LENGTH = 320
   DEFAULT_REPLY = "Thanks for your message! We'll get back to you by the next business day.".freeze
@@ -37,9 +39,12 @@ class TextConversation < ApplicationRecord
       Client.where(id: Job.where(id: visits.where.not(status: "cancelled").select(:job_id)).select(:client_id))
     end
 
-    # Someone on the team wrote to the client. The text is there whatever became of it.
+    # Someone on the team wrote to the client. The text is there whatever became of it. Send pressed
+    # twice sends once.
     def write!(client, number:, body:, by:)
-      transaction do
+      client.with_lock do
+        next if TextMessage.where(client:, body:, sent_by: by, created_at: SENT_TWICE.ago..).where.not(status: "not_sent").exists?
+
         TextMessage.queue!(to: number, kind: TextKind::REPLY, body:, client:, by:, priority: TextMessage::URGENT).tap do |text|
           with(client, number).update!(number: text.number, last_text_at: Time.current, **READ)
         end
@@ -48,7 +53,7 @@ class TextConversation < ApplicationRecord
 
     # The client wrote in. Called as the text is stored; #announce does the rest once it is.
     def arrived!(text)
-      conversation = with(text.client, text.number)
+      conversation = with(text.client, text.number).lock! # not between someone reading it and marking it
       conversation.update!(number: text.number, last_text_at: [ conversation.last_text_at, text.received_at ].max,
                            unread_since: conversation.unread_since || Time.current, done_at: nil)
       ClientEvent.record!(text.client, :text_received, subject: text, at: text.received_at)
@@ -71,16 +76,24 @@ class TextConversation < ApplicationRecord
 
   def unread? = unread_since.present?
   def done? = done_at.present?
-  def read! = (update!(**READ) if unread?)
+  def read! = with_lock { update!(**READ) if unread? }
 
-  def done! = update!(done_at: Time.current, **READ)
+  # The newest text from the client: what someone has seen, when they say what to do with it.
+  def newest = incoming.newest_first.pick(:uid)
+
+  # False, and nothing done, when the client has written since `seen`.
+  def as_seen(seen)
+    with_lock { newest == seen.presence && (yield || true) }
+  end
+
+  def done!(seen: newest) = as_seen(seen) { update!(done_at: Time.current, **READ) }
 
   def incoming = IncomingText.for_client(client)
 
   # The client's latest texts in a row, with nothing from us between: what "Not for us" and moving act on.
   def last_run
     latest = incoming.maximum(:received_at) or return IncomingText.none
-    before = TextMessage.went_out.from_a_business.where(client:, attempted_at: ...latest).maximum(:attempted_at)
+    before = TextMessage.went_out.from_a_business.where(client:, attempted_at: ...latest).where.not(kind: TextKind::AUTO_REPLY).maximum(:attempted_at)
     before ? incoming.where(received_at: before..) : incoming
   end
 
@@ -109,21 +122,27 @@ class TextConversation < ApplicationRecord
     done!
   end
 
-  # A request from the client's last text.
+  # A request from the client's last text, or the one they have open.
   def start_request!(by: nil)
-    text = incoming.newest_first.first
-    ServiceRequest.create!(client:, property: client.visit_property, source: "text", created_by: by, description: text&.body.presence || "Sent a text",
-                           contact_name: client.display_name.first(120), contact_phone: number)
+    with_lock do
+      open = client.service_requests.where(status: ServiceRequest::OPEN_STATUSES).recent.first and next open
+
+      text = incoming.newest_first.first
+      ServiceRequest.create!(client:, property: client.visit_property, source: "text", created_by: by, description: text&.body.presence || "Sent a text",
+                             contact_name: client.display_name.first(120), contact_phone: number).tap { text&.update!(service_request: _1) }
+    end
   end
 
   # Tells the team, and does what the business chose for a client with no open work.
   def announce(text)
     tell_team(text)
-    return if client.open_work?
+    with_lock do # two texts at once start one thing
+      next if client.open_work?
 
-    case business.text_idle_action
-    when "request" then start_request! if business.requests_on?
-    when "reply" then auto_reply
+      case business.text_idle_action
+      when "request" then start_request! if business.requests_on?
+      when "reply" then auto_reply if text.received_at.after?(AUTO_REPLY_WITHIN.ago)
+      end
     end
   end
 
@@ -143,6 +162,7 @@ class TextConversation < ApplicationRecord
 
   # Once a day at most, so another robot can't keep us talking.
   def auto_reply
+    return unless business.owner&.can_send_to_clients? # ACC-01, as automations
     return if TextMessage.exists?(client:, kind: TextKind::AUTO_REPLY, created_at: AUTO_REPLY_EVERY.ago..)
 
     TextMessage.queue!(to: number, kind: TextKind::AUTO_REPLY, body: business.text_idle_reply, client:, priority: TextMessage::URGENT, expires_in: 1.hour)
@@ -155,9 +175,20 @@ class TextConversation < ApplicationRecord
       ids = run.ids
       ClientEvent.where(client:, subject_type: "IncomingText", subject_id: ids).delete_all
       Notification.where(kind: %w[text_received visit_text_received], subject: client, created_at: (run.minimum(:created_at) || Time.current)..).delete_all
+      drop_requests(ServiceRequest.where(client:, id: IncomingText.where(id: ids).select(:service_request_id)))
       yield IncomingText.where(id: ids).order(:received_at, :id)
       settle!
       IncomingText.where(id: ids).to_a
+    end
+  end
+
+  # The requests those texts started go too, unless someone has worked on them.
+  def drop_requests(requests)
+    requests.where(status: "new").find_each do |request|
+      next if request.quotes.any? || request.jobs.any? || request.notes.any? || request.follow_up
+
+      ClientEvent.where(client:, subject: request).delete_all
+      request.destroy!
     end
   end
 

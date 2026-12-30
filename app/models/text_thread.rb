@@ -13,8 +13,10 @@ class TextThread
 
   attr_reader :client, :limit
 
-  def initialize(client, limit: PAGE)
+  # money: whether they may see texts about quotes and invoices, which have amounts and the client's own links.
+  def initialize(client, limit: PAGE, money: true)
     @client = client
+    @money = money
     @limit = limit.to_i.clamp(PAGE, MAX)
   end
 
@@ -23,6 +25,10 @@ class TextThread
 
   # When they texted STOP, if it still holds. It covers every business, so it's shown to each.
   def stopped_at = defined?(@stopped_at) ? @stopped_at : (@stopped_at = TextOptOut.stopped_at(numbers))
+
+  # The newest text from the client, and the first that was shown before "Show earlier texts".
+  def newest = items.reverse.find(&:incoming?)
+  def opens_at = (items[-(limit - PAGE)] if limit > PAGE && items.size > limit - PAGE)
 
   # Changes whenever what's shown does.
   def version = Digest::SHA256.hexdigest([ items.map { [ _1.key, _1.text.updated_at.to_f ] }, stopped_at.to_f ].to_json).first(16)
@@ -33,13 +39,22 @@ class TextThread
     @all ||= begin
       incoming = IncomingText.for_client(client).newest_first.limit(limit + 1).map { Item.new(at: _1.received_at, text: _1, incoming: true, answers: nil) }
       outgoing = shown.includes(:related, :sent_by).order(created_at: :desc, id: :desc).limit(limit + 1).map { Item.new(at: _1.sent_at || _1.attempted_at || _1.created_at, text: _1, incoming: false, answers: nil) }
+      preload(outgoing.map { _1.text.related })
       (incoming + outgoing).sort_by { [ _1.at, _1.incoming ? 1 : 0, _1.text.id ] }
+    end
+  end
+
+  # What each text's link names.
+  def preload(related)
+    { Visit => %i[job business], QuoteChangeOrder => :quote, Payment => :invoice }.each do |type, associations|
+      ActiveRecord::Associations::Preloader.new(records: related.grep(type).uniq, associations:).call
     end
   end
 
   # All a person wrote, and the automatic ones that went or are waiting to (the rest went by email).
   def shown
     texts = TextMessage.where(client:).from_a_business
+    texts = texts.where.not(kind: TextKind::MONEY) unless @money
     texts.where(kind: TextKind::REPLY).or(texts.merge(TextMessage.went_out)).or(texts.where(status: "queued"))
   end
 

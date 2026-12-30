@@ -181,7 +181,7 @@ class Client < ApplicationRecord
   # NTF-08: whether anything is under way with them: a request, quote, job or bill.
   def open_work?
     ServiceRequest.exists?(client_id: id, status: ServiceRequest::OPEN_STATUSES) || Job.exists?(client_id: id, status: Job::OPEN_STATUSES) ||
-      Quote.unarchived.exists?(client_id: id, status: Quote::UNANSWERED_STATUSES) || Invoice.exists?(client_id: id, status: Invoice::UNPAID_STATUSES)
+      Quote.unarchived.exists?(client_id: id, status: Quote::UNANSWERED_STATUSES) || Quote.unarchived.with_work_to_do.exists?(client_id: id) || Invoice.exists?(client_id: id, status: Invoice::UNPAID_STATUSES)
   end
 
   def restore! = update!(archived_at: nil)

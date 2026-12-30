@@ -43,10 +43,74 @@ class TextConversationTest < ActiveSupport::TestCase
     end
   end
 
-  test "a text for a client who's gone, or erased, waits in the quarantine" do
+  test "a text for a client who's gone waits for an operator, and never reaches another business's client" do
+    texting_client(@two, agreed: false)
     texted!(@one)
     as_business(@one) { @client.destroy! }
-    assert_equal [ "quarantined", "no_client", nil ], receive("Hello?").then { [ _1.status, _1.reason, _1.business_id ] }
+    text = receive("Hello?")
+    assert_equal [ "unclear", "no_client", nil, nil ], [ text.status, text.reason, text.business_id, text.client_id ]
+    [ @one, @two ].each { |business| as_business(business) { assert_equal [ 0, 0 ], [ TextConversation.count, ClientEvent.count ] } }
+    assert_not text.hand_over!(@one)
+    mismatched = IncomingText.new(sender: NUMBER, body: "x", body_digest: "x", received_at: Time.current, status: "received", business: @one, client: texting_client(@two, agreed: false))
+    assert_not mismatched.valid?
+  end
+
+  test "a number one business blocked still reaches another that texted it" do
+    texted!(@two, at: 20.days.ago)
+    texted!(@one, at: 1.day.ago)
+    as_business(@one) { TextBlock.create!(number: NUMBER) }
+    assert_equal @two, receive("Yes please").business
+  end
+
+  test "two operators: the first to place a text places it" do
+    texted!(@one)
+    texted!(@two)
+    text = receive("Hello?")
+    stale = IncomingText.find(text.id)
+    assert text.hand_over!(@one)
+    assert_not stale.hand_over!(@two)
+    assert_equal @one, text.reload.business
+  end
+
+  test "nothing's done with a text nobody has seen" do
+    texted!(@one)
+    seen = receive("Thanks").uid
+    receive("One more thing")
+    as_business(@one) do
+      assert_not TextConversation.sole.done!(seen:)
+      assert TextConversation.sole.unread?
+      stale = TextConversation.sole
+      TextConversation.sole.done!
+      receive("And another")
+      assert_not stale.done!(seen:)
+      assert_not TextConversation.sole.done?
+    end
+  end
+
+  test "the request a text started goes with it, unless someone worked on it, and pressing twice starts one" do
+    @one.update!(text_idle_action: "request")
+    texted!(@one)
+    receive("Is my car ready?")
+    assert_equal 1, requests.size
+    as_business(@one) do
+      assert_equal requests.sole, TextConversation.sole.start_request!(by: users(:one))
+      TextConversation.sole.send_back!
+      assert_empty requests
+      assert_empty @client.events
+    end
+  end
+
+  test "someone with an approved quote whose work isn't booked has open work" do
+    as_business(@one) do
+      assert_not @client.open_work?
+      quote = Quote.start(client: @client)
+      quote.sync_line_items([ { "key" => "k1", "name" => "Pruning", "quantity" => "1", "unit_price" => "60" } ])
+      quote.save!
+      quote.update_columns(status: "approved")
+      assert @client.open_work?
+      quote.update_columns(archived_at: Time.current)
+      assert_not @client.open_work?
+    end
   end
 
   test "not for us: the texts since our last go to the console, and nothing stays behind" do
@@ -115,10 +179,13 @@ class TextConversationTest < ActiveSupport::TestCase
       texted!(@one, at: 1.day.ago)
       receive("Do you do gutters?")
       receive("Anyone?")
+      as_business(@one) { assert_equal 2, TextConversation.sole.last_run.count, "our automatic reply doesn't split what they wrote" }
       travel 1.minute
       send_all_texts
       assert_equal [ [ NUMBER, "We'll call you tomorrow." ] ], gateway.sent
       travel 25.hours
+      receive("Sent hours ago, found now", received_at: 3.hours.ago)
+      assert_equal 1, as_business(@one) { TextMessage.where(kind: "auto_reply").count }
       as_business(@one) { ServiceRequest.create!(client: @client, source: "phone", description: "Gutters") }
       receive("Any news?")
       send_all_texts
@@ -176,6 +243,15 @@ class TextConversationTest < ActiveSupport::TestCase
         assert_not_equal before, TextThread.new(@client).version
         assert TextThread.new(@client).stopped_at
       end
+    end
+  end
+
+  test "another client's text from a shared number isn't this one's yes" do
+    with_text_gateway do
+      other = as_business(@one) { Client.create!(display_name: "Sam Reyes", contact_methods_attributes: [ { kind: "phone", value: NUMBER } ]) }
+      texted!(@one)
+      receive("Hi")
+      assert_equal [ nil, "no_consent" ], as_business(@one) { TextComposer.new(Client.find(other.id), by: users(:one)).then { [ _1.number, _1.problem ] } }
     end
   end
 
