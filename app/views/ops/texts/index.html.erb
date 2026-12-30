@@ -40,7 +40,7 @@
             <p class="whitespace-pre-line break-words text-sm text-body"><%= text.body.presence || "(empty)" %></p>
             <% if text.reason_label %><p class="text-sm2 text-muted"><%= text.reason_label %></p><% end %>
           </div>
-          <div class="flex flex-wrap items-end gap-2">
+          <div class="flex min-w-0 max-w-full flex-wrap items-end gap-2">
             <% if (choices = @candidates[text.number]) %>
               <% choices.each do |business, at| %>
                 <%= button_to ops_text_path(text), method: :patch, params: { business: business.uid }, class: button_classes(:secondary, :sm, extra: "max-w-full"), title: "Last texted them #{l(at, format: :short)}", aria: { label: "Give this text to #{business.name}" },

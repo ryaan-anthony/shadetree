@@ -44,10 +44,10 @@ class IncomingText < ApplicationRecord
     TextMessage.across do
       transaction do
         connection.execute("SELECT pg_advisory_xact_lock(#{LOCK})")
-        next if already_have?(sender, digest(body), gateway_key, received_at)
+        next if already_have?(sender, digest(body), gateway_key, received_at, stop: TextKeyword.of(body) == :stop)
 
         new(sender: TextNumber.normalize(sender) || sender, number: TextNumber.normalize(sender), body:, body_digest: digest(body), gateway_key:, webhook_seen: gateway_key.nil?,
-            received_at: received_at&.clamp(KEPT_FOR.ago, Time.current) || Time.current).tap(&:sort!)
+            received_at: received_at&.clamp(KEPT_FOR.ago, Time.current) || Time.current).tap { _1.sort!(dated: gateway_key.nil? || received_at.present?) }
       end
     end
   end
@@ -55,15 +55,16 @@ class IncomingText < ApplicationRecord
   def to_param = uid
   def reason_label = REASONS[reason]
 
-  # Decides what it is, saves it, and does what a command asks.
-  def sort!
+  # Decides what it is, saves it, and does what a command asks. dated: we know when it was sent; a START
+  # that could be older than the STOP it follows doesn't undo it.
+  def sort!(dated: true)
     command = number && TextKeyword.of(body)
     if command then self.status = "command"
     elsif number.nil? then assign_attributes(status: "quarantined", reason: "not_a_number")
     else route
     end
     save!
-    obey(command) if command
+    obey(command) if command && (dated || command != :start)
   end
 
   # An operator says whose it is.
@@ -79,12 +80,17 @@ class IncomingText < ApplicationRecord
 
     # One text comes twice, in either order: by webhook, and from the inbox with a key. Each copy
     # is matched to one record only, so a client who writes "yes" twice is heard twice.
-    def already_have?(sender, body_digest, gateway_key, received_at)
+    def already_have?(sender, body_digest, gateway_key, received_at, stop:)
       return true if gateway_key && exists?(gateway_key:)
 
       same = where(sender: TextNumber.normalize(sender) || sender, body_digest:).order(:id)
       recent = same.where(created_at: SAME_WITHIN.ago..)
-      same = received_at ? recent.or(same.where(received_at: (received_at - NEAR)..(received_at + NEAR))) : recent
+      near = same.where(received_at: (received_at - NEAR)..(received_at + NEAR)) if received_at
+      # A second STOP does no harm, and one taken for a copy would be lost: only their times count for it.
+      same = if near.nil? then recent
+      elsif stop then near
+      else recent.or(near)
+      end
       twin = gateway_key ? same.find_by(gateway_key: nil) : same.find_by(webhook_seen: false, created_at: WEBHOOK_LATE.ago..)
       twin&.update!(gateway_key: gateway_key || twin.gateway_key, webhook_seen: true)
       twin.present?

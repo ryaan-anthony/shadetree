@@ -65,7 +65,8 @@ Set these in the GitHub environment (staging or production). Texts are off until
 4. Reply `STOP`: one answer comes back, and step 3 now says `not_sent`, `stopped`. Reply `START` to undo it.
 
 On the device, also check: whether it posts a text again when the first try fails (it would be stored twice),
-how a long text and one with accents arrive, and how many texts its inbox holds.
+how a long text, one with accents and one with an `&` arrive, how its inbox writes dates (they must be
+readable, or a missed START is ignored), and how many texts its inbox holds.
 
 ## When something's wrong
 

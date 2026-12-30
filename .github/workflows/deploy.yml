@@ -291,9 +291,9 @@ jobs:
           VISIBLE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
           VISIBLE_GOOGLE_CLIENT_SECRET: ${{ vars.GOOGLE_CLIENT_SECRET }}
           VISIBLE_R2_SECRET_ACCESS_KEY: ${{ vars.R2_SECRET_ACCESS_KEY }}
-          VISIBLE_SMS_GATEWAY_PASSWORD: ${{ vars.SMS_GATEWAY_PASSWORD }}
-          VISIBLE_SMS_ALLOWLIST: ${{ vars.SMS_ALLOWLIST }}
-          VISIBLE_SMS_WEBHOOK_SECRET: ${{ vars.SMS_WEBHOOK_SECRET }}
+          VISIBLE_SMS_GATEWAY_PASSWORD: ${{ vars.SMS_GATEWAY_PASSWORD && 'set' }}
+          VISIBLE_SMS_ALLOWLIST: ${{ vars.SMS_ALLOWLIST && 'set' }}
+          VISIBLE_SMS_WEBHOOK_SECRET: ${{ vars.SMS_WEBHOOK_SECRET && 'set' }}
           HIDDEN_APP_HOST: ${{ secrets.APP_HOST }}
           HIDDEN_DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           LEGACY_DB_NETWORK: ${{ vars.DB_NETWORK }}

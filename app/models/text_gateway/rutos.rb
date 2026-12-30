@@ -45,7 +45,7 @@ class TextGateway::Rutos
   def inbox
     reach do
       session do
-        texts = checked(get("/api/messages/status"))["data"]
+        texts = checked(get("/api/messages/status"))["data"] || []
         raise TextGateway::Error, "inbox_unreadable" unless texts.is_a?(Array) && texts.all?(Hash)
 
         texts.filter_map { received(_1) }

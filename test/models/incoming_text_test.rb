@@ -72,6 +72,18 @@ class IncomingTextTest < ActiveSupport::TestCase
     assert_not TextOptOut.stopped?(NUMBER)
   end
 
+  test "a START with no date doesn't undo a STOP, and a second STOP found in the inbox isn't taken for the first" do
+    receive("STOP")
+    receive("START", gateway_key: "a")
+    assert TextOptOut.stopped?(NUMBER)
+    travel 1.hour
+    receive("START")
+    assert_not TextOptOut.stopped?(NUMBER)
+    travel 1.hour
+    receive("STOP", gateway_key: "b", received_at: Time.current)
+    assert TextOptOut.stopped?(NUMBER)
+  end
+
   test "a reply to a text that may have gone out is a reply" do
     texted!(@one).then { |text| Tenancy.with_business(@one) { text.update!(status: "not_sent", reason: "uncertain") } }
     assert_equal @one, receive("Yes, that works").business
