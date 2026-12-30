@@ -117,7 +117,9 @@ Self-hosted Plausible, cookieless, on our own servers (not a third party). Verif
 
 - The page-view script loads only on marketing pages that opt in (`content_for :analytics`),
   never in the staff app, operator console or client pages (layouts `app` and `client` don't
-  include it), and never on pages with tokens.
+  include it), and never on pages with tokens. It keeps running while Turbo moves between pages, so
+  `app/javascript/analytics.js` drops everything from a page that hasn't opted in
+  (`test/system/analytics_test.rb`).
 - Server-side funnel events send only an event name and a fixed, id-free URL
   (`/app/signed-up`, `/app/business-created`, `/app/first-quote-sent`) plus the visitor's
   browser and IP, which Plausible uses for a daily rotating hash and doesn't keep.

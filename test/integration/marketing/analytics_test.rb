@@ -6,7 +6,7 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   def with_analytics(&)
-    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com" }
+    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com", "ANALYTICS_SCRIPT" => "/js/pa-abc_1.js" }
     env.each { ENV[_1] = _2 }
     Rails.configuration.x.analytics = true
     yield
@@ -25,10 +25,24 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
 
   test "off by default: no script and no events" do
     get root_path
-    assert_select "script[data-domain]", false
+    assert_select "meta[name=analytics-script]", false
     assert_no_enqueued_jobs(only: AnalyticsEventJob) do
       post user_registration_path, params: { user: { first_name: "Ana", email: "ana@example.com", password: "long enough phrase", terms_of_service: "1" }, **form_guard_params("sign-up") }
     end
+  end
+
+  test "only production has it: staging runs the same image and settings, and stays off" do
+    source = Rails.root.join("config/application.rb").read[/config\.x\.analytics = (.+)$/, 1]
+    { "production" => true, "staging" => false, nil => false }.each do |name, on|
+      env, Rails.env = Rails.env, "production"
+      before, ENV["APP_ENVIRONMENT"] = ENV["APP_ENVIRONMENT"], name
+      assert_equal on, eval(source), name.inspect # rubocop:disable Security/Eval -- the line itself
+    ensure
+      Rails.env = env
+      ENV["APP_ENVIRONMENT"] = before
+    end
+    workflow = YAML.load_file(Rails.root.join(".github/workflows/deploy.yml"))["jobs"]["deploy"]["env"]
+    %w[ANALYTICS_HOST ANALYTICS_DOMAIN ANALYTICS_SCRIPT].each { assert_match(/environment == 'production' && .* \|\| '' }}\z/, workflow.fetch(_1)) }
   end
 
   test "the security policy allows the analytics host only when analytics is on (PLT-13)" do
@@ -45,21 +59,21 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
   test "when configured, the script is on marketing pages only, never the staff app or client pages" do
     with_analytics do
       get pricing_path
-      assert_select "script[data-domain='getshadetree.com'][src='https://stats.example.com/js/script.js'][defer]"
+      assert_select "meta[name=analytics-script][content='https://stats.example.com/js/pa-abc_1.js']"
       get new_user_registration_path
-      assert_select "script[data-domain]", 1
+      assert_select "meta[name=analytics-script]", 1
       invitation = as_business(businesses(:one)) { Invitation.create!(email: "new@example.com", role: "technician", invited_by: users(:one)) }
       get invitation_path(invitation.token)
-      assert_select "script[data-domain]", false, "no token reaches analytics"
+      assert_select "meta[name=analytics-script]", false, "no token reaches analytics"
       sign_in users(:one)
       get admin_root_path
-      assert_select "script[data-domain]", false
+      assert_select "meta[name=analytics-script]", false
       get edit_user_registration_path
-      assert_select "script[data-domain]", false
+      assert_select "meta[name=analytics-script]", false
       business = businesses(:one)
       business.update!(request_form_enabled: true)
       get public_request_path(business.handle)
-      assert_select "script[data-domain]", false
+      assert_select "meta[name=analytics-script]", false
     end
   end
 
@@ -94,6 +108,8 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
       assert_no_enqueued_jobs(only: AnalyticsEventJob) do
         post user_registration_path, params: { user: { first_name: "", email: "bad", password: "x", terms_of_service: "1" }, **form_guard_params("sign-up") }
       end
+      ENV["ANALYTICS_SCRIPT"] = "https://elsewhere.example.com/x.js"
+      assert_nil Analytics.script_url, "only a path on our own host"
       ENV["ANALYTICS_HOST"] = "stats.example.com"
       assert_not Analytics.enabled?
     end

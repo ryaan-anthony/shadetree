@@ -31,7 +31,7 @@ cookie banner.
       practices and SEO; a CI or scheduled check guards against regressions.
 - [x] Privacy-respecting analytics (no cross-site cookies, no personal data) record page views
       and key events: sign-up, business created, first quote sent, activation, paid (#614).
-- [x] Analytics are disabled in development/test and never load on client-facing pages.
+- [x] Analytics are on only in production (owner, 2026-12-30) and never load on client-facing pages.
 - [x] A funnel view (operator console, from the app's data, #614) shows sign-up → first client
       served → first payment → paid; visits and sign-ups started stay Plausible goals.
 - [x] Structured data for the organization/software product is present.
@@ -71,9 +71,9 @@ Part 1 (search engines):
   address, `hreflang` en, es-US and x-default links (on the English pages too) and sitemap entries.
 
 Part 2 (analytics and speed):
-- `Analytics` (Plausible, self-hosted): set `ANALYTICS_HOST` and `ANALYTICS_DOMAIN` in
-  production; off in development and test (`config.x.analytics`). The script loads on the
-  marketing layout only. The app's funnel steps are sent from the server by
+- `Analytics` (Plausible, self-hosted at `stats.getshadetree.com`): on in production only, from
+  `deploy.yml`; never on staging, in development or test (`config.x.analytics`). The marketing
+  layout names the script and `app/javascript/analytics.js` loads it. The app's funnel steps are sent from the server by
   `AnalyticsEventJob`: "Sign-up Completed", "Business Created", "First Quote Sent" (the business's
   first) and "Trial Extended" (#617: the Owner's one self-serve extension, once per business),
   each with a fixed address and no ids, plus the visitor's browser and IP so Plausible

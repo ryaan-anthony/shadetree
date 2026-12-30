@@ -1,6 +1,7 @@
 # MKT-04: privacy-respecting analytics with self-hosted Plausible (no cookies, no personal data).
-# Configured by ANALYTICS_HOST (https://stats.example.com) and ANALYTICS_DOMAIN (the site as
-# registered there); never on in development or test.
+# Configured by ANALYTICS_HOST (https://stats.example.com), ANALYTICS_DOMAIN (the site as registered
+# there) and ANALYTICS_SCRIPT (the site's own script, /js/pa-….js, from its Site Installation page);
+# only ever on in production.
 #
 # Page views come from Plausible's script on public marketing pages only (never the staff app
 # or client pages). The funnel's later steps happen in the app, so they're sent from the
@@ -43,11 +44,11 @@ module Analytics
   # A full https:// address; anything else leaves analytics off.
   def self.host = ENV["ANALYTICS_HOST"].to_s.chomp("/").presence&.then { _1.match?(%r{\Ahttps://[^/\s]+\z}) ? _1 : nil }
   def self.domain = ENV["ANALYTICS_DOMAIN"].presence
-  # config.x.analytics is false in development and test (config/application.rb).
+  # config.x.analytics is false except in production (config/application.rb).
   def self.enabled? = host.present? && domain.present? && Rails.configuration.x.analytics
 
-  # The script tag's source, or nil when analytics is off.
-  def self.script_url = enabled? ? "#{host}/js/script.js" : nil
+  # The page-view script's address (app/javascript/analytics.js loads it), or nil when it's off.
+  def self.script_url = enabled? && ENV["ANALYTICS_SCRIPT"].to_s.match?(%r{\A/js/[\w.-]+\.js\z}) ? "#{host}#{ENV["ANALYTICS_SCRIPT"]}" : nil
 
   # The event's properties as strings, after checking the event and each property against
   # EVENTS and PROPS; raises ArgumentError (or KeyError for an unknown event) otherwise.
