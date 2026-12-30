@@ -1,28 +1,28 @@
 require "application_system_test_case"
 
-# MKT-04: Plausible's script outlives the page it loaded on (Turbo). A stand-in for it, following the
-# parts of its interface we use, records what would be sent.
+# MKT-04: Turbo moves between pages without loading them again. A stand-in for fetch records what
+# would be reported.
 class AnalyticsSystemTest < ApplicationSystemTestCase
   STAND_IN = <<~JS
     window.sent = []
-    const options = window.plausible.o
-    window.plausible = (name) => {
-      const event = options.transformRequest({ n: name, u: location.href, r: document.referrer })
-      if (event) window.sent.push(event.u.replace(location.origin, "") + (event.r || ""))
+    const real = window.fetch
+    window.fetch = (url, options) => {
+      if (url !== "/page-views") return real(url, options)
+      const { path, referrer } = JSON.parse(options.body)
+      window.sent.push(path + (referrer || ""))
+      return Promise.resolve(new Response(null, { status: 204 }))
     }
-    window.captures = [options.autoCapturePageviews, options.outboundLinks, options.fileDownloads, options.formSubmissions]
   JS
 
   setup do
-    @file = Rails.public_path.join("analytics-stand-in-#{Process.pid}.js").tap { _1.write(STAND_IN) }
-    @original = Analytics.method(:script_url)
-    path = "/#{@file.basename}"
-    Analytics.define_singleton_method(:script_url) { path }
+    @original = Analytics.method(:enabled?)
+    Analytics.define_singleton_method(:enabled?) { true }
+    @script = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: STAND_IN)["identifier"]
   end
 
   teardown do
-    Analytics.define_singleton_method(:script_url, @original)
-    @file.delete
+    Analytics.define_singleton_method(:enabled?, @original)
+    page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: @script)
   end
 
   def sent = page.evaluate_script("window.sent")
@@ -31,13 +31,11 @@ class AnalyticsSystemTest < ApplicationSystemTestCase
   test "each opted-in page is counted once, and nothing from the pages Turbo goes to after them" do
     visit pricing_path
     assert_page_views [ pricing_path ]
-    assert_equal [ false ] * 4, page.evaluate_script("window.captures"), "page views only, and only when we say"
     go features_path
     assert_page_views [ pricing_path, features_path ]
     go new_user_session_path
     assert_field "Email"
-    assert_no_selector "meta[name=analytics-script]", visible: :all
-    page.execute_script("plausible('Form: Submission')")
+    assert_no_selector "meta[name=page-views]", visible: :all
     assert_page_views [ pricing_path, features_path ]
     go "#{pricing_path}?email=ana@example.com&utm_source=flyer#faq"
     assert_page_views [ pricing_path, features_path, "#{pricing_path}?utm_source=flyer" ]

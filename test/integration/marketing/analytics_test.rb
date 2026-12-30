@@ -1,12 +1,12 @@
 require "test_helper"
 
-# MKT-04: Plausible loads only on marketing pages when configured (never in development or
+# MKT-04: page views are reported only by public pages, to us, when configured (never in development or
 # test), and the funnel's app steps are sent from the server with no personal data.
 class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   def with_analytics(&)
-    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com", "ANALYTICS_SCRIPT" => "/js/pa-abc_1.js", "APP_ENVIRONMENT" => "production" }
+    env = { "ANALYTICS_HOST" => "http://plausible.example.net:8000", "ANALYTICS_DOMAIN" => "getshadetree.com", "APP_ENVIRONMENT" => "production" }
     env.each { ENV[_1] = _2 }
     Rails.configuration.x.analytics = true
     yield
@@ -23,9 +23,9 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
     Net::HTTP.define_singleton_method(:start, original)
   end
 
-  test "off by default: no script and no events" do
+  test "off by default: no page views and no events" do
     get root_path
-    assert_select "meta[name=analytics-script]", false
+    assert_select "meta[name=page-views]", false
     assert_no_enqueued_jobs(only: AnalyticsEventJob) do
       post user_registration_path, params: { user: { first_name: "Ana", email: "ana@example.com", password: "long enough phrase", terms_of_service: "1" }, **form_guard_params("sign-up") }
     end
@@ -36,42 +36,38 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
       assert Analytics.enabled?
       [ "staging", nil ].each do |name|
         ENV["APP_ENVIRONMENT"] = name
-        assert_nil Analytics.script_url, name.inspect
+        assert_not Analytics.enabled?, name.inspect
       end
     end
     workflow = YAML.load_file(Rails.root.join(".github/workflows/deploy.yml"))["jobs"]["deploy"]["env"]
-    %w[ANALYTICS_HOST ANALYTICS_DOMAIN ANALYTICS_SCRIPT].each { assert_match(/environment == 'production' && .* \|\| '' }}\z/, workflow.fetch(_1)) }
+    %w[ANALYTICS_HOST ANALYTICS_DOMAIN].each { assert_match(/environment == 'production' && .* \|\| '' }}\z/, workflow.fetch(_1)) }
   end
 
-  test "the security policy allows the analytics host only when analytics is on (PLT-13)" do
-    get pricing_path
-    assert_no_match "stats.example.com", response.headers["Content-Security-Policy"]
+  test "browsers are never told where Plausible is, and the security policy lets nothing of it in" do
     with_analytics do
       get pricing_path
-      policy = response.headers["Content-Security-Policy"]
-      assert_match %r{script-src 'self' https://stats\.example\.com}, policy
-      assert_match %r{connect-src 'self' https://stats\.example\.com}, policy
+      assert_no_match(/plausible/i, response.headers["Content-Security-Policy"] + response.body)
     end
   end
 
-  test "when configured, the script is on marketing pages only, never the staff app or client pages" do
+  test "when configured, only marketing pages and sign-up report their views, never the staff app or client pages" do
     with_analytics do
       get pricing_path
-      assert_select "meta[name=analytics-script][content='https://stats.example.com/js/pa-abc_1.js']"
+      assert_select "meta[name=page-views][content='/page-views']"
       get new_user_registration_path
-      assert_select "meta[name=analytics-script]", 1
+      assert_select "meta[name=page-views]", 1
       invitation = as_business(businesses(:one)) { Invitation.create!(email: "new@example.com", role: "technician", invited_by: users(:one)) }
       get invitation_path(invitation.token)
-      assert_select "meta[name=analytics-script]", false, "no token reaches analytics"
+      assert_select "meta[name=page-views]", false, "no token reaches analytics"
       sign_in users(:one)
       get admin_root_path
-      assert_select "meta[name=analytics-script]", false
+      assert_select "meta[name=page-views]", false
       get edit_user_registration_path
-      assert_select "meta[name=analytics-script]", false
+      assert_select "meta[name=page-views]", false
       business = businesses(:one)
       business.update!(request_form_enabled: true)
       get public_request_path(business.handle)
-      assert_select "meta[name=analytics-script]", false
+      assert_select "meta[name=page-views]", false
     end
   end
 
@@ -101,15 +97,51 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  def report(path, referrer: nil, **options)
+    post page_views_path, params: { path:, referrer: }.to_json, headers: { "Content-Type" => "application/json", "User-Agent" => "Agent/1" }, **options
+    assert_response :no_content
+  end
+
+  test "a page view is passed on with only its page, campaign and the other site it came from" do
+    with_analytics do
+      assert_enqueued_with(job: AnalyticsEventJob, args: [ "pageview", "https://getshadetree.com/pricing?utm_source=flyer", "Agent/1", "127.0.0.1", {}, "https://news.example.com/story" ]) do
+        report "/pricing?email=ana@example.com&utm_source=flyer", referrer: "https://news.example.com/story?user=ana"
+      end
+      [ root_path, "/es/pricing", help_path, legal_path, new_user_registration_path ].each do |path|
+        assert_enqueued_jobs(1, only: AnalyticsEventJob) { report path }
+      end
+      assert_enqueued_with(job: AnalyticsEventJob, args: [ "pageview", "https://getshadetree.com/pricing", "Agent/1", "127.0.0.1", {}, nil ]) do
+        report "/pricing", referrer: "https://getshadetree.com/c/private-token"
+      end
+    end
+  end
+
+  test "anything but one of our public pages is dropped, with the same answer" do
+    with_analytics do
+      assert_no_enqueued_jobs(only: AnalyticsEventJob) do
+        [ admin_root_path, "/admin/clients", "/ops", "/users/edit", "/users/sign_in", "/nowhere", "https://elsewhere.example.com/pricing", "//elsewhere.example.com/pricing", "not an address", "", nil, [ "/pricing" ] ].each { report _1 }
+        [ "", "[]", "nope", "x" * 10_000 ].each { |body| post page_views_path, params: body, headers: { "Content-Type" => "application/json" } }
+        assert_response :no_content
+      end
+    end
+    assert_no_enqueued_jobs(only: AnalyticsEventJob) { report "/pricing" }
+  end
+
+  test "the controllers named for page views are the ones whose pages opt in" do
+    views = Dir[Rails.root.join("app/views/**/*.erb")].select { File.read(_1).match?(/content_for :analytics, "on"/) }
+    folders = views.map { File.dirname(_1).delete_prefix("#{Rails.root}/app/views/").sub("devise/", "users/") }.uniq
+    assert_equal Analytics::PAGES.sort, folders.sort
+  end
+
   test "a failed sign-up sends nothing, and a bare host leaves analytics off" do
     with_analytics do
       assert_no_enqueued_jobs(only: AnalyticsEventJob) do
         post user_registration_path, params: { user: { first_name: "", email: "bad", password: "x", terms_of_service: "1" }, **form_guard_params("sign-up") }
       end
-      ENV["ANALYTICS_SCRIPT"] = "https://elsewhere.example.com/x.js"
-      assert_nil Analytics.script_url, "only a path on our own host"
-      ENV["ANALYTICS_HOST"] = "stats.example.com"
-      assert_not Analytics.enabled?
+      [ "stats.example.com", "https://stats.example.com/path", "file:///etc" ].each do |host|
+        ENV["ANALYTICS_HOST"] = host
+        assert_not Analytics.enabled?, host
+      end
     end
   end
 
@@ -124,6 +156,10 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
       assert_equal "/api/event", sent.path
       assert_equal({ "name" => "Sign-up Completed", "url" => "https://getshadetree.com/app/signed-up", "domain" => "getshadetree.com" }, JSON.parse(sent.body))
       assert_equal "203.0.113.4", sent["X-Plausible-IP"], "X-Forwarded-For loses to Cloudflare's CF-Connecting-IP"
+      replacing_http_start(->(*, **, &block) { block.call(fake) }) do
+        AnalyticsEventJob.perform_now("pageview", "https://getshadetree.com/pricing", "Agent/1", "203.0.113.4", {}, "https://news.example.com/")
+      end
+      assert_equal({ "name" => "pageview", "url" => "https://getshadetree.com/pricing", "domain" => "getshadetree.com", "referrer" => "https://news.example.com/" }, JSON.parse(sent.body))
       # #614: an event from the server alone has no visitor, and carries its few properties.
       replacing_http_start(->(*, **, &block) { block.call(fake) }) do
         AnalyticsEventJob.perform_now("Moved to Free", "https://getshadetree.com/app/moved-to-free", "", "", { "reason" => "trial_ended" })

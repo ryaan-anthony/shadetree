@@ -483,6 +483,7 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
   get "up/jobs" => "health#jobs", as: :job_health_check # PLT-10: for the external uptime check
+  post "page-views" => "page_views#create", as: :page_views # MKT-04
   post "csp-reports" => "csp_reports#create", as: :csp_reports # PLT-13
   post "inbound/support_email", to: "inbound/support_emails#create", as: :inbound_support_email # OPS-05: the Email Worker
   post "inbound/email_events", to: "inbound/email_events#create", as: :inbound_email_events # NTF-05: late bounces (ADR 0028)

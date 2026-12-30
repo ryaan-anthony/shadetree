@@ -1,14 +1,14 @@
 # MKT-04: privacy-respecting analytics with self-hosted Plausible (no cookies, no personal data).
-# Configured by ANALYTICS_HOST (https://stats.example.com), ANALYTICS_DOMAIN (the site as registered
-# there) and ANALYTICS_SCRIPT (the site's own script, /js/pa-….js, from its Site Installation page);
-# only ever on in production.
+# Configured by ANALYTICS_HOST (where our servers reach it, such as http://plausible.internal:8000;
+# visitors never see it) and ANALYTICS_DOMAIN (the site as registered there); only ever on in
+# production. Nothing of Plausible's runs in a page.
 #
-# Page views come from Plausible's script on public marketing pages only (never the staff app
-# or client pages). The funnel's later steps happen in the app, so they're sent from the
-# server: Analytics.track("Business Created", request:). Only the event name and a fixed,
-# id-free address go out, with the visitor's browser and IP, which Plausible uses only to make
-# a daily anonymous ID (it keeps neither). No cookies. Pages opt in to the script with
-# `content_for :analytics, "on"` (public marketing pages and sign-up; never pages with tokens).
+# Page views come from public marketing pages and sign-up only (never the staff app, client pages or
+# pages with tokens): a page opts in with `content_for :analytics, "on"`, app/javascript/analytics.js
+# posts its address to us, and page_view passes it on. The funnel's later steps happen in the app, so
+# they're sent from the server: Analytics.track("Business Created", request:). Both carry the
+# visitor's browser and IP, which Plausible uses only to make a daily anonymous ID (it keeps
+# neither), and no ids. No cookies.
 #
 # #614: activation and trial-to-paid happen away from the visitor's browser (a client's approval,
 # a Stripe webhook, a background job), so those events are sent without a request: no browser or
@@ -41,15 +41,47 @@ module Analytics
     "reason" => %w[trial_ended subscription_ended unpaid comp_ended other]
   }.freeze
 
-  # A full https:// address; anything else leaves analytics off.
-  def self.host = ENV["ANALYTICS_HOST"].to_s.chomp("/").presence&.then { _1.match?(%r{\Ahttps://[^/\s]+\z}) ? _1 : nil }
+  # The controllers whose pages opt in, and the parts of an address's query Plausible reports.
+  PAGES = %w[home pricing about features contact help legal users/registrations].freeze
+  CAMPAIGN = /\A(utm_\w{1,20}|ref|source)\z/
+
+  # An address with no path; anything else leaves analytics off.
+  def self.host = ENV["ANALYTICS_HOST"].to_s.chomp("/").presence&.then { _1.match?(%r{\Ahttps?://[A-Za-z0-9.-]+(:\d{1,5})?\z}) ? _1 : nil }
   def self.domain = ENV["ANALYTICS_DOMAIN"].presence
   # config.x.analytics is false in development and test (config/application.rb); staging runs
   # production's image, so the deploy's own name for the environment decides.
   def self.enabled? = host.present? && domain.present? && Rails.configuration.x.analytics && ENV["APP_ENVIRONMENT"] == "production"
 
-  # The page-view script's address (app/javascript/analytics.js loads it), or nil when it's off.
-  def self.script_url = enabled? && ENV["ANALYTICS_SCRIPT"].to_s.match?(%r{\A/js/[\w.-]+\.js\z}) ? "#{host}#{ENV["ANALYTICS_SCRIPT"]}" : nil
+  # path: as the browser says, so it's checked here: one of our public pages, and only campaign tags
+  # in its query. referrer: another site's address, without its query.
+  def self.page_view(path:, referrer:, request:)
+    return unless enabled?
+
+    uri = URI.parse(path.to_s.first(1000))
+    return unless uri.host.nil? && uri.path.to_s.start_with?("/") && public_page?(uri.path)
+
+    query = Rack::Utils.parse_query(uri.query).select { |key, value| key.match?(CAMPAIGN) && value.is_a?(String) }.transform_values { _1.first(100) }
+    url = "https://#{domain}#{uri.path}#{"?#{query.to_query}" if query.any?}"
+    AnalyticsEventJob.perform_later("pageview", url, request.user_agent.to_s.first(512), request.remote_ip.to_s, {}, other_site(referrer))
+  rescue URI::InvalidURIError, ArgumentError
+    nil # not an address
+  end
+
+  def self.public_page?(path)
+    route = Rails.application.routes.recognize_path(path, method: :get)
+    route[:controller].in?(PAGES) && (route[:controller] != "users/registrations" || route[:action] == "new")
+  rescue ActionController::RoutingError
+    false
+  end
+
+  # Our own pages are left out: one can be a client's private link.
+  def self.other_site(referrer)
+    uri = URI.parse(referrer.to_s.first(1000))
+    "#{uri.scheme}://#{uri.host}#{uri.path}" if uri.is_a?(URI::HTTP) && uri.host.present? && uri.host != domain && !uri.host.end_with?(".#{domain}")
+  rescue URI::InvalidURIError
+    nil
+  end
+  private_class_method :other_site
 
   # The event's properties as strings, after checking the event and each property against
   # EVENTS and PROPS; raises ArgumentError (or KeyError for an unknown event) otherwise.
