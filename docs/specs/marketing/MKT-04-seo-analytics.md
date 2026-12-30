@@ -85,7 +85,7 @@ Part 2 (analytics and speed):
 - The script loads only on pages that opt in (`content_for :analytics`): the marketing pages
   and sign-up, never invitation or account pages (tokens and private paths). The CSP (PLT-13,
   #195) must allow `ANALYTICS_HOST` in `script-src` and `connect-src`; whichever of the two
-  merges second adds it. The privacy policy (MKT-03) describes it.
+  merges second adds it. The privacy policy (MKT-03) describes it from its 2026-12-30 version.
 - Speed: screenshots come with half-size versions (`srcset`), one low-contrast label is fixed.
   Measured on a development server (no compression, unminified): 87–89 performance, 100 for
   accessibility, best practices and SEO; production adds compression (Cloudflare, ADR 0023).

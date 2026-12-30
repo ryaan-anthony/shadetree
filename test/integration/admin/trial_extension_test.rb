@@ -20,7 +20,7 @@ class Admin::TrialExtensionTest < ActionDispatch::IntegrationTest
 
   # The "Trial Extended" events sent to analytics (MKT-04) while the block runs.
   def tracked(&)
-    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com" }
+    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com", "APP_ENVIRONMENT" => "production" }
     env.each { ENV[_1] = _2 }
     Rails.configuration.x.analytics = true
     before = enqueued_jobs.size

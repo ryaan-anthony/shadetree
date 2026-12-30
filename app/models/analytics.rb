@@ -44,8 +44,9 @@ module Analytics
   # A full https:// address; anything else leaves analytics off.
   def self.host = ENV["ANALYTICS_HOST"].to_s.chomp("/").presence&.then { _1.match?(%r{\Ahttps://[^/\s]+\z}) ? _1 : nil }
   def self.domain = ENV["ANALYTICS_DOMAIN"].presence
-  # config.x.analytics is false except in production (config/application.rb).
-  def self.enabled? = host.present? && domain.present? && Rails.configuration.x.analytics
+  # config.x.analytics is false in development and test (config/application.rb); staging runs
+  # production's image, so the deploy's own name for the environment decides.
+  def self.enabled? = host.present? && domain.present? && Rails.configuration.x.analytics && ENV["APP_ENVIRONMENT"] == "production"
 
   # The page-view script's address (app/javascript/analytics.js loads it), or nil when it's off.
   def self.script_url = enabled? && ENV["ANALYTICS_SCRIPT"].to_s.match?(%r{\A/js/[\w.-]+\.js\z}) ? "#{host}#{ENV["ANALYTICS_SCRIPT"]}" : nil

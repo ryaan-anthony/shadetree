@@ -6,7 +6,7 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   def with_analytics(&)
-    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com", "ANALYTICS_SCRIPT" => "/js/pa-abc_1.js" }
+    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com", "ANALYTICS_SCRIPT" => "/js/pa-abc_1.js", "APP_ENVIRONMENT" => "production" }
     env.each { ENV[_1] = _2 }
     Rails.configuration.x.analytics = true
     yield
@@ -32,14 +32,12 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
   end
 
   test "only production has it: staging runs the same image and settings, and stays off" do
-    source = Rails.root.join("config/application.rb").read[/config\.x\.analytics = (.+)$/, 1]
-    { "production" => true, "staging" => false, nil => false }.each do |name, on|
-      env, Rails.env = Rails.env, "production"
-      before, ENV["APP_ENVIRONMENT"] = ENV["APP_ENVIRONMENT"], name
-      assert_equal on, eval(source), name.inspect # rubocop:disable Security/Eval -- the line itself
-    ensure
-      Rails.env = env
-      ENV["APP_ENVIRONMENT"] = before
+    with_analytics do
+      assert Analytics.enabled?
+      [ "staging", nil ].each do |name|
+        ENV["APP_ENVIRONMENT"] = name
+        assert_nil Analytics.script_url, name.inspect
+      end
     end
     workflow = YAML.load_file(Rails.root.join(".github/workflows/deploy.yml"))["jobs"]["deploy"]["env"]
     %w[ANALYTICS_HOST ANALYTICS_DOMAIN ANALYTICS_SCRIPT].each { assert_match(/environment == 'production' && .* \|\| '' }}\z/, workflow.fetch(_1)) }

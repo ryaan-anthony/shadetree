@@ -38,8 +38,8 @@ module Shadetree
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
-    # MKT-04: analytics (Analytics) only in production: not in development, test or on staging.
-    config.x.analytics = !Rails.env.local? && ENV["APP_ENVIRONMENT"] == "production"
+    # MKT-04: analytics never in development or test; Analytics.enabled? leaves staging out too.
+    config.x.analytics = !Rails.env.local?
     # BIL-05: new businesses' trial of a paid plan (TRIAL_DAYS=0 turns it off) and the grace
     # period after a renewal payment fails. Tests start with no trial (config/environments/test.rb).
     config.x.billing.trial_days = Integer(ENV.fetch("TRIAL_DAYS", "14"), 10)
