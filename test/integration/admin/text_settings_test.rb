@@ -127,6 +127,10 @@ class Admin::TextSettingsTest < ActionDispatch::IntegrationTest
     get admin_service_request_path(request)
     assert_select "#request-texts", /and gets them/
     assert_select "#request-texts form", 0
+    assert_in_delta request.created_at, yes.given_at, 1
+    delete admin_client_text_consent_path(@client)
+    get admin_service_request_path(request)
+    assert_select "#request-texts form", 0, "turned off since"
   end
 
   test "a number that isn't on the client yet is said so, and can't be turned on" do

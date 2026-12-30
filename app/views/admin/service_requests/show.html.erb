@@ -55,7 +55,8 @@
                                 elsif TextOptOut.stopped?(number) then ", but this number replied STOP. They can text START."
                                 elsif !texting.numbers.key?(number) then ". Add this number to #{client.display_name} first." 
                                 else "." end %></p>
-          <% if texting.choices.key?(number) %><%= button_to "Turn on texts", admin_client_text_consent_path(client, request: request_record), class: button_classes(:secondary, :sm) %><% end %>
+          <% turned_off = TextConsent.where(client:, number:, ended_reason: "staff", ended_at: request_record.created_at..).exists? %>
+          <% if texting.choices.key?(number) && !turned_off %><%= button_to "Turn on texts", admin_client_text_consent_path(client, request: request_record), class: button_classes(:secondary, :sm) %><% end %>
         </div>
       <% end %>
       <% if request_record.description %>

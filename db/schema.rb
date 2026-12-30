@@ -1948,7 +1948,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.datetime "failed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "any_time", default: false, null: false
+    t.datetime "visit_at"
     t.bigint "sent_by_id"
     t.index ["attempted_at"], name: "index_text_messages_on_attempted_at"
     t.index ["business_id", "attempted_at"], name: "index_text_messages_on_business_id_and_attempted_at"

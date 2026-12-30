@@ -71,13 +71,11 @@ class TextMessage < ApplicationRecord
   def self.queue!(to:, kind:, body:, business: Current.business, client: nil, related: nil, priority: NORMAL, expires_in: EXPIRES_IN, by: nil, visit_at: nil)
     visit_at ||= related.starts_at if related.is_a?(Visit)
     number = TextNumber.normalize(to)
-    text = new(business:, client:, sent_by: by, related:, kind:, body:, priority:, number: number || to.to_s.gsub(/\D/, "").first(20), expires_at: expires_in.from_now)
+    text = new(business:, client:, sent_by: by, visit_at:, related:, kind:, body:, priority:, number: number || to.to_s.gsub(/\D/, "").first(20), expires_at: expires_in.from_now)
     if (reason = number ? text.refusal : "invalid_number")
       text.assign_attributes(status: "not_sent", reason:, failed_at: Time.current)
-    elsif (opens = TextPolicy.hold_until(text))
-      if visit_at&.between?(Time.current, opens) then text.any_time = true
-      else text.assign_attributes(next_attempt_at: opens, expires_at: opens + expires_in) # its time to wait starts then
-      end
+    elsif (opens = TextPolicy.hold_until(text)) # its time to wait starts then
+      text.assign_attributes(next_attempt_at: opens, expires_at: opens + expires_in)
     end
     text.save!
     text

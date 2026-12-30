@@ -41,12 +41,13 @@ module TextPolicy
   end
 
   # When it may go, if that's later: automatic texts keep to the business's hours. What a person just
-  # sent isn't held, nor is news of a visit that begins before the hours do (TextMessage#any_time).
+  # sent isn't held, nor is news of a visit that begins before the hours do.
   def hold_until(text, at: Time.current)
-    return if text.automatic? || text.sent_by_id || text.any_time? || !TextKind.known?(text.kind)
+    return if text.automatic? || text.sent_by_id || !TextKind.known?(text.kind)
 
     from, till = TextHours.for(text.business, TextKind.fetch(text.kind)) || return
-    TextHours.wait_until(at:, zone: zone(text), from:, till:)
+    opens = TextHours.wait_until(at:, zone: zone(text), from:, till:) or return
+    opens unless text.visit_at&.between?(at, opens)
   end
 
   # The clock at the location doing the work.

@@ -37,6 +37,18 @@ class TextConsentTest < ActiveSupport::TestCase
     end
   end
 
+  test "a number and an address changed together are both saved" do
+    as_business(@business) do
+      client = Client.find(@client.id)
+      client.properties.create!(address_line1: "1 Elm St", country: "US")
+      client = Client.find(@client.id)
+      assert client.update(contact_methods_attributes: [ { id: client.contact_methods.sole.id, value: "2155550107" } ],
+                           properties_attributes: [ { id: client.properties.sole.id, address_line1: "2 Oak St" } ])
+      assert_equal [ "2155550107", "2 Oak St" ], Client.find(@client.id).then { [ _1.contact_methods.sole.value, _1.properties.sole.address_line1 ] }
+      assert_not TextConsent.active.exists?
+    end
+  end
+
   test "another client with the same number has to be asked" do
     as_business(@business) do
       other = Client.create!(display_name: "Sam", contact_methods_attributes: [ { kind: "phone", value: "2155550100" } ])

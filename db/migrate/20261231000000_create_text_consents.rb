@@ -32,8 +32,8 @@ class CreateTextConsents < ActiveRecord::Migration[8.1]
     end
     # The words they agreed to on the form, for staff to act on when it isn't recorded by itself.
     add_column :service_requests, :text_wording, :text
-    # News of a visit that begins before the business's hours do: never held for them.
-    add_column :text_messages, :any_time, :boolean, null: false, default: false
+    # When the visit it's about begins: news of one that begins before the hours do isn't held for them.
+    add_column :text_messages, :visit_at, :datetime
     add_reference :text_messages, :sent_by, foreign_key: { to_table: :users, on_delete: :nullify }
     add_index :text_messages, %i[business_id attempted_at]
   end

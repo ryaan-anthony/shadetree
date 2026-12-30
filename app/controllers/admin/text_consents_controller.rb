@@ -11,7 +11,7 @@ class Admin::TextConsentsController < Admin::BaseController
     return back(alert: "Choose how they agreed.") unless asked || TextConsent::ASKED.key?(params[:how])
 
     consent = TextConsent.give!(@client, number: asked ? asked.contact_phone : params[:number], source: "staff", how: asked ? "request_form" : params[:how],
-                                         wording: asked&.text_wording || TextConsent::STAFF_WORDING, by: current_user, service_request: asked)
+                                         wording: asked&.text_wording || TextConsent::STAFF_WORDING, by: current_user, service_request: asked, at: asked&.created_at || Time.current)
     consent ? back(notice: "#{@client.display_name} gets texts now.") : back(alert: "That isn't one of their numbers that can get texts.")
   end
 

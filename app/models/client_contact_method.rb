@@ -17,7 +17,7 @@ class ClientContactMethod < ApplicationRecord
   after_destroy { client&.queue_search_refresh unless destroyed_by_association }
 
   # NTF-07: a yes to texts is for one number. Changed or removed, whoever has it now is asked again.
-  after_update { TextConsent.number_gone!(client, normalized_before_last_save) if saved_change_to_normalized? && !still_theirs?(normalized_before_last_save) }
+  after_update { TextConsent.number_gone!(client, normalized_before_last_save) if saved_change_to_normalized? && kind_before_last_save == "phone" && !still_theirs?(normalized_before_last_save) }
   after_destroy { TextConsent.number_gone!(client, normalized) if phone? && !destroyed_by_association && !still_theirs?(normalized) }
 
   before_validation { self.business ||= client&.business }

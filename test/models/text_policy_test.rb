@@ -126,10 +126,15 @@ class TextPolicyTest < ActiveSupport::TestCase
       held = text("visit_changed", visit_at: Time.utc(2026, 7, 2, 14)) # 10 am
       assert_equal Time.utc(2026, 7, 2, 12), held.next_attempt_at
       early = text("visit_changed", visit_at: Time.utc(2026, 7, 2, 10)) # 6 am
-      assert early.any_time
+      assert_nil early.next_attempt_at
       TextSender.send_next
       assert_equal [ "sent", nil ], outcome(early)
       assert_equal 1, gateway.sent.size
+      travel_to Time.utc(2026, 7, 3, 0, 59) # 8:59 pm, and reached after 9
+      late = text("visit_changed", visit_at: Time.utc(2026, 7, 3, 10))
+      travel 2.minutes
+      TextSender.send_next
+      assert_equal [ "sent", nil ], outcome(late)
     end
   end
 
