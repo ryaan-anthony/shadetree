@@ -212,9 +212,15 @@ class Admin::ConversationsTest < ActionDispatch::IntegrationTest
     visit_on(@business.today)
     get admin_conversation_path(@client)
     assert_select "#text-thread .text-bubble", 1
+    as_business(@business) { TextMessage.find_by!(kind: "invoice_ready").update!(body: "Invoice $145") }
+    receive("Thanks")
+    post search_admin_conversations_path, params: { q: "$145" }
+    assert_select "#conversation_results li", 0
     sign_in users(:one)
     get admin_conversation_path(@client)
-    assert_select "#text-thread .text-bubble", 2
+    assert_select "#text-thread .text-out, #text-thread .text-auto", 2
+    post search_admin_conversations_path, params: { q: "$145" }
+    assert_select "#conversation_results li", 1
   end
 
   test "a block can be undone when the conversation has gone" do

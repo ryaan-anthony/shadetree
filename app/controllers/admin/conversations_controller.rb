@@ -125,7 +125,7 @@ class Admin::ConversationsController < Admin::BaseController
     @query = params[:q].to_s.strip.first(100)
     @tab = params[:tab].presence_in(%w[open done]) || (done ? "done" : "open")
     all = TextConversation.where(client_id: visible.select(:id))
-    all = all.search(@query) if @query.present?
+    all = all.search(@query, money: office?) if @query.present?
     @counts = { "open" => all.open.count, "done" => all.done.count }
     @page = params[:page].to_i.clamp(1, 1000)
     rows = all.public_send(@tab).in_order.includes(:client).limit(@page * PER_PAGE + 1).to_a

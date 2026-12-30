@@ -51,6 +51,8 @@ class TextConversationTest < ActiveSupport::TestCase
     assert_equal [ "unclear", "no_client", nil, nil ], [ text.status, text.reason, text.business_id, text.client_id ]
     [ @one, @two ].each { |business| as_business(business) { assert_equal [ 0, 0 ], [ TextConversation.count, ClientEvent.count ] } }
     assert_not text.hand_over!(@one)
+    text.update_columns(created_at: 31.days.ago)
+    assert_includes IncomingText.prunable, text
     mismatched = IncomingText.new(sender: NUMBER, body: "x", body_digest: "x", received_at: Time.current, status: "received", business: @one, client: texting_client(@two, agreed: false))
     assert_not mismatched.valid?
   end
@@ -98,6 +100,37 @@ class TextConversationTest < ActiveSupport::TestCase
       assert_empty requests
       assert_empty @client.events
     end
+  end
+
+  test "a request someone made from a text stays when the text goes" do
+    texted!(@one)
+    receive("Is my car ready?")
+    as_business(@one) do
+      TextConversation.sole.start_request!(by: users(:one))
+      TextConversation.sole.send_back!
+      assert_equal 1, requests.size
+    end
+  end
+
+  test "a text found late in the gateway's inbox counts as one nobody has seen" do
+    texted!(@one, at: 2.days.ago)
+    seen = receive("Thanks").uid
+    receive("Which day?", received_at: 1.day.ago)
+    as_business(@one) { assert_not TextConversation.sole.done!(seen:) }
+  end
+
+  test "a conversation deleted as a text arrives is started again" do
+    texted!(@one)
+    receive("Hi")
+    gone = conversation
+    as_business(@one) { TextConversation.delete_all }
+    first = true
+    TextConversation.define_singleton_method(:find_by) { |*args, **given| first ? (first = false; gone) : super(*args, **given) }
+    assert_equal "received", receive("Hello?").status
+    TextConversation.singleton_class.remove_method(:find_by)
+    assert conversation.unread?
+  ensure
+    TextConversation.singleton_class.remove_method(:find_by) if TextConversation.singleton_methods(false).include?(:find_by)
   end
 
   test "someone with an approved quote whose work isn't booked has open work" do

@@ -42,7 +42,7 @@ class TextConversation < ApplicationRecord
     # Someone on the team wrote to the client. The text is there whatever became of it. Send pressed
     # twice sends once.
     def write!(client, number:, body:, by:)
-      client.with_lock do
+      client.with_lock("FOR NO KEY UPDATE") do # leaves room for the request or reply their own text may be starting
         next if TextMessage.where(client:, body:, sent_by: by, created_at: SENT_TWICE.ago..).where.not(status: "not_sent").exists?
 
         TextMessage.queue!(to: number, kind: TextKind::REPLY, body:, client:, by:, priority: TextMessage::URGENT).tap do |text|
@@ -53,23 +53,31 @@ class TextConversation < ApplicationRecord
 
     # The client wrote in. Called as the text is stored; #announce does the rest once it is.
     def arrived!(text)
-      conversation = with(text.client, text.number).lock! # not between someone reading it and marking it
+      conversation = lock_for(text) # not between someone reading it and marking it
       conversation.update!(number: text.number, last_text_at: [ conversation.last_text_at, text.received_at ].max,
                            unread_since: conversation.unread_since || Time.current, done_at: nil)
       ClientEvent.record!(text.client, :text_received, subject: text, at: text.received_at)
       conversation
     end
 
-    # Clients by name or details, or by what was said.
-    def search(query)
+    # Clients by name or details, or by what was said. money: as TextThread, so a search can't find
+    # what the thread leaves out.
+    def search(query, money: true)
       like = "%#{sanitize_sql_like(query)}%"
       business_id = Current.business.id
       where(client_id: Client.search(query).select(:id))
         .or(where(client_id: IncomingText.where(business_id:).where("body ILIKE ?", like).select(:client_id)))
-        .or(where(client_id: TextMessage.where("body ILIKE ?", like).select(:client_id)))
+        .or(where(client_id: TextMessage.where.not(kind: money ? [] : TextKind::MONEY).where("body ILIKE ?", like).select(:client_id)))
     end
 
     private
+
+    # Once more if it was deleted meanwhile (its last texts moved or sent back).
+    def lock_for(text, again: true)
+      with(text.client, text.number).lock!
+    rescue ActiveRecord::RecordNotFound
+      again ? lock_for(text, again: false) : raise
+    end
 
     def with(client, number) = find_by(client:) || create_or_find_by!(client:) { _1.assign_attributes(business: client.business, number:, last_text_at: Time.current) }
   end
@@ -78,8 +86,8 @@ class TextConversation < ApplicationRecord
   def done? = done_at.present?
   def read! = with_lock { update!(**READ) if unread? }
 
-  # The newest text from the client: what someone has seen, when they say what to do with it.
-  def newest = incoming.newest_first.pick(:uid)
+  # The last text from the client to reach us (one may be found late): what someone has seen, when they say what to do with it.
+  def newest = incoming.order(id: :desc).pick(:uid)
 
   # False, and nothing done, when the client has written since `seen`.
   def as_seen(seen)
@@ -182,9 +190,9 @@ class TextConversation < ApplicationRecord
     end
   end
 
-  # The requests those texts started go too, unless someone has worked on them.
+  # The requests those texts started go too, unless someone made or worked on them.
   def drop_requests(requests)
-    requests.where(status: "new").find_each do |request|
+    requests.where(status: "new", created_by_id: nil).find_each do |request|
       next if request.quotes.any? || request.jobs.any? || request.notes.any? || request.follow_up
 
       ClientEvent.where(client:, subject: request).delete_all

@@ -42,7 +42,7 @@ class IncomingText < ApplicationRecord
   scope :quarantined, -> { where(status: "quarantined") }
   scope :unclear, -> { where(status: "unclear") }
   scope :for_client, ->(client) { where(business_id: client.business_id, client_id: client.id, status: "received") } # by both: this table isn't scoped to a business
-  scope :prunable, -> { quarantined.where(created_at: ...KEPT_FOR.ago) }
+  scope :prunable, -> { quarantined.or(unclear.where(reason: "no_client")).where(created_at: ...KEPT_FOR.ago) }
 
   # The new record, or nil when we have this text already. gateway_key: from the inbox only.
   def self.receive(sender:, body:, gateway_key: nil, received_at: nil)
