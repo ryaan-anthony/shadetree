@@ -35,6 +35,7 @@ testimonials, blog, newsletter, demo booking, industry pages, and a knowledge ba
 - **R9** Privacy-respecting analytics (no cross-site tracking cookies) measure visits → sign-ups.
 - **R10** Copy is reviewed for plain language; claims are true (no invented metrics or fake
   testimonials).
+- **R11** Text messages are sold as part of the Business plan once the legal pages cover them.
 
 ## Decisions
 
@@ -53,6 +54,7 @@ testimonials, blog, newsletter, demo booking, industry pages, and a knowledge ba
 | [MKT-02](../specs/marketing/MKT-02-contact-leads.md) | Contact form & leads | M5 | NTF-01, PLT-13 |
 | [MKT-03](../specs/marketing/MKT-03-legal-pages.md) | Legal & trust pages | M5 | PLT-05 |
 | [MKT-04](../specs/marketing/MKT-04-seo-analytics.md) | SEO, performance & analytics | M5 | MKT-01 |
+| [MKT-05](../specs/marketing/MKT-05-text-message-launch.md) | Launch text messages on the Business plan | M6 | NTF-09, MKT-01, MKT-03, BIL-01 |
 
 The help center with how-to articles is specified as
 [OPS-06](../specs/operator/OPS-06-help-centre.md), public at `/help`.
