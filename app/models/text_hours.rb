@@ -16,7 +16,8 @@ module TextHours
     return if now >= from && now < till
 
     day = now < from ? local.to_date : local.to_date.next_day
-    zone.local(day.year, day.month, day.day, from / 60, from % 60)
+    opens = zone.local(day.year, day.month, day.day, from / 60, from % 60)
+    opens if opens > at # when the clocks go back, that time has been once already: they've started
   end
 
   # What applies to a kind of text for a business: nil for any time. Marketing kinds keep to 8 to 9

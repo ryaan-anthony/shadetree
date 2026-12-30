@@ -119,16 +119,48 @@ class TextPolicyTest < ActiveSupport::TestCase
     assert_equal Time.utc(2026, 7, 2, 12), opens.(Time.utc(2026, 7, 2, 1), new_york), "9 pm is too late"
   end
 
-  test "news of a visit that begins before the hours do goes now" do
+  test "news of a visit that begins before the hours do goes now, and stays free of them" do
     @business.update!(text_any_time: false)
-    travel_to Time.utc(2026, 7, 2, 3) # 11 pm
-    as_business(@business) do
-      visit = Visit.new(starts_at: Time.utc(2026, 7, 2, 10)) # 6 am
-      message = TextMessage.new(kind: "visit_changed", related: visit, business: @business)
-      assert_nil TextPolicy.hold_until(message)
-      visit.starts_at = Time.utc(2026, 7, 2, 14)
-      assert_equal Time.utc(2026, 7, 2, 12), TextPolicy.hold_until(message)
+    with_text_gateway do |gateway|
+      travel_to Time.utc(2026, 7, 2, 3) # 11 pm
+      held = text("visit_changed", visit_at: Time.utc(2026, 7, 2, 14)) # 10 am
+      assert_equal Time.utc(2026, 7, 2, 12), held.next_attempt_at
+      early = text("visit_changed", visit_at: Time.utc(2026, 7, 2, 10)) # 6 am
+      assert early.any_time
+      TextSender.send_next
+      assert_equal [ "sent", nil ], outcome(early)
+      assert_equal 1, gateway.sent.size
     end
+  end
+
+  test "the night the clocks go back can't hold a text forever" do
+    @business.update!(text_any_time: false, text_hours_from: 90) # from 1:30 am
+    second_pass = Time.utc(2026, 11, 1, 6, 10) # 1:10 am again: 1:30 was already once
+    assert_nil TextHours.wait_until(at: second_pass, zone: @business.time_zone, from: 90, till: 1260)
+    with_text_gateway do |gateway|
+      travel_to Time.utc(2026, 11, 1, 5, 10) # 1:10 am
+      waiting = text
+      travel_to second_pass
+      Timeout.timeout(5) { TextSender.send_next }
+      assert_equal [ "sent", nil ], outcome(waiting)
+      assert_equal 1, gateway.sent.size
+    end
+  end
+
+  test "a text held again keeps only the life it had left" do
+    @business.update!(text_any_time: false)
+    with_text_gateway do
+      travel_to Time.utc(2026, 7, 2, 0, 50) # 8:50 pm
+      short = text(expires_in: 1.hour)
+      travel 20.minutes
+      TextSender.send_next
+      assert_in_delta Time.utc(2026, 7, 2, 12, 40), as_business(@business) { short.reload.expires_at }, 1
+    end
+  end
+
+  test "a yes doesn't outlive the number on the client" do
+    as_business(@business) { ClientContactMethod.where(client: @client).update_all(normalized: "2155550123") } # as if both saved at once
+    assert_equal "no_consent", reason
   end
 
   test "the month's allowance: counted in parts, never our own answers, and it stops everything but answers" do
@@ -158,6 +190,8 @@ class TextPolicyTest < ActiveSupport::TestCase
     assert_equal 1000, TextAllowance.for(@business).limit
     @business.plan.update!(limits: @business.plan.limits.merge("texts" => 500))
     assert_equal 500, @business.reload.entitlements.limit(:texts)
+    @business.plan.update!(limits: @business.plan.limits.merge("texts" => nil))
+    assert_nil @business.reload.entitlements.limit(:texts)
     @business.update!(plan_overrides: { "features" => { "sms" => false } })
     assert_equal 0, @business.reload.entitlements.limit(:texts)
   end
@@ -179,10 +213,15 @@ class TextPolicyTest < ActiveSupport::TestCase
       assert_equal 2, told.call.size
       TextAllowance.notice!(@business)
       assert_equal 2, told.call.size
+      @business.update!(plan_overrides: @business.plan_overrides.deep_merge("limits" => { "texts" => 100 }))
+      TextAllowance.notice!(@business)
+      @business.update!(plan_overrides: @business.plan_overrides.deep_merge("limits" => { "texts" => 5 }))
+      TextAllowance.notice!(@business)
+      assert_equal 3, told.call.size, "a raised allowance that runs out is told again"
       travel_to Time.utc(2026, 8, 10, 16)
       4.times { texted!(@business) }
       TextAllowance.notice!(@business)
-      assert_equal 3, told.call.size
+      assert_equal 4, told.call.size
     end
   end
 end

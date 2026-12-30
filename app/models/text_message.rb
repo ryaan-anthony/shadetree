@@ -4,7 +4,8 @@
 #   TextMessage.queue!(to: "215-555-0100", kind: "visit_reminder", body: "…", related: visit, client:)
 #
 # kind is a TextKind, whose rules TextPolicy applies (plan, consent, hours, allowance). by: the person
-# who pressed Send, if one did.
+# who pressed Send, if one did. visit_at: when the visit it's about begins (for one that moved, the
+# earlier of the old and new times), if not related's own: news of an early visit doesn't wait for the hours.
 #
 # It always returns the record. One that can't go (the number stopped, texts are off) is there as
 # not_sent with its reason, so the caller can fall back to email (NTF-09). The gateway never says a
@@ -62,18 +63,21 @@ class TextMessage < ApplicationRecord
   scope :queued, -> { where(status: "queued") }
   # All that went out, or may have: counted against the day's limit, and what a reply can answer.
   scope :went_out, -> { where(status: %w[sending sent]).or(where(reason: "uncertain")) }
-  scope :from_a_business, -> { where.not(kind: AUTOMATIC) }
+  scope :from_a_business, -> { where.not(kind: AUTOMATIC + [ TEST ]) }
 
   def self.waiting_for(number) = across { unscoped.queued.where(number:) }
   def self.across(&) = Tenancy.across_businesses(reason: "NTF-06: texts share one gateway and number", &)
 
-  def self.queue!(to:, kind:, body:, business: Current.business, client: nil, related: nil, priority: NORMAL, expires_in: EXPIRES_IN, by: nil)
+  def self.queue!(to:, kind:, body:, business: Current.business, client: nil, related: nil, priority: NORMAL, expires_in: EXPIRES_IN, by: nil, visit_at: nil)
+    visit_at ||= related.starts_at if related.is_a?(Visit)
     number = TextNumber.normalize(to)
     text = new(business:, client:, sent_by: by, related:, kind:, body:, priority:, number: number || to.to_s.gsub(/\D/, "").first(20), expires_at: expires_in.from_now)
     if (reason = number ? text.refusal : "invalid_number")
       text.assign_attributes(status: "not_sent", reason:, failed_at: Time.current)
-    elsif (opens = TextPolicy.hold_until(text)) # its time to wait starts then
-      text.assign_attributes(next_attempt_at: opens, expires_at: opens + expires_in)
+    elsif (opens = TextPolicy.hold_until(text))
+      if visit_at&.between?(Time.current, opens) then text.any_time = true
+      else text.assign_attributes(next_attempt_at: opens, expires_at: opens + expires_in) # its time to wait starts then
+      end
     end
     text.save!
     text
@@ -100,10 +104,15 @@ class TextMessage < ApplicationRecord
 
   def sent!(parts: nil)
     finish!(status: "sent", sent_at: Time.current, parts:, reason: nil, error_code: nil)
-    TextAllowance.notice!(business) unless automatic?
+    TextAllowance.notice!(business) if client_id
   end
-  def not_sent!(reason, code: nil) = finish!(status: "not_sent", failed_at: Time.current, reason:, error_code: code)
-  def wait_until!(time) = finish!(next_attempt_at: time, expires_at: [ expires_at, time + EXPIRES_IN ].max)
+
+  def not_sent!(reason, code: nil)
+    finish!(status: "not_sent", failed_at: Time.current, reason:, error_code: code)
+    TextAllowance.notice!(business) if client_id && reason == "uncertain" # it counts: it may have gone
+  end
+
+  def wait_until!(time) = finish!(next_attempt_at: time, expires_at: time + (expires_at - Time.current)) # with the life it had left
   def retry_at!(time, code: nil) = finish!(status: "queued", next_attempt_at: time, error_code: code)
 
   private

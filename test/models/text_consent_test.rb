@@ -48,7 +48,12 @@ class TextConsentTest < ActiveSupport::TestCase
     assert_equal :on, state
     TextOptOut.stop!("2155550100", keyword: "STOP")
     assert_equal :stopped, state
-    TextOptOut.start!("2155550100")
+    as_business(@business) do
+      TextConsent.active.sole.end!("staff")
+      assert_nil TextConsent.give!(@client, number: "2155550100", source: "staff", how: "phone", wording: "Yes"), "only their START undoes a STOP"
+      TextOptOut.start!("2155550100")
+      TextConsent.give!(@client, number: "2155550100", source: "staff", how: "phone", wording: "Yes")
+    end
     assert_equal :on, state
     as_business(@business) { TextConsent.active.sole.end!("staff") }
     assert_equal :not_asked, state
@@ -61,7 +66,7 @@ class TextConsentTest < ActiveSupport::TestCase
     IncomingText.receive(sender: "2155550100", body: "Hello")
     IncomingText.receive(sender: "2155550100", body: "STOP")
     as_business(@business) do
-      TextMessage.update_all(client_id: @client.id)
+      TextMessage.create!(number: "2155550100", kind: "help", body: "Help", status: "sent", attempted_at: Time.current) # ours, on no client
       ClientErasure.new(@client, by: users(:one)).erase!
       assert_equal [ 0, 0 ], [ TextConsent.count, TextMessage.count ]
     end

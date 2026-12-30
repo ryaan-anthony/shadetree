@@ -36,7 +36,7 @@ class RequestSubmission
   validates :timing, inclusion: { in: ServiceRequest::TIMINGS }, allow_blank: true
   validate :email_or_phone
   validate :phone_is_a_phone_number
-  validate { errors.add(:phone, "Add a phone number to get texts, or untick the box.") if text_consent && phone.blank? && asks_about_texts? }
+  validate { errors.add(:phone, "Add a phone number to get texts, or uncheck the box.") if text_consent && phone.blank? && asks_about_texts? }
   validate :something_to_quote
   validate :photos_are_allowed
   validate { errors.add(:location, "Choose one of the locations listed.") if location.present? && chosen_location.nil? }
@@ -69,7 +69,7 @@ class RequestSubmission
                                    contact_name: name, contact_email: email, contact_phone: phone, matched_existing_client: matched.present?)
       fitting_photos.each { request.photos.attach(_1) }
       request.save!
-      agree_to_texts(client, request)
+      agree_to_texts(client, request, matched: matched.present?)
       ServiceRequestEvent.record!(request, :photos_left_out, by: nil, count: photos_left_out.size) if photos_left_out.any?
       request
     end
@@ -88,12 +88,13 @@ class RequestSubmission
 
   private
 
-  # Only for a number the client already has or was just given here: someone who knows a client's
-  # email can't have another phone texted about them.
-  def agree_to_texts(client, request)
-    return unless text_consent && phone.present? && asks_about_texts?
+  # A new client's yes is recorded with their number. For a client we had already, a stranger could be
+  # typing (anyone can know a phone number), so the request says they asked and staff turn texts on.
+  def agree_to_texts(client, request, matched:)
+    return unless text_consent && asks_about_texts?
 
-    TextConsent.give!(client, number: phone, source: "request_form", wording: TextConsent.form_wording(business), service_request: request)
+    request.update!(text_wording: TextConsent.form_wording(business))
+    TextConsent.give!(client, number: phone, source: "request_form", wording: request.text_wording, service_request: request) unless matched
   end
 
   # #625: the cleaned photos that fit what's left of the storage, in the order sent, counted

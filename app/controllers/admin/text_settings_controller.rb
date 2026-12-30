@@ -4,6 +4,7 @@ class Admin::TextSettingsController < Admin::BaseController
   impersonation :allowed # OPS-03
   requires_permission :business_settings
   before_action { @business = current_business }
+  before_action { raise ActionController::RoutingError, "Not Found" unless TextPolicy.offered?(@business) } # not on sale yet
 
   def show = load_page
 

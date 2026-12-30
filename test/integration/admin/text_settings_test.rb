@@ -15,6 +15,10 @@ class Admin::TextSettingsTest < ActionDispatch::IntegrationTest
     sign_in users(:one)
     get admin_message_templates_path
     assert_select "#settings-nav a", text: "Text messages", count: 0
+    get admin_text_settings_path
+    assert_response :not_found
+    get settings_admin_notifications_path
+    assert_no_match "Texts running out", response.body
     plans(:pro).update!(public: true, features: plans(:pro).features.merge("sms" => true))
     get admin_text_settings_path
     assert_select "#texts-upsell", /Part of the .* plan/
@@ -39,6 +43,8 @@ class Admin::TextSettingsTest < ActionDispatch::IntegrationTest
     assert_equal [ 420, false, true, true ], [ @business.text_hours_from, *%w[visit_reminder payment_receipt visit_booked].map { TextKind.fetch(_1).on?(@business) } ]
     settings(text_hours_from: 1260, text_hours_until: 480)
     assert_response :unprocessable_content
+    settings(text_hours_from: 1260, text_hours_until: 480, text_any_time: "1")
+    assert_redirected_to admin_text_settings_path
     settings(text_hours_from: 481)
     assert_response :unprocessable_content
   end
@@ -102,12 +108,47 @@ class Admin::TextSettingsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
-  test "a yes typed with a client's email doesn't reach another phone" do
+  test "for a client we had already, the form changes nothing: staff turn texts on from the request" do
+    allow_texts!(@business)
+    as_business(@business) do
+      @client.contact_methods.create!(kind: "phone", value: "(215) 555-0102")
+      TextConsent.give!(@client, number: "2155550100", source: "staff", how: "phone", wording: "Yes")
+    end
+    ask(text_consent: "1", phone: "215-555-0102") # anyone can know a phone number
+    assert_equal [ "2155550100" ], consents.map(&:number)
+
+    request = as_business(@business) { ServiceRequest.last }
+    sign_in users(:one)
+    get admin_service_request_path(request)
+    assert_select "#request-texts", /Asked for texts/
+    post admin_client_text_consent_path(@client, request:)
+    yes = consents.sole
+    assert_equal [ "2155550102", "On your request form", TextConsent.form_wording(@business), users(:one) ], [ yes.number, yes.given_label, yes.wording, yes.recorded_by ]
+    get admin_service_request_path(request)
+    assert_select "#request-texts", /and gets them/
+    assert_select "#request-texts form", 0
+  end
+
+  test "a number that isn't on the client yet is said so, and can't be turned on" do
     allow_texts!(@business)
     as_business(@business) { @client.contact_methods.create!(kind: "email", value: "maria@example.com") }
     ask(text_consent: "1", email: "maria@example.com", phone: "215-555-0199")
-    assert_response :redirect
     assert_empty consents
+    request = as_business(@business) { ServiceRequest.last }
+    sign_in users(:one)
+    get admin_service_request_path(request)
+    assert_select "#request-texts", /Add this number to/
+    post admin_client_text_consent_path(@client, request:)
+    assert_empty consents
+  end
+
+  test "the plan page says how many texts are used, and never calls 1,000 unlimited" do
+    allow_texts!(@business)
+    plans(:business).update!(public: true, features: plans(:business).features.merge("sms" => true))
+    sign_in users(:one)
+    get admin_plan_path
+    assert_select "#plan-texts", /0 of 1,000 texts/
+    assert_no_match(/Unlimited<\/strong> texts/, response.body)
   end
 
   test "the form doesn't ask for a business without texts" do

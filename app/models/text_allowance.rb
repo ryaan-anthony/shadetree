@@ -31,19 +31,22 @@ class TextAllowance
     used_up? ? 100 : (used * 100 >= limit * WARN_AT ? WARN_AT : 0)
   end
 
-  # After a text went: tells the owners the first time it reaches each level.
+  # After a text went: tells the owners the first time it reaches each level in a period. A raised
+  # allowance lowers the level, so they hear again when that one runs out.
   def self.notice!(business)
     allowance = self.for(business)
-    level = allowance.level
-    return if level.zero?
-
-    starts = allowance.period.starts_at
-    told = Business.where(id: business.id).where("text_notice_period IS DISTINCT FROM ? OR text_notice_level < ?", starts, level)
-                   .update_all(text_notice_period: starts, text_notice_level: level)
-    return if told.zero?
+    level, starts = allowance.level, allowance.period.starts_at
+    told = Business.transaction do
+      row = Business.lock.find(business.id)
+      before = row.text_notice_period == starts ? row.text_notice_level : 0
+      row.update_columns(text_notice_period: starts, text_notice_level: level) if before != level || row.text_notice_period != starts
+      level > before
+    end
+    return unless told
 
     resets = I18n.l(allowance.resets_on, format: "%b %-d")
-    title = level == 100 ? "You've used all your texts until #{resets}" : "You've used #{allowance.used} of your #{allowance.limit} texts"
+    count = ->(number) { ActiveSupport::NumberHelper.number_to_delimited(number) }
+    title = level == 100 ? "You've used all your texts until #{resets}" : "You've used #{count.(allowance.used)} of your #{count.(allowance.limit)} texts"
     body = level == 100 ? "Clients still get emails, and you can still answer anyone who texts you." : "They reset on #{resets}. After the last one, clients get emails only."
     NotificationType.deliver("text_allowance", business:, title:, body:, path: Rails.application.routes.url_helpers.admin_text_settings_path)
   end

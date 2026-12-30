@@ -301,7 +301,7 @@ class Business < ApplicationRecord
 
   # NTF-07: Settings → Text messages: which kinds go out, and when (minutes after midnight).
   validates :text_hours_from, :text_hours_until, inclusion: { in: TextHours::CHOICES }
-  validate { errors.add(:text_hours_until, "must be later than the start") if text_hours_from.to_i >= text_hours_until.to_i }
+  validate { errors.add(:text_hours_until, "has to be later than From") if !text_any_time? && text_hours_from.to_i >= text_hours_until.to_i }
 
   # PAY-02 (#492): how clients can pay other than online (check, cash, bank transfer), in the
   # owner's words, beside what's due on the invoice page and PDF.

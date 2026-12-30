@@ -31,7 +31,8 @@ module TextPolicy
   end
 
   def agreed?(text)
-    TextConsent.active.exists?(client_id: text.client_id, number: text.number) || answering?(text, CONVERSATION)
+    theirs = ClientContactMethod.exists?(client_id: text.client_id, kind: "phone", normalized: text.number)
+    theirs && (TextConsent.active.exists?(client_id: text.client_id, number: text.number) || answering?(text, CONVERSATION))
   end
 
   # A person's reply to someone who texted this business from this number lately.
@@ -40,14 +41,12 @@ module TextPolicy
   end
 
   # When it may go, if that's later: automatic texts keep to the business's hours. What a person just
-  # sent isn't held, nor is news of a visit that begins before the hours do.
+  # sent isn't held, nor is news of a visit that begins before the hours do (TextMessage#any_time).
   def hold_until(text, at: Time.current)
-    return if text.automatic? || text.sent_by_id || !TextKind.known?(text.kind)
+    return if text.automatic? || text.sent_by_id || text.any_time? || !TextKind.known?(text.kind)
 
     from, till = TextHours.for(text.business, TextKind.fetch(text.kind)) || return
-    opens = TextHours.wait_until(at:, zone: zone(text), from:, till:) or return
-    visit = text.related if text.related.is_a?(Visit)
-    opens unless visit&.starts_at && visit.starts_at.between?(at, opens)
+    TextHours.wait_until(at:, zone: zone(text), from:, till:)
   end
 
   # The clock at the location doing the work.

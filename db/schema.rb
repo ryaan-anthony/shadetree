@@ -718,7 +718,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.index ["sender", "body_digest", "created_at"], name: "index_incoming_texts_on_sender_and_body_digest_and_created_at"
     t.index ["status", "received_at"], name: "index_incoming_texts_on_status_and_received_at"
     t.index ["uid"], name: "index_incoming_texts_on_uid", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['received'::character varying::text, 'command'::character varying::text, 'unclear'::character varying::text, 'quarantined'::character varying::text])", name: "incoming_texts_status"
+    t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'command'::character varying, 'unclear'::character varying, 'quarantined'::character varying]::text[])", name: "incoming_texts_status"
   end
 
   create_table "industry_presets", force: :cascade do |t|
@@ -1748,6 +1748,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.bigint "created_by_id"
     t.bigint "location_id", null: false
     t.string "number", null: false
+    t.text "text_wording"
     t.index ["business_id", "location_id"], name: "index_service_requests_on_business_id_and_location_id"
     t.index ["business_id", "number"], name: "index_service_requests_on_business_id_and_number", unique: true
     t.index ["business_id", "status", "created_at"], name: "idx_on_business_id_status_created_at_f13f5269d8"
@@ -1947,6 +1948,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.datetime "failed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "any_time", default: false, null: false
     t.bigint "sent_by_id"
     t.index ["attempted_at"], name: "index_text_messages_on_attempted_at"
     t.index ["business_id", "attempted_at"], name: "index_text_messages_on_business_id_and_attempted_at"
@@ -1957,7 +1959,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.index ["priority", "id"], name: "index_text_messages_on_queue", where: "((status)::text = 'queued'::text)"
     t.index ["related_type", "related_id"], name: "index_text_messages_on_related"
     t.index ["sent_by_id"], name: "index_text_messages_on_sent_by_id"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'sending'::character varying::text, 'sent'::character varying::text, 'not_sent'::character varying::text])", name: "text_messages_status"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sending'::character varying, 'sent'::character varying, 'not_sent'::character varying]::text[])", name: "text_messages_status"
   end
 
   create_table "text_opt_outs", force: :cascade do |t|

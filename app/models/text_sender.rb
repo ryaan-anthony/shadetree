@@ -56,7 +56,9 @@ class TextSender
   # First by priority, then oldest. Those that can't go any more (a STOP, a switch) are closed on the way.
   def next_sendable
     due = texts.queued.where("next_attempt_at IS NULL OR next_attempt_at <= ?", Time.current).order(:priority, :id)
-    while (text = due.limit(1).to_a.first) # a new query each time: a relation remembers its first
+    seen = [] # one look at each, whatever happens to it
+    while (text = due.where.not(id: seen).limit(1).to_a.first) # a new query each time: a relation remembers its first
+      seen << text.id
       if (reason = text.refusal) then text.not_sent!(reason)
       elsif (opens = TextPolicy.hold_until(text)) then text.wait_until!(opens) # it waited past the hours
       else return text

@@ -13,7 +13,7 @@
         <div class="grid gap-2 py-2 sm:grid-cols-3 sm:items-end" id="override-limit-<%= key %>">
           <p class="text-sm text-ink sm:pb-2"><%= label %></p>
           <div class="field"><label class="sr-only" for="limits_<%= key %>_mode"><%= label %></label>
-            <%= select_tag "limits[#{key}][mode]", options_for_select([ [ "#{plan.name}'s (#{key == "texts" ? plan.limits.fetch(key, Plan::TEXTS) : plan.limits[key] || "unlimited"})", "" ], [ "Custom", "custom" ], [ "Unlimited", "unlimited" ] ], mode), class: "select", id: "limits_#{key}_mode" %></div>
+            <%= select_tag "limits[#{key}][mode]", options_for_select([ [ "#{plan.name}'s (#{plan.limit(key) || "unlimited"})", "" ], [ "Custom", "custom" ], [ "Unlimited", "unlimited" ] ], mode), class: "select", id: "limits_#{key}_mode" %></div>
           <div class="field"><label class="sr-only" for="limits_<%= key %>_value"><%= label %>, custom</label><%= number_field_tag "limits[#{key}][value]", (set[key] if mode == "custom"), min: 0, class: "input", id: "limits_#{key}_value", placeholder: "Custom limit" %></div>
         </div>
       <% end %>

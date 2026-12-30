@@ -38,9 +38,7 @@ class Entitlements
 
     overrides = business.plan_overrides.fetch("limits", {})
     return 0 if key == "texts" && !feature?(:sms, plan:) # NTF-07: never "unlimited" for a plan without them
-    return overrides[key] if overrides.key?(key)
-
-    key == "texts" ? plan.limits.fetch(key, Plan::TEXTS) : plan.limits[key]
+    overrides.key?(key) ? overrides[key] : plan.limit(key)
   end
 
   def unlimited?(key) = limit(key).nil?

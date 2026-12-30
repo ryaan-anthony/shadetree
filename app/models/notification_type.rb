@@ -117,7 +117,7 @@ class NotificationType
 
   # The types a member can receive, for their settings.
   # The types a member chooses emails for on Email settings.
-  def self.for(membership) = ALL.values.select { _1.settable && allowed?(membership, _1) }
+  def self.for(membership) = ALL.values.select { _1.settable && allowed?(membership, _1) && (_1.kind != "text_allowance" || TextPolicy.offered?(membership.business)) }
 
   # A type's permission, or any one of several (NTF-04's notices go to office or schedule staff).
   def self.allowed?(membership, type) = Array(type.permission).any? { membership.can?(_1) }

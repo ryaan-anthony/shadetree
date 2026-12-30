@@ -7,9 +7,11 @@ class Admin::TextConsentsController < Admin::BaseController
 
   def create
     return back(alert: "Text messages are part of the Business plan.") unless TextPolicy.available?(current_business)
-    return back(alert: "Choose how they agreed.") unless TextConsent::HOW.key?(params[:how])
+    asked = @client.service_requests.where.not(text_wording: nil).find_by_param!(params[:request]) if params[:request].present?
+    return back(alert: "Choose how they agreed.") unless asked || TextConsent::ASKED.key?(params[:how])
 
-    consent = TextConsent.give!(@client, number: params[:number], source: "staff", how: params[:how], wording: TextConsent::STAFF_WORDING, by: current_user)
+    consent = TextConsent.give!(@client, number: asked ? asked.contact_phone : params[:number], source: "staff", how: asked ? "request_form" : params[:how],
+                                         wording: asked&.text_wording || TextConsent::STAFF_WORDING, by: current_user, service_request: asked)
     consent ? back(notice: "#{@client.display_name} gets texts now.") : back(alert: "That isn't one of their numbers that can get texts.")
   end
 

@@ -67,6 +67,9 @@ class Plan < ApplicationRecord
   def monthly_price = Money.new(monthly_price_cents, currency)
   def annual_price = Money.new(annual_price_cents, currency)
   def free? = monthly_price_cents.zero? && annual_price_cents.zero?
+  # nil for unlimited. NTF-07: a plan that doesn't mention texts has TEXTS, not no limit.
+  def limit(key) = key.to_s == "texts" ? limits.fetch("texts", TEXTS) : limits[key.to_s]
+
   # The limits worth listing for it: texts only where there are any.
   def shown_limits = features["sms"] ? LIMITS : LIMITS.except("texts")
 

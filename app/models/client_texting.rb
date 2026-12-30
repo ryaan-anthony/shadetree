@@ -13,6 +13,9 @@ class ClientTexting
 
   def number = consent&.number
 
+  # Those they could be texted at instead, or at first: not one that said STOP.
+  def choices = @choices ||= numbers.except(number).reject { |digits, _| TextOptOut.stopped?(digits) }
+
   def state
     return :no_number if numbers.empty?
     return :stopped if TextOptOut.stopped?(number) || (consent.nil? && numbers.keys.all? { TextOptOut.stopped?(_1) })

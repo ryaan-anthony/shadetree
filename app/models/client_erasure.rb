@@ -245,6 +245,7 @@ class ClientErasure
     shared = ClientContactMethod.where(kind: "phone", normalized: numbers).where.not(client_id: @client.id).pluck(:normalized) # someone else's conversation too
     IncomingText.where(business_id: @client.business_id, number: numbers - shared).delete_all
     @client.text_messages.delete_all(:delete_all)
+    TextMessage.where(client_id: nil, number: numbers - shared).delete_all # our answers to their STOP, START and HELP
     @client.text_consents.delete_all(:delete_all)
     @client.contact_methods.delete_all
     @client.events.delete_all

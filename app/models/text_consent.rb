@@ -9,7 +9,8 @@ class TextConsent < ApplicationRecord
 
   self.filter_attributes += %i[number]
 
-  HOW = { "in_person" => "In person", "phone" => "On the phone", "written" => "In writing" }.freeze
+  HOW = { "in_person" => "In person", "phone" => "On the phone", "written" => "In writing", "request_form" => "On your request form" }.freeze
+  ASKED = HOW.except("request_form").freeze # what staff choose from
   STAFF_WORDING = "The client agreed to get texts about their work, and can reply STOP to end them.".freeze
 
   belongs_to_business_record :client
@@ -34,7 +35,8 @@ class TextConsent < ApplicationRecord
   def self.give!(client, number:, source:, wording:, how: nil, by: nil, service_request: nil)
     number = TextNumber.normalize(number)
     client.with_lock do
-      next unless number && !client.erased? && client.contact_methods.reload.any? { _1.phone? && _1.normalized == number }
+      next if number.nil? || client.erased? || TextOptOut.stopped?(number) # only their START undoes a STOP
+      next unless client.contact_methods.reload.any? { _1.phone? && _1.normalized == number }
 
       current = active.find_by(client:)
       next current if current&.number == number
@@ -45,9 +47,11 @@ class TextConsent < ApplicationRecord
   end
 
   # The number left the client: whoever has it now has to be asked.
-  def self.number_gone!(client, number) = active.where(client:, number:).find_each { _1.end!("number_removed") }
+  def self.number_gone!(client, number)
+    client.with_lock { active.where(client:, number:).find_each { _1.end!("number_removed") } } # not while a yes is being recorded
+  end
 
   def end!(reason, by: nil) = update!(ended_at: Time.current, ended_reason: reason, ended_by: by)
 
-  def given_label = source == "request_form" ? "On your request form" : HOW.fetch(how)
+  def given_label = HOW.fetch(source == "staff" ? how : source)
 end

@@ -4,28 +4,19 @@
 <div class="mt-4 border-t border-line pt-4" id="client-texts">
   <% case texting.state %>
   <% when :on %>
-    <p class="flex flex-wrap items-center gap-2"><%= badge "Texts on", tone: :success %><% if texting.numbers.size > 1 %><span class="text-sm2 text-muted"><%= texting.numbers[texting.number] %></span><% end %></p>
+    <p class="flex flex-wrap items-center gap-2"><%= status_badge(:texting, :on) %><% if texting.numbers.size > 1 %><span class="text-sm2 text-muted"><%= texting.numbers[texting.number] %></span><% end %></p>
     <p class="mt-1 text-sm2 text-muted">Agreed <%= local_date(texting.consent.given_at) %> · <%= texting.consent.given_label %><%= " · #{texting.consent.recorded_by.full_name}" if texting.consent.recorded_by %></p>
     <%= button_to "Turn off", admin_client_text_consent_path(client), method: :delete, class: "#{button_classes(:tertiary, :sm)} mt-2", aria: { label: "Turn off texts to #{client.display_name}" },
-                  form: { data: { turbo_confirm: "Turn off texts to #{client.display_name}? You'd have to ask them again to turn them back on.", turbo_confirm_button: "Turn off" } } %>
+                  form: { data: { turbo_confirm_title: "Turn off texts to #{client.display_name}?", turbo_confirm: "Turn off texts to #{client.display_name}? You'd have to ask them again to turn them back on.", turbo_confirm_button: "Turn off" } } %>
+    <% if texting.choices.any? %><%= render "admin/clients/text_consent_form", client:, choices: texting.choices, summary: "Text another number" %><% end %>
   <% when :stopped %>
-    <p><%= badge "Texts stopped", tone: :warning %></p>
+    <p><%= status_badge(:texting, :stopped) %></p>
     <p class="mt-1 text-sm2 text-muted">They replied STOP. They can text START to get them again.</p>
+    <% if texting.choices.any? %><%= render "admin/clients/text_consent_form", client:, choices: texting.choices, summary: "Text another number" %><% end %>
   <% when :no_number %>
-    <p><%= badge "No texts", tone: :neutral %></p>
+    <p><%= status_badge(:texting, :no_number) %></p>
     <p class="mt-1 text-sm2 text-muted">Add a US or Canadian mobile number to text them.</p>
   <% else %>
-    <details class="group">
-      <summary class="flex cursor-pointer flex-wrap items-center gap-2"><%= badge "Not asked about texts", tone: :neutral %><span class="text-sm2 font-medium text-action group-open:hidden">They agreed</span></summary>
-      <%= form_with url: admin_client_text_consent_path(client), class: "mt-3 space-y-3" do %>
-        <% if texting.numbers.one? %>
-          <%= hidden_field_tag :number, texting.numbers.keys.first, id: nil %>
-        <% else %>
-          <div class="field"><label class="label" for="text_consent_number">Number</label><%= select_tag :number, options_for_select(texting.numbers.map { |number, typed| [ typed, number ] }), class: "select", id: "text_consent_number" %></div>
-        <% end %>
-        <div class="field"><label class="label" for="text_consent_how">How they agreed</label><%= select_tag :how, options_for_select(TextConsent::HOW.invert.to_a), class: "select", id: "text_consent_how" %></div>
-        <%= submit_tag "Turn on texts", class: button_classes(:secondary, :sm), name: nil %>
-      <% end %>
-    </details>
+    <%= render "admin/clients/text_consent_form", client:, choices: texting.choices, summary: "They agreed" do %><%= status_badge(:texting, :not_asked) %><% end %>
   <% end %>
 </div>

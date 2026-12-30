@@ -25,9 +25,11 @@ and can see how many texts it has left this month.
 - [x] Texts are a Business plan feature, for paying businesses: not trials. Other plans see what it is
       and how to get it. After a downgrade nothing sends; history stays readable.
 - [x] A client's phone is texted only with recorded consent: who said yes, when, how, and the wording.
-      It comes from an unticked, optional box on the request form, from staff recording that the client
+      It comes from an unticked, optional box on the request form (a client we already
+      had: staff turn it on from the request, since anyone can type a number), from staff recording that the client
       agreed (and how), or from the client texting the business first (enough to answer them).
-- [x] Changing a number, or giving it to another client, drops its consent. Imports never add consent.
+- [x] Changing or removing a number, or moving it to another client, drops its consent; a couple who share
+      one are each asked. Imports never add consent.
 - [x] Each client shows Texts on, Not asked, or Stopped, and which number is texted when there are several.
 - [x] Settings → Text messages: each kind of text (NTF-09) on or off, and quiet hours.
 - [x] Quiet hours belong to the business: 8 am to 9 pm unless changed, or "Any time" for businesses that
