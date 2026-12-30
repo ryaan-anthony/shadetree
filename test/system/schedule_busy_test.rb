@@ -38,11 +38,8 @@ class ScheduleBusyTest < ApplicationSystemTestCase
 
   test "a visit dropped on Busy time lands there, after the warning that names nobody" do
     visit admin_schedule_path(date: @monday.iso8601)
-    busy = find("#schedule-grid .cal-busy", text: "Busy")
-    # As for visits: drag again while a slow Chrome dropped it, but never while the warning is up.
-    page.document.synchronize(20) do
-      find("#cal-visit-#{@visit.uid}").drag_to(busy) unless page.has_css?("dialog[open]", wait: 0)
-      raise Capybara::ExpectationNotMet, "the drop didn't reach the hour" unless page.has_css?("dialog[open]", text: "has a request follow-up then", wait: 4)
+    drag_until_landed("#cal-visit-#{@visit.uid}", -> { find("#schedule-grid .cal-busy", text: "Busy") }) do |wait|
+      page.has_css?("dialog[open]", text: "has a request follow-up then", wait:)
     end
     within("dialog[open]") do
       assert_selector "h2#confirm-dialog-title", exact_text: "Move this visit anyway?" # PLT-25 (owner, 2026-12-19)

@@ -157,10 +157,28 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
     url = current_url
     warn "[system test] no input reached #{URI(url).path}; loading it again (#{name})"
+    load_afresh(url)
+    flunk "The browser isn't delivering keys (and likely clicks) to #{URI(url).path}" unless input_reaches_page?(3)
+  end
+
+  def load_afresh(url = current_url)
     page.driver.browser.navigate.to("about:blank")
     page.driver.browser.navigate.to(url)
     wait_for_controllers
-    flunk "The browser isn't delivering keys (and likely clicks) to #{URI(url).path}" unless input_reaches_page?(3)
+  end
+
+  # Drags one thing onto another until the block says it landed. The mouse can go unheard as keys
+  # can (above), and then no number of drags on that page lands: each new try is on a fresh page.
+  def drag_until_landed(from, to, wait: 8)
+    3.times do |try|
+      load_afresh if try.positive?
+      execute_script("window.__pressed = false; addEventListener('pointerdown', () => { window.__pressed = true }, { capture: true, once: true })")
+      find(from).drag_to(to.call)
+      return if yield(wait)
+
+      warn "[system test] drag #{try + 1} didn't land; the press #{evaluate_script("window.__pressed") ? "reached" : "never reached"} the page (#{name})"
+    end
+    flunk "the drag never landed"
   end
 
   def input_reaches_page?(seconds)
