@@ -57,7 +57,7 @@
       <%= button_to "Turn texts back on", ops_business_texts_path(@business), method: :patch, params: { paused: "0" }, class: button_classes(:secondary) %>
     <% else %>
       <%= button_to "Turn texts off", ops_business_texts_path(@business), method: :patch, params: { paused: "1" }, class: button_classes(:destructive),
-                    form: { data: { turbo_confirm_title: "Turn texts off for #{@business.name}?", turbo_confirm: "Turn texts off for #{@business.name}? Texts it has waiting aren't sent.", turbo_confirm_button: "Turn off", turbo_confirm_variant: "destructive" } } %>
+                    form: { data: { turbo_confirm_title: "Turn texts off for #{@business.name}?", turbo_confirm: "Turn texts off for #{@business.name}? Texts it has waiting aren't sent.", turbo_confirm_button: "Turn off" } } %>
     <% end %>
   <% end %>
   <%= card title: "Delete the business", subtitle: "Permanently removes all its data and files after #{Ops::DeletionsController::WAITING_PERIOD.in_days.to_i} days. The owner is emailed.", id: "deletion" do %>

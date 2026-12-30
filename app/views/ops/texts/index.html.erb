@@ -5,8 +5,9 @@
     <%= render "status", status: @status %>
     <% if @status.configured? %>
       <p class="mt-3 text-sm2 text-muted" id="texts-checked"><%= @status.last_checked ? safe_join([ "Last reached ", local_time_ago(@status.last_checked), "." ]) : "Not reached in the last day." %></p>
-    <% else %>
-      <p class="mt-3 text-sm2 text-muted" id="texts-missing">Still to add: <%= @status.missing.to_sentence %>. The text messages runbook has each one.</p>
+    <% end %>
+    <% if @status.missing.any? %>
+      <p class="mt-3 text-sm2 text-muted" id="texts-missing">Still to add: <%= @status.missing.to_sentence %><%= " (32 characters or more), so replies are only found every few minutes" if @status.missing == %w[SMS_WEBHOOK_SECRET] %>. The text messages runbook has each one.</p>
     <% end %>
   <% end %>
   <%= card title: "Sending" do %>
@@ -22,7 +23,7 @@
         <%= button_to "Turn texts back on", settings_ops_texts_path, method: :patch, params: { paused: "0" }, class: button_classes(:secondary) %>
       <% else %>
         <%= button_to "Turn texts off for everyone", settings_ops_texts_path, method: :patch, params: { paused: "1" }, class: button_classes(:destructive),
-                      form: { data: { turbo_confirm_title: "Turn texts off for every business?", turbo_confirm: "Turn texts off for every business? Texts waiting to go stay in the queue for up to a day. Replies still arrive.", turbo_confirm_button: "Turn off", turbo_confirm_variant: "destructive" } } %>
+                      form: { data: { turbo_confirm_title: "Turn texts off for every business?", turbo_confirm: "Turn texts off for every business? Texts waiting to go stay in the queue for up to a day. Replies still arrive.", turbo_confirm_button: "Turn off" } } %>
       <% end %>
     </div>
   <% end %>
@@ -42,10 +43,11 @@
           <div class="flex flex-wrap items-end gap-2">
             <% if (choices = @candidates[text.number]) %>
               <% choices.each do |business, at| %>
-                <%= button_to business.name, ops_text_path(text), method: :patch, params: { business: business.uid }, class: button_classes(:secondary, :sm), title: "Last texted them #{l(at, format: :short)}", aria: { label: "Give this text to #{business.name}" } %>
+                <%= button_to ops_text_path(text), method: :patch, params: { business: business.uid }, class: button_classes(:secondary, :sm, extra: "max-w-full"), title: "Last texted them #{l(at, format: :short)}", aria: { label: "Give this text to #{business.name}" },
+                              form: { class: "min-w-0 max-w-full", data: { turbo_confirm_title: "Give this text to #{business.name}?", turbo_confirm: "Give this text to #{business.name}? They'll be able to read it.", turbo_confirm_button: "Give it to them" } } do %><span class="truncate"><%= business.name %></span><% end %>
               <% end %>
             <% elsif text.number %>
-              <%= form_with url: ops_text_path(text), method: :patch, class: "flex items-end gap-2" do %>
+              <%= form_with url: ops_text_path(text), method: :patch, class: "flex items-end gap-2", data: { turbo_confirm_title: "Give this text to that business?", turbo_confirm: "Give this text to that business? They'll be able to read it.", turbo_confirm_button: "Give it to them" } do %>
                 <div class="field"><label class="label" for="business_<%= text.uid %>">Business ID</label><%= text_field_tag :business, nil, class: "input", id: "business_#{text.uid}", required: true, maxlength: 20, autocomplete: "off" %></div>
                 <%= submit_tag "Give to business", class: button_classes(:secondary, :sm), name: nil %>
               <% end %>
@@ -54,6 +56,7 @@
         </li>
       <% end %>
     </ul>
+    <% if @counts[@tab] > @texts.size %><p class="border-t border-line px-5 py-3 text-sm2 text-muted">Showing the newest <%= @texts.size %> of <%= @counts[@tab] %>.</p><% end %>
   <% else %>
     <p class="px-5 py-4 text-sm text-muted"><%= @tab == "unclear" ? "Every reply has found its business." : "Nothing here. Spam and wrong numbers land here, and are deleted after 30 days." %></p>
   <% end %>

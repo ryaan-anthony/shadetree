@@ -132,19 +132,48 @@ class TextMessageTest < ActiveSupport::TestCase
     end
   end
 
-  test "failures in a row raise one alert, without a number or text" do
-    alerts = []
-    reporter = Class.new { define_method(:report) { |error, context:, **| alerts << [ error.message, context.slice(:failures, :code) ] } }.new
+  def alerts
+    found = []
+    reporter = Class.new { define_method(:report) { |error, context:, **| found << [ error.message, context.slice(:failures, :code) ] } }.new
     Rails.error.subscribe(reporter)
-    4.times { TextGatewayHealth.sent(TextGateway::Result.new(outcome: :retry, code: "open_timeout")) }
-    assert_equal [ [ TextGatewayHealth::UNREACHABLE, { failures: 3, code: "open_timeout" } ] ], alerts
-    assert TextGatewayHealth.failing?
-    TextGatewayHealth.sent(TextGateway::Result.new(outcome: :sent))
-    assert_not TextGatewayHealth.failing?
-    3.times { TextGatewayHealth.sent(TextGateway::Result.new(outcome: :refused, code: "http_422")) }
-    assert_equal TextGatewayHealth::REFUSING, alerts.last.first
+    yield
+    found
   ensure
     Rails.error.unsubscribe(reporter)
+  end
+
+  def result(outcome, code = nil) = TextGateway::Result.new(outcome:, code:)
+
+  test "failures in a row raise one alert, without a number or text" do
+    assert_equal([ [ TextGatewayHealth::FAILING, { failures: 3, code: "http_403" } ] ], alerts { 4.times { TextGatewayHealth.sent(result(:retry, "http_403")) } })
+    assert TextGatewayHealth.failing?
+    TextGatewayHealth.sent(result(:sent))
+    assert_not TextGatewayHealth.failing?
+    assert_equal [ TextGatewayHealth::REFUSING ], alerts { 3.times { TextGatewayHealth.sent(result(:refused, "http_422")) } }.map(&:first)
+  end
+
+  test "an inbox that can be read doesn't hide sending that fails" do
+    found = alerts do
+      3.times do
+        TextGatewayHealth.sent(result(:retry, "http_403"))
+        TextGatewayHealth.checked
+      end
+    end
+    assert_equal [ TextGatewayHealth::FAILING ], found.map(&:first)
+    assert_equal [ TextGatewayHealth::UNREACHABLE ], alerts { 3.times { TextGatewayHealth.checked("open_timeout") } }.map(&:first)
+  end
+
+  test "settings that can't be right hold a text, and say so" do
+    with_text_gateway do
+      text = queue_text
+      original = TextGateway.method(:adapter)
+      TextGateway.define_singleton_method(:adapter) { raise TextGateway::Error, "bad_fingerprint" }
+      found = alerts { 3.times { assert_nil TextSender.send_next } }
+      assert_equal [ TextGatewayHealth::FAILING ], found.map(&:first)
+      assert_equal [ "queued", nil ], outcome(text)
+    ensure
+      TextGateway.define_singleton_method(:adapter, original)
+    end
   end
 
   test "a business sees only its own texts, and inspecting one shows no number or words" do

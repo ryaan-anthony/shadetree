@@ -49,11 +49,11 @@ class TextMessage < ApplicationRecord
   after_create_commit { SendTextsJob.soon if queued? }
 
   scope :queued, -> { where(status: "queued") }
-  # Counted against the day's limit: all that went out, or may have.
+  # All that went out, or may have: counted against the day's limit, and what a reply can answer.
   scope :went_out, -> { where(status: %w[sending sent]).or(where(reason: "uncertain")) }
+  scope :from_a_business, -> { where.not(kind: AUTOMATIC) }
 
   def self.waiting_for(number) = across { unscoped.queued.where(number:) }
-  def self.texted?(number) = across { unscoped.exists?(number:, status: %w[sending sent]) }
   def self.across(&) = Tenancy.across_businesses(reason: "NTF-06: texts share one gateway and number", &)
 
   def self.queue!(to:, kind:, body:, business: Current.business, client: nil, related: nil, priority: NORMAL, expires_in: EXPIRES_IN)

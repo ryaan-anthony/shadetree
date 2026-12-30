@@ -20,11 +20,15 @@ class TextSender
   def self.sent_today = TextMessage.across { TextMessage.unscoped.went_out.where(attempted_at: 24.hours.ago..).count }
 
   def send_next
+    gateway = TextGateway.adapter # before a text is taken: settings that can't be right hold it, not lose it
     picked = pick
     return picked&.seconds if picked.nil? || picked.is_a?(Wait)
 
-    record(picked, TextGateway.adapter.send_text(number: picked.number, body: picked.body))
+    record(picked, gateway.send_text(number: picked.number, body: picked.body))
     wait_for_next
+  rescue TextGateway::Error => error
+    TextGatewayHealth.sent(TextGateway::Result.new(outcome: :retry, code: error.message))
+    nil
   end
 
   private

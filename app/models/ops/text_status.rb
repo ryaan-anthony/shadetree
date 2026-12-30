@@ -18,12 +18,12 @@ class Ops::TextStatus
     @failures ||= across { TextMessage.unscoped.where(status: "not_sent", reason: %w[gateway_down refused uncertain], failed_at: 24.hours.ago..).group(:reason).count }
   end
 
-  def failing? = TextGatewayHealth.failing? || TextGatewayHealth.failing?(TextGatewayHealth::REFUSING)
+  def failing? = TextGatewayHealth.failing?
 
   # The businesses an unclear text could be for: those that texted its number lately, latest first.
   def candidates_for(texts)
     numbers = texts.filter_map(&:number).uniq
-    pairs = across { TextMessage.unscoped.where(number: numbers, attempted_at: IncomingText::REPLY_WINDOW.ago..).group(:number, :business_id).maximum(:attempted_at) }
+    pairs = across { TextMessage.unscoped.went_out.from_a_business.where(number: numbers, attempted_at: IncomingText::REPLY_WINDOW.ago..).group(:number, :business_id).maximum(:attempted_at) }
     businesses = Business.where(id: pairs.keys.map(&:last)).index_by(&:id)
     pairs.sort_by { |_, at| -at.to_f }.group_by { |(number, _), _| number }.transform_values { |rows| rows.map { |(_, id), at| [ businesses[id], at ] } }
   end

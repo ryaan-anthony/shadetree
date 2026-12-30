@@ -27,6 +27,8 @@ class CreateTextMessages < ActiveRecord::Migration[8.1]
       t.index %i[number created_at]
       t.index %i[priority id], where: "status = 'queued'", name: "index_text_messages_on_queue"
       t.index :attempted_at
+      t.index :attempted_at, where: "status = 'sending'", name: "index_text_messages_on_sending"
+      t.index :sent_at
       t.check_constraint "status IN ('queued', 'sending', 'sent', 'not_sent')", name: "text_messages_status"
     end
 
@@ -53,6 +55,7 @@ class CreateTextMessages < ActiveRecord::Migration[8.1]
       t.datetime :handed_over_at
       t.timestamps
       t.index %i[status received_at]
+      t.index :received_at
       t.index %i[sender body_digest created_at]
       t.check_constraint "status IN ('received', 'command', 'unclear', 'quarantined')", name: "incoming_texts_status"
     end

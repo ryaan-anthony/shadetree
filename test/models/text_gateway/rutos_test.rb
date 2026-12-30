@@ -98,6 +98,14 @@ class TextGateway::RutosTest < ActiveSupport::TestCase
     assert_equal :retry, send_text.outcome
   end
 
+  test "trouble hanging up after the router took a text doesn't send it again" do
+    finish = Net::HTTP.instance_method(:finish)
+    Net::HTTP.define_method(:finish) { raise IOError, "closed" }
+    assert_equal :sent, send_text(modem: "1-1").outcome
+  ensure
+    Net::HTTP.define_method(:finish, finish)
+  end
+
   test "reads the inbox and removes texts by modem" do
     @answers["/api/messages/status"] = [ 200, { success: true, data: [ { id: "1", modem_id: "2-1", sender: "+12155550100", date: "Wed Dec 30 09:12:01 2026", message: "yes", status: "new" } ] } ]
     @answers["/api/messages/actions/remove_messages"] = [ 200, { success: true } ]
@@ -105,7 +113,10 @@ class TextGateway::RutosTest < ActiveSupport::TestCase
     assert_equal [ "2-1|1", "+12155550100", "yes" ], [ text.id, text.sender, text.body ]
     gateway.remove([ text.id ])
     assert_equal({ "data" => { "modem_id" => "2-1", "sms_id" => [ "1" ] } }, @requests.find { _1.first.end_with?("remove_messages") }.last)
-    @answers["/api/messages/status"] = [ 403, { success: false } ]
-    assert_equal "http_403", assert_raises(TextGateway::Error) { gateway.inbox }.message
+    assert_equal Time.utc(2026, 12, 30, 9, 12, 1), text.received_at
+    { [ 403, { success: false } ] => "http_403", [ 200, { success: true, data: { a: 1 } } ] => "inbox_unreadable" }.each do |answer, message|
+      @answers["/api/messages/status"] = answer
+      assert_equal message, assert_raises(TextGateway::Error) { gateway.inbox }.message
+    end
   end
 end

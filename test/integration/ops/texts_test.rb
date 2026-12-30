@@ -21,6 +21,7 @@ class Ops::TextsTest < ActionDispatch::IntegrationTest
     sign_in_operator
     get ops_texts_path
     assert_select "#text-status", /Not set up/
+    assert_select "#texts-missing", /SMS_GATEWAY_URL/
     with_text_gateway do
       texted!(@one)
       queue_text(to: "2155550101")

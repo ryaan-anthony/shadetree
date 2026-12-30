@@ -38,11 +38,11 @@ module TextGateway
   def configured?
     return test_adapter.present? if Rails.env.test?
 
-    !Rails.env.development? && missing.empty?
+    !Rails.env.development? && REQUIRED.all? { ENV[_1].present? }
   end
 
   # The settings still to add, for the console.
-  def missing = REQUIRED.reject { ENV[_1].present? }
+  def missing = REQUIRED.reject { ENV[_1].present? } + (webhook_secret ? [] : [ "SMS_WEBHOOK_SECRET" ])
 
   def webhook_secret = ENV["SMS_WEBHOOK_SECRET"].presence&.then { _1 if _1.length >= SECRET_MIN_LENGTH }
 

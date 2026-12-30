@@ -44,15 +44,38 @@ class IncomingTextTest < ActiveSupport::TestCase
     end
   end
 
-  test "nobody is answered automatically more than once an hour" do
+  test "nobody gets the same automatic answer more than once an hour, and a STOP is always confirmed" do
     with_text_gateway do
       texted!(@one)
       3.times { |n| receive("HELP" + "!" * n) }
-      assert_equal [ "help" ], answers
+      receive("STOP")
+      assert_equal %w[help stop_confirmation], answers
+      3.times { receive("START") && receive("STOP") } # two robots
+      assert_equal %w[help stop_confirmation start_confirmation], answers
       travel 61.minutes
       receive("help")
-      assert_equal %w[help help], answers
+      assert_equal 4, answers.size
     end
+  end
+
+  test "a START sent before the STOP, but found after it, doesn't undo it" do
+    freeze_time
+    receive("STOP")
+    receive("START", gateway_key: "a", received_at: 10.minutes.ago)
+    assert TextOptOut.stopped?(NUMBER)
+    travel 5.minutes
+    receive("STOP") # again, so a START from in between doesn't count either
+    receive("START", gateway_key: "b", received_at: 2.minutes.ago)
+    assert TextOptOut.stopped?(NUMBER)
+    travel 3.minutes
+    receive("START")
+    assert_not TextOptOut.stopped?(NUMBER)
+  end
+
+  test "a reply to a text that may have gone out is a reply" do
+    texted!(@one).then { |text| Tenancy.with_business(@one) { text.update!(status: "not_sent", reason: "uncertain") } }
+    assert_equal @one, receive("Yes, that works").business
+    assert_equal "never_texted", receive("hi", sender: "2155550133").reason
   end
 
   test "a STOP from a number nobody has texted counts, and gets no answer" do
@@ -113,6 +136,15 @@ class IncomingTextTest < ActiveSupport::TestCase
     assert_nil receive("yes"), "the webhook's copy, late"
     assert receive("yes")
     assert_equal 4, IncomingText.count
+  end
+
+  test "a text the webhook brought isn't stored again when the inbox is read days later" do
+    texted!(@one)
+    sent = Time.current
+    assert receive("yes")
+    travel 3.days
+    assert_nil receive("yes", gateway_key: "a", received_at: sent + 1.minute)
+    assert receive("yes", gateway_key: "b", received_at: Time.current)
   end
 
   test "a bad encoding or an endless text can't break it" do

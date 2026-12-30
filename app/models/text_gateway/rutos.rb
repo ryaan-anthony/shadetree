@@ -33,7 +33,6 @@ class TextGateway::Rutos
       payload = { data: { number: TextNumber.e164(number), message: body, modem: modem } }
       handed_over = true
       status, data = post("/api/messages/actions/send", payload)
-      handed_over = false
       sent_result(status, data)
     end
   rescue *LOST_ERRORS, *CONNECT_ERRORS => error
@@ -42,11 +41,14 @@ class TextGateway::Rutos
     TextGateway::Result.new(outcome: :retry, code: error.message)
   end
 
-  # What the SIM and router hold. The router reuses ids once a text is deleted, so the key has its date too.
+  # What the SIM and router hold. Its dates have no zone: the router is set to UTC (the runbook). The router reuses ids once a text is deleted, so the key has its date too.
   def inbox
     reach do
       session do
-        Array(checked(get("/api/messages/status"))["data"]).flat_map { _1["messages"] || [ _1 ] }.filter_map { received(_1) }
+        texts = checked(get("/api/messages/status"))["data"]
+        raise TextGateway::Error, "inbox_unreadable" unless texts.is_a?(Array) && texts.all?(Hash)
+
+        texts.filter_map { received(_1) }
       end
     end
   end
@@ -80,8 +82,15 @@ class TextGateway::Rutos
     yield
   ensure
     sign_out
-    http&.finish if http&.started?
+    close(http)
     @http = @token = nil
+  end
+
+  # What it was asked is answered by now: trouble hanging up changes nothing.
+  def close(http)
+    http.finish if http&.started?
+  rescue *LOST_ERRORS
+    nil
   end
 
   def connection
@@ -156,7 +165,7 @@ class TextGateway::Rutos
   end
 
   def time(value)
-    Time.zone.parse(value.to_s)
+    ActiveSupport::TimeZone["UTC"].parse(value.to_s)
   rescue ArgumentError
     nil
   end

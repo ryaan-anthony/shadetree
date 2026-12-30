@@ -19,6 +19,9 @@ class Inbound::TextsTest < ActionDispatch::IntegrationTest
       deliver(message: "¿Mañana?", as: :json)
       assert_response :no_content
       assert_equal "¿Mañana?", IncomingText.order(:id).last.body
+      post inbound_texts_path, params: "sender=+12155550100&message=Está bien&secret=#{SECRET}", headers: { "CONTENT_TYPE" => "application/x-www-form-urlencoded" }
+      assert_response :no_content
+      assert_equal "Está bien", IncomingText.order(:id).last.body, "a router that doesn't encode accents"
     end
   end
 

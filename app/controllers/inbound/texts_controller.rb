@@ -37,7 +37,7 @@ module Inbound
     private
 
     def parse(body)
-      fields = request.media_type == "application/json" ? JSON.parse(body) : URI.decode_www_form(body).to_h
+      fields = request.media_type == "application/json" ? JSON.parse(body) : URI.decode_www_form(body.b.gsub(/[^\x00-\x7F]/n) { format("%%%02X", _1.ord) }).to_h # accents may come as they are
       fields.is_a?(Hash) ? fields : {}
     rescue JSON::ParserError, ArgumentError
       {}

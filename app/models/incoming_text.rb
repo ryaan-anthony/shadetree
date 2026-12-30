@@ -18,6 +18,8 @@ class IncomingText < ApplicationRecord
   REPLY_WINDOW = 90.days  # a reply is to the business that last texted, this long
   UNCLEAR_WINDOW = 3.days # unless another did too, this recently
   SAME_WITHIN = 1.day     # the webhook's copy and the inbox's of one text
+  NEAR = 10.minutes       # or their times are this close, however late the inbox is read
+  WEBHOOK_LATE = 2.minutes # the webhook's copy, when the inbox was read first
   AUTO_REPLY_EVERY = 1.hour
   LOCK = 7_306_002
   REASONS = { "not_a_number" => "Not a phone number", "never_texted" => "No business has texted this number" }.freeze
@@ -42,7 +44,7 @@ class IncomingText < ApplicationRecord
     TextMessage.across do
       transaction do
         connection.execute("SELECT pg_advisory_xact_lock(#{LOCK})")
-        next if already_have?(sender, digest(body), gateway_key)
+        next if already_have?(sender, digest(body), gateway_key, received_at)
 
         new(sender: TextNumber.normalize(sender) || sender, number: TextNumber.normalize(sender), body:, body_digest: digest(body), gateway_key:, webhook_seen: gateway_key.nil?,
             received_at: received_at&.clamp(KEPT_FOR.ago, Time.current) || Time.current).tap(&:sort!)
@@ -77,11 +79,13 @@ class IncomingText < ApplicationRecord
 
     # One text comes twice, in either order: by webhook, and from the inbox with a key. Each copy
     # is matched to one record only, so a client who writes "yes" twice is heard twice.
-    def already_have?(sender, body_digest, gateway_key)
+    def already_have?(sender, body_digest, gateway_key, received_at)
       return true if gateway_key && exists?(gateway_key:)
 
-      same = where(sender: TextNumber.normalize(sender) || sender, body_digest:, created_at: SAME_WITHIN.ago..).order(:id)
-      twin = gateway_key ? same.find_by(gateway_key: nil) : same.find_by(webhook_seen: false)
+      same = where(sender: TextNumber.normalize(sender) || sender, body_digest:).order(:id)
+      recent = same.where(created_at: SAME_WITHIN.ago..)
+      same = received_at ? recent.or(same.where(received_at: (received_at - NEAR)..(received_at + NEAR))) : recent
+      twin = gateway_key ? same.find_by(gateway_key: nil) : same.find_by(webhook_seen: false, created_at: WEBHOOK_LATE.ago..)
       twin&.update!(gateway_key: gateway_key || twin.gateway_key, webhook_seen: true)
       twin.present?
     end
@@ -90,7 +94,7 @@ class IncomingText < ApplicationRecord
   private
 
   def route
-    latest = TextMessage.unscoped.where(number:, status: %w[sending sent]).where.not(kind: TextMessage::AUTOMATIC).where(attempted_at: REPLY_WINDOW.ago..)
+    latest = TextMessage.unscoped.went_out.from_a_business.where(number:).where(attempted_at: REPLY_WINDOW.ago..)
                         .group(:business_id).maximum(:attempted_at).sort_by { -_2.to_f }
     return assign_attributes(status: "quarantined", reason: "never_texted") if latest.empty?
     return self.status = "unclear" if latest.count { _2 > UNCLEAR_WINDOW.ago } > 1
@@ -100,19 +104,19 @@ class IncomingText < ApplicationRecord
 
   def obey(command)
     case command
-    when :stop then answer("stop_confirmation") if TextOptOut.stop!(number, keyword: body.first(50))
-    when :start then answer("start_confirmation") if TextOptOut.start!(number)
+    when :stop then answer("stop_confirmation") if TextOptOut.stop!(number, keyword: body.first(50), at: received_at)
+    when :start then answer("start_confirmation") if TextOptOut.start!(number, at: received_at)
     when :help then answer("help")
     end
   end
 
-  # Only someone a business has texted is answered, and nobody more than once an hour, so another
-  # robot can't keep us talking. It's sent as the business that texted them last.
+  # Only someone a business has texted is answered, and nobody gets the same answer more than once an
+  # hour, so another robot can't keep us talking. It's sent as the business that texted them last.
   def answer(kind)
     texts = TextMessage.unscoped.where(number:)
-    return if texts.exists?(kind: TextMessage::AUTOMATIC, created_at: AUTO_REPLY_EVERY.ago..)
+    return if texts.exists?(kind:, created_at: AUTO_REPLY_EVERY.ago..)
 
-    business = texts.where(status: %w[sending sent]).order(attempted_at: :desc).first&.business or return
+    business = texts.went_out.order(attempted_at: :desc).first&.business or return
     Tenancy.with_business(business) { TextMessage.queue!(to: number, kind:, body: TextAnswers.fetch(kind), priority: 0, expires_in: 1.hour) }
   end
 end

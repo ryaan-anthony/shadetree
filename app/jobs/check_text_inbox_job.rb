@@ -12,7 +12,8 @@ class CheckTextInboxJob < ApplicationJob
 
     gateway = TextGateway.adapter
     texts = gateway.inbox
-    texts.each { IncomingText.receive(sender: _1.sender, body: _1.body, gateway_key: _1.key, received_at: _1.received_at) }
+    # Oldest first: a STOP and a START mean what the last one says.
+    texts.sort_by { _1.received_at || Time.current }.each { IncomingText.receive(sender: _1.sender, body: _1.body, gateway_key: _1.key, received_at: _1.received_at) }
     stored = IncomingText.where(gateway_key: texts.map(&:key), created_at: ..REMOVE_AFTER.ago).pluck(:gateway_key).to_set
     gateway.remove(texts.select { stored.include?(_1.key) }.map(&:id))
     TextGatewayHealth.checked

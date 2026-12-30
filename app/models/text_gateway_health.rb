@@ -1,8 +1,10 @@
 # NTF-06: is the gateway working? A few failures in a row raise one alert an hour
-# (Observability.alert, as JobHealth), with counts and codes only. The console shows the rest from
+# (Observability.alert, as JobHealth), with counts and codes only. Sending and reading the inbox
+# count apart: a user allowed to read but not send would otherwise look fine. The console shows the rest from
 # the texts themselves.
 module TextGatewayHealth
   UNREACHABLE = "Text gateway can't be reached"
+  FAILING = "Texts aren't going out"
   REFUSING = "Text gateway refuses texts"
   IN_A_ROW = 3
   REPEAT = 1.hour
@@ -12,11 +14,11 @@ module TextGatewayHealth
 
   def sent(result)
     case result.outcome
-    when :sent then clear(UNREACHABLE, REFUSING)
+    when :sent then clear(FAILING, REFUSING)
     when :refused
-      clear(UNREACHABLE)
+      clear(FAILING)
       count(REFUSING, result.code)
-    else count(UNREACHABLE, result.code)
+    else count(FAILING, result.code)
     end
   end
 
@@ -26,7 +28,8 @@ module TextGatewayHealth
   end
 
   def last_checked_at = Rails.cache.read("texts/checked_at")
-  def failing?(kind = UNREACHABLE) = Rails.cache.read(key(kind)).to_i >= IN_A_ROW
+  def failing? = [ UNREACHABLE, FAILING, REFUSING ].any? { failing_at?(_1) }
+  def failing_at?(kind) = Rails.cache.read(key(kind)).to_i >= IN_A_ROW
 
   def key(kind) = "texts/failures/#{kind.parameterize}"
 

@@ -38,7 +38,7 @@ staging can't text a real client. Nothing client-facing uses it yet (NTF-09).
 - [x] Short codes, senders that aren't phone numbers, and numbers no business has texted go to a
       quarantine in the operator console: no reply, no notice to any business, deleted after 30 days.
       The operator can hand one to a business if it turns out to be real.
-- [x] Nothing automatic answers the same number more than once an hour, so two robots can't loop.
+- [x] Nobody gets the same automatic answer more than once an hour, so two robots can't loop.
 - [x] Staging has its own gateway and number, and texts only an approved list. Production refuses
       staging's gateway, and the other way round. Development and test send nothing.
 - [x] The console shows the last text in and out, the queue, today's count, and failures. An alert
