@@ -37,8 +37,10 @@ class AnalyticsSystemTest < ApplicationSystemTestCase
     assert_field "Email"
     assert_no_selector "meta[name=page-views]", visible: :all
     assert_page_views [ pricing_path, features_path ]
+    page.execute_script("history.back()")
+    assert_page_views [ pricing_path, features_path, features_path ]
     go "#{pricing_path}?email=ana@example.com&utm_source=flyer#faq"
-    assert_page_views [ pricing_path, features_path, "#{pricing_path}?utm_source=flyer" ]
+    assert_page_views [ pricing_path, features_path, features_path, "#{pricing_path}?utm_source=flyer" ]
   end
 
   test "the page before it isn't sent when it's one of ours: it can be a client's private link" do

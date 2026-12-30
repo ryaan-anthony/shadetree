@@ -61,23 +61,28 @@ module Analytics
     return unless uri.host.nil? && uri.path.to_s.start_with?("/") && public_page?(uri.path)
 
     query = Rack::Utils.parse_query(uri.query).select { |key, value| key.match?(CAMPAIGN) && value.is_a?(String) }.transform_values { _1.first(100) }
-    url = "https://#{domain}#{uri.path}#{"?#{query.to_query}" if query.any?}"
-    AnalyticsEventJob.perform_later("pageview", url, request.user_agent.to_s.first(512), request.remote_ip.to_s, {}, other_site(referrer))
+    page = uri.path == "/" ? "/" : uri.path.chomp("/")
+    url = "https://#{domain}#{page}#{"?#{query.to_query}" if query.any?}"
+    AnalyticsEventJob.perform_later("pageview", url, browser(request), request.remote_ip.to_s, {}, other_site(referrer))
   rescue URI::InvalidURIError, ArgumentError
     nil # not an address
   end
 
   def self.public_page?(path)
     route = Rails.application.routes.recognize_path(path, method: :get)
-    route[:controller].in?(PAGES) && (route[:controller] != "users/registrations" || route[:action] == "new")
+    route[:format].nil? && route[:controller].in?(PAGES) && (route[:controller] != "users/registrations" || route[:action] == "new")
   rescue ActionController::RoutingError
     false
   end
 
-  # Our own pages are left out: one can be a client's private link.
+  # A header can hold any bytes, and a job's arguments must be text.
+  def self.browser(request) = request&.user_agent.to_s.dup.force_encoding(Encoding::UTF_8).scrub("").first(512)
+  private_class_method :browser
+
+  # The site someone came from, not the page. Ours is left out.
   def self.other_site(referrer)
     uri = URI.parse(referrer.to_s.first(1000))
-    "#{uri.scheme}://#{uri.host}#{uri.path}" if uri.is_a?(URI::HTTP) && uri.host.present? && uri.host != domain && !uri.host.end_with?(".#{domain}")
+    "#{uri.scheme}://#{uri.host}/" if uri.is_a?(URI::HTTP) && uri.host.present? && uri.host != domain && !uri.host.end_with?(".#{domain}")
   rescue URI::InvalidURIError
     nil
   end
@@ -99,7 +104,7 @@ module Analytics
     props = checked_props(event, props)
     return unless enabled?
 
-    args = [ event, "https://#{domain}#{path}", request&.user_agent.to_s.first(512), request&.remote_ip.to_s ]
+    args = [ event, "https://#{domain}#{path}", browser(request), request&.remote_ip.to_s ]
     args << props if props.any?
     AnalyticsEventJob.perform_later(*args)
   end

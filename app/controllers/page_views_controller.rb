@@ -7,7 +7,8 @@ class PageViewsController < ActionController::API
 
   include ActionController::RateLimiting
   wrap_parameters false # the body is read here, capped, not parsed into params
-  rate_limit to: 60, within: 1.minute, by: -> { request.remote_ip }, with: -> { head :no_content }
+  rate_limit to: 60, within: 1.minute, by: -> { request.remote_ip }, name: "visitor", with: -> { head :no_content }
+  rate_limit to: 600, within: 1.minute, by: -> { "everyone" }, name: "everyone", with: -> { head :no_content }
 
   # Before the request is logged: an empty params hash instead of the parsed body.
   def process_action(...)

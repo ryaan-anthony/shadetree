@@ -104,7 +104,7 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
 
   test "a page view is passed on with only its page, campaign and the other site it came from" do
     with_analytics do
-      assert_enqueued_with(job: AnalyticsEventJob, args: [ "pageview", "https://getshadetree.com/pricing?utm_source=flyer", "Agent/1", "127.0.0.1", {}, "https://news.example.com/story" ]) do
+      assert_enqueued_with(job: AnalyticsEventJob, args: [ "pageview", "https://getshadetree.com/pricing?utm_source=flyer", "Agent/1", "127.0.0.1", {}, "https://news.example.com/" ]) do
         report "/pricing?email=ana@example.com&utm_source=flyer", referrer: "https://news.example.com/story?user=ana"
       end
       [ root_path, "/es/pricing", help_path, legal_path, new_user_registration_path ].each do |path|
@@ -113,6 +113,16 @@ class MarketingAnalyticsTest < ActionDispatch::IntegrationTest
       assert_enqueued_with(job: AnalyticsEventJob, args: [ "pageview", "https://getshadetree.com/pricing", "Agent/1", "127.0.0.1", {}, nil ]) do
         report "/pricing", referrer: "https://getshadetree.com/c/private-token"
       end
+    end
+  end
+
+  test "a page has one address, and a browser's name can hold anything" do
+    with_analytics do
+      assert_enqueued_with(job: AnalyticsEventJob, args: [ "pageview", "https://getshadetree.com/pricing", "Agent é", "127.0.0.1", {}, nil ]) do
+        post page_views_path, params: { path: "/pricing/" }.to_json, headers: { "User-Agent" => "Agent \xC3\xA9\xFF".b }
+      end
+      assert_response :no_content
+      assert_no_enqueued_jobs(only: AnalyticsEventJob) { report "/pricing.json" }
     end
   end
 

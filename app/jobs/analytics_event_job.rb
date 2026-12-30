@@ -4,6 +4,9 @@ require "net/http"
 # the app: a network failure or a refusal is logged and dropped, never retried into a backlog.
 class AnalyticsEventJob < ApplicationJob
   queue_as :default
+  # One at a time and after everything else, so a slow Plausible never holds up a client's email.
+  queue_with_priority 10
+  limits_concurrency to: 1, key: "analytics"
   self.log_arguments = false # the visitor's IP and browser stay out of the logs
   NETWORK_ERRORS = [ Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError, OpenSSL::SSL::SSLError, EOFError ].freeze
   discard_on(*NETWORK_ERRORS) do |job, error|

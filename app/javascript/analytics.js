@@ -12,7 +12,7 @@ let counted = null
 function view() {
   const url = new URL(location.href)
   for (const key of [...url.searchParams.keys()]) if (!CAMPAIGN.test(key)) url.searchParams.delete(key)
-  const from = document.referrer && new URL(document.referrer).origin !== location.origin ? document.referrer : null
+  const from = document.referrer && new URL(document.referrer).origin !== location.origin ? new URL(document.referrer).origin : null
   return { path: url.pathname + url.search, referrer: from }
 }
 
@@ -21,6 +21,7 @@ function count() {
   if (document.visibilityState === "hidden") return document.addEventListener("visibilitychange", count, { once: true })
 
   const tag = document.querySelector("meta[name='page-views']")
+  if (!tag) counted = null // coming back to the last page from here is a new view
   if (!tag || location.pathname !== page || page === counted) return
 
   counted = page

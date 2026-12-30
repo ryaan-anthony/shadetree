@@ -122,7 +122,8 @@ Self-hosted Plausible, cookieless, on our own servers (not a third party). Verif
   tokens. The server checks again that the address is one of those pages. Only page views: no clicks,
   time on page, downloads or forms. Addresses lose their query (except campaign tags), and the page
   before is left out when it's ours, since it can be a client's private link.
-- The visitor's browser and IP go along with each view, and wait in the job queue until it's sent;
+- The visitor's browser and IP go along with each view, in a background job (finished ones are deleted within a day or so, and the queue is in database
+  backups until those expire);
   Plausible uses them for a daily rotating hash and an approximate location, and keeps neither.
 - Server-side funnel events send only an event name and a fixed, id-free URL
   (`/app/signed-up`, `/app/business-created`, `/app/first-quote-sent`) plus the visitor's

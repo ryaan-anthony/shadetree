@@ -246,7 +246,6 @@ jobs:
       MAIL_SANDBOX_TO: ${{ vars.MAIL_SANDBOX_TO }}
       MAIL_SANDBOX: ${{ vars.MAIL_SANDBOX }}
       SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
-      # MKT-04: our Plausible, in production only (the app checks that too).
       ANALYTICS_HOST: ${{ needs.gate.outputs.environment == 'production' && vars.ANALYTICS_HOST || '' }} # MKT-04: where the server reaches Plausible
       ANALYTICS_DOMAIN: ${{ needs.gate.outputs.environment == 'production' && (vars.ANALYTICS_DOMAIN || 'getshadetree.com') || '' }}
       STRIPE_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
