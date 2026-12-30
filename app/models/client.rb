@@ -17,6 +17,8 @@ class Client < ApplicationRecord
   has_many :service_requests, dependent: :restrict_with_exception # CLI-03
   has_many :events, class_name: "ClientEvent", dependent: :delete_all # CLI-05: the timeline
   has_many :timeline_notes, -> { order(:created_at) }, class_name: "ClientNote", dependent: :delete_all # CLI-05 (notes is the details field)
+  has_many :text_consents, dependent: :delete_all # NTF-07
+  has_many :text_messages, dependent: :nullify # NTF-06
   has_many :properties, -> { order(billing: :desc, position: :asc, id: :asc) }, inverse_of: :client, dependent: :delete_all
 
   accepts_nested_attributes_for :contact_methods, allow_destroy: true,

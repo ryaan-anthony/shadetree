@@ -185,6 +185,8 @@ module BillingHelper
                              "“Powered by Shadetree” is back on your client pages and emails." ],
     "message_templates" => [ "Editable message templates turn off. Messages you've already edited still send as you wrote them.",
                              "Editable message templates are off. Messages you'd already edited still send as you wrote them." ],
+    "sms" => [ "Text messages turn off. Clients get emails only, and the texts already sent stay readable.",
+               "Text messages are off. Clients get emails only, and the texts already sent stay readable." ],
     "custom_roles" => [ "Custom roles turn off. People who have one keep it, but nobody new can be given one, and anyone invited with one who hasn't joined yet joins as a Technician.",
                         "Custom roles are off. People who have one keep it, but nobody new can be given one, and anyone invited with one who hasn't joined yet joins as a Technician." ]
   }.freeze
@@ -297,6 +299,7 @@ module BillingHelper
     when "clients_served" then "#{number_with_delimiter(limit)} #{"client".pluralize(limit)} a month"
     when "team_members" then pluralize(limit, "person")
     when "storage_bytes" then "#{plan_limit_label(key, limit)} of photos and attachments"
+    when "texts" then "#{number_with_delimiter(limit)} #{"text".pluralize(limit)} a month"
     when "active_automations" then limit.zero? ? "no automations" : pluralize(limit, "active automation")
     else "#{Plan::LIMITS.fetch(key).downcase_first}: #{plan_limit_label(key, limit).downcase_first}"
     end

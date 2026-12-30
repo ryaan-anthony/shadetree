@@ -22,7 +22,7 @@ erasing a client (INS-02, `ClientErasure`) removes or scrubs everything listed u
 | Client | `visit_notes.body` (technicians' notes, can describe the client or property) | Same |
 | Client | `quote_responses`: signer_name, email, message, ip_address, user_agent, signature, snapshot (the IP is evidence: in the "Quote responses" export, shown on no page) | Same; a full-export zip holding that CSV, IPs included, is deleted 7 days after it's made |
 | Client | `quote_sends` / `invoice_sends`: recipient, cc; `email_messages`: to, subject, error; `payments`: reference, note, method_detail (PAY-04: card brand and last four digits, never the card number) | Same |
-| Client | `text_messages`: number, body (NTF-06) | With the business; erasing a client is NTF-08's |
+| Client | `text_messages`: number, body (NTF-06); `text_consents`: number, when, how and the words agreed to (NTF-07) | With the business; both go when the client is erased |
 | Client / anyone | `incoming_texts`: number or sender, body (NTF-06) | With the business it's for; quarantined texts (no business) 30 days |
 | Client / anyone | `text_opt_outs`: number | Kept, after erasure and with no business left, so a number that said STOP isn't texted again |
 | Client | `email_suppressions.email` | Kept after erasure, so a bounced or complaining address isn't mailed again (privacy notice) |

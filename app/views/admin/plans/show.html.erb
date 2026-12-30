@@ -130,7 +130,7 @@
         </div>
       <% end %>
       <ul class="mt-4 space-y-1.5 border-t border-line pt-4 text-sm text-subtle">
-        <% Plan::LIMITS.each do |key, label| %>
+        <% option.shown_limits.each do |key, label| %>
           <% next if key == "active_automations" %>
           <% limit = option == plan ? @entitlements.limit(key) : option.limits[key] %>
           <li><strong class="font-semibold text-ink"><%= plan_limit_label(key, limit) %></strong> <%= label.downcase %></li>

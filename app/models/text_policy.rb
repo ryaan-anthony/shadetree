@@ -1,0 +1,58 @@
+# NTF-07: whether a business may send a client this text now. TextMessage asks when it's queued, and
+# TextSender again just before it goes, since a plan, a choice or a yes can change while it waits.
+#
+# available?: the plan includes texts and is being paid for (or given): a trial's texts would go to
+# real people before anyone knows who the business is. Shadetree can switch it on for one business
+# (the console's features), trial or not.
+module TextPolicy
+  PAID = NewAccountLimits::PAID
+  ANSWER_WITHIN = 1.day    # someone who just wrote in is answered, allowance or not
+  CONVERSATION = 90.days   # and their writing in is their yes to an answer
+
+  module_function
+
+  def available?(business)
+    return business.plan_overrides["features"]["sms"] == true if business.plan_overrides.dig("features", "sms") != nil
+
+    business.entitlements.feature?(:sms) && business.billing_status.in?(PAID)
+  end
+
+  # Whether to mention texts to this business at all: not until some plan on sale has them.
+  def offered?(business) = available?(business) || business.entitlements.feature?(:sms) || Plan.listed.any? { _1.features["sms"] }
+
+  # The reason it can't go (TextMessage::REASONS), or nil.
+  def refusal(text)
+    return "no_client" if text.client.nil?
+    return "not_on_plan" unless available?(text.business)
+    return "kind_off" unless TextKind.fetch(text.kind).on?(text.business)
+    return "no_consent" unless agreed?(text)
+
+    "allowance_used" if TextAllowance.for(text.business).used_up? && !answering?(text, ANSWER_WITHIN)
+  end
+
+  def agreed?(text)
+    TextConsent.active.exists?(client_id: text.client_id, number: text.number) || answering?(text, CONVERSATION)
+  end
+
+  # A person's reply to someone who texted this business from this number lately.
+  def answering?(text, within)
+    text.kind == TextKind::REPLY && IncomingText.exists?(business_id: text.business_id, number: text.number, status: "received", received_at: within.ago..)
+  end
+
+  # When it may go, if that's later: automatic texts keep to the business's hours. What a person just
+  # sent isn't held, nor is news of a visit that begins before the hours do.
+  def hold_until(text, at: Time.current)
+    return if text.automatic? || text.sent_by_id || !TextKind.known?(text.kind)
+
+    from, till = TextHours.for(text.business, TextKind.fetch(text.kind)) || return
+    opens = TextHours.wait_until(at:, zone: zone(text), from:, till:) or return
+    visit = text.related if text.related.is_a?(Visit)
+    opens unless visit&.starts_at && visit.starts_at.between?(at, opens)
+  end
+
+  # The clock at the location doing the work.
+  def zone(text)
+    place = text.related.is_a?(Visit) ? text.related.place : text.related.try(:location)
+    (place || text.business).time_zone
+  end
+end

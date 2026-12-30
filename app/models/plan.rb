@@ -10,8 +10,10 @@ class Plan < ApplicationRecord
     "clients_served" => "Clients served a month", # #615: replaces quotes sent
     "team_members" => "Team members",
     "active_automations" => "Active automations", # NTF-04
-    "storage_bytes" => "Photos and attachments" # #615: shown on the plans; metered and enforced by #625
+    "storage_bytes" => "Photos and attachments", # #615: shown on the plans; metered and enforced by #625
+    "texts" => "Texts a month" # NTF-07: with the sms feature only; TEXTS unless the plan says otherwise
   }.freeze
+  TEXTS = 1_000
   # Limits that are a number of bytes, shown as sizes ("1 GB").
   SIZE_LIMITS = %w[storage_bytes].freeze
   # #615: the plan the pricing page badges "Recommended".
@@ -65,6 +67,9 @@ class Plan < ApplicationRecord
   def monthly_price = Money.new(monthly_price_cents, currency)
   def annual_price = Money.new(annual_price_cents, currency)
   def free? = monthly_price_cents.zero? && annual_price_cents.zero?
+  # The limits worth listing for it: texts only where there are any.
+  def shown_limits = features["sms"] ? LIMITS : LIMITS.except("texts")
+
   def recommended? = key == RECOMMENDED
 
   # Adds the plans in db/seeds/plans.yml that don't exist yet; existing plans keep their edits

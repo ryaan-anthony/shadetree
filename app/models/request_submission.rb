@@ -23,6 +23,7 @@ class RequestSubmission
   attribute :postal_code, :string
   attribute :description, :string
   attribute :timing, :string
+  attribute :text_consent, :boolean, default: false # NTF-07: the box, never ticked for them
   attribute :location, :string # CAT-07: a location's uid, from its own link or the client's choice
   attr_accessor :business, :service_ids, :photos
 
@@ -35,6 +36,7 @@ class RequestSubmission
   validates :timing, inclusion: { in: ServiceRequest::TIMINGS }, allow_blank: true
   validate :email_or_phone
   validate :phone_is_a_phone_number
+  validate { errors.add(:phone, "Add a phone number to get texts, or untick the box.") if text_consent && phone.blank? && asks_about_texts? }
   validate :something_to_quote
   validate :photos_are_allowed
   validate { errors.add(:location, "Choose one of the locations listed.") if location.present? && chosen_location.nil? }
@@ -67,6 +69,7 @@ class RequestSubmission
                                    contact_name: name, contact_email: email, contact_phone: phone, matched_existing_client: matched.present?)
       fitting_photos.each { request.photos.attach(_1) }
       request.save!
+      agree_to_texts(client, request)
       ServiceRequestEvent.record!(request, :photos_left_out, by: nil, count: photos_left_out.size) if photos_left_out.any?
       request
     end
@@ -80,7 +83,18 @@ class RequestSubmission
   # request itself still works).
   def photos_open? = !StorageUsage.full?(business)
 
+  # NTF-07: whether the form asks.
+  def asks_about_texts? = TextPolicy.available?(business)
+
   private
+
+  # Only for a number the client already has or was just given here: someone who knows a client's
+  # email can't have another phone texted about them.
+  def agree_to_texts(client, request)
+    return unless text_consent && phone.present? && asks_about_texts?
+
+    TextConsent.give!(client, number: phone, source: "request_form", wording: TextConsent.form_wording(business), service_request: request)
+  end
 
   # #625: the cleaned photos that fit what's left of the storage, in the order sent, counted
   # afresh under the business's lock (as StorageUsage::Cap does, which checks again on save).

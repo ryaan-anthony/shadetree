@@ -33,8 +33,26 @@ module TextHelpers
     before.each { |name, value| ENV[name] = value }
   end
 
+  # NTF-07: the plan's texts switched on for a business, and hours that never hold one.
+  def allow_texts!(business, any_time: true)
+    business.update!(plan_overrides: business.plan_overrides.deep_merge("features" => { "sms" => true }), text_any_time: any_time)
+  end
+
+  # A client of the business with this number, who agreed to texts.
+  def texting_client(business = businesses(:one), number: "2155550100", agreed: true)
+    Tenancy.with_business(business) do
+      client = Client.joins(:contact_methods).find_by(client_contact_methods: { normalized: number }) ||
+               Client.create!(display_name: "Texts #{number}", contact_methods_attributes: [ { kind: "phone", value: number } ])
+      TextConsent.give!(client, number:, source: "staff", how: "phone", wording: "Yes") if agreed
+      client
+    end
+  end
+
+  # A text that nothing but the gateway and the queue can hold: the plan, the yes and the hours are in place.
   def queue_text(business = businesses(:one), to: "2155550100", kind: "visit_reminder", body: "See you tomorrow", **)
-    Tenancy.with_business(business) { TextMessage.queue!(to:, kind:, body:, **) }
+    allow_texts!(business)
+    client = TextNumber.normalize(to)&.then { texting_client(business, number: _1) }
+    Tenancy.with_business(business) { TextMessage.queue!(to:, kind:, body:, client:, **) }
   end
 
   # Every queued text, moving the clock past each wait.

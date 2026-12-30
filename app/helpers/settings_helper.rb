@@ -19,6 +19,15 @@ module SettingsHelper
   # "Eastern Time (US & Canada)" and "America/New_York" both select America/New_York.
   def time_zone_identifier(zone) = zone.present? ? ActiveSupport::TimeZone[zone.to_s]&.tzinfo&.identifier : nil
 
+  # NTF-07: minutes after midnight as a time: 480 is "8:00 am", and 1440 the end of the day.
+  def clock_label(minutes)
+    return "Midnight" if (minutes % 1440).zero?
+    return "Noon" if minutes == 720
+
+    hour, minute = minutes.divmod(60)
+    format("%d:%02d %s", (hour % 12).zero? ? 12 : hour % 12, minute, hour < 12 ? "am" : "pm")
+  end
+
   def currency_options = Money::CURRENCIES.values.map { [ "#{_1.name} (#{_1.code})", _1.code ] }
 
   # #289: Settings in groups (#621 added Workflow), each page where an owner would look for it. Every page keeps
@@ -29,7 +38,7 @@ module SettingsHelper
 
   # The controllers behind those pages (and their forms), for the sidebar's Settings highlight.
   SETTINGS_CONTROLLERS = %w[businesses hours locations closures tax_rates message_templates custom_message_templates
-                            automations workflows payment_accounts plans billing storage data_exports].freeze
+                            automations workflows text_settings payment_accounts plans billing storage data_exports].freeze
   def settings_page? = controller_name.in?(SETTINGS_CONTROLLERS) && !(controller_name == "businesses" && action_name.in?(%w[new create]))
 
   def settings_groups(current = nil) = SettingsHelper.groups_for(current_business, current_membership, self, current:)
@@ -65,7 +74,8 @@ module SettingsHelper
         SettingsPage.new("automations", "Automations", routes.admin_automations_path)
       ] if settings) ],
       [ "Messages", ([
-        SettingsPage.new("messages", "Emails to clients", routes.admin_message_templates_path)
+        SettingsPage.new("messages", "Emails to clients", routes.admin_message_templates_path),
+        (SettingsPage.new("texts", "Text messages", routes.admin_text_settings_path) if TextPolicy.offered?(business) || current == "texts") # NTF-07
       ] if settings) ],
       [ "Plan and data", [
         (SettingsPage.new("plan", "Plan", routes.admin_plan_path) if settings),

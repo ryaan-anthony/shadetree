@@ -299,6 +299,10 @@ class Business < ApplicationRecord
   normalizes :quote_approved_message, with: ->(text) { text.to_s.strip.presence }
   def quote_next_steps = quote_approved_message || "#{name} has your approval and will be in touch to schedule the work."
 
+  # NTF-07: Settings → Text messages: which kinds go out, and when (minutes after midnight).
+  validates :text_hours_from, :text_hours_until, inclusion: { in: TextHours::CHOICES }
+  validate { errors.add(:text_hours_until, "must be later than the start") if text_hours_from.to_i >= text_hours_until.to_i }
+
   # PAY-02 (#492): how clients can pay other than online (check, cash, bank transfer), in the
   # owner's words, beside what's due on the invoice page and PDF.
   normalizes :payment_instructions, with: ->(text) { text.to_s.gsub(/\r\n?/, "\n").strip.presence } # line breaks as one character, before the length check

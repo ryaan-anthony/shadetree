@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -297,6 +297,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
     t.string "send_review_detail"
     t.jsonb "approval_choices", default: ["By phone", "In person", "By email"], null: false
     t.datetime "texts_paused_at"
+    t.jsonb "text_choices", default: {}, null: false
+    t.integer "text_hours_from", default: 480, null: false
+    t.integer "text_hours_until", default: 1260, null: false
+    t.boolean "text_any_time", default: false, null: false
+    t.datetime "text_notice_period"
+    t.integer "text_notice_level", default: 0, null: false
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -712,7 +718,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
     t.index ["sender", "body_digest", "created_at"], name: "index_incoming_texts_on_sender_and_body_digest_and_created_at"
     t.index ["status", "received_at"], name: "index_incoming_texts_on_status_and_received_at"
     t.index ["uid"], name: "index_incoming_texts_on_uid", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'command'::character varying, 'unclear'::character varying, 'quarantined'::character varying]::text[])", name: "incoming_texts_status"
+    t.check_constraint "status::text = ANY (ARRAY['received'::character varying::text, 'command'::character varying::text, 'unclear'::character varying::text, 'quarantined'::character varying::text])", name: "incoming_texts_status"
   end
 
   create_table "industry_presets", force: :cascade do |t|
@@ -1895,6 +1901,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
     t.check_constraint "percent > 0::numeric AND percent <= 100::numeric", name: "tax_rates_percent_range"
   end
 
+  create_table "text_consents", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.bigint "client_id", null: false
+    t.string "number", null: false
+    t.string "source", null: false
+    t.string "how"
+    t.text "wording", null: false
+    t.bigint "service_request_id"
+    t.bigint "recorded_by_id"
+    t.datetime "given_at", null: false
+    t.datetime "ended_at"
+    t.string "ended_reason"
+    t.bigint "ended_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_text_consents_on_business_id"
+    t.index ["client_id"], name: "index_text_consents_on_client_id"
+    t.index ["client_id"], name: "index_text_consents_one_active_per_client", unique: true, where: "(ended_at IS NULL)"
+    t.index ["ended_by_id"], name: "index_text_consents_on_ended_by_id"
+    t.index ["recorded_by_id"], name: "index_text_consents_on_recorded_by_id"
+    t.index ["service_request_id"], name: "index_text_consents_on_service_request_id"
+    t.check_constraint "source::text = ANY (ARRAY['request_form'::character varying, 'staff'::character varying]::text[])", name: "text_consents_source"
+  end
+
   create_table "text_messages", force: :cascade do |t|
     t.bigint "business_id", null: false
     t.string "uid", null: false
@@ -1917,14 +1947,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
     t.datetime "failed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "sent_by_id"
     t.index ["attempted_at"], name: "index_text_messages_on_attempted_at"
+    t.index ["business_id", "attempted_at"], name: "index_text_messages_on_business_id_and_attempted_at"
     t.index ["business_id", "uid"], name: "index_text_messages_on_business_id_and_uid", unique: true
     t.index ["business_id"], name: "index_text_messages_on_business_id"
     t.index ["client_id"], name: "index_text_messages_on_client_id"
     t.index ["number", "created_at"], name: "index_text_messages_on_number_and_created_at"
     t.index ["priority", "id"], name: "index_text_messages_on_queue", where: "((status)::text = 'queued'::text)"
     t.index ["related_type", "related_id"], name: "index_text_messages_on_related"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sending'::character varying, 'sent'::character varying, 'not_sent'::character varying]::text[])", name: "text_messages_status"
+    t.index ["sent_by_id"], name: "index_text_messages_on_sent_by_id"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'sending'::character varying::text, 'sent'::character varying::text, 'not_sent'::character varying::text])", name: "text_messages_status"
   end
 
   create_table "text_opt_outs", force: :cascade do |t|
@@ -2366,8 +2399,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
   add_foreign_key "tax_rate_changes", "tax_rates", on_delete: :cascade
   add_foreign_key "tax_rate_changes", "users", column: "changed_by_id", on_delete: :nullify
   add_foreign_key "tax_rates", "businesses", on_delete: :cascade
+  add_foreign_key "text_consents", "businesses"
+  add_foreign_key "text_consents", "clients"
+  add_foreign_key "text_consents", "service_requests", on_delete: :nullify
+  add_foreign_key "text_consents", "users", column: "ended_by_id", on_delete: :nullify
+  add_foreign_key "text_consents", "users", column: "recorded_by_id", on_delete: :nullify
   add_foreign_key "text_messages", "businesses"
   add_foreign_key "text_messages", "clients", on_delete: :nullify
+  add_foreign_key "text_messages", "users", column: "sent_by_id", on_delete: :nullify
   add_foreign_key "time_entries", "businesses"
   add_foreign_key "time_entries", "job_line_items", on_delete: :nullify
   add_foreign_key "time_entries", "jobs", on_delete: :cascade

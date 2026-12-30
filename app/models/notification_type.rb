@@ -68,6 +68,9 @@ class NotificationType
     # (BillingMailer#plan_lowered) always goes to every Owner, so it isn't on Email settings.
     Definition.new(kind: "team_limit_applied", label: "Changes to fit your plan", hint: "A smaller plan deactivates people, pauses automations or makes locations inactive.", settable: false,
                    permission: :billing, email_by_default: true, icon: "users"),
+    # NTF-07: to Owners, at 80% of the month's texts and when they're gone.
+    Definition.new(kind: "text_allowance", label: "Texts running out", hint: "You've used most, or all, of this month's texts.",
+                   permission: :billing, email_by_default: true, icon: "message-square"),
     # JOB-02: to the people going on a visit.
     Definition.new(kind: "visit_assigned", label: "You're put on a visit", hint: "A visit is booked with you on it, or you're added to one.",
                    permission: :field_work, email_by_default: true, icon: "calendar", audience: :named),

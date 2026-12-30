@@ -182,6 +182,7 @@
           <% end %>
         <% end %>
       </ul>
+      <% if TextPolicy.available?(current_business) && !@client.archived? %><%= render "texts", client: @client %><% end %>
     <% end %>
     <% end %>
 

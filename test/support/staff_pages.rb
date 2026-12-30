@@ -73,7 +73,7 @@ module StaffPages
 
     def pages
       # Plan features, so their pages show rather than send you to Plan.
-      business.update!(plan_overrides: { "features" => %w[automations message_templates locations custom_roles].index_with(true) },
+      business.update!(plan_overrides: { "features" => %w[automations message_templates locations custom_roles sms].index_with(true) },
                        client_visit_emails: { "on_my_way" => "1" }, # JOB-12: the button and its sheet on My day
                        stripe_customer_id: "cus_staff_pages") # round 2: a billing history, so Settings → Billing shows
       # ACC-09: a profile photo, so the photo (not only initials) is checked on Team, My day and the menu.
@@ -204,6 +204,7 @@ module StaffPages
       page :team, "Team", admin_team_path, :settings
       page :roles, "Roles", admin_roles_path, :settings
       page :messages, "Messages", admin_message_templates_path, :settings
+      page :text_settings, "Text messages", admin_text_settings_path, :settings # NTF-07
       page :automations, "Automations", admin_automations_path, :settings
       page :notification_settings, "Notification settings", settings_admin_notifications_path, :settings
       page :payments, "Payments: connected", admin_payment_account_path, :settings
