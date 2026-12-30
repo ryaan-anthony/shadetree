@@ -19,6 +19,8 @@ class Client < ApplicationRecord
   has_many :timeline_notes, -> { order(:created_at) }, class_name: "ClientNote", dependent: :delete_all # CLI-05 (notes is the details field)
   has_many :text_consents, dependent: :delete_all # NTF-07
   has_many :text_messages, dependent: :nullify # NTF-06
+  has_many :incoming_texts, dependent: :delete_all # NTF-08
+  has_one :text_conversation, dependent: :delete
   has_many :properties, -> { order(billing: :desc, position: :asc, id: :asc) }, inverse_of: :client, dependent: :delete_all
 
   accepts_nested_attributes_for :contact_methods, allow_destroy: true,
@@ -174,6 +176,12 @@ class Client < ApplicationRecord
     quotes = Quote.unarchived.where(client_id: id, status: "sent").count
     parts = [ ("#{jobs} open #{"job".pluralize(jobs)}" if jobs.positive?), ("#{quotes} sent #{"quote".pluralize(quotes)}" if quotes.positive?) ].compact
     parts.to_sentence if parts.any?
+  end
+
+  # NTF-08: whether anything is under way with them: a request, quote, job or bill.
+  def open_work?
+    ServiceRequest.exists?(client_id: id, status: ServiceRequest::OPEN_STATUSES) || Job.exists?(client_id: id, status: Job::OPEN_STATUSES) ||
+      Quote.unarchived.exists?(client_id: id, status: Quote::UNANSWERED_STATUSES) || Invoice.exists?(client_id: id, status: Invoice::UNPAID_STATUSES)
   end
 
   def restore! = update!(archived_at: nil)

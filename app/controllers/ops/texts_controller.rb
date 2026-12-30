@@ -11,7 +11,7 @@ class Ops::TextsController < Ops::BaseController
   def index
     @tab = TABS.key?(params[:tab]) ? params[:tab] : (IncomingText.unclear.exists? ? "unclear" : "quarantined")
     @counts = TABS.keys.index_with { IncomingText.where(status: _1).count }
-    @texts = IncomingText.where(status: @tab).newest_first.limit(SHOWN).to_a
+    @texts = IncomingText.where(status: @tab).newest_first.includes(:returned_by).limit(SHOWN).to_a
     @status = Ops::TextStatus.new
     @candidates = @tab == "unclear" ? @status.candidates_for(@texts) : {}
     audit!("texts.viewed", tab: @tab) if @texts.any?
@@ -24,10 +24,9 @@ class Ops::TextsController < Ops::BaseController
     return redirect_to(ops_texts_path(tab: text.status), alert: "There's no business with that ID.") unless business
 
     tab = text.status
-    IncomingText.transaction do
-      text.hand_over!(business)
-      audit!("texts.handed_over", business:, text: text.uid)
-    end
+    given = IncomingText.transaction { text.hand_over!(business).tap { audit!("texts.handed_over", business:, text: text.uid) if _1 } }
+    return redirect_to(ops_texts_path(tab:), alert: "#{business.name} has no client with that number, or blocked it.") unless given
+
     redirect_to ops_texts_path(tab:), notice: "Given to #{business.name}."
   end
 

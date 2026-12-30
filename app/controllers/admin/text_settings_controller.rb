@@ -11,7 +11,7 @@ class Admin::TextSettingsController < Admin::BaseController
   def update
     return redirect_to(admin_text_settings_path, alert: "Text messages are part of the Business plan.") unless TextPolicy.available?(@business)
 
-    given = params.expect(business: [ :text_hours_from, :text_hours_until, :text_any_time, { text_choices: TextKind.settable.map { _1.key.to_sym } } ])
+    given = params.expect(business: [ :text_hours_from, :text_hours_until, :text_any_time, :text_idle_action, :text_idle_reply, { text_choices: TextKind.settable.map { _1.key.to_sym } } ])
     choices = given.delete(:text_choices).to_h
     @business.assign_attributes(given)
     @business.text_choices = TextKind.settable.to_h { [ _1.key, choices.key?(_1.key) ? choices[_1.key] == "1" : _1.on?(@business) ] }

@@ -21,10 +21,13 @@ class TextKind
     # Not switched here: an automation's own (NTF-10), and what someone types in Messages (NTF-08).
     new(key: "quote_follow_up", label: "Quote follow-up", marketing: true),
     new(key: "payment_reminder", label: "Payment reminder", marketing: true),
-    new(key: "reply", label: "Message")
+    new(key: "reply", label: "Message"),
+    new(key: "auto_reply", label: "Automatic reply") # to a client with no open work who texts, if the business says so
   ].index_by(&:key).freeze
 
   REPLY = "reply"
+  AUTO_REPLY = "auto_reply"
+  ANSWERS = [ REPLY, AUTO_REPLY ].freeze # to someone who wrote in
 
   def self.fetch(key) = ALL.fetch(key.to_s)
   def self.known?(key) = ALL.key?(key.to_s)

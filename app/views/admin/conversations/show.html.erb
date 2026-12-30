@@ -1,0 +1,26 @@
+<%# NTF-08: one client's conversation, beside the list on a wide screen. %>
+<% content_for :title, "#{@client.display_name} · Messages" %>
+<div class="hidden lg:block"><%= render "header" %></div>
+<h1 class="sr-only lg:hidden">Messages</h1>
+<div class="messages card">
+  <%= render "list", current: @client %>
+  <section class="messages-thread" aria-labelledby="conversation-name">
+    <div class="flex items-center justify-between gap-3 border-b border-line px-3 py-3 sm:px-5">
+      <div class="flex min-w-0 items-center gap-2">
+        <%= link_to admin_conversations_path(tab: @tab), class: "#{button_classes(:tertiary, :icon)} -ml-1 lg:hidden", "aria-label": "Back to messages" do %><%= icon "chevron-left", class: "size-5" %><% end %>
+        <div class="min-w-0">
+          <h2 class="truncate text-base font-semibold text-ink" id="conversation-name"><%= office? ? link_to(@client.display_name, admin_client_path(@client), class: "hover:underline") : @client.display_name %></h2>
+          <% composer = TextComposer.new(@client, by: current_user) %>
+          <p class="truncate text-sm2 text-muted"><%= conversation_subtitle(@client, composer.number || @conversation&.number) %></p>
+        </div>
+      </div>
+      <% if office? && @conversation %><%= render "actions", conversation: @conversation, client: @client %><% end %>
+    </div>
+    <div class="messages-body" id="text-thread-scroll" tabindex="0" role="region" aria-label="Texts with <%= @client.display_name %>"
+         data-controller="text-thread" data-text-thread-url-value="<%= thread_admin_conversation_path(@client, show: @thread.limit) %>" data-text-thread-new-value="New text from <%= @client.display_name %>">
+      <div id="text-thread"><%= render "thread", thread: @thread %></div>
+      <p class="sr-only" aria-live="polite" data-text-thread-target="status"></p>
+    </div>
+    <% if office? %><%= render "composer", client: @client, conversation: @conversation, composer:, from: nil %><% end %>
+  </section>
+</div>

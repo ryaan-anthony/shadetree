@@ -28,6 +28,11 @@ class Ops::TextStatus
     pairs.sort_by { |_, at| -at.to_f }.group_by { |(number, _), _| number }.transform_values { |rows| rows.map { |(_, id), at| [ businesses[id], at ] } }
   end
 
+  # Those an operator can still give it to: not the one that sent it back.
+  def choices_for(text, candidates)
+    candidates.fetch(text.number, []).reject { |business, _| business.nil? || business.id == text.returned_by_id }
+  end
+
   private
 
   def across(&) = TextMessage.across(&)

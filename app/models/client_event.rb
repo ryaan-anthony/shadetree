@@ -15,7 +15,8 @@ class ClientEvent < ApplicationRecord
              payment_refunded refund_decided refund_failed
              email_bounced email_complained note_added
              job_created job_cancelled work_not_going_ahead work_back_to_do quote_closed
-             change_order_sent change_order_approved change_order_declined quote_changed].freeze
+             change_order_sent change_order_approved change_order_declined quote_changed
+             text_sent text_received].freeze
   PAGE_SIZE = 25
 
   belongs_to_business_record :client
@@ -51,6 +52,7 @@ class ClientEvent < ApplicationRecord
     ActiveRecord::Associations::Preloader.new(records: subjects.grep(Payment), associations: :invoice).call
     ActiveRecord::Associations::Preloader.new(records: subjects.grep(EmailMessage), associations: :related).call # QA #274
     ActiveRecord::Associations::Preloader.new(records: subjects.grep(ServiceRequest), associations: :client).call # #511: "typed as"
+    ActiveRecord::Associations::Preloader.new(records: subjects.grep(TextMessage), associations: :related).call # NTF-08
     [ events.first(PAGE_SIZE), events.size > PAGE_SIZE ]
   end
 end

@@ -1,0 +1,32 @@
+<%# locals: (current: nil) -%>
+<%= turbo_frame_tag "conversation_results", class: "block min-h-0 flex-1 overflow-y-auto" do %>
+  <% current_uid = current&.uid || params[:current].presence %>
+  <% if @conversations.any? %>
+    <p class="sr-only" data-results-summary><%= pluralize(@conversations.size, "conversation") %><%= " matching #{@query}" if @query.present? %></p>
+    <ul>
+      <% @conversations.each do |conversation| %>
+        <% client = conversation.client %>
+        <li id="conversation-<%= client.uid %>">
+          <%= link_to admin_conversation_path(client), class: "conversation-link", data: { turbo_frame: "_top" }, "aria-current": ("page" if client.uid == current_uid) do %>
+            <span class="flex items-baseline justify-between gap-3">
+              <span class="flex min-w-0 items-center gap-2 text-ink <%= conversation.unread? ? "font-bold" : "font-semibold" %>">
+                <% if conversation.unread? %><span class="size-2 shrink-0 rounded-full bg-info" aria-hidden="true"></span><span class="sr-only">Unread:</span><% end %>
+                <span class="truncate"><%= client.display_name %></span></span>
+              <span class="shrink-0 text-sm2 text-muted"><%= short_ago(conversation.last_text_at) %></span>
+            </span>
+            <span class="mt-0.5 block truncate text-sm2 <%= conversation.unread? ? "text-ink" : "text-muted" %>"><%= @snippets[client.id] %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if @more && @query.blank? %>
+      <p class="p-3"><%= link_to "Show more", admin_conversations_path(tab: @tab, page: @page + 1), class: button_classes(:tertiary, :sm), data: { turbo_frame: "_top" } %></p>
+    <% elsif @more %>
+      <p class="p-3 text-sm2 text-muted">Showing the newest <%= @conversations.size %>. Search for more of the name to narrow it down.</p>
+    <% end %>
+  <% else %>
+    <p class="p-4 text-sm text-muted" data-results-summary><%= if @query.present? then "No messages match."
+                                                                elsif @tab == "done" then "Nothing's marked done."
+                                                                else "All done." end %></p>
+  <% end %>
+<% end %>

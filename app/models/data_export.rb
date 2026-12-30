@@ -345,12 +345,34 @@ class DataExport < ApplicationRecord
     end,
     Table.new("client_notes", "Client notes", "Notes your team wrote on clients' timelines.", scope: -> { ClientNote.includes(:client, :user) }, &notes.("Client ID") { _1.client.uid }),
     Table.new("request_notes", "Request notes", "Notes your team wrote on requests.", scope: -> { ServiceRequestNote.includes(:service_request, :user) }, &notes.("Request ID") { _1.service_request.uid }),
-    Table.new("visit_notes", "Visit notes", "Notes your team wrote on visits.", scope: -> { VisitNote.includes(:visit, :user) }, &notes.("Visit ID") { _1.visit.uid })
+    Table.new("visit_notes", "Visit notes", "Notes your team wrote on visits.", scope: -> { VisitNote.includes(:visit, :user) }, &notes.("Visit ID") { _1.visit.uid }),
+    Table.new("texts_sent", "Texts sent", "Each text sent to a client, and what became of it.", scope: -> { TextMessage.from_a_business.where.not(client_id: nil).includes(:client, :sent_by) }) do
+      column("Client ID") { _1.client.uid }
+      column("Client") { _1.client.display_name }
+      column("Number", &:number)
+      column("Kind") { TextKind.fetch(_1.kind).label }
+      column("Text", &:body)
+      column("Status") { |t| t.not_sent? ? "Not sent: #{t.reason_label}" : t.status.humanize }
+      column("Written by") { _1.sent_by&.full_name }
+      column("Created", &:created_at)
+      column("Sent", &:sent_at)
+    end,
+    Table.new("texts_received", "Texts received", "Each text a client sent you.", scope: -> { IncomingText.where(business_id: Current.business.id, status: "received").where.not(client_id: nil).includes(:client) }) do
+      column("Client ID") { _1.client.uid }
+      column("Client") { _1.client.display_name }
+      column("Number", &:number)
+      column("Text", &:body)
+      column("Received", &:received_at)
+    end
   ].index_by(&:key).freeze
 
   def self.table(key) = TABLES.fetch(key.to_s)
 
   def self.tables = TABLES.values
+
+  # NTF-08: the texts tables are listed for a business that has texts, or had.
+  TEXTS = %w[texts_sent texts_received].freeze
+  def self.tables_for(business) = TextConversation.shown?(business) ? tables : tables.reject { TEXTS.include?(_1.key) }
 
   # The keys of the tables this business has any rows in, in one query of EXISTS checks (one per
   # table, each stopping at its first row), so Your data can say "Nothing yet" instead of offering

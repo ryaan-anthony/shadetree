@@ -22,5 +22,5 @@ class Admin::TextConsentsController < Admin::BaseController
 
   private
 
-  def back(**flash) = redirect_to(admin_client_path(@client, anchor: "client-texts"), **flash)
+  def back(**flash) = redirect_to(params[:from] == "messages" ? admin_conversation_path(@client) : admin_client_path(@client, anchor: "client-texts"), **flash)
 end

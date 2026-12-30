@@ -33,6 +33,7 @@ class TextMessage < ApplicationRecord
     "off_for_business" => "Texts are switched off for this business.",
     "no_client" => "It isn't for one of your clients.",
     "not_on_plan" => "Text messages are part of the Business plan.",
+    "blocked" => "You blocked this number.",
     "kind_off" => "This kind of text is off in Settings.",
     "no_consent" => "They haven't agreed to get texts.",
     "allowance_used" => "The texts in the plan are used up until they reset.",
@@ -102,7 +103,10 @@ class TextMessage < ApplicationRecord
 
   def sent!(parts: nil)
     finish!(status: "sent", sent_at: Time.current, parts:, reason: nil, error_code: nil)
-    TextAllowance.notice!(business) if client_id
+    return unless client_id
+
+    Tenancy.with_business(business) { ClientEvent.record!(client, :text_sent, subject: self, by: sent_by) } # NTF-08
+    TextAllowance.notice!(business)
   end
 
   def not_sent!(reason, code: nil)

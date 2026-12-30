@@ -76,7 +76,7 @@ readable, or a missed START is ignored), and how many texts its inbox holds.
 | Alert: *Text gateway refuses texts* | Three in a row were refused. Check the SIM: out of credit, or blocked by the carrier. Turn texts off in the console while you look |
 | "It may not have gone out" | The router didn't answer after it was handed the text. It isn't sent again, on purpose |
 | Texts waiting, none going | The switch is off, or the day's limit is reached |
-| Something under **Whose is it?** | Two businesses texted that number within three days. Pick the one it's for |
+| Something under **Whose is it?** | Two businesses texted that number within three days, or one said "Not for us" (it says which). Pick the one it's for |
 
 **Switches.** *Turn texts off for everyone* holds what's queued for up to a day; replies still arrive. One
 business's switch is on its page: its queued texts aren't sent.

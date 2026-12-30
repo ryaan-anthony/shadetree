@@ -2,10 +2,12 @@
 # happens to it:
 #
 # - command: STOP, START or HELP, done at once, whoever it's from;
-# - received: from a number one business has been texting, so it's that business's (NTF-08 shows it);
-# - unclear: more than one business could be meant, so an operator picks. Neither is told of the other;
-# - quarantined: junk until proven otherwise. A short code, a name, or a number no business has
-#   texted. No answer, no notice, deleted after 30 days, unless an operator gives it to a business.
+# - received: from a number one business has been texting, so it's in that business's conversation with
+#   the client it last texted there (NTF-08);
+# - unclear: more than one business could be meant, or one said it wasn't for them, so an operator
+#   picks. Neither is told of the other;
+# - quarantined: junk until proven otherwise. A short code, a name, a number no business has
+#   texted, or one the business blocked. No answer, no notice, deleted after 30 days, unless an operator gives it to a business.
 #
 # Not BusinessOwned: it has no business until we know whose it is, and only the console and NTF-08's
 # own queries (by business) read it.
@@ -22,9 +24,12 @@ class IncomingText < ApplicationRecord
   WEBHOOK_LATE = 2.minutes # the webhook's copy, when the inbox was read first
   AUTO_REPLY_EVERY = 1.hour
   LOCK = 7_306_002
-  REASONS = { "not_a_number" => "Not a phone number", "never_texted" => "No business has texted this number" }.freeze
+  REASONS = { "not_a_number" => "Not a phone number", "never_texted" => "No business has texted this number", "blocked" => "The business blocked this number",
+              "no_client" => "The client it was with is gone" }.freeze
 
   belongs_to :business, optional: true
+  belongs_to :client, optional: true
+  belongs_to :returned_by, class_name: "Business", optional: true # NTF-08: "Not for us"
 
   validates :status, inclusion: { in: STATUSES }
 
@@ -33,6 +38,7 @@ class IncomingText < ApplicationRecord
   scope :newest_first, -> { order(received_at: :desc, id: :desc) }
   scope :quarantined, -> { where(status: "quarantined") }
   scope :unclear, -> { where(status: "unclear") }
+  scope :for_client, ->(client) { where(business_id: client.business_id, client_id: client.id, status: "received") } # by both: this table isn't scoped to a business
   scope :prunable, -> { quarantined.where(created_at: ...KEPT_FOR.ago) }
 
   # The new record, or nil when we have this text already. gateway_key: from the inbox only.
@@ -41,7 +47,7 @@ class IncomingText < ApplicationRecord
     body = clean(body).first(MAX_LENGTH)
     return if sender.blank?
 
-    TextMessage.across do
+    received = TextMessage.across do
       transaction do
         connection.execute("SELECT pg_advisory_xact_lock(#{LOCK})")
         next if already_have?(sender, digest(body), gateway_key, received_at, stop: TextKeyword.of(body) == :stop)
@@ -50,6 +56,8 @@ class IncomingText < ApplicationRecord
             received_at: received_at&.clamp(KEPT_FOR.ago, Time.current) || Time.current).tap { _1.sort!(dated: gateway_key.nil? || received_at.present?) }
       end
     end
+    received&.announce
+    received
   end
 
   def to_param = uid
@@ -64,11 +72,31 @@ class IncomingText < ApplicationRecord
     else route
     end
     save!
+    add_to_conversation if status == "received"
     obey(command) if command && (dated || command != :start)
   end
 
-  # An operator says whose it is.
-  def hand_over!(business) = update!(business:, status: "received", handed_over_at: Time.current)
+  # An operator says whose it is. False when that business has no client with the number, or blocked it.
+  def hand_over!(business)
+    transaction do
+      give_to(business)
+      next false unless status == "received"
+
+      update!(handed_over_at: Time.current, reason: nil)
+      add_to_conversation
+      true
+    end.tap { _1 ? announce : reload }
+  end
+
+  # Tells the business. After it's stored, and never at its cost: a text isn't lost to a notice that failed.
+  def announce
+    return Observability.alert("texts.unclear", text: uid) if status == "unclear" # an operator places it
+    return unless status == "received" && client_id
+
+    Tenancy.with_business(business) { TextConversation.find_by(client:)&.announce(self) }
+  rescue StandardError => error
+    Rails.error.report(error, context: { incoming_text: uid })
+  end
 
   class << self
     private
@@ -105,8 +133,23 @@ class IncomingText < ApplicationRecord
     return assign_attributes(status: "quarantined", reason: "never_texted") if latest.empty?
     return self.status = "unclear" if latest.count { _2 > UNCLEAR_WINDOW.ago } > 1
 
-    assign_attributes(status: "received", business_id: latest.first.first)
+    give_to(Business.find(latest.first.first))
   end
+
+  # The client it's from: whom the business last texted at the number, or else has with it.
+  def give_to(business)
+    client = Tenancy.with_business(business) do
+      next self.reason = "blocked" if TextBlock.on?(business, number)
+
+      last = TextMessage.went_out.where(number:).where.not(client_id: nil).order(attempted_at: :desc).pick(:client_id)
+      Client.find_by(id: last, erased_at: nil) || Client.active.matching(phones: [ number ]).order(last_activity_at: :desc).first
+    end
+    return assign_attributes(status: "received", business:, client:) if client.is_a?(Client)
+
+    assign_attributes(status: "quarantined", reason: reason == "blocked" ? "blocked" : "no_client")
+  end
+
+  def add_to_conversation = Tenancy.with_business(business) { TextConversation.arrived!(self) }
 
   def obey(command)
     case command

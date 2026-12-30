@@ -1,0 +1,16 @@
+<%# locals: (current:) -%>
+<%# The conversations, unread first. On a phone it's the whole page until one is opened. %>
+<div class="messages-list <%= "hidden lg:flex" if current %>">
+  <%= form_with url: search_admin_conversations_path, method: :post, id: "message-search", class: "border-b border-line p-3", data: { controller: "search-form", turbo_frame: "conversation_results" } do %>
+    <%= hidden_field_tag :tab, @tab, id: nil %><%= hidden_field_tag :current, current&.uid, id: nil if current %>
+    <div class="relative">
+      <label class="sr-only" for="message-q">Search messages</label>
+      <%= icon "search", class: "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" %>
+      <%= search_field_tag :q, @query, class: "input pl-9", id: "message-q", placeholder: "Search names or messages", autocomplete: "off", data: { action: "input->search-form#queue keydown.enter->search-form#submit:prevent" } %>
+    </div>
+    <noscript><%= submit_tag "Search", class: button_classes(:secondary, :sm), name: nil %></noscript>
+  <% end %>
+  <%= tabs({ "open" => "Open", "done" => "Done" }, current: @tab, label: "Show conversations", counts: @counts, keep: %w[open done], href: ->(tab) { admin_conversations_path(tab:) }, class: "px-3") %>
+  <%= results_status "conversation_results" %>
+  <%= render "results", current: %>
+</div>
