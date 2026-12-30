@@ -17,6 +17,7 @@ class TooltipsTest < ApplicationSystemTestCase
     visit new_user_session_path
     sign_in_with_form(users(:one).email, "password123")
     assert_text "Home"
+    visit admin_root_path # waits for the page's scripts and input: a hover before they listen is missed
   end
 
   def tooltip = find(".tooltip:popover-open")
