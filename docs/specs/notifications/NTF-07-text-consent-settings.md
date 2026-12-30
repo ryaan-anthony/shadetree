@@ -55,4 +55,4 @@ and can see how many texts it has left this month.
 
 ## Open questions
 
-- The consent wording needs a lawyer's look before launch (MKT-05).
+- The consent wording: drafted here, approved by the owner before launch (MKT-05).
