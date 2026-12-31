@@ -88,6 +88,46 @@ class Ops::TextsTest < ActionDispatch::IntegrationTest
     TextGateway.test_adapter = nil
   end
 
+  test "switched off while the inbox is read: nothing is deleted from the router" do
+    with_text_gateway do |gateway|
+      gateway.texts = [ TextGateway::Received.new(id: "1-1|4", key: "k4", sender: "+12155550100", body: "Hi", received_at: 1.hour.ago) ]
+      CheckTextInboxJob.perform_now
+      travel 11.minutes
+      gateway.define_singleton_method(:inbox) { PlatformSetting.set!("text_messages", "off"); texts }
+      CheckTextInboxJob.perform_now
+      assert_empty gateway.removed
+    end
+  end
+
+  test "switched on as the sender looks: the text waits for the next run" do
+    with_text_gateway do |gateway|
+      waiting = queue_text(@one)
+      held = queue_text(@one, to: "2155550101").tap { _1.update_columns(next_attempt_at: 5.hours.from_now) }
+      real = TextGateway.method(:adapter)
+      TextGateway.define_singleton_method(:adapter) { nil }
+      TextSender.send_next
+      assert_equal %w[queued queued], [ waiting, held ].map { _1.reload.status }
+      TextGateway.define_singleton_method(:adapter, real)
+      PlatformSetting.set!("texts_paused", true)
+      PlatformSetting.set!("text_messages", "off")
+      TextSender.send_next
+      assert_equal [ "switched_off" ] * 2, [ waiting, held ].map { _1.reload.reason }, "held or paused, they don't go later"
+      assert_empty gateway.sent
+    ensure
+      TextGateway.define_singleton_method(:adapter, real) if real
+    end
+  end
+
+  test "email choices about texts are kept while texts are off" do
+    allow_texts!(@one)
+    membership = @one.business_users.find_by!(user: users(:one))
+    membership.update!(notification_emails: { "text_received" => false })
+    PlatformSetting.set!("text_messages", "off")
+    sign_in users(:one)
+    patch settings_admin_notifications_path, params: { email: [] }
+    assert_equal false, membership.reload.notification_emails["text_received"]
+  end
+
   test "one business is switched off and on from its page" do
     sign_in_operator
     patch ops_business_texts_path(@one), params: { paused: "1" }

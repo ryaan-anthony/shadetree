@@ -38,7 +38,7 @@ module TextGateway
 
   # The operator's switch for the whole feature (Ops::TextsController). While it's off this app leaves
   # the gateway alone: nothing is sent, its inbox isn't read or emptied, its webhook isn't answered,
-  # and no business sees texts. Off in production until someone turns it on; on elsewhere.
+  # and businesses can only read the conversations they had. Off in production until someone turns it on; on elsewhere.
   def on?
     choice = PlatformSetting.get("text_messages")
     choice == "auto" ? !production? : choice == "on"

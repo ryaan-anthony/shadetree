@@ -40,7 +40,7 @@ reads its whole inbox and empties it, and forwarding has one address. To share o
    | Don't save received message | Off, so the app can read what it missed |
 
    Use the server's own name (`ORIGIN_HOST`), which the router has to be able to look up: a bare IP address and
-   the public address both answer "not found".
+   the public address both answer "not found". So does everything while texts are off.
 6. **Firewall.** The app server reaches the router on 443, and the router reaches the app server on 443.
    Nothing else needs to reach the router, and it needs nothing else. It sends everything over cellular unless
    told otherwise: add a static route to the app server's network, and a *Custom redirect* under Network → DNS for
@@ -50,8 +50,16 @@ reads its whole inbox and empties it, and forwarding has one address. To share o
 
 Texts have a switch in the console, under **Texts**. It's off in production until someone turns it on, and on in
 staging. While it's off the app leaves the router alone, so both can have its settings. To move from staging to
-production: turn texts off in staging's console, delete what's left in the router's inbox, change the forwarding
-address to production's app server (and the `secret`, if theirs differs), then turn texts on in production's.
+production:
+
+1. Turn texts off in staging's console, and wait a minute for a check under way to finish.
+2. Delete the test texts left in the router's inbox.
+3. Change the forwarding address to production's app server (and the `secret`, if theirs differs).
+4. Turn texts on in production's console.
+5. Remove `SMS_GATEWAY_URL` from staging and deploy it. A rebuilt staging database would start with texts on,
+   and empty production's inbox.
+
+Never move it back to test on staging once clients use it: their STOPs would go to staging.
 
 ## Settings
 
@@ -89,8 +97,8 @@ readable, or a missed START is ignored), and how many texts its inbox holds.
 | Texts waiting, none going | Sending is paused, or the day's limit is reached |
 | Something under **Whose is it?** | Two businesses texted that number within three days, or one said "Not for us" (it says which). Pick the one it's for |
 
-**Switches.** *Turn text messages off* stops all of it, hides it from businesses, and leaves replies and STOPs on
-the router unread. *Pause sending for everyone* only holds what's queued for up to a day; replies still arrive. One
+**Switches.** *Turn text messages off* stops all of it: what's waiting isn't sent, businesses can only read
+past conversations, and replies and STOPs stay on the router unread. *Pause sending for everyone* only holds what's queued for up to a day; replies still arrive. One
 business's switch is on its page: its queued texts aren't sent.
 
 **Limits.** 10 a minute and 800 a day for all businesses, because it's one ordinary phone line. A carrier

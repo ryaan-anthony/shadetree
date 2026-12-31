@@ -12,7 +12,7 @@
     <div class="mt-4 border-t border-line pt-4" id="texts-switch">
       <% if @status.on? %>
         <%= button_to "Turn text messages off", switch_ops_texts_path, method: :patch, params: { on: "0" }, class: button_classes(:destructive),
-                      form: { data: { turbo_confirm_title: "Turn text messages off?", turbo_confirm: "Turn text messages off? Businesses won't see them, nothing is sent, and what's waiting won't go. Replies and STOPs aren't read until it's on again.", turbo_confirm_button: "Turn off" } } %>
+                      form: { data: { turbo_confirm_title: "Turn text messages off?", turbo_confirm: "Turn text messages off? Nothing is sent, what's waiting won't go, and businesses can only read past conversations. Replies and STOPs aren't read until it's on again.", turbo_confirm_button: "Turn off" } } %>
       <% else %>
         <%= button_to "Turn text messages on", switch_ops_texts_path, method: :patch, params: { on: "1" }, class: button_classes(:primary),
                       form: { data: { turbo_confirm_title: "Turn text messages on?", turbo_confirm: "Turn text messages on? If staging and production share a router, turn them off in the other one first: each empties its inbox.", turbo_confirm_button: "Turn on" } } %>

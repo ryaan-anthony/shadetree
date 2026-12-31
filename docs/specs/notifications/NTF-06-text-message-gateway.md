@@ -42,7 +42,7 @@ staging can't text a real client. Nothing client-facing uses it yet (NTF-09).
 - [x] Staging texts only an approved list. It can have its own gateway and number or, one at a time,
       share production's. Development and test send nothing.
 - [x] An operator turns text messages on or off in the console, without a deploy. Off means nothing is
-      sent or read, and no business sees them. Off in production to start, on in staging.
+      sent or read, and businesses can only read past conversations. Off in production to start, on in staging.
 - [x] The console shows the last text in and out, the queue, today's count, and failures. An alert
       goes out when the gateway can't be reached or refuses several in a row.
 - [x] Sending can be switched off for one business, or for all, without a deploy.
