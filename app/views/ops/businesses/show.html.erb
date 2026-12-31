@@ -51,6 +51,15 @@
       <p class="text-sm text-muted">This business was closed when its last member deleted their account.</p>
     <% end %>
   <% end %>
+  <%= card title: "Text messages", id: "texts" do %>
+    <p class="mb-3 text-sm text-subtle"><%= @business.texts_paused_at ? safe_join([ "Off since ", local_time(@business.texts_paused_at), "." ]) : "This business can send texts when its plan includes them." %></p>
+    <% if @business.texts_paused_at %>
+      <%= button_to "Turn texts back on", ops_business_texts_path(@business), method: :patch, params: { paused: "0" }, class: button_classes(:secondary) %>
+    <% else %>
+      <%= button_to "Turn texts off", ops_business_texts_path(@business), method: :patch, params: { paused: "1" }, class: button_classes(:destructive),
+                    form: { data: { turbo_confirm_title: "Turn texts off for #{@business.name}?", turbo_confirm: "Turn texts off for #{@business.name}? Texts it has waiting aren't sent.", turbo_confirm_button: "Turn off" } } %>
+    <% end %>
+  <% end %>
   <%= card title: "Delete the business", subtitle: "Permanently removes all its data and files after #{Ops::DeletionsController::WAITING_PERIOD.in_days.to_i} days. The owner is emailed.", id: "deletion" do %>
     <% if @business.deletion_due_at %>
       <div class="banner banner-warning mb-3" role="status"><p>Scheduled for deletion on <%= local_date(@business.deletion_due_at) %>.</p></div>

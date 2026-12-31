@@ -906,3 +906,20 @@ Tenancy.across_businesses(reason: "seeds: storage") do
     end
   end
 end
+
+# NTF-06: texts, as the console shows them. Nothing is sent in development. A reply from a client of
+# one business, one that two businesses could claim, and some junk in the quarantine.
+unless IncomingText.exists?
+  seeded = lambda do |of, number, kind, body, at, **rest|
+    Tenancy.with_business(of) { TextMessage.create!(number:, kind:, body:, status: "sent", attempted_at: at, sent_at: at, created_at: at, **rest) }
+  end
+  other = Business.where.not(id: business.id).order(:id).first
+  seeded.call(business, "2155550142", "visit_reminder", "Your visit is tomorrow at 9 am. Reply STOP to stop texts.", 5.hours.ago)
+  seeded.call(business, "2155550143", "visit_reminder", "Your visit is tomorrow at 1 pm. Reply STOP to stop texts.", 4.hours.ago)
+  seeded.call(other, "2155550143", "on_my_way", "We're on our way.", 26.hours.ago) if other
+  seeded.call(business, "2155550144", "visit_reminder", "Your visit is on Friday.", 3.hours.ago, status: "not_sent", reason: "refused", failed_at: 3.hours.ago, sent_at: nil)
+  [ [ "+12155550142", "Thanks, see you then", 4.hours.ago ], [ "+12155550143", "Can we make it an hour later?", 2.hours.ago ],
+    [ "7726", "Your plan renews tomorrow.", 1.day.ago ], [ "+13025550187", "You won! Claim your gift card today", 3.hours.ago ] ].each do |sender, body, received_at|
+    IncomingText.receive(sender:, body:, received_at:)
+  end
+end

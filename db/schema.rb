@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -296,6 +296,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.string "send_review_reason"
     t.string "send_review_detail"
     t.jsonb "approval_choices", default: ["By phone", "In person", "By email"], null: false
+    t.datetime "texts_paused_at"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -689,6 +690,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.datetime "updated_at", null: false
     t.index ["searched_on"], name: "index_help_search_misses_on_searched_on"
     t.index ["words", "searched_on"], name: "index_help_search_misses_on_words_and_searched_on", unique: true
+  end
+
+  create_table "incoming_texts", force: :cascade do |t|
+    t.string "uid", null: false
+    t.bigint "business_id"
+    t.string "number"
+    t.string "sender", null: false
+    t.text "body", null: false
+    t.string "body_digest", null: false
+    t.string "gateway_key"
+    t.boolean "webhook_seen", default: false, null: false
+    t.string "status", null: false
+    t.string "reason"
+    t.datetime "received_at", null: false
+    t.datetime "handed_over_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id"], name: "index_incoming_texts_on_business_id"
+    t.index ["gateway_key"], name: "index_incoming_texts_on_gateway_key", unique: true
+    t.index ["sender", "body_digest", "created_at"], name: "index_incoming_texts_on_sender_and_body_digest_and_created_at"
+    t.index ["status", "received_at"], name: "index_incoming_texts_on_status_and_received_at"
+    t.index ["uid"], name: "index_incoming_texts_on_uid", unique: true
+    t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'command'::character varying, 'unclear'::character varying, 'quarantined'::character varying]::text[])", name: "incoming_texts_status"
   end
 
   create_table "industry_presets", force: :cascade do |t|
@@ -1871,6 +1895,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.check_constraint "percent > 0::numeric AND percent <= 100::numeric", name: "tax_rates_percent_range"
   end
 
+  create_table "text_messages", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "uid", null: false
+    t.bigint "client_id"
+    t.string "related_type"
+    t.bigint "related_id"
+    t.string "number", null: false
+    t.string "kind", null: false
+    t.text "body", null: false
+    t.string "status", default: "queued", null: false
+    t.string "reason"
+    t.string "error_code"
+    t.integer "priority", default: 5, null: false
+    t.integer "attempts", default: 0, null: false
+    t.integer "parts"
+    t.datetime "next_attempt_at"
+    t.datetime "expires_at", null: false
+    t.datetime "attempted_at"
+    t.datetime "sent_at"
+    t.datetime "failed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["attempted_at"], name: "index_text_messages_on_attempted_at"
+    t.index ["business_id", "uid"], name: "index_text_messages_on_business_id_and_uid", unique: true
+    t.index ["business_id"], name: "index_text_messages_on_business_id"
+    t.index ["client_id"], name: "index_text_messages_on_client_id"
+    t.index ["number", "created_at"], name: "index_text_messages_on_number_and_created_at"
+    t.index ["priority", "id"], name: "index_text_messages_on_queue", where: "((status)::text = 'queued'::text)"
+    t.index ["related_type", "related_id"], name: "index_text_messages_on_related"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sending'::character varying, 'sent'::character varying, 'not_sent'::character varying]::text[])", name: "text_messages_status"
+  end
+
+  create_table "text_opt_outs", force: :cascade do |t|
+    t.string "number", null: false
+    t.string "keyword", null: false
+    t.datetime "opted_out_at", null: false
+    t.datetime "opted_in_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["number"], name: "index_text_opt_outs_on_number", unique: true
+  end
+
   create_table "time_entries", force: :cascade do |t|
     t.bigint "business_id", null: false
     t.string "uid", null: false
@@ -2118,6 +2184,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   add_foreign_key "email_messages", "businesses", on_delete: :cascade
   add_foreign_key "email_suppressions", "businesses", on_delete: :cascade
   add_foreign_key "email_suppressions", "email_messages", on_delete: :nullify
+  add_foreign_key "incoming_texts", "businesses"
   add_foreign_key "invitations", "businesses", on_delete: :cascade
   add_foreign_key "invitations", "roles"
   add_foreign_key "invitations", "users", column: "accepted_by_id", on_delete: :nullify
@@ -2299,6 +2366,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   add_foreign_key "tax_rate_changes", "tax_rates", on_delete: :cascade
   add_foreign_key "tax_rate_changes", "users", column: "changed_by_id", on_delete: :nullify
   add_foreign_key "tax_rates", "businesses", on_delete: :cascade
+  add_foreign_key "text_messages", "businesses"
+  add_foreign_key "text_messages", "clients", on_delete: :nullify
   add_foreign_key "time_entries", "businesses"
   add_foreign_key "time_entries", "job_line_items", on_delete: :nullify
   add_foreign_key "time_entries", "jobs", on_delete: :cascade
