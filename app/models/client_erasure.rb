@@ -243,7 +243,9 @@ class ClientErasure
     # NTF-07: their yes, and texts both ways. A STOP stays (TextOptOut), so a number is never texted against it.
     numbers = @client.contact_methods.select(&:phone?).filter_map { TextNumber.normalize(_1.value) } | @client.text_messages.distinct.pluck(:number)
     shared = ClientContactMethod.where(kind: "phone", normalized: numbers).where.not(client_id: @client.id).pluck(:normalized) # someone else's conversation too
-    IncomingText.where(business_id: @client.business_id, number: numbers - shared).delete_all
+    IncomingText.where(business_id: @client.business_id, client_id: @client.id).or(IncomingText.where(business_id: @client.business_id, number: numbers - shared)).delete_all
+    TextConversation.where(client_id: @client.id).delete_all
+    Notification.where(kind: %w[text_received visit_text_received], subject_type: "Client", subject_id: @client.id).delete_all # they quote the text
     @client.text_messages.delete_all(:delete_all)
     TextMessage.where(client_id: nil, number: numbers - shared).delete_all # our answers to their STOP, START and HELP
     @client.text_consents.delete_all(:delete_all)

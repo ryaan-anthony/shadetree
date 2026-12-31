@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -303,6 +303,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.boolean "text_any_time", default: false, null: false
     t.datetime "text_notice_period"
     t.integer "text_notice_level", default: 0, null: false
+    t.string "text_idle_action", default: "notify", null: false
+    t.text "text_idle_reply"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -713,9 +715,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.datetime "handed_over_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "client_id"
+    t.bigint "returned_by_id"
+    t.bigint "service_request_id"
     t.index ["business_id"], name: "index_incoming_texts_on_business_id"
+    t.index ["client_id"], name: "index_incoming_texts_on_client_id"
     t.index ["gateway_key"], name: "index_incoming_texts_on_gateway_key", unique: true
+    t.index ["returned_by_id"], name: "index_incoming_texts_on_returned_by_id"
     t.index ["sender", "body_digest", "created_at"], name: "index_incoming_texts_on_sender_and_body_digest_and_created_at"
+    t.index ["service_request_id"], name: "index_incoming_texts_on_service_request_id"
     t.index ["status", "received_at"], name: "index_incoming_texts_on_status_and_received_at"
     t.index ["uid"], name: "index_incoming_texts_on_uid", unique: true
     t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'command'::character varying, 'unclear'::character varying, 'quarantined'::character varying]::text[])", name: "incoming_texts_status"
@@ -1756,7 +1764,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.index ["created_by_id"], name: "index_service_requests_on_created_by_id"
     t.index ["property_id"], name: "index_service_requests_on_property_id"
     t.index ["uid"], name: "index_service_requests_on_uid", unique: true
-    t.check_constraint "source::text = ANY (ARRAY['form'::character varying::text, 'phone'::character varying::text, 'email'::character varying::text, 'walk_in'::character varying::text, 'other'::character varying::text])", name: "service_requests_source"
+    t.check_constraint "source::text = ANY (ARRAY['form'::character varying::text, 'phone'::character varying::text, 'email'::character varying::text, 'walk_in'::character varying::text, 'text'::character varying::text, 'other'::character varying::text])", name: "service_requests_source"
     t.check_constraint "status::text = ANY (ARRAY['new'::character varying::text, 'in_progress'::character varying::text, 'quoted'::character varying::text, 'job_created'::character varying::text, 'archived'::character varying::text])", name: "service_requests_status"
   end
 
@@ -1902,6 +1910,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.check_constraint "percent > 0::numeric AND percent <= 100::numeric", name: "tax_rates_percent_range"
   end
 
+  create_table "text_blocks", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.string "number", null: false
+    t.bigint "blocked_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["blocked_by_id"], name: "index_text_blocks_on_blocked_by_id"
+    t.index ["business_id", "number"], name: "index_text_blocks_on_business_id_and_number", unique: true
+  end
+
   create_table "text_consents", force: :cascade do |t|
     t.bigint "business_id", null: false
     t.bigint "client_id", null: false
@@ -1924,6 +1942,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
     t.index ["recorded_by_id"], name: "index_text_consents_on_recorded_by_id"
     t.index ["service_request_id"], name: "index_text_consents_on_service_request_id"
     t.check_constraint "source::text = ANY (ARRAY['request_form'::character varying, 'staff'::character varying]::text[])", name: "text_consents_source"
+  end
+
+  create_table "text_conversations", force: :cascade do |t|
+    t.bigint "business_id", null: false
+    t.bigint "client_id", null: false
+    t.string "number", null: false
+    t.datetime "last_text_at", null: false
+    t.datetime "unread_since"
+    t.datetime "notified_at"
+    t.datetime "done_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["business_id", "last_text_at"], name: "index_text_conversations_on_business_id_and_last_text_at"
+    t.index ["business_id"], name: "index_text_conversations_on_business_id"
+    t.index ["client_id"], name: "index_text_conversations_on_client_id", unique: true
   end
 
   create_table "text_messages", force: :cascade do |t|
@@ -2220,6 +2253,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
   add_foreign_key "email_suppressions", "businesses", on_delete: :cascade
   add_foreign_key "email_suppressions", "email_messages", on_delete: :nullify
   add_foreign_key "incoming_texts", "businesses"
+  add_foreign_key "incoming_texts", "businesses", column: "returned_by_id", on_delete: :nullify
+  add_foreign_key "incoming_texts", "clients", on_delete: :nullify
+  add_foreign_key "incoming_texts", "service_requests", on_delete: :nullify
   add_foreign_key "invitations", "businesses", on_delete: :cascade
   add_foreign_key "invitations", "roles"
   add_foreign_key "invitations", "users", column: "accepted_by_id", on_delete: :nullify
@@ -2401,11 +2437,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_000000) do
   add_foreign_key "tax_rate_changes", "tax_rates", on_delete: :cascade
   add_foreign_key "tax_rate_changes", "users", column: "changed_by_id", on_delete: :nullify
   add_foreign_key "tax_rates", "businesses", on_delete: :cascade
+  add_foreign_key "text_blocks", "businesses"
+  add_foreign_key "text_blocks", "users", column: "blocked_by_id", on_delete: :nullify
   add_foreign_key "text_consents", "businesses"
   add_foreign_key "text_consents", "clients"
   add_foreign_key "text_consents", "service_requests", on_delete: :nullify
   add_foreign_key "text_consents", "users", column: "ended_by_id", on_delete: :nullify
   add_foreign_key "text_consents", "users", column: "recorded_by_id", on_delete: :nullify
+  add_foreign_key "text_conversations", "businesses"
+  add_foreign_key "text_conversations", "clients"
   add_foreign_key "text_messages", "businesses"
   add_foreign_key "text_messages", "clients", on_delete: :nullify
   add_foreign_key "text_messages", "users", column: "sent_by_id", on_delete: :nullify

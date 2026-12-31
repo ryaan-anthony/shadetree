@@ -71,6 +71,11 @@ class NotificationType
     # NTF-07: to Owners, at 80% of the month's texts and when they're gone.
     Definition.new(kind: "text_allowance", label: "Texts running out", hint: "You've used most, or all, of this month's texts.",
                    permission: :billing, email_by_default: true, icon: "message-square"),
+    # NTF-08: a client texts back; and to a technician, one on their visit today.
+    Definition.new(kind: "text_received", label: "A client texts", hint: "One notice until someone reads it, or an hour later.",
+                   permission: :office, email_by_default: true, icon: "message-square"),
+    Definition.new(kind: "visit_text_received", label: "A client on your visit texts", hint: "On the day of the visit.",
+                   permission: :field_work, email_by_default: true, icon: "message-square", audience: :named),
     # JOB-02: to the people going on a visit.
     Definition.new(kind: "visit_assigned", label: "You're put on a visit", hint: "A visit is booked with you on it, or you're added to one.",
                    permission: :field_work, email_by_default: true, icon: "calendar", audience: :named),
@@ -110,6 +115,8 @@ class NotificationType
                    permission: Permissions::CATALOG.keys, email_by_default: true, icon: "life-buoy", audience: :named)
   ].index_by(&:kind).freeze
 
+  TEXTS = %w[text_allowance text_received visit_text_received].freeze # shown once texts are on sale (NTF-07)
+
   class UnknownKind < ArgumentError; end
 
   def self.kinds = ALL.keys
@@ -117,7 +124,7 @@ class NotificationType
 
   # The types a member can receive, for their settings.
   # The types a member chooses emails for on Email settings.
-  def self.for(membership) = ALL.values.select { _1.settable && allowed?(membership, _1) && (_1.kind != "text_allowance" || TextPolicy.offered?(membership.business)) }
+  def self.for(membership) = ALL.values.select { _1.settable && allowed?(membership, _1) && (!_1.kind.in?(TEXTS) || TextPolicy.offered?(membership.business)) }
 
   # A type's permission, or any one of several (NTF-04's notices go to office or schedule staff).
   def self.allowed?(membership, type) = Array(type.permission).any? { membership.can?(_1) }

@@ -27,6 +27,17 @@
           </div>
         </div>
       <% end %>
+      <%= card title: "When a client with no open work texts" do %>
+        <div class="group/idle space-y-3">
+          <% idle = @business.text_idle_action == "request" && !@business.requests_on? ? "notify" : @business.text_idle_action %>
+          <% { "notify" => "Notify the office", "request" => ("Notify the office and start a request" if @business.requests_on?), "reply" => "Notify the office and reply for us" }.compact.each do |action, label| %>
+            <label class="check"><%= f.radio_button :text_idle_action, action, checked: action == idle %><span class="font-medium text-ink"><%= label %></span></label>
+          <% end %>
+          <div class="hidden group-has-[#business_text_idle_action_reply:checked]/idle:block">
+            <%= f.field :text_idle_reply, as: :textarea, label: "Your reply", rows: 3, maxlength: TextConversation::IDLE_REPLY_LENGTH, value: @business.text_idle_reply || TextConversation::DEFAULT_REPLY %>
+          </div>
+        </div>
+      <% end %>
       <%= form_actions do %><%= f.submit_button "Save" %><% end %>
     <% end %>
     <div class="rail">

@@ -1187,4 +1187,27 @@
   /* Banners and toasts: the card radius. */
   .staff .banner,
   .staff .toast { border-radius: var(--radius-card); }
+
+  /* ---------- Messages (NTF-08) ---------- */
+  .staff .messages { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; height: calc(100dvh - 7.5rem); min-height: 28rem; }
+  .staff .messages-list { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .staff .messages-thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .staff .messages-body { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem; background: var(--color-wash); }
+  @media (width >= 64rem) {
+    .staff .messages { grid-template-columns: 20rem minmax(0, 1fr); height: calc(100dvh - 12rem); }
+    .staff .messages-list { border-right: 1px solid var(--color-line); }
+  }
+  .staff .conversation-link { display: block; padding: 0.75rem 1rem; border-bottom: 1px solid var(--color-line); }
+  .staff .conversation-link:hover { background: var(--color-wash); }
+  .staff .conversation-link[aria-current="page"] { background: var(--color-canopy-50); box-shadow: inset 3px 0 0 var(--color-canopy); }
+  .staff .conversation-link:focus-visible { outline: 2px solid var(--color-canopy); outline-offset: -2px; }
+  .staff .text-day { align-self: center; margin: 0.75rem 0 0.5rem; font-size: 0.8125rem; color: var(--color-subtle); }
+  .staff .text-day:first-child { margin-top: 0; }
+  .staff .text-bubble { max-width: min(28rem, 85%); padding: 0.5rem 0.8rem; border: 1px solid transparent; border-radius: 0.9rem; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; }
+  .staff .text-in { align-self: flex-start; border-color: var(--color-line); border-bottom-left-radius: 0.25rem; background: var(--color-surface); color: var(--color-ink); }
+  .staff .text-out { align-self: flex-end; border-bottom-right-radius: 0.25rem; background: var(--color-canopy); color: #fff; }
+  .staff .text-auto { align-self: flex-end; border-bottom-right-radius: 0.25rem; background: var(--color-canopy-100); color: var(--color-canopy-800); }
+  .staff .text-failed { align-self: flex-end; border-color: var(--color-danger-line); border-bottom-right-radius: 0.25rem; background: var(--color-surface); color: var(--color-ink); }
+  .staff .text-by { display: flex; flex-wrap: wrap; gap: 0 0.3rem; margin: 0.2rem 0.25rem 0.7rem; font-size: 0.8125rem; color: var(--color-subtle); }
+  .staff .text-by-out { align-self: flex-end; justify-content: flex-end; }
 }

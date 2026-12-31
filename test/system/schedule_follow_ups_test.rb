@@ -22,11 +22,7 @@ class ScheduleFollowUpsTest < ApplicationSystemTestCase
 
   test "drag a follow-up to another day, then undo it" do
     visit admin_schedule_path(date: @monday.iso8601)
-    thursday = find("#schedule-grid .cal-day[aria-label='#{(@monday + 3).strftime("%A, %B %-d")}']")
-    page.document.synchronize(20) do # as for visits: drag again while a slow Chrome dropped it
-      find("#cal-request-#{@request_record.uid}").drag_to(thursday) if moved.scheduled_on == @monday && page.has_no_text?("Moved: Site visit", wait: 0)
-      raise Capybara::ExpectationNotMet, "the drag didn't move the follow-up" unless page.has_text?("Moved: Site visit", wait: 4)
-    end
+    drag_until_landed("#cal-request-#{@request_record.uid}", -> { find("#schedule-grid .cal-day[aria-label='#{(@monday + 3).strftime("%A, %B %-d")}']") }) { |wait| page.has_text?("Moved: Site visit", wait:) }
     assert_equal @monday + 3, moved.scheduled_on
     within("#flash") { click_on "Undo" }
     assert_text "Put back: Site visit"

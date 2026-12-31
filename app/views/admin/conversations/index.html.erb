@@ -1,0 +1,10 @@
+<%# NTF-08: Messages. %>
+<%= render "header" %>
+<% if @any %>
+  <div class="messages card">
+    <%= render "list", current: nil %>
+    <div class="messages-thread hidden lg:flex"><div class="m-auto p-6 text-sm text-muted">Choose a conversation to read it.</div></div>
+  </div>
+<% else %>
+  <%= card do %><%= empty_state title: "No messages yet", text: "When a client answers one of your texts, it shows up here.", icon: "message-square" %><% end %>
+<% end %>

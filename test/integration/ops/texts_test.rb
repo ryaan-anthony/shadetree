@@ -74,6 +74,17 @@ class Ops::TextsTest < ActionDispatch::IntegrationTest
     assert_response :not_found, "it has a business now"
   end
 
+  test "a text a business sent back can't be given to it again" do
+    texted!(@one)
+    text = IncomingText.receive(sender: "2155550100", body: "Wrong number?")
+    as_business(@one) { TextConversation.sole.send_back! }
+    sign_in_operator
+    get ops_texts_path
+    assert_select "#incoming-text-#{text.uid}", /Sent back by #{@one.name}/
+    assert_select "#incoming-text-#{text.uid} button", count: 0
+    assert_select "#incoming-text-#{text.uid} input[name=business]"
+  end
+
   test "junk stays in the quarantine, as plain text, until it's given to a business" do
     text = IncomingText.receive(sender: "3025550187", body: "<a href='https://x.test'>Win</a>")
     short = IncomingText.receive(sender: "7726", body: "Bill due")
@@ -83,6 +94,10 @@ class Ops::TextsTest < ActionDispatch::IntegrationTest
     assert_select "#incoming-text-#{short.uid} form", 0
     patch ops_text_path(text), params: { business: "nope" }
     assert_equal "quarantined", text.reload.status
+    patch ops_text_path(text), params: { business: @one.uid }
+    assert_match "no client with that number", flash[:alert]
+    assert_equal [ "quarantined", 0 ], [ text.reload.status, audits("texts.handed_over").count ]
+    texting_client(@one, number: "3025550187", agreed: false)
     patch ops_text_path(text), params: { business: @one.uid }
     assert_equal @one, text.reload.business
   end

@@ -24,6 +24,7 @@ module TextPolicy
   def refusal(text)
     return "no_client" if text.client.nil?
     return "not_on_plan" unless available?(text.business)
+    return "blocked" if TextBlock.on?(text.business, text.number)
     return "kind_off" unless TextKind.fetch(text.kind).on?(text.business)
     return "no_consent" unless agreed?(text)
     return "not_scheduled" unless text.client.scheduled_with? || answering?(text, CONVERSATION)
@@ -36,15 +37,15 @@ module TextPolicy
     theirs && (TextConsent.active.exists?(client_id: text.client_id, number: text.number) || answering?(text, CONVERSATION))
   end
 
-  # A person's reply to someone who texted this business from this number lately.
+  # A reply to someone who texted this business from this number lately.
   def answering?(text, within)
-    text.kind == TextKind::REPLY && IncomingText.exists?(business_id: text.business_id, number: text.number, status: "received", received_at: within.ago..)
+    text.kind.in?(TextKind::ANSWERS) && IncomingText.exists?(business_id: text.business_id, number: text.number, status: "received", received_at: within.ago..)
   end
 
   # When it may go, if that's later: automatic texts keep to the business's hours. What a person just
-  # sent isn't held, nor is news of a visit that begins before the hours do.
+  # sent isn't held, nor the reply to a client who's awake enough to text, nor is news of a visit that begins before the hours do.
   def hold_until(text, at: Time.current)
-    return if text.automatic? || text.sent_by_id || !TextKind.known?(text.kind)
+    return if text.automatic? || text.sent_by_id || text.kind == TextKind::AUTO_REPLY || !TextKind.known?(text.kind)
 
     from, till = TextHours.for(text.business, TextKind.fetch(text.kind)) || return
     opens = TextHours.wait_until(at:, zone: zone(text), from:, till:) or return

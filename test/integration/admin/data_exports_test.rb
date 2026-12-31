@@ -28,7 +28,7 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
 
   test "every table downloads with its documented columns, and each download is logged" do
     get admin_data_exports_path
-    assert_select "#export-tables li", DataExport.tables.size
+    assert_select "#export-tables li", DataExport.tables.size - DataExport::TEXTS.size
     assert_select "nav[aria-label=Settings] a[aria-current=page]", "Your data"
     DataExport.tables.each do |table|
       rows = download(table.key)
@@ -49,7 +49,7 @@ class Admin::DataExportsTest < ActionDispatch::IntegrationTest
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get admin_data_exports_path }
     assert_response :success
     assert_equal 1, checks.size, "every table checked in one query"
-    assert_select "#export-tables li", DataExport.tables.size, "every table stays listed"
+    assert_select "#export-tables li", DataExport.tables.size - DataExport::TEXTS.size, "every table stays listed"
     assert_select "#export-clients button[disabled][aria-label='Nothing yet: Clients']", "Nothing yet"
     assert_select "#export-clients a", 0
     assert_select "#export-locations a[aria-label='Download CSV: Locations']", "Download CSV", "the main location is a row"

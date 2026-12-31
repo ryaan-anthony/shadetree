@@ -300,6 +300,11 @@ class Business < ApplicationRecord
   def quote_next_steps = quote_approved_message || "#{name} has your approval and will be in touch to schedule the work."
 
   # NTF-07: Settings → Text messages: which kinds go out, and when (minutes after midnight).
+  # NTF-08: what else happens when a client with no open work texts.
+  normalizes :text_idle_reply, with: -> { _1.to_s.strip.presence }
+  validates :text_idle_action, inclusion: { in: TextConversation::IDLE_ACTIONS }
+  validates :text_idle_reply, length: { maximum: TextConversation::IDLE_REPLY_LENGTH }
+  validates :text_idle_reply, presence: { message: "Say what to reply." }, if: -> { text_idle_action == "reply" }
   validates :text_hours_from, :text_hours_until, inclusion: { in: TextHours::CHOICES }
   validate { errors.add(:text_hours_until, "has to be later than From") if !text_any_time? && text_hours_from.to_i >= text_hours_until.to_i }
 

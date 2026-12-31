@@ -1,0 +1,35 @@
+<%# locals: (client:, conversation:, composer:, from:) -%>
+<%# The box, or why they can't be texted and what to do about it. %>
+<div class="border-t border-line bg-surface px-3 py-3 sm:px-5" id="text-composer">
+  <% if composer.ready? && !current_user.can_send_to_clients? %>
+    <p class="text-sm">Confirm your email address before texting clients. Check your inbox for the link.</p>
+  <% elsif composer.ready? %>
+    <% if conversation && from.nil? && current_business.requests_on? && conversation.incoming.exists? && !client.open_work? %>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-sunken px-3 py-2 text-sm2" id="no-open-work"><span><%= client.display_name %> has no open work.</span>
+        <%= button_to start_request_admin_conversation_path(client), class: button_classes(:secondary, :sm) do %><%= icon "inbox" %> Start a request<% end %></div>
+    <% end %>
+    <% first = TextMessage.went_out.where(client:).none? %>
+    <%= form_with url: texts_admin_conversation_path(client), data: { controller: "text-counter" } do %>
+      <%= hidden_field_tag :from, from, id: nil if from %>
+      <label class="sr-only" for="text-body">Your message to <%= client.display_name %></label>
+      <%= text_area_tag :body, ("#{current_business.name}: " if first), rows: 2, maxlength: TextMessage::MAX_LENGTH, required: true, id: "text-body", class: "textarea max-h-40", placeholder: "Text #{client.display_name}",
+                        "aria-describedby": "text-count", data: { text_counter_target: "box", action: "input->text-counter#count" } %>
+      <div class="mt-2 flex items-center justify-between gap-3">
+        <p class="text-sm2 text-muted" id="text-count" data-text-counter-target="output" aria-live="polite"></p>
+        <%= button_tag type: "submit", name: nil, class: button_classes(:primary) do %><%= icon "send" %> Send<% end %>
+      </div>
+    <% end %>
+  <% elsif composer.problem == "no_consent" && !client.archived? %>
+    <p class="text-sm">Has <%= client.display_name %> agreed to get texts from you?</p>
+    <%= render "admin/clients/text_consent_form", client:, choices: composer.texting.choices, summary: "Yes, they agreed", from: ("messages" unless from) %>
+  <% else %>
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm"><span class="min-w-0 flex-1 basis-60"><%= text_problem(composer.problem, client) %></span>
+      <% if composer.problem == "blocked" %>
+        <%= button_to "Unblock", unblock_admin_conversation_path(client), method: :patch, class: button_classes(:secondary, :sm) %>
+      <% elsif composer.problem == "no_number" %>
+        <%= link_to "Add a number", edit_admin_client_path(client), class: button_classes(:secondary, :sm) %>
+      <% elsif (email = client.primary_email) %>
+        <%= mail_to email.value, class: button_classes(:secondary, :sm) do %><%= icon "mail" %> Email them<% end %>
+      <% end %></div>
+  <% end %>
+</div>

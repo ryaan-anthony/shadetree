@@ -1,0 +1,25 @@
+<%# locals: (thread:, from: nil) -%>
+<%# Texts both ways, oldest first. What clients write is plain text: links in it can't be clicked. %>
+<div class="flex flex-col" data-version="<%= thread.version %>" data-newest="<%= thread.newest&.text&.id %>">
+  <% if thread.more? && from.nil? %><p class="mb-3 text-center"><%= link_to "Show earlier texts", admin_conversation_path(thread.client, show: thread.limit + TextThread::PAGE), class: button_classes(:tertiary, :sm) %></p><% end %>
+  <% if thread.items.empty? %><p class="m-auto py-6 text-sm text-muted">No texts yet.</p><% end %>
+  <% day = nil %>
+  <% thread.items.each do |item| %>
+    <% date = item.at.in_time_zone(Time.zone).to_date %>
+    <% if date != day %><% day = date %><p class="text-day"><%= text_day(date) %></p><% end %>
+    <% text = item.text %>
+    <% if item.incoming? %>
+      <div id="text-<%= item.key %>" class="text-bubble text-in"><span class="sr-only"><%= thread.client.display_name %>:</span> <%= text.body.presence || "(empty)" %></div>
+      <p class="text-by"><%= text_clock(item.at) %><% if item.answers && (about = text_about(item.answers)) %><span>· About</span> <%= about %><% end %></p>
+    <% else %>
+      <% by = text.sent_by&.full_name.presence || (TextKind.fetch(text.kind).label if TextKind.known?(text.kind)) %>
+      <div id="text-<%= item.key %>" class="text-bubble <%= text.not_sent? ? "text-failed" : (text.sent_by_id ? "text-out" : "text-auto") %>"><span class="sr-only"><%= by || "You" %>:</span> <%= text.body %></div>
+      <p class="text-by text-by-out"><%= by %> · <%= text_outcome(text) %><% if (about = text_about(text)) %> <span>·</span> <%= about %><% end %>
+        <% if text.not_sent? %>
+          <span class="basis-full text-right"><%= text.reason_label %></span>
+          <% if can?(:office) && text.sent_by_id %><%= button_to "Try again", texts_admin_conversation_path(thread.client), params: { body: text.body, from: }.compact, class: "font-medium text-action hover:underline", form: { class: "contents" } %><% end %>
+        <% end %></p>
+    <% end %>
+  <% end %>
+  <% if thread.stopped_at %><p class="text-day">Stopped texts · <%= local_time(thread.stopped_at, year: :auto) %></p><% end %>
+</div>

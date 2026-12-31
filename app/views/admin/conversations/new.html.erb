@@ -1,0 +1,7 @@
+<%# NTF-08: who to text. %>
+<%= page_header "New message" %>
+<%= form_with url: admin_conversations_path, class: "form-split" do %>
+  <%= card do %><%= render "admin/clients/picker", name: "client" %><% end %>
+  <%= form_actions do %><%= link_to "Cancel", admin_conversations_path, class: button_classes(:tertiary) %><%= submit_tag "Continue", name: nil, class: button_classes(:primary) %><% end %>
+<% end %>
+<%= render "admin/clients/quick_create", button: false %>

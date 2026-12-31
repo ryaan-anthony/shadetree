@@ -64,6 +64,9 @@ module ClientEventsHelper
       end
       [ "slash", "Marked an email as spam#{about}", path ]
     when "note_added" then [ "message-square", subject&.body || "Note deleted", nil ]
+    # NTF-08
+    when "text_received", "text_sent"
+      [ "message-square", "#{event.kind == "text_sent" ? "Texted them" : "They texted"}#{": “#{subject.body.truncate(160)}”" if subject}", subject && admin_conversation_path(event.client) ]
     # QTE-09: a quote's work, as jobs take it, drop it and finish it.
     when "job_created"
       occurrence = " (visit #{data["occurrence"]} of a repeating quote)" if data["occurrence"] # JOB-10

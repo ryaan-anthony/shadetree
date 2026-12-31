@@ -89,6 +89,7 @@ module StaffPages
     def page(key, name, path, kind, head: true) = @pages << Page.new(key:, name:, path:, kind:, head:)
 
     def lists
+      page :conversations, "Messages: every conversation", admin_conversations_path, :list # NTF-08
       page :home, "Home", admin_root_path, :list
       page :my_day, "My day", admin_my_day_path, :list
       page :requests, "Requests", admin_service_requests_path, :list
@@ -142,6 +143,7 @@ module StaffPages
       page :new_template, "New message template", new_admin_custom_message_template_path, :form
       page :profile, "Your profile", edit_admin_profile_path, :form # ACC-09
       page :edit_template, "Edit message template", edit_admin_custom_message_template_path(@template), :form
+      page :new_conversation, "New message", new_admin_conversation_path, :form # NTF-08
       page :new_location, "New location", new_admin_location_path, :form
       page :new_business, "Create a business", new_admin_business_path, :form
       page :edit_location, "Edit location", edit_admin_location_path(@location), :form
@@ -153,6 +155,7 @@ module StaffPages
 
     def details
       page :client, "Client", admin_client_path(@client), :detail
+      page :conversation, "Messages: a conversation", admin_conversation_path(@texting_client), :detail # NTF-08
       page :client_archived, "Client: archived", admin_client_path(@archived_client), :detail
       page :client_erased, "Client: erased", admin_client_path(@erased_client), :detail
       page :request, "Request: new", admin_service_request_path(@request), :detail
@@ -241,6 +244,9 @@ module StaffPages
       @client = client("Maria Lopez", phone: "555.380.3141") # typed with dots: shown as (555) 380-3141 (PLT-18)
       @archived_client = client("Sam Okafor", phone: "215.555.1212 ext 4") # an extension: "(215) 555-1212 ext 4"
       @erased_client = client("Grace Chen")
+      @texting_client = client("Rosa Delgado", phone: "2155550188") # NTF-08
+      TextMessage.create!(client: @texting_client, number: "2155550188", kind: "visit_reminder", body: "Your visit is tomorrow.", status: "sent", attempted_at: 1.hour.ago, sent_at: 1.hour.ago)
+      IncomingText.receive(sender: "2155550188", body: "Great, thanks")
       @service = CatalogItem.create!(name: "Mowing", unit: "visit", unit_price: "45")
       @tax_rate = TaxRate.create!(name: "State", percent: "6.25")
       @location = Location.create!(name: "North yard")

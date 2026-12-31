@@ -38,10 +38,11 @@
           <div class="min-w-0 flex-1 basis-64">
             <p class="break-words font-medium text-ink"><%= text.number ? number_to_phone(text.number, area_code: true) : text.sender %><span class="font-normal text-muted"> · <%= local_time(text.received_at) %></span></p>
             <p class="whitespace-pre-line break-words text-sm text-body"><%= text.body.presence || "(empty)" %></p>
+            <% if text.returned_by %><p class="text-sm2 text-muted">Sent back by <%= text.returned_by.name %></p><% end %>
             <% if text.reason_label %><p class="text-sm2 text-muted"><%= text.reason_label %></p><% end %>
           </div>
           <div class="flex min-w-0 max-w-full flex-wrap items-end gap-2">
-            <% if (choices = @candidates[text.number]) %>
+            <% if (choices = @status.choices_for(text, @candidates)).any? %>
               <% choices.each do |business, at| %>
                 <%= button_to ops_text_path(text), method: :patch, params: { business: business.uid }, class: button_classes(:secondary, :sm, extra: "max-w-full"), title: "Last texted them #{l(at, format: :short)}", aria: { label: "Give this text to #{business.name}" },
                               form: { class: "min-w-0 max-w-full", data: { turbo_confirm_title: "Give this text to #{business.name}?", turbo_confirm: "Give this text to #{business.name}? They'll be able to read it.", turbo_confirm_button: "Give it to them" } } do %><span class="truncate"><%= business.name %></span><% end %>

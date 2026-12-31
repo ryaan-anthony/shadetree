@@ -80,7 +80,7 @@ module TextHelpers
   end
 
   def texted!(business, number: "2155550100", at: Time.current, kind: "visit_reminder")
-    Tenancy.with_business(business) { TextMessage.create!(number:, kind:, body: "Hello", status: "sent", attempted_at: at, sent_at: at) }
+    Tenancy.with_business(business) { TextMessage.create!(client: texting_client(business, number:, agreed: false), number:, kind:, body: "Hello", status: "sent", attempted_at: at, sent_at: at) }
   end
 
   def outcome(text) = TextMessage.across { TextMessage.find(text.id) }.then { [ _1.status, _1.reason ] }

@@ -182,6 +182,22 @@ Rails.application.routes.draw do
     end
     resource :contact_email_confirmation, only: :create # #673: "Send the link again"
 
+    # Messages (NTF-08): one conversation per client, by the client's ID
+    resources :conversations, only: %i[index show new create] do
+      post :search, on: :collection # POST keeps search terms out of URLs
+      member do
+        get :thread
+        post :texts, action: :write
+        patch :done
+        patch :reopen
+        patch :move
+        patch :send_back
+        post :start_request
+        patch :block
+        patch :unblock
+      end
+    end
+
     # Settings → Automations (NTF-04)
     resource :workflow, only: %i[edit update] # #621: Settings → Workflow → How you work (and setup's "How do you work?")
     resource :approval_choices, only: :update # QTE-11: Settings → Workflow → Recording an approval

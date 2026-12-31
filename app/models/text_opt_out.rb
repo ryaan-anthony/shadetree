@@ -7,6 +7,9 @@ class TextOptOut < ApplicationRecord
 
   def self.stopped?(number) = active.exists?(number:)
 
+  # When the latest of these numbers stopped, if any still has.
+  def self.stopped_at(numbers) = active.where(number: numbers).maximum(:opted_out_at)
+
   # True when this is what stopped it (false: it was stopped already). Texts still queued to the
   # number are dropped, from every business. It waits for the sender to finish choosing a text
   # (never for the gateway), so nothing chosen after this goes to the number. at: when they sent it.
