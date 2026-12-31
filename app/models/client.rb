@@ -176,6 +176,14 @@ class Client < ApplicationRecord
     parts.to_sentence if parts.any?
   end
 
+  # NTF-07 (owner, 2026-12-30): whether the business has ever scheduled a visit or a request's follow-up
+  # with them, cancelled or done since or not. Until then they aren't texted, whatever they agreed to on
+  # the request form. The history is asked, since a follow-up goes once its request is quoted or archived.
+  def scheduled_with?
+    Visit.joins(:job).exists?(jobs: { client_id: id }) ||
+      ServiceRequestEvent.joins(:service_request).exists?(kind: "assigned", service_requests: { client_id: id })
+  end
+
   def restore! = update!(archived_at: nil)
 
   def emails = contact_methods.select(&:email?)

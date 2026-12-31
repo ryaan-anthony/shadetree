@@ -50,7 +50,7 @@
         <% texting = ClientTexting.new(client) %>
         <% number = TextNumber.normalize(request_record.contact_phone) %>
         <div class="mt-3 flex flex-wrap items-center gap-2 text-sm2 text-muted" id="request-texts">
-          <p>Asked for texts<%= if texting.number == number && texting.state == :on then ", and gets them."
+          <p>Asked for texts<%= if texting.number == number && texting.state == :on then (client.scheduled_with? ? ", and gets them." : ". #{TextMessage::REASONS["not_scheduled"]}")
                                 elsif number.nil? then ", but this number can't get them."
                                 elsif TextOptOut.stopped?(number) then ", but this number replied STOP. They can text START."
                                 elsif !texting.numbers.key?(number) then ". Add this number to #{client.display_name} first." 

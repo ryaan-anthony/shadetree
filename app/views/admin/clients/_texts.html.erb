@@ -6,6 +6,7 @@
   <% when :on %>
     <p class="flex flex-wrap items-center gap-2"><%= status_badge(:texting, :on) %><% if texting.numbers.size > 1 %><span class="text-sm2 text-muted"><%= texting.numbers[texting.number] %></span><% end %></p>
     <p class="mt-1 text-sm2 text-muted">Agreed <%= local_date(texting.consent.given_at) %> · <%= texting.consent.given_label %><%= " · #{texting.consent.recorded_by.full_name}" if texting.consent.recorded_by %></p>
+    <% unless client.scheduled_with? %><p class="mt-1 text-sm2 text-muted"><%= TextMessage::REASONS["not_scheduled"] %></p><% end %>
     <%= button_to "Turn off", admin_client_text_consent_path(client), method: :delete, class: "#{button_classes(:tertiary, :sm)} mt-2", aria: { label: "Turn off texts to #{client.display_name}" },
                   form: { data: { turbo_confirm_title: "Turn off texts to #{client.display_name}?", turbo_confirm: "Turn off texts to #{client.display_name}? You'd have to ask them again to turn them back on.", turbo_confirm_button: "Turn off" } } %>
     <% if texting.choices.any? %><%= render "admin/clients/text_consent_form", client:, choices: texting.choices, summary: "Text another number" %><% end %>

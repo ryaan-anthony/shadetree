@@ -52,6 +52,28 @@ class TextPolicyTest < ActiveSupport::TestCase
     assert_equal "no_consent", reason
   end
 
+  test "nobody is texted until the business schedules something with them, yes or not" do
+    fresh = texting_client(@business, number: "2155550111", visited: false)
+    ask = -> { reason("quote_ready", client: Client.unscoped.find(fresh.id), number: "2155550111", by: users(:one)) }
+    assert_equal "not_scheduled", ask.call
+    as_business(@business) do
+      @request = ServiceRequest.create!(client: fresh, source: "phone", description: "Fence")
+    end
+    assert_equal "not_scheduled", ask.call, "asking for work isn't the business scheduling it"
+    as_business(@business) { RequestFollowUp.assign!(@request, { user: users(:one), kind: "call", scheduled_on: @business.today + 1, timing: "anytime" }, by: users(:one)) }
+    assert_nil ask.call
+    as_business(@business) { @request.reload.follow_up.end!(by: users(:one), reason: "archived") }
+    assert_nil ask.call, "it was scheduled, though it's over"
+    visited = texting_client(@business, number: "2155550112")
+    assert_nil reason("quote_ready", client: visited, number: "2155550112", by: users(:one))
+  end
+
+  test "another business scheduling with someone says nothing about this one" do
+    texting_client(businesses(:two), number: "2155550111")
+    fresh = texting_client(@business, number: "2155550111", visited: false)
+    assert_equal "not_scheduled", reason(client: fresh, number: "2155550111")
+  end
+
   test "someone who texted the business can be answered, and only answered" do
     as_business(@business) { TextConsent.delete_all }
     texted!(@business)

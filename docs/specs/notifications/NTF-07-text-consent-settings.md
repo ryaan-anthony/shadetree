@@ -28,6 +28,8 @@ and can see how many texts it has left this month.
       It comes from an unticked, optional box on the request form (a client we already
       had: staff turn it on from the request, since anyone can type a number), from staff recording that the client
       agreed (and how), or from the client texting the business first (enough to answer them).
+- [x] A client who agreed still isn't texted until the business has scheduled a visit or a request's
+      follow-up with them. Until then it's email only, quotes and invoices included.
 - [x] Changing or removing a number, or moving it to another client, drops its consent; a couple who share
       one are each asked. Imports never add consent.
 - [x] Each client shows Texts on, Not asked, or Stopped, and which number is texted when there are several.
@@ -55,6 +57,9 @@ and can see how many texts it has left this month.
 - Quiet hours are per business, for round-the-clock trades (owner, 2026-12-30).
 - An allowance, "relatively high" (owner, 2026-12-30). 1,000 is about six texts for each of 160 visits.
 
+- No texts until the business schedules something with the client (owner, 2026-12-30), so a number someone
+  typed into the form isn't texted before a person has looked. A site visit or a call counts, and still
+  does once it's done or cancelled. Someone who texted first can be answered.
 - The words on the request form are approved with the legal pages before launch (MKT-05).
 
 ## Open questions
