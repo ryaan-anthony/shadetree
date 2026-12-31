@@ -35,6 +35,8 @@ module TextGatewayHealth
 
   def clear(*kinds) = kinds.each { Rails.cache.delete(key(_1)) }
 
+  def clear_all = clear(UNREACHABLE, FAILING, REFUSING)
+
   def count(kind, code)
     failures = Rails.cache.increment(key(kind), 1, expires_in: KEPT).to_i
     return if failures < IN_A_ROW

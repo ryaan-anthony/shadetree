@@ -48,6 +48,86 @@ class Ops::TextsTest < ActionDispatch::IntegrationTest
     assert_equal 3, audits("texts.settings_changed").count
   end
 
+  test "text messages start off in production and on elsewhere, and off leaves everything alone" do
+    with_text_env("APP_ENVIRONMENT" => "staging") { assert TextGateway.on? }
+    with_text_env("APP_ENVIRONMENT" => "production", "SMS_WEBHOOK_SECRET" => "s" * 40) do
+      allow_texts!(@one)
+      client = texting_client(@one)
+      assert_not TextGateway.on?
+      gateway = TextGateway.test_adapter = FakeTextGateway.new
+      gateway.texts = [ TextGateway::Received.new(id: "1-1|4", key: "k4", sender: "+12155550100", body: "Hi", received_at: 1.hour.ago) ]
+      sent = -> { as_business(@one) { TextMessage.queue!(to: "2155550100", kind: "reply", body: "Hello", client:, by: users(:one)) } }
+      ask = lambda do
+        CheckTextInboxJob.perform_now
+        post inbound_texts_path, params: { sender: "+12155550100", message: "Hi", secret: "s" * 40 }
+        [ response.status, IncomingText.count, sent.call.reason ]
+      end
+      assert_equal [ 404, 0, "switched_off" ], ask.call
+      assert_not TextPolicy.offered?(@one.reload)
+      sign_in_operator
+      get ops_texts_path
+      assert_select "#text-status", /Off/
+      patch switch_ops_texts_path, params: { on: "1" }
+      assert TextGateway.on?
+      waiting = sent.call
+      assert_equal "queued", waiting.status
+      patch switch_ops_texts_path, params: { on: "0" }
+      assert_equal [ 404, 0, "switched_off" ], ask.call
+      send_all_texts
+      assert_equal [ [], [], "switched_off" ], [ gateway.sent, gateway.removed, waiting.reload.reason ]
+      patch switch_ops_texts_path, params: { on: "1" }
+      status, stored, = ask.call
+      assert_equal 204, status
+      assert_operator stored, :>=, 1
+      assert_equal 3, audits("texts.switched").count
+      travel 6.minutes
+      patch switch_ops_texts_path, params: { on: "0" }
+      assert TextGateway.on?, "asks for a fresh code first"
+    end
+  ensure
+    TextGateway.test_adapter = nil
+  end
+
+  test "switched off while the inbox is read: nothing is deleted from the router" do
+    with_text_gateway do |gateway|
+      gateway.texts = [ TextGateway::Received.new(id: "1-1|4", key: "k4", sender: "+12155550100", body: "Hi", received_at: 1.hour.ago) ]
+      CheckTextInboxJob.perform_now
+      travel 11.minutes
+      gateway.define_singleton_method(:inbox) { PlatformSetting.set!("text_messages", "off"); texts }
+      CheckTextInboxJob.perform_now
+      assert_empty gateway.removed
+    end
+  end
+
+  test "switched on as the sender looks: the text waits for the next run" do
+    with_text_gateway do |gateway|
+      waiting = queue_text(@one)
+      held = queue_text(@one, to: "2155550101").tap { _1.update_columns(next_attempt_at: 5.hours.from_now) }
+      real = TextGateway.method(:adapter)
+      TextGateway.define_singleton_method(:adapter) { nil }
+      TextSender.send_next
+      assert_equal %w[queued queued], [ waiting, held ].map { _1.reload.status }
+      TextGateway.define_singleton_method(:adapter, real)
+      PlatformSetting.set!("texts_paused", true)
+      PlatformSetting.set!("text_messages", "off")
+      TextSender.send_next
+      assert_equal [ "switched_off" ] * 2, [ waiting, held ].map { _1.reload.reason }, "held or paused, they don't go later"
+      assert_empty gateway.sent
+    ensure
+      TextGateway.define_singleton_method(:adapter, real) if real
+    end
+  end
+
+  test "email choices about texts are kept while texts are off" do
+    allow_texts!(@one)
+    membership = @one.business_users.find_by!(user: users(:one))
+    membership.update!(notification_emails: { "text_received" => false })
+    PlatformSetting.set!("text_messages", "off")
+    sign_in users(:one)
+    patch settings_admin_notifications_path, params: { email: [] }
+    assert_equal false, membership.reload.notification_emails["text_received"]
+  end
+
   test "one business is switched off and on from its page" do
     sign_in_operator
     patch ops_business_texts_path(@one), params: { paused: "1" }

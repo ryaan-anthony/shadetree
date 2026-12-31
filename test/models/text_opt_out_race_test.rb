@@ -8,7 +8,7 @@ class TextOptOutRaceTest < ActiveSupport::TestCase
   setup { @business = businesses(:one) }
   teardown do # nothing rolls back here
     TextMessage.across do
-      [ TextMessage, TextConsent, Visit, Job, DocumentSequence ].each { _1.unscoped.delete_all }
+      [ TextMessage, TextConsent, Visit, Job, DocumentSequence, PlatformSetting ].each { _1.unscoped.delete_all }
       Client.where(display_name: "Texts 2155550100").destroy_all
     end
     @business.update!(plan_overrides: {}, text_any_time: false)

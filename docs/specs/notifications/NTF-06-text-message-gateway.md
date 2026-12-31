@@ -39,8 +39,10 @@ staging can't text a real client. Nothing client-facing uses it yet (NTF-09).
       quarantine in the operator console: no reply, no notice to any business, deleted after 30 days.
       The operator can hand one to a business if it turns out to be real.
 - [x] Nobody gets the same automatic answer more than once an hour, so two robots can't loop.
-- [x] Staging has its own gateway and number, and texts only an approved list. Production refuses
-      staging's gateway, and the other way round. Development and test send nothing.
+- [x] Staging texts only an approved list. It can have its own gateway and number or, one at a time,
+      share production's. Development and test send nothing.
+- [x] An operator turns text messages on or off in the console, without a deploy. Off means nothing is
+      sent or read, and businesses can only read past conversations. Off in production to start, on in staging.
 - [x] The console shows the last text in and out, the queue, today's count, and failures. An alert
       goes out when the gateway can't be reached or refuses several in a row.
 - [x] Sending can be switched off for one business, or for all, without a deploy.
@@ -70,6 +72,5 @@ staging can't text a real client. Nothing client-facing uses it yet (NTF-09).
 - `TextMessage` (a business's text), `TextSender` and `SendTextsJob` (one at a time, paced), `IncomingText`,
   `TextOptOut`, `TextKeyword`, `TextAnswers`; `TextGateway` and its `Rutos` adapter; `Inbound::TextsController`,
   `CheckTextInboxJob`; `Ops::TextsController`. Settings and set-up: [runbook](../../runbooks/text-messages.md).
-- Environments can't share a gateway by mistake: the app checks the router's certificate fingerprint before
-  signing in, and each router's webhook carries its environment's own secret.
+- The app checks the router's certificate fingerprint before signing in, so a wrong URL never gets the password.
 - Our answers to STOP, START and HELP are recorded on the business that texted that number last.

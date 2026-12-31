@@ -36,7 +36,7 @@ class Admin::NotificationsController < Admin::BaseController
   def update_settings
     @membership = current_membership
     chosen = Array(params[:email])
-    @membership.update!(notification_emails: NotificationType.for(@membership).to_h { [ _1.kind, chosen.include?(_1.kind) ] })
+    @membership.update!(notification_emails: @membership.notification_emails.to_h.merge(NotificationType.for(@membership).to_h { [ _1.kind, chosen.include?(_1.kind) ] })) # keeps those not shown now
     redirect_to settings_admin_notifications_path, notice: "Email choices saved."
   end
 

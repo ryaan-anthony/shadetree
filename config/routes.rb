@@ -114,8 +114,9 @@ Rails.application.routes.draw do
       delete :erase, on: :member
     end
     resources :inactive_closures, only: %i[index update destroy], path: "closures" # BIL-08: inactive Free businesses
-    resources :texts, only: %i[index update] do # NTF-06: the text gateway, its switch, and incoming texts nobody could place
+    resources :texts, only: %i[index update] do # NTF-06: the text gateway, its switches, and incoming texts nobody could place
       patch :settings, on: :collection
+      patch :switch, on: :collection
     end
     resources :send_reviews, only: %i[index update], path: "trust" do # #580: held sends, reports, template links
       patch :handle_report, on: :collection

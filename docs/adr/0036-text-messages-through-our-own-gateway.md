@@ -24,7 +24,8 @@ and posts incoming ones to a webhook.
 ## Decision
 
 Option 3 (owner, 2026-12-30). Features talk to one small interface (send a text; a text arrived), never to
-the router. Staging and production each have their own router and line. Sending is paced well under what one
+the router. Staging and production can each have their own
+router and line, or share one, one at a time, with a switch in the console (owner, 2026-12-31). Sending is paced well under what one
 person could type, and every notice that matters also has an email.
 
 ## Consequences

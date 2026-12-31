@@ -15,6 +15,8 @@ class CheckTextInboxJob < ApplicationJob
     # Oldest first: a STOP and a START mean what the last one says.
     texts.sort_by { _1.received_at || Time.current }.each { IncomingText.receive(sender: _1.sender, body: _1.body, gateway_key: _1.key, received_at: _1.received_at) }
     stored = IncomingText.where(gateway_key: texts.map(&:key), created_at: ..REMOVE_AFTER.ago).pluck(:gateway_key).to_set
+    return unless PlatformSetting.uncached { TextGateway.on? } # switched off meanwhile: they may be another environment's now
+
     gateway.remove(texts.select { stored.include?(_1.key) }.map(&:id))
     TextGatewayHealth.checked
   rescue TextGateway::Error => error

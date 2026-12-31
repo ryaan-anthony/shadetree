@@ -6,7 +6,7 @@ class Admin::TextConsentsController < Admin::BaseController
   before_action { @client = Client.find_by_param!(params[:client_id]) }
 
   def create
-    return back(alert: "Text messages are part of the Business plan.") unless TextPolicy.available?(current_business)
+    return back(alert: TextMessage::REASONS[TextGateway.on? ? "not_on_plan" : "switched_off"]) unless TextPolicy.available?(current_business)
     asked = @client.service_requests.where.not(text_wording: nil).find_by_param!(params[:request]) if params[:request].present?
     return back(alert: "Choose how they agreed.") unless asked || TextConsent::ASKED.key?(params[:how])
 

@@ -30,7 +30,19 @@ class Ops::TextsController < Ops::BaseController
     redirect_to ops_texts_path(tab:), notice: "Given to #{business.name}."
   end
 
-  # The switch for everyone, or the limits.
+  # Texts as a whole, on or off, for this app.
+  def switch
+    on = params[:on] == "1"
+    PlatformSetting.transaction do
+      PlatformSetting.set!("text_messages", on ? "on" : "off")
+      audit!("texts.switched", on:)
+    end
+    TextGatewayHealth.clear_all # what failed before says nothing about now
+    SendTextsJob.soon
+    redirect_to ops_texts_path, notice: on ? "Text messages are on." : "Text messages are off."
+  end
+
+  # The pause for everyone, or the limits.
   def settings
     changes = if params.key?(:paused) then { "texts_paused" => params[:paused] == "1" }
     else LIMITS.to_h { |key, range| [ key, params[key].to_s[/\A\d{1,5}\z/].to_i.then { range.cover?(_1) ? _1 : nil } ] }
@@ -42,7 +54,7 @@ class Ops::TextsController < Ops::BaseController
       audit!("texts.settings_changed", **changes.symbolize_keys)
     end
     SendTextsJob.soon
-    redirect_to ops_texts_path, notice: changes["texts_paused"].nil? ? "Limits saved." : (changes["texts_paused"] ? "Texts are off for every business." : "Texts are back on.")
+    redirect_to ops_texts_path, notice: changes["texts_paused"].nil? ? "Limits saved." : (changes["texts_paused"] ? "Sending is paused." : "Sending again.")
   end
 
   # The switch for one business, on its page.

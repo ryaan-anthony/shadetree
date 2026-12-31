@@ -18,7 +18,7 @@ module Inbound
     end
 
     def create
-      return head :not_found if TextGateway.webhook_secret.nil? || request.headers["CF-Ray"].present? || request.headers["CF-Connecting-IP"].present?
+      return head :not_found if TextGateway.webhook_secret.nil? || !TextGateway.on? || request.headers["CF-Ray"].present? || request.headers["CF-Connecting-IP"].present?
       return reject(:too_many_requests, "rate_limited", count: false) if failures >= FAILURES_PER_MINUTE
 
       request.body.rewind
