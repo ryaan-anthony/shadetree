@@ -17,6 +17,8 @@ class Client < ApplicationRecord
   has_many :service_requests, dependent: :restrict_with_exception # CLI-03
   has_many :events, class_name: "ClientEvent", dependent: :delete_all # CLI-05: the timeline
   has_many :timeline_notes, -> { order(:created_at) }, class_name: "ClientNote", dependent: :delete_all # CLI-05 (notes is the details field)
+  has_many :text_consents, dependent: :delete_all # NTF-07
+  has_many :text_messages, dependent: :nullify # NTF-06
   has_many :properties, -> { order(billing: :desc, position: :asc, id: :asc) }, inverse_of: :client, dependent: :delete_all
 
   accepts_nested_attributes_for :contact_methods, allow_destroy: true,
@@ -172,6 +174,14 @@ class Client < ApplicationRecord
     quotes = Quote.unarchived.where(client_id: id, status: "sent").count
     parts = [ ("#{jobs} open #{"job".pluralize(jobs)}" if jobs.positive?), ("#{quotes} sent #{"quote".pluralize(quotes)}" if quotes.positive?) ].compact
     parts.to_sentence if parts.any?
+  end
+
+  # NTF-07 (owner, 2026-12-30): whether the business has ever scheduled a visit or a request's follow-up
+  # with them, cancelled or done since or not. Until then they aren't texted, whatever they agreed to on
+  # the request form. The history is asked, since a follow-up goes once its request is quoted or archived.
+  def scheduled_with?
+    Visit.joins(:job).exists?(jobs: { client_id: id }) ||
+      ServiceRequestEvent.joins(:service_request).exists?(kind: "assigned", service_requests: { client_id: id })
   end
 
   def restore! = update!(archived_at: nil)

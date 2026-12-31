@@ -167,10 +167,12 @@ Rails.application.routes.draw do
       post :search, on: :collection # list results and the client picker (CLI-02); POST keeps search terms out of URLs
       resources :notes, only: %i[create edit update], controller: "client_notes" # CLI-05
       resource :erasure, only: %i[new create], controller: "client_erasures" # INS-02
+      resource :text_consent, only: %i[create destroy] # NTF-07
     end
 
     # #289: one entry point for Settings; each page keeps its own URL (grouped in SettingsHelper).
     get "settings", to: "settings#show", as: :settings
+    resource :text_settings, only: %i[show update], path: "texts" # NTF-07
     # Business settings (tabs for profile, documents, branding, request form; hours and taxes have their own)
     get "access-ended", to: "access_ended#show", as: :access_ended # #583
     get "open/:business", to: "open_businesses#show", as: :open_business # BIL-08: the links in a closure notice

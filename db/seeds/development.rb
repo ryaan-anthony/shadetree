@@ -918,6 +918,8 @@ unless IncomingText.exists?
   seeded.call(business, "2155550143", "visit_reminder", "Your visit is tomorrow at 1 pm. Reply STOP to stop texts.", 4.hours.ago)
   seeded.call(other, "2155550143", "on_my_way", "We're on our way.", 26.hours.ago) if other
   seeded.call(business, "2155550144", "visit_reminder", "Your visit is on Friday.", 3.hours.ago, status: "not_sent", reason: "refused", failed_at: 3.hours.ago, sent_at: nil)
+  # NTF-07: the demo business doesn't have texts yet: the help articles are photographed from it, and texts
+  # aren't on sale (MKT-05). To see them, switch "Text messages" on for it in the console.
   [ [ "+12155550142", "Thanks, see you then", 4.hours.ago ], [ "+12155550143", "Can we make it an hour later?", 2.hours.ago ],
     [ "7726", "Your plan renews tomorrow.", 1.day.ago ], [ "+13025550187", "You won! Claim your gift card today", 3.hours.ago ] ].each do |sender, body, received_at|
     IncomingText.receive(sender:, body:, received_at:)

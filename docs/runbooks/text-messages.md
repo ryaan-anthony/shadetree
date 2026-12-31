@@ -61,7 +61,7 @@ Set these in the GitHub environment (staging or production). Texts are off until
 2. Text the number from a phone no business has texted. It shows under **Quarantine** within seconds. If it
    takes about three minutes, the webhook isn't getting through and the inbox check found it.
 3. Send one from the server, to a phone on the approved list:
-   `TextMessage.queue!(business: Business.find_by!(uid: "…"), to: "…", kind: "test", body: "Hello from Shadetree")`
+   `TextMessage.queue!(business: Business.find_by!(uid: "…"), to: "…", kind: TextMessage::TEST, body: "Hello from Shadetree")`
 4. Reply `STOP`: one answer comes back, and step 3 now says `not_sent`, `stopped`. Reply `START` to undo it.
 
 On the device, also check: whether it posts a text again when the first try fails (it would be stored twice),

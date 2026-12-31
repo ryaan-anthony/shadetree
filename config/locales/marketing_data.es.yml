@@ -46,6 +46,7 @@ es:
     team_members: "Personas en tu equipo"
     active_automations: "Automatizaciones activas"
     storage_bytes: "Espacio para fotos y archivos"
+    texts: "Mensajes de texto al mes"
   plan_descriptions:
     free: "Todo lo que necesitas para cotizar, agendar y cobrar."
     pro: "Para equipos con trabajo todas las semanas."

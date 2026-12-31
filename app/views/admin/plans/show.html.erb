@@ -58,6 +58,9 @@
       <% if !plan.free? %><span>· This plan isn't billed through Shadetree.</span><% end %>
       <% if billing_link %><span>· <%= billing_link %></span><% end %>
     <% end %>
+    <% if TextPolicy.available?(@business) && @entitlements.limit(:texts) %><%# NTF-07 %>
+      <span id="plan-texts">· <%= number_with_delimiter(@entitlements.used(:texts)) %> of <%= number_with_delimiter(@entitlements.limit(:texts)) %> texts · resets <%= l(@entitlements.period.resets_on, format: "%b %-d") %></span>
+    <% end %>
     <% if impersonation %>
       <span>· Billing is hidden while support views the account.</span>
     <% elsif !can?(:billing) %>
@@ -130,9 +133,9 @@
         </div>
       <% end %>
       <ul class="mt-4 space-y-1.5 border-t border-line pt-4 text-sm text-subtle">
-        <% Plan::LIMITS.each do |key, label| %>
+        <% option.shown_limits.each do |key, label| %>
           <% next if key == "active_automations" %>
-          <% limit = option == plan ? @entitlements.limit(key) : option.limits[key] %>
+          <% limit = option == plan ? @entitlements.limit(key) : option.limit(key) %>
           <li><strong class="font-semibold text-ink"><%= plan_limit_label(key, limit) %></strong> <%= label.downcase %></li>
         <% end %>
       </ul>

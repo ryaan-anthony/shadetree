@@ -68,6 +68,6 @@ class PublicRequestsController < ApplicationController
 
   def submission_params
     params.fetch(:request_submission, {}).permit(:name, :email, :phone, :address_line1, :address_line2, :city, :region, :postal_code,
-                                                  :description, :timing, :location, service_ids: [], photos: []).to_h.symbolize_keys
+                                                  :description, :timing, :location, :text_consent, service_ids: [], photos: []).to_h.symbolize_keys
   end
 end

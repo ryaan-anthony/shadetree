@@ -1,0 +1,49 @@
+<%# NTF-07: Settings → Text messages. %>
+<% content_for :title, "Text messages" %>
+<%= render "admin/businesses/settings_header", current: "texts" %>
+<% if @available %>
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <%= form_with model: @business, url: admin_text_settings_path, method: :patch, id: "text-settings", class: "space-y-6" do |f| %>
+      <%= card title: "Texts your clients get", subtitle: "Only clients who agreed to texts get them." do %>
+        <div class="space-y-5">
+          <% TextKind.settable.group_by(&:group).each do |group, kinds| %>
+            <fieldset><legend class="label"><%= group %></legend>
+              <div class="space-y-2">
+                <% kinds.each do |kind| %>
+                  <label class="check"><%= hidden_field_tag "business[text_choices][#{kind.key}]", "0", id: nil %><%= check_box_tag "business[text_choices][#{kind.key}]", "1", kind.on?(@business), class: "checkbox", id: "text_kind_#{kind.key}" %><span class="font-medium text-ink"><%= kind.label %></span></label>
+                <% end %>
+              </div>
+            </fieldset>
+          <% end %>
+        </div>
+      <% end %>
+      <%= card title: "When automatic texts go", subtitle: "What you send yourself always goes right away." do %>
+        <div class="group/hours space-y-4">
+          <%= f.check :text_any_time, label: "Any time, day or night", hint: "For round-the-clock work, like emergency calls." %>
+          <div class="flex flex-wrap items-start gap-3 group-has-[#business_text_any_time:checked]/hours:hidden">
+            <% times = TextHours::CHOICES.map { |minutes| [ clock_label(minutes), minutes ] } %>
+            <%= f.field :text_hours_from, as: :select, label: "From", choices: times[0..-2] %>
+            <%= f.field :text_hours_until, as: :select, label: "Until", choices: times[1..] %>
+          </div>
+        </div>
+      <% end %>
+      <%= form_actions do %><%= f.submit_button "Save" %><% end %>
+    <% end %>
+    <div class="rail">
+      <%= card title: "Texts used", id: "text-allowance" do %>
+        <% if @allowance.limit %>
+          <p class="figure tabular text-ink"><%= number_with_delimiter(@allowance.used) %> <span class="text-sm font-normal text-muted">of <%= number_with_delimiter(@allowance.limit) %> texts</span></p>
+          <p class="mt-1 text-sm2 text-muted"><%= "All used. Clients get emails only until then. " if @allowance.used_up? %>Resets <%= local_date(@allowance.resets_on) %>.</p>
+        <% else %>
+          <p class="figure tabular text-ink"><%= number_with_delimiter(@allowance.used) %> <span class="text-sm font-normal text-muted">texts</span></p>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% else %>
+  <%= card id: "texts-upsell" do %>
+    <%= empty_state title: "Text your clients", text: (@business.entitlements.feature?(:sms) ? "Texts start once you're a paying customer. Until then, clients get your emails." : "Visit reminders, “On my way”, quotes and invoices by text, and replies in one place. Part of the #{@plan&.name || "Business"} plan."), icon: "message-square" do %>
+      <%= link_to "See plans", admin_plan_path, class: button_classes(:primary) %>
+    <% end %>
+  <% end %>
+<% end %>

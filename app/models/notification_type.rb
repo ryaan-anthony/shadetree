@@ -68,6 +68,9 @@ class NotificationType
     # (BillingMailer#plan_lowered) always goes to every Owner, so it isn't on Email settings.
     Definition.new(kind: "team_limit_applied", label: "Changes to fit your plan", hint: "A smaller plan deactivates people, pauses automations or makes locations inactive.", settable: false,
                    permission: :billing, email_by_default: true, icon: "users"),
+    # NTF-07: to Owners, at 80% of the month's texts and when they're gone.
+    Definition.new(kind: "text_allowance", label: "Texts running out", hint: "You've used most, or all, of this month's texts.",
+                   permission: :billing, email_by_default: true, icon: "message-square"),
     # JOB-02: to the people going on a visit.
     Definition.new(kind: "visit_assigned", label: "You're put on a visit", hint: "A visit is booked with you on it, or you're added to one.",
                    permission: :field_work, email_by_default: true, icon: "calendar", audience: :named),
@@ -114,7 +117,7 @@ class NotificationType
 
   # The types a member can receive, for their settings.
   # The types a member chooses emails for on Email settings.
-  def self.for(membership) = ALL.values.select { _1.settable && allowed?(membership, _1) }
+  def self.for(membership) = ALL.values.select { _1.settable && allowed?(membership, _1) && (_1.kind != "text_allowance" || TextPolicy.offered?(membership.business)) }
 
   # A type's permission, or any one of several (NTF-04's notices go to office or schedule staff).
   def self.allowed?(membership, type) = Array(type.permission).any? { membership.can?(_1) }

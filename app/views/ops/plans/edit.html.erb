@@ -19,7 +19,7 @@
       <fieldset><legend class="label">Limits <span class="font-normal text-muted">(empty means unlimited)</span></legend>
         <div class="grid gap-3 sm:grid-cols-3">
           <% Plan::LIMITS.each do |key, label| %>
-            <div class="field"><label class="label font-normal" for="limit_<%= key %>"><%= label %></label><%= number_field_tag "plan[limits][#{key}]", @plan.limits[key], min: 0, class: "input", id: "limit_#{key}" %></div>
+            <div class="field"><label class="label font-normal" for="limit_<%= key %>"><%= label %></label><%= number_field_tag "plan[limits][#{key}]", @plan.limit(key), min: 0, class: "input", id: "limit_#{key}" %></div>
           <% end %>
         </div>
       </fieldset>
