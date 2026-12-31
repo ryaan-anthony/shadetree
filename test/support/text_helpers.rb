@@ -56,6 +56,14 @@ module TextHelpers
     client.events.delete_all
   end
 
+  # A client can't be deleted while they have work.
+  def without_visits!(client)
+    jobs = Job.where(client_id: client.id)
+    Visit.where(job_id: jobs.select(:id)).delete_all
+    jobs.delete_all
+    client.reload
+  end
+
   # A text that nothing but the gateway and the queue can hold: the plan, the yes and the hours are in place.
   def queue_text(business = businesses(:one), to: "2155550100", kind: "visit_reminder", body: "See you tomorrow", **)
     allow_texts!(business)
