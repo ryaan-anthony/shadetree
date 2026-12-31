@@ -40,6 +40,7 @@ class TextMessage < ApplicationRecord
     "allowance_used" => "The texts in the plan are used up until they reset.",
     "suspended" => "The business is suspended.",
     "not_on_test_list" => "This test site only texts numbers on its approved list.",
+    "switched_off" => "Text messages are off right now.",
     "not_set_up" => "Text messages aren't set up here.",
     "expired" => "It waited too long to be worth sending.",
     "gateway_down" => "The text gateway couldn't be reached.",
@@ -91,6 +92,7 @@ class TextMessage < ApplicationRecord
 
   # Why it can't be sent, or nil. Asked when it's queued, and again just before it goes.
   def refusal
+    return "switched_off" unless TextGateway.on?
     return "not_set_up" unless TextGateway.configured?
     return "not_on_test_list" unless TextGateway.allowed?(number)
     return if automatic?

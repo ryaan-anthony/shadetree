@@ -12,13 +12,16 @@ module TextPolicy
   module_function
 
   def available?(business)
-    return business.plan_overrides["features"]["sms"] == true if business.plan_overrides.dig("features", "sms") != nil
-
-    business.entitlements.feature?(:sms) && business.billing_status.in?(PAID)
+    override = business.plan_overrides.dig("features", "sms")
+    allowed = override.nil? ? business.entitlements.feature?(:sms) && business.billing_status.in?(PAID) : override == true
+    allowed && TextGateway.on?
   end
 
-  # Whether to mention texts to this business at all: not until some plan on sale has them.
-  def offered?(business) = available?(business) || business.entitlements.feature?(:sms) || Plan.listed.any? { _1.features["sms"] }
+  # Whether to mention texts to this business at all: not until some plan on sale has them, nor while
+  # they're switched off.
+  def offered?(business)
+    available?(business) || ((business.entitlements.feature?(:sms) || Plan.listed.any? { _1.features["sms"] }) && TextGateway.on?)
+  end
 
   # The reason it can't go (TextMessage::REASONS), or nil.
   def refusal(text)

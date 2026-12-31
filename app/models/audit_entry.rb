@@ -56,7 +56,8 @@ class AuditEntry < ApplicationRecord
     "ticket.auto_resolved" => "Support ticket resolved automatically",
     "texts.viewed" => "Opened incoming texts",
     "texts.handed_over" => "Gave an incoming text to a business",
-    "texts.settings_changed" => "Changed the texting switch or limits",
+    "texts.settings_changed" => "Paused texts, resumed them or changed their limits",
+    "texts.switched" => "Turned text messages on or off",
     "texts.business_switched" => "Switched a business's texts on or off",
     "support_files.retention_changed" => "Changed how long support files are kept", # #625
     "support_files.purged" => "Ran the support-file clean-up"

@@ -1,7 +1,8 @@
 <%# NTF-06: how texting is going (Ops::TextStatus). %>
 <div id="text-status">
-  <p><%= if !status.configured? then badge("Not set up", tone: :neutral)
-         elsif status.paused? then badge("Off for everyone", tone: :warning)
+  <p><%= if !status.on? then badge("Off", tone: :neutral)
+         elsif !status.configured? then badge("Not set up", tone: :neutral)
+         elsif status.paused? then badge("Sending paused", tone: :warning)
          elsif status.failing? then badge("Needs a look", tone: :warning)
          else badge("Working", tone: :success) end %></p>
   <dl class="mt-3 space-y-2 text-sm">

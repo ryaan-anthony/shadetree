@@ -16,9 +16,11 @@ class FakeTextGateway
 end
 
 module TextHelpers
-  # Runs the block with a gateway, on production's rules (no approved list) unless told otherwise.
+  # Runs the block with a gateway, on production's rules (no approved list) unless told otherwise, and
+  # texts switched on, as an operator would.
   def with_text_gateway(gateway = FakeTextGateway.new, env: { "APP_ENVIRONMENT" => "production" })
     TextGateway.test_adapter = gateway
+    PlatformSetting.set!("text_messages", "on") if PlatformSetting.get("text_messages") == "auto"
     with_text_env(env) { yield gateway }
   ensure
     TextGateway.test_adapter = nil

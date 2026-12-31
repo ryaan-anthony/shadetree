@@ -8,9 +8,9 @@
 # SMS_GATEWAY_PASSWORD, SMS_GATEWAY_FINGERPRINT and SMS_WEBHOOK_SECRET; optionally SMS_GATEWAY_MODEM
 # and, outside production, SMS_ALLOWLIST. Development and tests never have a gateway.
 #
-# Environments can't use each other's: the fingerprint names one router's certificate, so a URL
-# copied from the other environment is refused before the password is sent, and each router's webhook
-# carries its own environment's secret.
+# A router serves one environment at a time: each reads its whole inbox and empties it. Two that have
+# the same router's settings are kept apart by the switch (on?). With a router each, the fingerprint
+# names one router's certificate, so a URL copied from the other is refused before the password is sent.
 module TextGateway
   # outcome: sent, retry (it certainly didn't go: try again), refused (never will), or uncertain
   # (it may have gone, so it mustn't be sent again). code is a short label, never the text or number.
@@ -30,12 +30,24 @@ module TextGateway
   module_function
 
   def adapter
+    return unless on?
     return test_adapter if Rails.env.test?
 
     Rutos.from_env if configured?
   end
 
-  def configured?
+  # The operator's switch for the whole feature (Ops::TextsController). While it's off this app leaves
+  # the gateway alone: nothing is sent, its inbox isn't read or emptied, its webhook isn't answered,
+  # and no business sees texts. Off in production until someone turns it on; on elsewhere.
+  def on?
+    choice = PlatformSetting.get("text_messages")
+    choice == "auto" ? !production? : choice == "on"
+  end
+
+  # On, with all it needs.
+  def configured? = on? && set_up?
+
+  def set_up?
     return test_adapter.present? if Rails.env.test?
 
     !Rails.env.development? && REQUIRED.all? { ENV[_1].present? }

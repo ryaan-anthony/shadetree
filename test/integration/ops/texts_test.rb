@@ -48,6 +48,46 @@ class Ops::TextsTest < ActionDispatch::IntegrationTest
     assert_equal 3, audits("texts.settings_changed").count
   end
 
+  test "text messages start off in production and on elsewhere, and off leaves everything alone" do
+    with_text_env("APP_ENVIRONMENT" => "staging") { assert TextGateway.on? }
+    with_text_env("APP_ENVIRONMENT" => "production", "SMS_WEBHOOK_SECRET" => "s" * 40) do
+      allow_texts!(@one)
+      client = texting_client(@one)
+      assert_not TextGateway.on?
+      gateway = TextGateway.test_adapter = FakeTextGateway.new
+      gateway.texts = [ TextGateway::Received.new(id: "1-1|4", key: "k4", sender: "+12155550100", body: "Hi", received_at: 1.hour.ago) ]
+      sent = -> { as_business(@one) { TextMessage.queue!(to: "2155550100", kind: "reply", body: "Hello", client:, by: users(:one)) } }
+      ask = lambda do
+        CheckTextInboxJob.perform_now
+        post inbound_texts_path, params: { sender: "+12155550100", message: "Hi", secret: "s" * 40 }
+        [ response.status, IncomingText.count, sent.call.reason ]
+      end
+      assert_equal [ 404, 0, "switched_off" ], ask.call
+      assert_not TextPolicy.offered?(@one.reload)
+      sign_in_operator
+      get ops_texts_path
+      assert_select "#text-status", /Off/
+      patch switch_ops_texts_path, params: { on: "1" }
+      assert TextGateway.on?
+      waiting = sent.call
+      assert_equal "queued", waiting.status
+      patch switch_ops_texts_path, params: { on: "0" }
+      assert_equal [ 404, 0, "switched_off" ], ask.call
+      send_all_texts
+      assert_equal [ [], [], "switched_off" ], [ gateway.sent, gateway.removed, waiting.reload.reason ]
+      patch switch_ops_texts_path, params: { on: "1" }
+      status, stored, = ask.call
+      assert_equal 204, status
+      assert_operator stored, :>=, 1
+      assert_equal 3, audits("texts.switched").count
+      travel 6.minutes
+      patch switch_ops_texts_path, params: { on: "0" }
+      assert TextGateway.on?, "asks for a fresh code first"
+    end
+  ensure
+    TextGateway.test_adapter = nil
+  end
+
   test "one business is switched off and on from its page" do
     sign_in_operator
     patch ops_business_texts_path(@one), params: { paused: "1" }

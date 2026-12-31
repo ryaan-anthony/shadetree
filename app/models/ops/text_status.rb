@@ -1,5 +1,6 @@
 # NTF-06: how texting is going, for the console's home card and Texts page. Counts and times only.
 class Ops::TextStatus
+  def on? = TextGateway.on?
   def configured? = TextGateway.configured?
   def missing = TextGateway.missing
   def paused? = PlatformSetting.get("texts_paused")
