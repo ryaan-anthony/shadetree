@@ -85,6 +85,6 @@ class TextConsentTest < ActiveSupport::TestCase
     assert_equal 0, IncomingText.where(business: @business).count
     assert TextOptOut.stopped?("2155550100")
     other = texting_client(@business, number: "2155550105")
-    as_business(@business) { other.destroy! }
+    as_business(@business) { without_visits!(other).destroy! }
   end
 end

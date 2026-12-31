@@ -36,6 +36,7 @@ class TextMessage < ApplicationRecord
     "blocked" => "You blocked this number.",
     "kind_off" => "This kind of text is off in Settings.",
     "no_consent" => "They haven't agreed to get texts.",
+    "not_scheduled" => "Texts start once you schedule a visit or follow-up with them.",
     "allowance_used" => "The texts in the plan are used up until they reset.",
     "suspended" => "The business is suspended.",
     "not_on_test_list" => "This test site only texts numbers on its approved list.",

@@ -27,6 +27,7 @@ module TextPolicy
     return "blocked" if TextBlock.on?(text.business, text.number)
     return "kind_off" unless TextKind.fetch(text.kind).on?(text.business)
     return "no_consent" unless agreed?(text)
+    return "not_scheduled" unless text.client.scheduled_with? || answering?(text, CONVERSATION)
 
     "allowance_used" if TextAllowance.for(text.business).used_up? && !answering?(text, ANSWER_WITHIN)
   end

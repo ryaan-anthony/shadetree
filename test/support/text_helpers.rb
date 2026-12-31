@@ -38,14 +38,30 @@ module TextHelpers
     business.update!(plan_overrides: business.plan_overrides.deep_merge("features" => { "sms" => true }), text_any_time: any_time)
   end
 
-  # A client of the business with this number, who agreed to texts.
-  def texting_client(business = businesses(:one), number: "2155550100", agreed: true)
+  # A client of the business with this number, who agreed to texts and has had a visit.
+  def texting_client(business = businesses(:one), number: "2155550100", agreed: true, visited: true)
     Tenancy.with_business(business) do
       client = Client.joins(:contact_methods).find_by(client_contact_methods: { normalized: number }) ||
-               Client.create!(display_name: "Texts #{number}", contact_methods_attributes: [ { kind: "phone", value: number } ])
+               Client.create!(display_name: "Texts #{number}", contact_methods_attributes: [ { kind: "phone", value: number } ]).tap { had_visit!(_1) if visited }
       TextConsent.give!(client, number:, source: "staff", how: "phone", wording: "Yes") if agreed
       client
     end
+  end
+
+  # A visit long done, so nothing's open with them, and nothing of it on their timeline.
+  def had_visit!(client)
+    job = Job.create!(client:, title: "Earlier work")
+    job.visits.create!(scheduled_on: 60.days.ago.to_date, timing: "anytime", duration_minutes: 60).update_columns(status: "completed", completed_at: 60.days.ago)
+    job.update_columns(status: "completed")
+    client.events.delete_all
+  end
+
+  # A client can't be deleted while they have work.
+  def without_visits!(client)
+    jobs = Job.where(client_id: client.id)
+    Visit.where(job_id: jobs.select(:id)).delete_all
+    jobs.delete_all
+    client.reload
   end
 
   # A text that nothing but the gateway and the queue can hold: the plan, the yes and the hours are in place.

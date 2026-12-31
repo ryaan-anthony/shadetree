@@ -46,7 +46,7 @@ class TextConversationTest < ActiveSupport::TestCase
   test "a text for a client who's gone waits for an operator, and never reaches another business's client" do
     texting_client(@two, agreed: false)
     texted!(@one)
-    as_business(@one) { @client.destroy! }
+    as_business(@one) { without_visits!(@client).destroy! }
     text = receive("Hello?")
     assert_equal [ "unclear", "no_client", nil, nil ], [ text.status, text.reason, text.business_id, text.client_id ]
     [ @one, @two ].each { |business| as_business(business) { assert_equal [ 0, 0 ], [ TextConversation.count, ClientEvent.count ] } }

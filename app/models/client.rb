@@ -184,6 +184,14 @@ class Client < ApplicationRecord
       Quote.unarchived.exists?(client_id: id, status: Quote::UNANSWERED_STATUSES) || Quote.unarchived.with_work_to_do.exists?(client_id: id) || Invoice.exists?(client_id: id, status: Invoice::UNPAID_STATUSES)
   end
 
+  # NTF-07 (owner, 2026-12-30): whether the business has ever scheduled a visit or a request's follow-up
+  # with them, cancelled or done since or not. Until then they aren't texted, whatever they agreed to on
+  # the request form. The history is asked, since a follow-up goes once its request is quoted or archived.
+  def scheduled_with?
+    Visit.joins(:job).exists?(jobs: { client_id: id }) ||
+      ServiceRequestEvent.joins(:service_request).exists?(kind: "assigned", service_requests: { client_id: id })
+  end
+
   def restore! = update!(archived_at: nil)
 
   def emails = contact_methods.select(&:email?)
