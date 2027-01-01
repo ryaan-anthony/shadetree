@@ -48,8 +48,8 @@ deactivate-member:
   digest: dd26c9952ab5ce80d861097c27c12f88c139f04fe90535e72c7b35d20a167d2f
   captured_on: '2026-12-21'
 email-settings:
-  digest: 2859ac0219c5ade0d7dc63942ca5c9181788613cd3ef711e7bdc0ab6c75e74db
-  captured_on: '2026-12-22'
+  digest: 3a84d7add7760a714e818228c590cdf5d19247c25c2b1101639f64799e6d0a06
+  captured_on: '2027-01-01'
 emails-to-clients:
   digest: 8f51b1fd30b2b3ed6a45bacb26959af2769455fa21ca54f309c82abd7071555a
   captured_on: '2026-12-09'
@@ -60,7 +60,7 @@ final-invoice-credit:
   digest: e27b4dc6aff17f863b0a9ed6054aec91d501767204f32b28ae4888cb74e816ae
   captured_on: '2026-12-21'
 home-get-set-up:
-  digest: b800bf021b18acadbe6b6a555ba08d6de5e013fbb1f61fe49fa77110f44f8830
+  digest: 7e6c36e2a2f567c85aae9501b0ed8ab6e527962a6d805579e4f3b3832227bd60
   captured_on: '2027-01-01'
 hours-page:
   digest: 2a66daeab012b6d6084d30092b648988472d641bd6a7b805e16bb9d1a4f867e0
@@ -90,8 +90,8 @@ job-repeat-card:
   digest: a919d65f2019e03d75134f8ec3cb92973e48a70b532d8234ec50451381dae780
   captured_on: '2026-12-19'
 job-visits:
-  digest: 96db1ade10d70d7e3d31fde5bdd760701a76fae2c8ae98ab558a9bd5bce80121
-  captured_on: '2026-12-19'
+  digest: b050ae9597ca685d1434fef42a7702e9ebff94ec5ee70d6bf46d30c4bfee85bf
+  captured_on: '2027-01-01'
 location-prices:
   digest: 1d15f80ab4cff1491271c31d3d74fbd79c3e1a5ae687764e47a52fd6ca202a2f
   captured_on: '2026-12-02'
