@@ -28,7 +28,6 @@ states in place of marketing illustrations.
 | Home (action dashboard) | `app/dashboard.html` | INS-01, BIL-02, NTF-02 |
 | Home for a new business, proposal (2026-12-19) | `app/home-new-business.html` | ACC-12 |
 | Requests inbox | `app/requests.html` | CLI-04 |
-| Messages, proposal (2026-12-30) | `app/messages.html` | NTF-08 |
 | Text from your phone, proposal (2027-01-01) | `app/tap-to-text.html` | NTF-09 |
 | Quote builder + send | `app/quote-builder.html` | QTE-01, QTE-04, CAT-03, CAT-04 |
 | Approved quote | `app/quote.html` | QTE-05, QTE-06 |

@@ -21,7 +21,7 @@ business taps Send in their own messages app. There's nothing to set up.
 
 ## Acceptance criteria
 
-- [ ] It works from the first day: no settings, no account elsewhere, no number to choose.
+- [ ] Every plan has it, from the first day: no settings, no account elsewhere, no number to choose.
 - [ ] A quote or invoice can be sent by text. Text comes first when the client has a phone and no email;
       otherwise email does, one tap apart. It counts as sent once Messages is opened, and can be undone.
 - [ ] After a visit is booked, moved or cancelled, the page offers the text if the client has no email.
@@ -47,9 +47,9 @@ business taps Send in their own messages app. There's nothing to set up.
 
 - Texts go from the business's own phone. Nothing about a texting provider reaches a business (owner, 2027-01-01).
 - Small cash businesses come first: low effort to set up, easy to use (owner, 2027-01-01).
+- Every plan has it, the free one too (owner, 2027-01-01).
 
 ## Open questions
 
-- Which plans? Suggested: every plan, since it costs us nothing per text.
 - Who gets the morning email? Suggested: owners and office. Technicians see their own on My visits.
 - Spanish texts wait for the client language setting (PLT-24, #604).

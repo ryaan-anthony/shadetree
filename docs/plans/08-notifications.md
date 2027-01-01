@@ -72,24 +72,17 @@ engine with conditions, channels and timing offsets), and client notification pr
 - **R15** Safeguards: no duplicate client messages per document, no rule loops, respect for
   suspensions and bounce suppression, and limits on active rules per plan.
 
-### Text messages (Business plan)
-- **R16** Texts go out and come in through one gateway per environment, recorded like emails, and never
-  promised as delivered.
-- **R17** STOP and the other standard words always work, at once and for every business sharing the number.
-  Junk and unknown senders never reach a business.
-- **R18** Only people who agreed are texted, and the business can show when and how they did.
-- **R19** Each business chooses which texts go out and its quiet hours, within a monthly allowance.
-- **R20** Clients can text back. Each has one conversation, which the office answers.
-- **R21** Any business can text a client about visits, quotes and invoices from its own phone, with the words
-  written for it and nothing to set up. R16 to R20 are for texts sent by Shadetree, which are on hold (#810).
-- **R22** Later: automations, visit confirmation by reply, and texts to the team.
+### Texts
+- **R21** Any business, on any plan, can text a client about visits, quotes and invoices from its own phone,
+  with the words written for it and nothing to set up. Shadetree sends no texts itself.
+- **R22** Later, if wanted: texts Shadetree sends, through a registered provider (#810).
 
 ## Decisions
 
 | # | Decision | Rationale |
 | --- | --- | --- |
 | D1 | Fixed message types with defaults at launch. Automations come in M5 as rules built from fixed trigger, condition and action catalogs, plus recipes, rather than a free-form engine. | Automations drive follow-up revenue, but catalogs keep them supportable and testable. |
-| D2 | Email only at launch. Texts go from the business's own phone first (owner, 2027-01-01). Texts sent by Shadetree are on hold (#810) and would need a registered provider ( [ADR 0036](../adr/0036-text-messages-through-our-own-gateway.md)). | Per-message cost and carrier registration can wait until the feature is wanted. |
+| D2 | Email only at launch. Texts go from the business's own phone first (owner, 2027-01-01). Texts sent by Shadetree are on hold (#810) and would need a registered provider ([ADR 0036](../adr/0036-text-messages-through-our-own-gateway.md)). | Per-message cost and carrier registration can wait until the feature is wanted. |
 | D3 | No broadcast/marketing messages. | Legal risk (CAN-SPAM/TCPA) and deliverability risk for the shared sending domain. |
 | D4 | Business-editable copy arrives in M5 (NTF-03), before automations. | Defaults plus a personal message per send cover the MVP. Automations need editable templates. |
 
@@ -102,9 +95,6 @@ engine with conditions, channels and timing offsets), and client notification pr
 | [NTF-03](../specs/notifications/NTF-03-message-templates.md) | Editable message templates | M5 | NTF-01, BIL-01 |
 | [NTF-04](../specs/notifications/NTF-04-workflow-automations.md) | Workflow automations | M5 | NTF-02, NTF-03, QTE-06, JOB-02, PAY-02 |
 | [NTF-05](../specs/notifications/NTF-05-late-bounces.md) | Late bounces | M6 | NTF-01, NTF-02, QTE-04, PAY-02, OPS-05 |
-| [NTF-06](../specs/notifications/NTF-06-text-message-gateway.md) | Text message gateway | M6 | NTF-01, PLT-10 |
-| [NTF-07](../specs/notifications/NTF-07-text-consent-settings.md) | Text consent, settings and allowance | M6 | NTF-06, BIL-01, BIL-02, CLI-01, CLI-03 |
-| [NTF-08](../specs/notifications/NTF-08-text-conversations.md) | Text conversations with clients | M6 | NTF-06, NTF-07, NTF-02, CLI-05, JOB-04 |
 | [NTF-09](../specs/notifications/NTF-09-client-texts.md) | Texts to clients, from your own phone | M6 | NTF-02, CLI-01, QTE-04, JOB-05, JOB-12, PAY-02 |
 | [NTF-10](../specs/notifications/NTF-10-followup-team-texts.md) | Follow-up, confirmation and team texts | M6 | NTF-09, NTF-04, NTF-02 |
 

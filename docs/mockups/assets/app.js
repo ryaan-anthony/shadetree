@@ -9,7 +9,6 @@
   const NAV = [
     { id: "home", label: "Home", href: "dashboard.html", icon: "home" },
     { id: "requests", label: "Requests", href: "requests.html", icon: "inbox", count: 3 },
-    { id: "messages", label: "Messages", href: "messages.html", icon: "message", count: 2 },
     { id: "schedule", label: "Schedule", href: "schedule.html", icon: "calendar" },
     { id: "clients", label: "Clients", href: "clients.html", icon: "users" },
     { id: "quotes", label: "Quotes", href: "quotes.html", icon: "quote" },
