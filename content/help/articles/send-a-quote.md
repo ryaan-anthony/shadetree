@@ -52,7 +52,7 @@ If a client doesn't want texts, press **Edit** on their page and tick **Don't te
 
 ## Send the link yourself
 
-Use something else, like WhatsApp? Under **Send the link yourself**, press **Get the link**,
+Prefer another messaging app? Under **Send the link yourself**, press **Get the link**,
 then **Copy link**, and paste it into your own message. Getting the link counts the quote as sent.
 Once a quote is sent, press **Copy client link** on its page to copy the same link again.
 
