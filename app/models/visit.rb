@@ -343,11 +343,15 @@ class Visit < ApplicationRecord
 
   # What the client would be told about it now: "scheduled", "changed", "cancelled", or nil when
   # they already know (a change undone, or a cancelled visit they never heard of).
-  def client_change_kind
-    told = client_told
+  def client_change_kind = change_kind_since(client_told)
+
+  # NTF-09: the same, for a client with no email, from what they were last texted.
+  def text_change_kind = change_kind_since(texted)
+
+  def change_kind_since(told)
     if status == "cancelled" then "cancelled" if told&.dig("state") == "booked"
     elsif told.nil? || told["state"] == "cancelled" then "scheduled"
-    elsif !client_up_to_date? then "changed"
+    elsif told.except("when", "emailed_at", "at") != client_state.except("when") then "changed"
     end
   end
 
@@ -357,6 +361,7 @@ class Visit < ApplicationRecord
   # is already on its way: then that email carries the visit as it is now, rather than the
   # earlier change being lost.
   def tell_client(notify_client, visits = [ self ], by: nil)
+    offer_text(notify_client, visits)
     sender_ok = by.nil? || by.can_send_to_clients?
     # #289: only queue an email the business sends (its visit emails can be off, kind by kind).
     wanted = visits.any? { (kind = _1.client_change_kind) && business.client_visit_email?(kind) }
@@ -366,6 +371,17 @@ class Visit < ApplicationRecord
       visits.each { _1.update_columns(client_told: _1.client_state) }
     end
   end
+
+  # NTF-09: with no email for the client, the change waits in Texts to send until someone opens or skips it. When
+  # staff chose not to tell them, or they're emailed, it's taken as known.
+  def offer_text(notify_client, visits)
+    if notify_client && job.client.emails.empty?
+      visits.each { _1.update_columns(text_wanted_at: Time.current) }
+    else
+      visits.each { _1.update_columns(text_wanted_at: nil, texted: _1.client_state) }
+    end
+  end
+  private :offer_text
 
   # The client's page for this visit (PLT-12): one link per visit, kept alive until a month
   # after the visit's day, wherever it moves.

@@ -64,6 +64,9 @@ production:
   visit_reminders: # JOB-05: the day-before reminders, as each business's clock reaches the hour
     class: VisitRemindersJob
     schedule: every hour at minute 7
+  texts_to_send_notice: # NTF-09: the morning list of texts to send, from 8 am each business's time
+    class: TextsToSendNoticeJob
+    schedule: every hour at minute 4
   job_health_check: # PLT-10: failed jobs and a backlog raise an alert
     class: JobHealthCheckJob
     schedule: every 10 minutes

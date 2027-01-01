@@ -21,22 +21,22 @@ business taps Send in their own messages app. There's nothing to set up.
 
 ## Acceptance criteria
 
-- [ ] Every plan has it, from the first day: no settings, no account elsewhere, no number to choose.
+- [x] Every plan has it, from the first day: no settings, no account elsewhere, no number to choose.
 - [x] A quote or invoice can be sent by text. Text comes first when the client has a phone and no email;
       otherwise email does, one tap apart. Opening it counts as sent, as getting the link does.
-- [ ] After a visit is booked, moved or cancelled, the page offers the text if the client has no email.
-- [ ] On my way, and a changed arrival time, keep their text from the technician's phone.
-- [ ] Each opens the phone's messages app with the client's number and the words filled in. The words name
+- [x] After a visit is booked, moved or cancelled, the page offers the text if the client has no email.
+- [x] On my way, and a changed arrival time, keep their text from the technician's phone.
+- [x] Each opens the phone's messages app with the client's number and the words filled in. The words name
       the person and the business, say one thing, and link to the client's page where there is one.
 - [x] On a computer, a code to scan opens it on the phone, and the message can be copied.
-- [ ] Texts to send lists tomorrow's visits and late invoices for clients with no email. Each can be
+- [x] Texts to send lists tomorrow's visits and late invoices for clients with no email. Each can be
       opened, opened again or skipped. An invoice comes back no more than once a week.
-- [ ] Home shows how many are waiting, and a morning email does too, only when there are some. The email
+- [x] Home shows how many are waiting, and a morning email does too, only when there are some. The email
       can be switched off with the other notifications.
-- [ ] The history of what was sent says "Opened as a text", with who and when: Send is tapped on the phone.
-- [ ] A client can be marked "Don't text": their texts aren't offered or listed.
-- [ ] Technicians see texts for their own visits only, and never amounts.
-- [ ] Tests cover each kind, phones and computers, roles and tenancy. Help articles are updated.
+- [x] The history of what was sent says "Opened as a text", with who and when: Send is tapped on the phone.
+- [x] A client can be marked "Don't text": their texts aren't offered or listed.
+- [x] Technicians see texts for their own visits only, and never amounts.
+- [x] Tests cover each kind, phones and computers, roles and tenancy. Help articles are updated.
 
 ## Out of scope
 
@@ -51,5 +51,5 @@ business taps Send in their own messages app. There's nothing to set up.
 
 ## Open questions
 
-- Who gets the morning email? Suggested: owners and office. Technicians see their own on My visits.
+- The morning email goes to the office; technicians see theirs on My day. Built that way, for the owner to confirm.
 - Spanish texts wait for the client language setting (PLT-24, #604).

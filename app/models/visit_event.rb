@@ -3,12 +3,12 @@
 # "removed" } names and ids), updated ({ "changed" } duration/instructions), cancelled
 # ({ "reason" }), restored, started, completed, reopened, on_the_way (JOB-12: { "arrives_at",
 # "emailed", "why_not" }; the sender is the event's user, so no name is stored), reschedule_asked
-# (#584: the client was emailed to pick a new time).
+# (#584: the client was emailed to pick a new time), text_opened (NTF-09: { "text" }, what it was about).
 class VisitEvent < ApplicationRecord
   include BusinessOwned
   include SupportAttribution # OPS-03
 
-  KINDS = %w[scheduled rescheduled reassigned updated cancelled restored started completed reopened on_the_way reschedule_asked].freeze
+  KINDS = %w[scheduled rescheduled reassigned updated cancelled restored started completed reopened on_the_way reschedule_asked text_opened].freeze
 
   belongs_to_business_record :visit
   belongs_to :user, optional: true

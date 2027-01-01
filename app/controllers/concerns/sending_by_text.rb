@@ -8,7 +8,7 @@ module SendingByText
   extend ActiveSupport::Concern
 
   included do
-    helper_method :by_text?, :text_offered?, :ready_text
+    helper_method :by_text?, :text_offered?
   end
 
   private
@@ -26,9 +26,6 @@ module SendingByText
   def text_number = text_document.client.primary_phone&.value
 
   def new_text_form = PhoneTextForm.new(to: helpers.phone_number(text_number), message: default_text)
-
-  # The text just made, to open (once, by itself) and to open again or scan.
-  def ready_text = @ready_text ||= flash[:phone_text]&.symbolize_keys
 
   def send_text
     return redirect_to(send_page, alert: "#{text_document.client.display_name} is marked \"Don't text\".") unless text_offered?
@@ -48,8 +45,5 @@ module SendingByText
     text_document.client.phones.any? { helpers.phone_href(_1.value) == helpers.phone_href(number) }
   end
 
-  def text_greeting
-    me = current_user.first_name.presence
-    "Hi #{text_document.client.greeting_name}, it's #{me || current_business.name}#{" from #{current_business.name}" if me}."
-  end
+  def text_greeting = TextToSend.greeting(text_document.client, by: current_user)
 end

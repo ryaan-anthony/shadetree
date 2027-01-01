@@ -31,7 +31,8 @@ module InvoicesHelper
                    "payment_recorded" => "Payment recorded", "payment_changed" => "Payment changed", "payment_deleted" => "Payment deleted", "repriced" => "Re-priced",
                    "payment_received" => "Paid online", "payment_refunded" => "Refund in Stripe", "payment_disputed" => "Dispute in Stripe",
                    "progress_refitted" => "Fitted to what's left", "deposit_released" => "Stopped asking for the rest",
-                   "refund_recorded" => "Refund recorded", "refund_decided" => "Refund reviewed", "refund_failed" => "Refund didn't go through" }.freeze
+                   "refund_recorded" => "Refund recorded", "refund_decided" => "Refund reviewed", "refund_failed" => "Refund didn't go through",
+                   "text_opened" => "Late reminder opened as a text", "text_skipped" => "Late reminder skipped" }.freeze
 
   # "$50.00, check (1042), received Nov 18, 2026", from Payment#summary.
   def payment_summary_text(summary, raw: false)

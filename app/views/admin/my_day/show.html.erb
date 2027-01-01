@@ -17,6 +17,12 @@
     <% end %>
   <% end %>
 
+  <% if @texts_to_send.positive? %><%# NTF-09 %>
+    <%= link_to admin_texts_to_send_path, class: "card flex items-center gap-3 p-4 font-semibold text-ink", id: "my-texts-to-send" do %>
+      <%= icon "message-square", class: "size-5 shrink-0 text-canopy" %><span class="min-w-0 flex-1"><%= pluralize(@texts_to_send, "text") %> to send</span><%= icon "chevron-right", class: "size-4 shrink-0 text-faint" %>
+    <% end %>
+  <% end %>
+
   <% if (entry = @running_timer) %><%# JOB-11: the timer that's running, wherever it is %>
     <div class="card flex flex-wrap items-center gap-3 p-4" id="my-running-timer" data-controller="timer" data-timer-started-value="<%= entry.started_at.iso8601 %>" data-timer-now-value="<%= Time.current.iso8601 %>">
       <%= icon "clock", class: "size-5 shrink-0 text-canopy" %>

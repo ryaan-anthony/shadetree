@@ -10,6 +10,8 @@ quote_builder:
   pages: [admin/quotes#new, admin/quotes#edit]
 send:
   pages: [admin/quote_sends#new]
+texts_to_send:
+  pages: [admin/texts_to_send#index]
 schedule:
   pages: [admin/schedule#show]
 invoices:

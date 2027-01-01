@@ -12,6 +12,7 @@ class Admin::MyDayController < Admin::BaseController
   def show
     day = MyDay.new(current_business, current_user)
     @today, @earlier, @upcoming = day.today, day.earlier, day.upcoming
+    @texts_to_send = TextsToSend.new(current_business, membership: Current.membership).size # NTF-09
     # QTE-07: drafts they made from requests given to them, until they're sent.
     # JOB-11: my running timer, and my time on each visit listed (one query each).
     @running_timer = TimeEntry.running.where(user_id: current_user.id).includes(visit: { job: :client }).first

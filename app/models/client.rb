@@ -182,6 +182,12 @@ class Client < ApplicationRecord
   # #656: where invoices and receipts go: the email marked "Send invoices to", else the first.
   def invoice_email = emails.find(&:send_invoices) || primary_email
   def primary_phone = phones.first
+  # NTF-09: reached by a text from the business's own phone: a phone we can text and no email. Not someone who
+  # doesn't want texts, a test client (#618), or one archived or erased.
+  def texted_not_emailed?
+    primary_phone.present? && emails.empty? && !no_texts? && !test_client? && !archived? && !erased? &&
+      ApplicationController.helpers.phone_href(primary_phone.value).present?
+  end
   def primary_contact = primary_phone || primary_email
   def billing_property = properties.find(&:billing)
   def primary_property = billing_property || properties.first

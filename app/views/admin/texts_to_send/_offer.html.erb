@@ -1,0 +1,13 @@
+<%# locals: (job:) -%>
+<%# NTF-09: on the job's page, right after its visits changed: the text to send a client with no email. %>
+<% if ready_text %>
+  <div class="mb-6 max-w-2xl"><%= render "admin/sends/ready_text" %></div>
+<% elsif (text = TextsToSend.new(current_business, membership: Current.membership).for_job(job)) %>
+  <%= card title: "Tell #{job.client.greeting_name}", id: "text-offer", class: "mb-6 max-w-2xl" do %>
+    <p class="wrap-anywhere rounded-lg bg-sunken px-3.5 py-3 text-ink"><%= text.message(by: current_user) %></p>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <%= button_to admin_open_text_to_send_path(text.id), params: { job: job.uid }, class: button_classes(:primary), form: { class: "contents" } do %><%= icon "message-square" %> Text <%= job.client.greeting_name %><% end %>
+      <%= button_to "Not now", admin_skip_text_to_send_path(text.id), params: { job: job.uid }, class: button_classes(:tertiary), form: { class: "contents" } %>
+    </div>
+  <% end %>
+<% end %>
