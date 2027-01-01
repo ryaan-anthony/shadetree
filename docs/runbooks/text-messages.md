@@ -103,5 +103,5 @@ business's switch is on its page: its queued texts aren't sent.
 
 **Limits.** 10 a minute and 800 a day for all businesses. They keep the line from sending like a machine, but
 don't make it safe: carriers judge what's sent and to how many people too, and can filter a line at any volume.
-A filtered text still shows as sent. Keep this line to testing, don't raise the limits to fit more clients, and
+A filtered text still shows as sent. Keep this line to staging, don't raise the limits to fit more clients, and
 if someone says they aren't getting texts, believe them over the console ([#810](https://github.com/ryaan-anthony/shadetree/issues/810)).

@@ -32,7 +32,8 @@ person could type, and every notice that matters also has an email.
 business's software to its clients as business messaging whatever the rate, and expect each business to be
 registered with its own brand and number. A mobile line can't be registered, and is sold for personal use. So
 a registered provider comes before texts go on the pricing page, not once use has grown. The direction being
-worked out is each business connecting its own provider account ([#810](https://github.com/ryaan-anthony/shadetree/issues/810)).
+worked out: we register each business and give it a number, behind the scenes, as part of the Business plan
+([#810](https://github.com/ryaan-anthony/shadetree/issues/810)). Until then this gateway is for staging.
 
 ## Consequences
 
