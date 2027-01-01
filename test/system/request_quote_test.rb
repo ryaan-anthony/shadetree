@@ -16,7 +16,7 @@ class RequestQuoteSystemTest < ApplicationSystemTestCase
   test "a second Create quote opens the draft the first made" do
     visit admin_service_request_path(@request_record)
     click_on "Create quote"
-    assert_text "Nothing is sent until you send it."
+    assert_current_path %r{\A/admin/quotes/[^/]+/edit\z} # the request page says "Nothing is sent until you send it." too, so wait for the address
     quote = Tenancy.with_business(@business) { @request_record.quotes.sole }
     assert_current_path edit_admin_quote_path(quote)
 
