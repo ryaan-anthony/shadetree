@@ -48,7 +48,7 @@ The text comes from your own number, so replies go to your phone, not to Shadetr
 quote as sent, so if you change your mind, press **Text it again** later. On a computer, you get a code to scan
 with your phone, and **Copy message**. Invoices work the same way.
 
-If a client doesn't want texts, press **Edit** on their page and tick **Don't text**.
+If a client doesn't want texts, press **Edit** on their page and check **Don't text**.
 
 ## Send the link yourself
 

@@ -12,18 +12,18 @@ module EmailedDocument
   def active_client_link = ClientLink.active.where(linkable: self).order(created_at: :desc).first
 
   # The email to warn about: the latest one didn't arrive, the client hasn't answered or paid
-  # yet (after that, it's history in the sends list), and staff haven't copied the link since.
+  # yet (after that, it's history in the sends list), and staff haven't texted it or copied the link since.
   def undelivered_email
     email = latest_problem_email
     email unless email.nil? || link_sent_after_undelivered
   end
 
-  # The link copied after the latest email failed: staff sent it themselves, so the page only
+  # The link copied, or the text opened (NTF-09), after the latest email failed: staff sent it themselves, so the page only
   # notes the failure.
   def link_sent_after_undelivered
     return unless latest_problem_email
 
-    sends.take_while { _1 != latest_email_send }.find { _1.channel == "link" }
+    sends.take_while { _1 != latest_email_send }.find { _1.channel.in?(%w[link text]) }
   end
 
   # Each revision's sends, newest first, for the Revisions list and the responses.

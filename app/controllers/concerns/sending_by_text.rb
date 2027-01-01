@@ -41,7 +41,7 @@ module SendingByText
     end
 
     link = record_link_send(channel: "text", recipient: helpers.phone_number(@text.to))
-    redirect_to send_page(by: "text"), flash: { phone_text: { to: @text.to, body: @text.body(helpers.client_link_url(link.token)) } }
+    redirect_to send_page(by: "text", from: ("setup" if from_setup?)), flash: { phone_text: { to: @text.to, body: @text.body(helpers.client_link_url(link.token)) } }
   end
 
   def number_on_file?(number)

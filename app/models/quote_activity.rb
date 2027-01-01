@@ -38,8 +38,9 @@ class QuoteActivity
       by = " by #{send.user.full_name}" if send.user
       what = send.revision > 1 ? "Revision #{send.revision}" : nil
       title = if approved_at && send.created_at > approved_at # #289: only copies go out after the approval
-        "Copy of approved quote #{send.channel == "email" ? "emailed to #{send.recipient}" : "sent as a link"}#{by}"
+        "Copy of approved quote #{{ "email" => "emailed to #{send.recipient}", "text" => "opened as a text to #{send.recipient}" }.fetch(send.channel, "sent as a link")}#{by}"
       elsif send.channel == "email" then "#{what || "Emailed"}#{" emailed" if what} to #{send.recipient}#{by}"
+      elsif send.channel == "text" then "#{what ? "#{what} opened" : "Opened"} as a text to #{send.recipient}#{by}" # NTF-09
       else "#{what ? "#{what} sent as a link" : "Link copied"}#{by}"
       end
       detail = "Not delivered: #{send.email_message.error.presence || send.email_message.status_label.downcase}" if send.email_message&.problem?

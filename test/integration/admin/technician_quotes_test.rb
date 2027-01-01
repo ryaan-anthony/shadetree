@@ -255,6 +255,29 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     assert_select "body", /Link copied by John Doe/
   end
 
+  test "texting their own quote goes only to a number on the client's record (NTF-09)" do
+    as_business(@business) { @senior.update!(permissions: %w[field_work quote_requests send_own_quotes]) }
+    quote = quote_it
+    get new_admin_quote_send_path(quote)
+    assert_select "#text-it form[data-turbo-confirm^=?]", "Send quote #{quote.number} to Maria Lopez by text? Total $45.00."
+    post admin_quote_send_path(quote), params: { channel: "text", phone_text: { to: "512-555-0199", message: "Your quote:" } }
+    assert_response :unprocessable_content
+    assert_select "#text-it", /has to be a number on the client's record/
+    post admin_quote_send_path(quote), params: { channel: "text", phone_text: { to: "512-555-0100", message: "Your quote:" } }
+    follow_redirect!
+    assert_select "#ready-text a[href^='sms:+15125550100']"
+    as_business(@business) { assert_equal "sent", quote.reload.status }
+  end
+
+  test "a request's Text button goes for a client marked Don't text (NTF-09)" do
+    get admin_my_request_path(@request_record)
+    assert_select "#client-contact a[href^='sms:']"
+    as_business(@business) { @maria.update!(no_texts: true) }
+    get admin_my_request_path(@request_record)
+    assert_select "#client-contact a[href^='tel:']"
+    assert_select "#client-contact a[href^='sms:']", 0
+  end
+
   test "with Send their own quotes, they send their own draft, which counts toward the plan, and not anyone else's" do
     as_business(@business) { @senior.update!(permissions: %w[field_work quote_requests send_own_quotes]) }
     quote = quote_it
@@ -262,7 +285,7 @@ class Admin::TechnicianQuotesTest < ActionDispatch::IntegrationTest
     patch admin_quote_path(quote), params: builder_params(quote, lines: [ { key: "k1", name: "Weekly mowing", quantity: "1", unit_price: "45", taxable: "0" } ]), as: :turbo_stream
     get edit_admin_quote_path(quote)
     assert_select "a[href=?]", new_admin_quote_send_path(quote), /Send/
-    get new_admin_quote_send_path(quote) # #590 (R3-57): who it goes to and the total, confirmed first
+    get new_admin_quote_send_path(quote, by: "email") # #590 (R3-57): who it goes to and the total, confirmed first
     assert_select "form[data-turbo-confirm=?]", "Send quote #{quote.number} to Maria Lopez by email? Total $45.00. They can open and approve it straight away."
     assert_select "form[data-turbo-confirm*='by link']", 1
     assert_select "button[form=ready-for-review-form]", 0

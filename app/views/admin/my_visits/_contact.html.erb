@@ -1,4 +1,4 @@
-<%# locals: (phones:, emails:, name: nil, visit: nil) -%>
+<%# locals: (phones:, emails:, name: nil, visit: nil, texts: true) -%>
 <%# JOB-04 (#654): every way to reach the client from the visit or site visit: Call and Text for each phone, Email for each address. %>
 <% if phones.any? || emails.any? %>
   <div class="mt-4 space-y-3" id="client-contact">
@@ -7,9 +7,9 @@
       <div>
         <p class="text-sm2 text-muted"><%= [ (name if index.zero?), phone_number(phone) ].compact.join(" · ") %></p>
         <% if (tel = phone_href(phone)) %><%# nothing to dial in "555-0100 or 555-0199": shown, not linked %>
-          <div class="mt-1 grid grid-cols-2 gap-2">
+          <div class="mt-1 grid <%= "grid-cols-2" if texts %> gap-2"><%# NTF-09: no Text for a client marked "Don't text" %>
             <%= link_to tel, class: "#{button_classes(:secondary)} h-auto min-h-11 justify-center" do %><%= icon "phone" %> Call<% end %>
-            <%= link_to visit ? visit_sms_href(visit, tel.delete_prefix("tel:")) : tel.sub("tel:", "sms:"), class: "#{button_classes(:secondary)} h-auto min-h-11 justify-center" do %><%= icon "message-square" %> Text<% end %>
+            <%= link_to visit ? visit_sms_href(visit, tel.delete_prefix("tel:")) : tel.sub("tel:", "sms:"), class: "#{button_classes(:secondary)} h-auto min-h-11 justify-center" do %><%= icon "message-square" %> Text<% end if texts %>
           </div>
         <% end %>
       </div>

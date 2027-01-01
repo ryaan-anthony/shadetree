@@ -32,7 +32,7 @@ steps** opens the full list: each step, done or not, with its own button.
 3. **Send your first quote**: clients need a way to reach you, so if your business has no phone
    number or email yet, this step says **Add your phone or email** first. See
    [Build a quote](build-a-quote) and [Send a quote, and what your client sees](send-a-quote).
-4. **Get a quote approved**: your client approves from the link in their email. **Open the quote**
+4. **Get a quote approved**: your client approves from the link you sent. **Open the quote**
    shows where it stands. If they said yes on the phone, press **Mark approved** there.
 5. **Schedule the job**: **Schedule it** opens a new visit on the approved quote's job. See
    [Book visits on the schedule](book-visits-on-the-schedule).

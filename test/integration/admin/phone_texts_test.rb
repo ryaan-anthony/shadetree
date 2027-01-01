@@ -117,7 +117,54 @@ class Admin::PhoneTextsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a message too big for the code to scan is refused before anything is sent" do
+    [ "🌿" * 250, "&" * 401, "草" * 400 ].each do |message|
+      post admin_quote_send_path(@quote), params: { channel: "text", phone_text: { to: "512-555-0100", message: } }
+      assert_response :unprocessable_content
+    end
+    within_business { assert @quote.reload.draft? }
+    post admin_quote_send_path(@quote), params: { channel: "text", phone_text: { to: "512-555-0100", message: "é & " * 50 } }
+    follow_redirect!
+    assert_select "#text-qr svg"
+  end
+
+  test "the quote's page says it was opened as a text, and that clears a failed email's warning" do
+    within_business do
+      email = EmailMessage.create!(business: @business, to: "maria@example.com", kind: "quote_sent", subject: "Quote", status: "bounced", related: @quote)
+      @quote.mark_sent!(by: users(:one), channel: "email", recipient: "maria@example.com", email_message: email)
+      assert @quote.reload.undelivered_email
+    end
+    text_it
+    within_business { assert_nil Quote.find(@quote.id).undelivered_email }
+    get admin_quote_path(@quote)
+    assert_select "#quote-activity li", /Opened as a text to \(512\) 555-0100 by/
+    assert_select "#quote-link-after-undelivered", /you opened it as a text/
+  end
+
+  test "from the setup checklist, there's a way back to it" do
+    get new_admin_quote_send_path(@quote, from: "setup")
+    assert_select "#text-it input[name=from][value=setup]"
+    text_it(from: "setup")
+    follow_redirect!
+    assert_select "#ready-text a[href=?]", admin_root_path, text: "Back to setup"
+  end
+
+  test "a $0.00 quote waits for its confirmation by text too" do
+    within_business do
+      @quote.sync_line_items([ { "key" => "a", "name" => "Cleanup", "quantity" => "1", "unit_price" => "0", "taxable" => "0" } ])
+      @quote.save!
+    end
+    text_it
+    within_business { assert @quote.reload.draft? }
+    text_it(zero_total: ZeroTotalGuard::CONFIRMED)
+    within_business { assert_equal "sent", @quote.reload.status }
+  end
+
   private
+
+  def text_it(to: "512-555-0100", **params)
+    post admin_quote_send_path(@quote), params: { channel: "text", phone_text: { to:, message: "Your quote:" }, **params }
+  end
 
   def within_business(&) = Tenancy.with_business(@business, &)
 end

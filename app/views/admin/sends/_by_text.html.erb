@@ -4,7 +4,7 @@
   <% href = sms_href(ready_text[:to], ready_text[:body]) %>
   <%= card title: "Ready to text", id: "ready-text", data: { controller: "open-text", open_text_once_value: true } do %>
     <p class="text-sm2 text-muted"><%= phone_number(ready_text[:to]) %></p>
-    <p class="mt-2 whitespace-pre-line break-words rounded-lg bg-sunken px-3.5 py-3 text-ink"><%= ready_text[:body] %></p>
+    <p class="mt-2 whitespace-pre-line wrap-anywhere rounded-lg bg-sunken px-3.5 py-3 text-ink"><%= ready_text[:body] %></p>
     <div class="mt-4 flex flex-wrap items-center gap-5">
       <div class="w-36 shrink-0 rounded-lg border border-line bg-white p-2 pointer-coarse:hidden" id="text-qr"><%= sms_qr_svg(href) %></div>
       <div class="w-full space-y-3 sm:w-auto">
@@ -16,11 +16,13 @@
         </div>
       </div>
     </div>
+    <% if from_setup? %><p class="mt-4"><%= link_to "Back to setup", admin_root_path, class: button_classes(:tertiary) %></p><% end %><%# #618 %>
   <% end %>
 <% else %>
   <%= card title: "Text it", id: "text-it" do %>
     <%= form_with model: text, scope: :phone_text, url:, method: :post, data: confirm do |f| %>
       <%= hidden_field_tag :channel, "text", id: nil %>
+      <%= hidden_field_tag :from, "setup", id: nil if from_setup? %>
       <%= hidden_field_tag :zero_total, ZeroTotalGuard::CONFIRMED, id: nil if zero_total_confirmed? %>
       <div class="space-y-4">
         <%= f.field :to, as: :phone, label: "To", required: true, autocomplete: "off" %>

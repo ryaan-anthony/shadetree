@@ -68,7 +68,7 @@
     <% end %>
     <% phones = ([ request_record.contact_phone ] + client.phones.map(&:value)).compact.uniq { ClientContactMethod.normalize("phone", _1) } %>
     <% emails = ([ request_record.contact_email ] + client.emails.map(&:value)).compact.uniq { _1.downcase } %>
-    <%= render "admin/my_visits/contact", phones:, emails:, name: request_record.contact_name %>
+    <%= render "admin/my_visits/contact", phones:, emails:, name: request_record.contact_name, texts: !client.no_texts? %>
   <% end %>
 
   <%= card title: "What they asked for", id: "request" do %>
