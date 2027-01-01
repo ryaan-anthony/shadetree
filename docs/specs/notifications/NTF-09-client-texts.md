@@ -48,10 +48,9 @@ business taps Send in their own messages app. There's nothing to set up.
 - Texts go from the business's own phone. Nothing about a texting provider reaches a business (owner, 2027-01-01).
 - Small cash businesses come first: low effort to set up, easy to use (owner, 2027-01-01).
 - Every plan has it, the free one too (owner, 2027-01-01).
+- The morning email goes to the office only. Technicians see their texts on My day (owner, 2027-01-01).
+- Starting a repeating job offers no text; those clients get each visit's reminder (owner, 2027-01-01).
 
 ## Open questions
 
-- The morning email goes to the office; technicians see theirs on My day. Built that way, for the owner to confirm.
-- A repeating series: its clients with an email get the whole schedule when it starts. Should a text be
-  offered too? For now they get each visit's reminder.
 - Spanish texts wait for the client language setting (PLT-24, #604).
