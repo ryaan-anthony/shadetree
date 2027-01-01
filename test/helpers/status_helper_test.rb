@@ -39,9 +39,6 @@ class StatusHelperTest < ActionView::TestCase
     expected[:info][:change_order] = %w[sent]
     expected[:neutral][:change_order] = %w[draft expired withdrawn]
     expected[:danger][:change_order] = %w[declined]
-    # NTF-07: a client gets texts, or not; neither needs anyone.
-    expected[:success][:texting] = %w[on]
-    expected[:neutral][:texting] = %w[not_asked stopped no_number]
     # JOB-11: a timer running waits on its person; one stopped at 12 hours needs checking.
     expected[:info][:time_entry] = %w[running]
     expected[:warning][:time_entry] = %w[check_time]

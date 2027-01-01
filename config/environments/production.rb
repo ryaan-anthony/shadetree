@@ -104,7 +104,6 @@ Rails.application.configure do
   # answer on any host: the deploy checks them on localhost inside the container.
   if ENV["APP_HOST"].present?
     config.hosts << ENV["APP_HOST"]
-    # The text gateway calls /inbound/texts at the server's own address, with its secret (NTF-06).
-    config.host_authorization = { exclude: ->(request) { request.path == "/up" || request.path.start_with?("/up/") || (request.post? && request.path == "/inbound/texts") } }
+    config.host_authorization = { exclude: ->(request) { request.path == "/up" || request.path.start_with?("/up/") } }
   end
 end

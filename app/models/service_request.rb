@@ -8,7 +8,7 @@ class ServiceRequest < ApplicationRecord
 
   STATUSES = %w[new in_progress quoted job_created archived].freeze # #621: job_created, straight to a job with Quotes off
   OPEN_STATUSES = %w[new in_progress].freeze # CLI-07: can be assigned and followed up
-  SOURCES = %w[form phone email walk_in text other].freeze
+  SOURCES = %w[form phone email walk_in other].freeze
   MAX_PHOTOS = 5 # until plans set their own (BIL-01)
   PHOTO_MAX_BYTES = 10.megabytes
   # The form's timing choices; staff-entered requests may say anything.
@@ -56,7 +56,7 @@ class ServiceRequest < ApplicationRecord
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
   LABELS = { "new" => "New", "in_progress" => "In progress", "quoted" => "Quoted", "job_created" => "Job made", "archived" => "Archived" }.freeze
-  SOURCE_LABELS = { "form" => "Request form", "phone" => "Phone", "email" => "Email", "walk_in" => "In person", "text" => "Text", "other" => "Other" }.freeze
+  SOURCE_LABELS = { "form" => "Request form", "phone" => "Phone", "email" => "Email", "walk_in" => "In person", "other" => "Other" }.freeze
   def status_label = LABELS.fetch(status)
 
   # PLT-19 (owner, 2026-11-23): the request list's search, by client (name, phone, email or

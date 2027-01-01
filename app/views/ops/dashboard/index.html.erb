@@ -18,9 +18,6 @@
   <%= card title: "Background jobs" do %>
     <%= render "job_health", health: @job_health %>
   <% end %>
-  <%= card title: "Text messages", actions: link_to("Texts", ops_texts_path, class: button_classes(:tertiary, :sm)) do %>
-    <%= render "ops/texts/status", status: @text_status %>
-  <% end %>
   <%= card title: "Email events" do %>
     <%# NTF-05: late bounce and complaint reports at /inbound/email_events (docs/runbooks/email-events.md). %>
     <p class="text-sm text-subtle">Late bounce and complaint reports, last 7 days.</p>

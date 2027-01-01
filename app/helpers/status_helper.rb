@@ -49,8 +49,6 @@ module StatusHelper
     email: { "queued" => [ :neutral, "Sending" ], "held" => [ :warning, "Held for a quick check" ], "held_daily" => [ :warning, "Goes out tomorrow" ], "sent" => [ :info, "Sent" ], "bounced" => [ :danger, "Address refused" ],
              "failed" => [ :danger, "Couldn't send" ], "suppressed" => [ :danger, "Not sent: address blocked" ], "complained" => [ :danger, "Marked as spam" ],
              "pending" => [ :info, "Waiting" ], "not_delivered" => [ :danger, "Email not delivered" ] },
-    # NTF-07: whether a client gets texts.
-    texting: { "on" => [ :success, "Texts on" ], "not_asked" => [ :neutral, "Not asked about texts" ], "stopped" => [ :neutral, "Texts stopped" ], "no_number" => [ :neutral, "No texts" ] },
     payment: { "refunded" => [ :warning, "Refunded" ], "partly_refunded" => [ :warning, "Partly refunded" ], "open" => [ :danger, "Disputed" ],
                "won" => [ :success, "Dispute won" ], "lost" => [ :danger, "Dispute lost" ], "closed" => [ :neutral, "Inquiry closed" ],
                "prevented" => [ :success, "Dispute prevented" ] },
@@ -65,7 +63,7 @@ module StatusHelper
   # The record types, as the style guide names them.
   TYPE_NAMES = { quote: "Quotes", work: "Quote work (QTE-09)", change_order: "Change orders (QTE-10)", time_entry: "Time entries (JOB-11)", job: "Jobs", visit: "Visits", invoice: "Invoices", request: "Requests", follow_up: "Request follow-ups",
                  automation: "Automations", automation_run: "Automation runs", support_ticket: "Support tickets", quota: "Quota meter (BIL-06)",
-                 email: "Client emails", texting: "Texts to a client (NTF-07)", payment: "Payments", payment_account: "Payments account", client_import_row: "Client import rows", occurrence: "Repeating visits (JOB-10)" }.freeze
+                 email: "Client emails", payment: "Payments", payment_account: "Payments account", client_import_row: "Client import rows", occurrence: "Repeating visits (JOB-10)" }.freeze
 
   def status_tone(type, status) = MAP.fetch(type).fetch(status.to_s).first
 

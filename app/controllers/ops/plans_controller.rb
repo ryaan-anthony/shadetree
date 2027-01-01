@@ -27,7 +27,6 @@ class Ops::PlansController < Ops::BaseController
       # Blank is unlimited; anything that isn't a whole number fails the plan's check, never
       # quietly becoming unlimited for every business on it.
       limits[key] = value.match?(/\A\d+\z/) ? value.to_i : value unless value.empty?
-      limits[key] = nil if key == "texts" && params.dig(:plan, :limits, key) == "" # said outright: a plan that says nothing has Plan::TEXTS
     end
     @plan.features = Plan::FEATURES.keys.index_with { params.dig(:plan, :features, _1) == "1" }.select { _2 }
     changes = @plan.changes_to_save.transform_values { |from, to| { "from" => from, "to" => to } }

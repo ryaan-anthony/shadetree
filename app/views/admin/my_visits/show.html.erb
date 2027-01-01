@@ -50,9 +50,6 @@
     <% else %>
       <p class="text-sm2 text-muted">No address on file. Ask the office where to go.</p>
     <% end %>
-    <% if TextConversation.exists?(client:) %><%# NTF-08 %>
-      <p class="mt-3"><%= link_to admin_conversation_path(client), class: "inline-flex items-center gap-1.5 text-sm2 font-medium text-action hover:underline" do %><%= icon "message-square", class: "size-4" %> Their texts with the office<% end %></p>
-    <% end %>
     <%= render "admin/my_visits/contact", phones: client.phones.map(&:value), emails: client.emails.map(&:value), visit: %>
   <% end %>
 

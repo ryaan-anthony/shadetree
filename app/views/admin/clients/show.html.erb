@@ -149,7 +149,6 @@
       </ul>
     <% end %>
 
-    <% if TextConversation.shown?(current_business) && !@client.erased? %><%= render "admin/conversations/client_card", client: @client %><% end %><%# NTF-08 %>
     <%= render "timeline", client: @client, events: @timeline, more: @timeline_more %>
   </div>
 
@@ -183,7 +182,6 @@
           <% end %>
         <% end %>
       </ul>
-      <% if TextPolicy.available?(current_business) && !@client.archived? %><%= render "texts", client: @client %><% end %>
     <% end %>
     <% end %>
 

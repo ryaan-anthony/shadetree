@@ -23,7 +23,7 @@ class Billing::PlanChanges
   Feature = Data.define(:key, :used)
 
   # A feature's own count. When the feature goes, its limit isn't listed on its own too.
-  FEATURE_USAGE = { "automations" => "active_automations", "sms" => "texts" }.freeze
+  FEATURE_USAGE = { "automations" => "active_automations" }.freeze
 
   attr_reader :from, :to, :business
 
