@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text from your phone (NTF-09 proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Spec: NTF-09 "Texts to clients, from your own phone" (owner, 2027-01-01): many small businesses have only a
+    phone number for a client. Shadetree writes the text, a person taps Send in their own messages app.
+    The state switcher at the top, and the phone's messages app in "What opens", are for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+    .mock-states .seg { flex-wrap: wrap; }
+    .narrow { max-width: 640px; }
+    .bubble { background: var(--slate-50); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; font-size: 14px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+    .ways { margin-bottom: 18px; }
+    .ways button { display: inline-flex; align-items: center; gap: 6px; }
+    .send-btn { margin-top: 16px; }
+    .side-nav a[href*="messages"] { display: none; } /* not part of this */
+    .textrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--line-2); }
+    .textrow:first-of-type { border-top: 0; }
+    .textrow .what { font-size: 13px; color: var(--muted); }
+    .textrow .acts { display: flex; align-items: center; gap: 6px; }
+    .textrow.opened .who { color: var(--muted); font-weight: 500; }
+    .ok { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+    .qr { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 20px; align-items: center; }
+    .qr > svg { width: 148px; height: 148px; border: 1px solid var(--line); border-radius: var(--r); padding: 8px; background: #fff; }
+    .phone { width: 340px; max-width: 100%; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 34px; background: #fff; overflow: hidden; }
+    .phone .top { text-align: center; padding: 22px 16px 12px; border-bottom: 1px solid var(--line); background: #f8f8f8; font-size: 13px; color: #111; }
+    .phone .screen { height: 330px; }
+    .phone .type { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 22px; }
+    .phone .type div { flex: 1; border: 1px solid #d1d5db; border-radius: 18px; padding: 9px 13px; font-size: 14px; line-height: 1.4; color: #111; overflow-wrap: anywhere; }
+    .phone .type span { width: 32px; height: 32px; border-radius: 50%; background: #6b7280; color: #fff; display: grid; place-items: center; flex: none; }
+    .mail-line { padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+    .mail-line b { display: block; color: var(--ink); font-size: 15px; margin-top: 3px; }
+    @media (max-width: 560px) {
+      .page-head .btn, .send-btn .btn { width: 100%; }
+      .qr { grid-template-columns: 1fr; }
+      .textrow { grid-template-columns: 1fr; gap: 10px; }
+      .textrow .acts > .btn-secondary { flex: 1; justify-content: center; }
+    }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="home" data-crumbs="Texts to clients">
+<main class="content">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup:</span>
+    <div class="seg" id="states">
+      <button type="button" data-s="send">Send a quote</button><button type="button" data-s="opens">What opens</button><button type="button" data-s="computer">On a computer</button><button type="button" data-s="booked">Visit booked</button><button type="button" data-s="list">Texts to send</button><button type="button" data-s="done">All sent</button><button type="button" data-s="email">Morning email</button><button type="button" data-s="client">Client page</button>
+    </div>
+  </div>
+
+  <div class="narrow" data-in="send computer">
+    <div class="page-head"><div><h1>Send quote Q-0004</h1><p class="lede">To Maria Lopez: $804.38, valid until Jan 18, 2027</p></div></div>
+    <section class="panel"><div class="panel-body">
+      <div class="seg ways" role="group" aria-label="How to send it"><button type="button" class="is-active"><i data-i="message" class="i-sm"></i> Text</button><button type="button"><i data-i="mail" class="i-sm"></i> Email</button></div>
+      <div class="field"><label class="label" for="to">To</label><input class="input" id="to" type="tel" value="(555) 010-0142"></div>
+      <div class="field"><label class="label" for="words">Message</label><textarea class="textarea" id="words" rows="4">Hi Maria, it's Dana from Oakline Lawn &amp; Landscape. Here's your quote for the spring cleanup: getshadetree.com/q/8fk2</textarea></div>
+      <div class="send-btn" data-in="send"><button type="button" class="btn btn-primary" data-go="opens"><i data-i="message"></i>Open in Messages</button></div>
+      <div class="qr" data-in="computer" style="margin-top:18px">
+        <svg id="qr" viewBox="0 0 25 25" role="img" aria-label="Code to scan with your phone" shape-rendering="crispEdges"></svg>
+        <div><p class="t-strong">Scan with your phone to text it</p><button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px" data-toast="Copied"><i data-i="copy"></i>Copy message</button></div>
+      </div>
+    </div></section>
+  </div>
+
+  <div data-in="opens">
+    <div class="phone" aria-label="The phone's own messages app">
+      <div class="top"><b>Maria Lopez</b><br>(555) 010-0142</div>
+      <div class="screen"></div>
+      <div class="type"><div>Hi Maria, it's Dana from Oakline Lawn &amp; Landscape. Here's your quote for the spring cleanup: getshadetree.com/q/8fk2</div><span aria-hidden="true"><i data-i="send" class="i-sm"></i></span></div>
+    </div>
+  </div>
+
+  <div class="narrow" data-in="booked">
+    <div class="page-head"><div><h1>Spring cleanup</h1><p class="lede">Maria Lopez · 12 Maple Street</p></div></div>
+    <section class="panel">
+      <div class="panel-head"><div><h2>Visit booked</h2><div class="sub">Tuesday, January 12, 9 to 11 AM</div></div></div>
+      <div class="panel-body">
+        <div class="bubble">Hi Maria, it's Dana from Oakline Lawn &amp; Landscape. You're booked for Tue, Jan 12, 9 to 11 AM.</div>
+        <div class="row gap-8" style="margin-top:14px"><button type="button" class="btn btn-primary" data-go="opens"><i data-i="message"></i>Text Maria</button><button type="button" class="btn btn-ghost" data-toast="OK, no text for this one">Not now</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="narrow" data-in="list">
+    <div class="page-head"><div><h1>Texts to send</h1></div></div>
+    <section class="panel" style="margin-bottom:16px">
+      <div class="panel-head"><h2>Visits tomorrow</h2></div>
+      <div class="textrow opened"><div><div class="who">Hannah Brooks</div><div class="what">Weekly mowing, 8 to 10 AM</div></div><div class="acts"><span class="ok"><i data-i="check" class="i-sm"></i>Opened 8:04 AM</span><button type="button" class="btn btn-ghost btn-sm" data-go="opens">Again</button></div></div>
+      <div class="textrow"><div><div class="who t-strong">Maria Lopez</div><div class="what">Spring cleanup, 9 to 11 AM</div></div><div class="acts"><button type="button" class="btn btn-secondary" data-go="opens"><i data-i="message"></i>Text</button><button type="button" class="btn btn-ghost btn-icon" aria-label="Skip Maria Lopez" data-toast="Skipped"><i data-i="x"></i></button></div></div>
+      <div class="textrow"><div><div class="who t-strong">Greg Patel</div><div class="what">Hedge trimming, 1 to 3 PM</div></div><div class="acts"><button type="button" class="btn btn-secondary" data-go="opens"><i data-i="message"></i>Text</button><button type="button" class="btn btn-ghost btn-icon" aria-label="Skip Greg Patel" data-toast="Skipped"><i data-i="x"></i></button></div></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Unpaid invoices</h2></div>
+      <div class="textrow"><div><div class="who t-strong">Walt Jensen</div><div class="what">INV-2190, $145.00, 5 days late</div></div><div class="acts"><button type="button" class="btn btn-secondary" data-go="opens"><i data-i="message"></i>Text</button><button type="button" class="btn btn-ghost btn-icon" aria-label="Skip Walt Jensen" data-toast="Skipped"><i data-i="x"></i></button></div></div>
+    </section>
+  </div>
+
+  <div class="narrow" data-in="done">
+    <div class="page-head"><div><h1>Texts to send</h1></div></div>
+    <section class="panel"><div style="text-align:center;padding:48px 16px"><i data-i="check-circle" style="color:var(--canopy)"></i><h2 style="margin-top:10px;font-size:16px">All caught up</h2></div></section>
+  </div>
+
+  <div class="narrow" data-in="email">
+    <section class="panel">
+      <div class="mail-line">From Shadetree<b>4 texts to send today</b></div>
+      <div class="panel-body">
+        <p>3 visits tomorrow and 1 unpaid invoice.</p>
+        <p style="margin-top:16px"><button type="button" class="btn btn-primary" data-go="list">Open the list</button></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="narrow" data-in="client">
+    <div class="page-head"><div><h1>Maria Lopez</h1><p class="lede">Residential · (555) 010-0142</p></div><div class="actions"><button type="button" class="btn btn-secondary"><i data-i="phone"></i>Call</button><button type="button" class="btn btn-secondary" id="ctext"><i data-i="message"></i>Text</button></div></div>
+    <section class="panel"><div class="panel-body"><label class="check"><input type="checkbox" id="stop"><span>Don't text Maria</span></label></div></section>
+  </div>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  const states = [...document.querySelectorAll("#states button")].map((b) => b.dataset.s)
+  function show(state) {
+    document.querySelectorAll("[data-in]").forEach((el) => { el.hidden = !el.dataset.in.split(" ").includes(state) })
+    document.querySelectorAll("#states button").forEach((el) => el.classList.toggle("is-active", el.dataset.s === state))
+    history.replaceState(null, "", `#${state}`)
+  }
+  document.addEventListener("click", (e) => {
+    const to = e.target.closest("#states [data-s]")?.dataset.s || e.target.closest("[data-go]")?.dataset.go
+    if (to) show(to)
+  })
+  document.getElementById("stop").addEventListener("change", (e) => { document.getElementById("ctext").disabled = e.target.checked })
+  // A stand-in that looks like a code; it doesn't scan.
+  const finder = (x, y) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`
+  let path = finder(0, 0) + finder(18, 0) + finder(0, 18), seed = 7
+  for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    if (!((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16)) && seed / 2147483648 > 0.52) path += `M${x} ${y}h1v1h-1z`
+  }
+  document.getElementById("qr").innerHTML = `<path fill="#0f172a" fill-rule="evenodd" d="${path}"/>`
+  const start = location.hash.slice(1); show(states.includes(start) ? start : "send")
+</script>
+</body>
+</html>
