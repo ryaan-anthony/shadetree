@@ -24,7 +24,7 @@ If your client has a phone number and no email, the job's page shows the text to
 Press **Text** with their name, or **Not now**. To leave them out from the start, uncheck **Text** with their
 name on the form.
 
-Booked from the calendar? The text waits in **Texts to send**.
+Booked from the calendar? **Schedule** shows that there's a text to send.
 
 ## Texts to send
 

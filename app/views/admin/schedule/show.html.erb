@@ -29,6 +29,7 @@
   <p class="-mt-2 mb-4 text-sm2 text-warning-ink" id="unassigned-ahead"><%= pluralize(unassigned, "visit") %> with no one assigned, the first on <%= local_date(first_unassigned) %>.
     <%= link_to "Show them", admin_schedule_path(schedule_link_params(s, member: "unassigned", date: first_unassigned.iso8601)), class: "font-medium text-ink underline underline-offset-2" %></p>
 <% end %>
+<% if @visit_texts.positive? %><div class="mb-4"><%= render "admin/texts_to_send/waiting", count: @visit_texts %></div><% end %>
 <%# PLT-21: every empty period says so, on every screen, with the next visit when there is one. %>
 <% if s.items.empty? %>
   <p class="-mt-2 mb-4 text-sm2 text-muted" id="next-visit">Nothing booked <%= s.view == "day" ? "this day" : "this week" %>. <%= render "next_visit", s: %></p>

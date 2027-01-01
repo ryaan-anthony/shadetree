@@ -345,6 +345,12 @@ class Visit < ApplicationRecord
   # they already know (a change undone, or a cancelled visit they never heard of).
   def client_change_kind = change_kind_since(client_told)
 
+  # NTF-09: over, or too late to be news: done or under way, or its arrival time has passed.
+  def too_late_to_text?
+    last = window_ends_at || starts_at
+    !status.in?(%w[scheduled cancelled]) || (last ? last.past? : scheduled_on < time_zone.today)
+  end
+
   # NTF-09: the same, for a client with no email, from what they were last texted.
   def text_change_kind = change_kind_since(texted)
 
@@ -372,13 +378,16 @@ class Visit < ApplicationRecord
     end
   end
 
-  # NTF-09: with no email for the client, the change waits in Texts to send until someone opens or skips it. When
-  # staff chose not to tell them, or they're emailed, it's taken as known.
+  # NTF-09: with no email for the client, a change of a kind the business tells clients about waits in Texts to
+  # send until someone opens or skips it. Any other (or one staff chose not to mention, or one that's emailed)
+  # is taken as known, unless earlier news is still waiting: that text will carry the visit as it is now.
   def offer_text(notify_client, visits)
-    if notify_client && job.client.emails.empty?
-      visits.each { _1.update_columns(text_wanted_at: Time.current) }
-    else
-      visits.each { _1.update_columns(text_wanted_at: nil, texted: _1.client_state) }
+    unemailed = job.client.emails.empty?
+    visits.each do |visit|
+      kind = visit.text_change_kind
+      if unemailed && notify_client && kind && business.client_visit_email?(kind) then visit.update_columns(text_wanted_at: Time.current)
+      elsif !unemailed || kind.nil? || visit.text_wanted_at.nil? then visit.update_columns(text_wanted_at: nil, texted: visit.client_state)
+      end
     end
   end
   private :offer_text

@@ -22,7 +22,7 @@ class Admin::TextsToSendTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "#text-offer", /Hi Maria, it's .+ from #{Regexp.escape(@business.name)}\. You're booked for Wed, Jan 20, 8-10 am\./
 
-    post admin_open_text_to_send_path("job-#{@job.uid}"), params: { job: @job.uid }
+    post admin_open_text_to_send_path("client-#{@maria.uid}"), params: { job: @job.uid }
     assert_redirected_to admin_job_path(@job)
     follow_redirect!
     href = css_select("#ready-text a[data-open-text-target=link]").sole["href"]
@@ -168,7 +168,7 @@ class Admin::TextsToSendTest < ActionDispatch::IntegrationTest
     post switch_admin_business_path, params: { business: @business.uid }
 
     get admin_my_day_path
-    assert_select "#my-texts-to-send", /1 text to send/
+    assert_select "#texts-waiting", /1 text to send/
     get admin_texts_to_send_path
     assert_select "#text-visit-#{mine.uid}"
     assert_select "#text-visit-#{theirs.uid}", 0
@@ -181,6 +181,74 @@ class Admin::TextsToSendTest < ActionDispatch::IntegrationTest
     post admin_open_text_to_send_path("visit-#{mine.uid}"), params: { job: @job.uid } # no job page for them
     assert_redirected_to admin_texts_to_send_path
     assert_match "it's Marcus from", flash[:phone_text].to_h.stringify_keys["body"]
+  end
+
+  test "an opened text goes from the list once the visit changes, and opening one again changes nothing else" do
+    visit = book(Date.new(2027, 1, 12), notify: false)
+    within { waiting.reminders.sole.open!(by: @owner) }
+    within { visit.reload.reschedule!({ scheduled_on: Date.new(2027, 1, 20) }, by: @owner) }
+    within do
+      assert_empty waiting.opened_today, "the reminder is no longer true"
+      waiting.visit_changes.sole.open!(by: @owner)
+      assert_equal "changed", waiting.opened_today.sole.kind
+      told = visit.reload.texted
+      travel 1.hour
+      waiting.opened_today.sole.open!(by: @owner)
+      assert_equal told, visit.reload.texted
+      visit.cancel!(by: @owner)
+      assert_equal "cancelled", waiting.visit_changes.sole.kind
+      assert_empty waiting.opened_today
+    end
+    travel_to Time.utc(2027, 1, 19, 15)
+    within { visit.reload.restore!(by: @owner) }
+    within { assert_equal [ "reminder" ], waiting.waiting.map(&:kind), "they never heard it was cancelled" }
+  end
+
+  test "a visit that's under way, done or past its time isn't news" do
+    visit = book(Date.new(2027, 1, 11))
+    travel 1.minute
+    within { assert_empty waiting.visit_changes, "its window ended at 10" }
+    visit.update_columns(starts_at: 2.hours.from_now, window_ends_at: 4.hours.from_now)
+    within do
+      assert_equal 1, waiting.visit_changes.size
+      visit.reload.complete!(by: @owner)
+      assert_empty waiting.visit_changes
+    end
+  end
+
+  test "kinds turned off aren't offered, the others still are" do
+    @business.update!(client_visit_emails: { "scheduled" => "0" })
+    visit = book(Date.new(2027, 1, 20))
+    within do
+      assert_empty waiting.visit_changes
+      visit.reload.reschedule!({ scheduled_on: Date.new(2027, 1, 21) }, by: @owner)
+      assert_equal "changed", waiting.visit_changes.sole.kind
+    end
+  end
+
+  test "news still waits when the next change is made quietly, or the client gains an email" do
+    visit = book(Date.new(2027, 1, 20))
+    within do
+      visit.reload.reschedule!({ scheduled_on: Date.new(2027, 1, 21) }, by: @owner, notify_client: false)
+      assert_match "You're booked for Thu, Jan 21", waiting.visit_changes.sole.message(by: @owner)
+      @maria.contact_methods.create!(kind: "email", value: "maria@example.com")
+      assert_equal 1, waiting.visit_changes.size
+    end
+  end
+
+  test "a change of time zone keeps what they were texted" do
+    visit = book(Date.new(2027, 1, 20))
+    within { waiting.visit_changes.sole.open!(by: @owner) }
+    @business.update!(timezone: "America/Chicago")
+    within { assert_nil visit.reload.text_change_kind }
+  end
+
+  test "two jobs of one client are one text, and the schedule says it's waiting" do
+    book(Date.new(2027, 1, 20))
+    within { Job.create!(client: @maria, title: "Mowing").visits.new(scheduled_on: Date.new(2027, 1, 22), timing: "anytime").schedule!(by: @owner) }
+    within { assert_match "You're booked for these visits: Wed, Jan 20, 8-10 am; Fri, Jan 22.", waiting.visit_changes.sole.message(by: @owner) }
+    get admin_schedule_path
+    assert_select "#texts-waiting", /1 text to send/
   end
 
   test "another business's texts are never found" do

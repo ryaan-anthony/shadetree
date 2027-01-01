@@ -1,6 +1,8 @@
 <%# NTF-09: who to text, and what about. One tap opens it in the phone's messages app, filled in. %>
 <% content_for :title, "Texts to send" %>
-<%= page_header "Texts to send", lede: safe_join([ "For clients without an email. Each goes from your own phone. ", learn_more(:texts_to_send) ]) %>
+<%= page_header "Texts to send", lede: safe_join([ "For clients without an email. Each goes from your own phone. ", learn_more(:texts_to_send) ]) do %>
+  <%= render "admin/shared/location_filter", path: admin_texts_to_send_path if can?(:office) %>
+<% end %>
 
 <% groups = [ [ "Visit changes", @texts.visit_changes ], [ "Visits tomorrow", @texts.reminders ], [ "Late invoices", @texts.late_invoices ] ].select { _1.last.any? } %>
 <div class="form-split space-y-6">

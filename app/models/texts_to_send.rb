@@ -16,13 +16,14 @@ class TextsToSend
   def waiting = visit_changes + reminders + late_invoices
   delegate :size, :any?, :empty?, to: :waiting
 
-  # One text per job, of its visits booked, moved or cancelled since the client was last told (Visit#tell_client).
+  # One text per client, of their visits booked, moved or cancelled since they were last told (Visit#tell_client).
+  # Still theirs to hear if an email was added since: that email won't say it.
   def visit_changes
     @visit_changes ||= begin
       changed = visits.where.not(text_wanted_at: nil).where(scheduled_on: (@business.today - 1)..).in_order.select do |visit|
-        visit.scheduled_on >= visit.time_zone.today && (kind = visit.text_change_kind) && @business.client_visit_email?(kind) && textable?(visit)
+        !visit.too_late_to_text? && (kind = visit.text_change_kind) && @business.client_visit_email?(kind) && visit.job.client.textable?
       end
-      changed.group_by(&:job_id).values.map do |together|
+      changed.group_by { _1.job.client_id }.values.map do |together|
         kinds = together.map(&:text_change_kind).uniq
         TextToSend.new(kind: kinds.one? ? kinds.first : "changed", visits: together)
       end
@@ -34,7 +35,7 @@ class TextsToSend
     @reminders ||= if @business.client_visit_email?("reminder")
       pending = visit_changes.flat_map(&:visits).to_set(&:id)
       visits.where(status: "scheduled", reminder_sent_at: nil, scheduled_on: @business.today..(@business.today + 2)).in_order.select do |visit|
-        visit.scheduled_on == visit.time_zone.today + 1 && !pending.include?(visit.id) && !texted_today?(visit) && textable?(visit)
+        visit.scheduled_on == visit.time_zone.today + 1 && !pending.include?(visit.id) && !texted_today?(visit) && visit.job.client.texted_not_emailed?
       end.map { TextToSend.new(kind: "reminder", visits: [ _1 ]) }
     else
       []
@@ -52,22 +53,25 @@ class TextsToSend
     end
   end
 
-  # Since midnight, newest first; each once. Gone if the client can't be texted any more.
+  # Since midnight, newest first, while what each says still holds: one about a visit that has changed since is gone.
   def opened_today
     @opened_today ||= begin
       since = @business.time_zone.now.beginning_of_day
       events = VisitEvent.where(kind: "text_opened", occurred_at: since.., visit_id: visits.select(:id)).includes(visit: VISIT_RECORDS).order(occurred_at: :desc, id: :desc).to_a
-      texts = events.select { textable?(_1.visit) }.group_by { [ _1.data["text"], _1.data["text"] == "reminder" ? _1.visit_id : _1.visit.job_id ] }.map do |(kind, _), together|
-        TextToSend.new(kind:, visits: together.map(&:visit).uniq.sort_by { [ _1.scheduled_on, _1.id ] }, opened_at: together.first.occurred_at)
+      texts = events.group_by { _1.data["batch"] }.values.filter_map do |together|
+        kind, seen = together.first.data["text"], together.map(&:visit)
+        next unless seen.all? { still_true?(kind, _1) }
+
+        TextToSend.new(kind:, visits: seen.sort_by { [ _1.scheduled_on, _1.id ] }, opened_at: together.first.occurred_at)
       end
-      (texts + invoices_opened(since)).sort_by(&:opened_at).reverse
+      (texts + invoices_opened(since)).sort_by(&:opened_at).reverse.uniq(&:id)
     end
   end
 
   def find(id) = (waiting + opened_today).find { _1.id == id.to_s }
 
   # For the job's own page, right after its visits changed.
-  def for_job(job) = visit_changes.find { _1.visits.first.job_id == job.id }
+  def for_job(job) = visit_changes.find { |text| text.visits.any? { _1.job_id == job.id } }
 
   private
 
@@ -90,7 +94,11 @@ class TextsToSend
                 .map { TextToSend.new(kind: "invoice_late", invoice: _1.invoice, opened_at: _1.occurred_at) }
   end
 
-  def textable?(visit) = visit.job.client.texted_not_emailed?
+  # They know the visit as it is now, and a reminder is still of tomorrow.
+  def still_true?(kind, visit)
+    visit.job.client.textable? && !visit.too_late_to_text? && visit.text_change_kind.nil? && visit.texted.present? &&
+      (kind == "reminder" ? visit.status == "scheduled" && visit.scheduled_on == visit.time_zone.today + 1 : true)
+  end
 
   def texted_today?(visit)
     at = visit.texted&.dig("at") or return false

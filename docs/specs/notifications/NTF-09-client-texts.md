@@ -52,4 +52,6 @@ business taps Send in their own messages app. There's nothing to set up.
 ## Open questions
 
 - The morning email goes to the office; technicians see theirs on My day. Built that way, for the owner to confirm.
+- A repeating series: its clients with an email get the whole schedule when it starts. Should a text be
+  offered too? For now they get each visit's reminder.
 - Spanish texts wait for the client language setting (PLT-24, #604).

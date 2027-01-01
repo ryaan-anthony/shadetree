@@ -41,16 +41,17 @@ module ClockTimes
     "(CASE WHEN #{shift} > interval '0' AND (#{earlier} AT TIME ZONE 'UTC' AT TIME ZONE :to) = #{local} THEN #{earlier} ELSE #{later} END)"
   end
 
-  # What a client was told about a booked visit, re-read on its own "on" date.
-  def told
-    start, finish = "((client_told->>'starts_at')::timestamptz AT TIME ZONE 'UTC')", "((client_told->>'window_ends_at')::timestamptz AT TIME ZONE 'UTC')"
-    new_start, new_end = times("(client_told->>'on')::date", start, finish).map { "to_char(#{_1}, 'YYYY-MM-DD\"T\"HH24\\:MI\\:SS\"Z\"')" }
-    "(CASE WHEN client_told->>'state' = 'booked' AND client_told->>'on' IS NOT NULL AND client_told->>'starts_at' IS NOT NULL " \
-      "THEN client_told || jsonb_build_object('starts_at', #{new_start}, 'window_ends_at', #{new_end}) ELSE client_told END)"
+  # What a client was told about a booked visit, re-read on its own "on" date: in
+  # client_told (emails) or texted (NTF-09).
+  def told(column)
+    start, finish = "((#{column}->>'starts_at')::timestamptz AT TIME ZONE 'UTC')", "((#{column}->>'window_ends_at')::timestamptz AT TIME ZONE 'UTC')"
+    new_start, new_end = times("(#{column}->>'on')::date", start, finish).map { "to_char(#{_1}, 'YYYY-MM-DD\"T\"HH24\\:MI\\:SS\"Z\"')" }
+    "(CASE WHEN #{column}->>'state' = 'booked' AND #{column}->>'on' IS NOT NULL AND #{column}->>'starts_at' IS NOT NULL " \
+      "THEN #{column} || jsonb_build_object('starts_at', #{new_start}, 'window_ends_at', #{new_end}) ELSE #{column} END)"
   end
 
   # The SET clauses, with :from and :to bound by #keep (to_char's colons escaped from binding).
   SETS = [ *times("scheduled_on", "starts_at", "window_ends_at").zip(%w[starts_at window_ends_at]).map { |sql, column| "#{column} = #{sql}" },
            "lock_version = lock_version + 1" ].join(", ").freeze
-  VISIT_SETS = "#{SETS}, client_told = #{told}".freeze
+  VISIT_SETS = "#{SETS}, client_told = #{told("client_told")}, texted = #{told("texted")}".freeze
 end

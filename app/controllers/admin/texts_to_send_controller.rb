@@ -3,6 +3,8 @@
 class Admin::TextsToSendController < Admin::BaseController
   # OPS-03: what support may do while viewing as a member
   impersonation :allowed
+  # CAT-07: as Home counts them. Technicians see their own, wherever they are.
+  filters_by_location Visit, Invoice, only: :index, if: -> { can?(:office) }
   allow_any_member # those who work in the office, schedule or go on visits (require_texts)
   before_action :require_texts
   before_action :require_confirmed_sender, only: :create
