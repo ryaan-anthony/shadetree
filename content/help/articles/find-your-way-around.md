@@ -3,7 +3,7 @@ title: Find your way around Shadetree
 summary: Your first steps, what's on Home, where everything lives in the menu, and how to get help on any page.
 category: getting-started
 topics: []
-reviewed: 2026-12-21
+reviewed: 2027-01-01
 screenshots:
   - name: home-get-set-up
     path: /admin

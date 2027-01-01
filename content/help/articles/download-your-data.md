@@ -3,7 +3,7 @@ title: Download your data
 summary: Download your clients, quotes, jobs, invoices and payments as spreadsheets, one list at a time or everything at once.
 category: plan-billing
 topics: []
-reviewed: 2026-12-22
+reviewed: 2027-01-01
 screenshots:
   - name: your-data
     path: /admin/data
@@ -44,7 +44,7 @@ app.
   client doesn't owe again. The **Refunds** list has each refund and what it was for.
 - Quotes, jobs and invoices end with **PO / reference**, your client's purchase order or reference
   number. Clients end with **Invoices go to**, the email you checked **Send invoices to this email**
-  on.
+  on, and **Don't text**.
 - Columns stay the same over time, and new ones are added at the end, so a spreadsheet you build on
   them keeps working.
 - Spreadsheet apps drop the leading zero from postal codes like 02134. Import that column as text
