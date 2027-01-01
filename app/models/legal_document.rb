@@ -45,7 +45,10 @@ class LegalDocument
     ]),
     new("privacy", "Privacy Policy", "What we collect about you, why, and your choices, including US state privacy rights.", [
       FIRST, GOOGLE_SIGN_IN,
-      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree, including error monitoring; adds where we process data, with website traffic passing through Cloudflare's network, your US state privacy rights, children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos.")
+      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree, including error monitoring; adds where we process data, with website traffic passing through Cloudflare's network, your US state privacy rights, children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos."),
+      # MKT-04: Plausible turned on. A new use of visitors' information, so accounts are told by being asked.
+      { version: "2026-12-30", effective_on: Date.new(2026, 12, 30), material: true,
+        summary: "Explains how we count visits to our public pages and sign-up page: on our own servers, without cookies, and never on the pages you use after signing in or the pages your clients see." }
     ]),
     new("acceptable-use", "Acceptable Use Policy", "What Shadetree can't be used for.", [
       FIRST,

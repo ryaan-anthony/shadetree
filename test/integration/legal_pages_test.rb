@@ -60,7 +60,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     post user_registration_path, params: { user: { first_name: "Ana", last_name: "Silva", email: "ana@example.com", password: "long enough phrase", terms_of_service: "1" }, **form_guard_params("sign-up") }
     user = User.find_by!(email: "ana@example.com")
     assert_equal LegalDocument.current_versions.values_at("terms", "privacy"), [ user.terms_version, user.privacy_version ]
-    assert_equal "2026-12-13", user.privacy_version # ready for paid plans
+    assert_equal "2026-12-30", user.privacy_version # website visits (MKT-04)
     assert user.terms_accepted_at
   end
 
@@ -72,13 +72,13 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get admin_clients_path
     assert_redirected_to legal_acceptance_path
     post legal_acceptance_path, params: { accept: "1" }
-    assert_equal [ "2026-12-13", "2026-12-13" ], [ user.reload.terms_version, user.privacy_version ]
+    assert_equal [ "2026-12-13", "2026-12-30" ], [ user.reload.terms_version, user.privacy_version ]
   end
 
   test "the pages claim nothing that isn't set up: no S3, no encryption before upload, no self-hosted analytics" do
     LegalDocument::ALL.each_value do |document|
       get legal_document_path(document.slug, "2026-12-13")
-      assert_no_match(/Amazon S3|\bS3\b|encrypted before|before they leave|off-site|self-hosted|anonymous ID|analytics/i, response.body, document.slug)
+      assert_no_match(/Amazon S3|\bS3\b|encrypted before|before they leave|off-site|self-hosted|anonymous ID|analytics/i, css_select("#main").text, document.slug)
     end
     get legal_document_path("subprocessors")
     assert_select "td", text: /Amazon SES: delivers the emails/
@@ -90,6 +90,15 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_match "can pass through other countries", response.body
     get legal_document_path("data-processing")
     assert_match "database backups are stored with Google Cloud Storage", response.body
+  end
+
+  test "the privacy policy describes counting visits, and people who accepted an earlier one are told (MKT-04)" do
+    get privacy_path
+    assert_select "dt", "Visits to our website:"
+    assert_select "#main", /We don't count visits to the pages you use after signing in, or to the pages your clients see/
+    user = users(:one)
+    user.update_columns(terms_version: "2026-12-13", privacy_version: "2026-12-13")
+    assert_equal %w[privacy], user.legal_documents_to_accept.map(&:slug)
   end
 
   test "the footer names Shadetree and links the legal hub; the pricing page discloses renewal and refunds" do

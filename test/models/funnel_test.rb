@@ -12,7 +12,7 @@ class FunnelTest < ActiveSupport::TestCase
   end
 
   def with_analytics
-    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com" }
+    env = { "ANALYTICS_HOST" => "https://stats.example.com", "ANALYTICS_DOMAIN" => "getshadetree.com", "APP_ENVIRONMENT" => "production" }
     env.each { ENV[_1] = _2 }
     Rails.configuration.x.analytics = true
     yield

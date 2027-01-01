@@ -118,9 +118,16 @@ blanked in logs.
 Self-hosted Plausible, cookieless, on our own servers (not a third party). Verified in code
 (`app/models/analytics.rb`, `app/views/layouts/marketing.html.erb`, `AnalyticsEventJob`):
 
-- The page-view script loads only on marketing pages that opt in (`content_for :analytics`),
-  never in the staff app, operator console or client pages (layouts `app` and `client` don't
-  include it), and never on pages with tokens.
+- Pages report their views to Shadetree (`app/javascript/analytics.js`, `PageViewsController`), and the
+  server passes them on: no browser talks to Plausible, and nothing of Plausible's runs in a page.
+- Only marketing pages that opt in (`content_for :analytics`) and sign-up report, never the staff app,
+  operator console, client pages (layouts `app` and `client` don't include the tag) or pages with
+  tokens. The server checks again that the address is one of those pages. Only page views: no clicks,
+  time on page, downloads or forms. Addresses lose their query (except campaign tags), and the page
+  before is left out when it's ours, since it can be a client's private link.
+- The visitor's browser and IP go along with each view, in a background job (finished ones are deleted within a day or so, and the queue is in database
+  backups until those expire);
+  Plausible uses them for a daily rotating hash and an approximate location, and keeps neither.
 - Server-side funnel events send only an event name and a fixed, id-free URL
   (`/app/signed-up`, `/app/business-created`, `/app/first-quote-sent`) plus the visitor's
   browser and IP, which Plausible uses for a daily rotating hash and doesn't keep.
@@ -130,4 +137,4 @@ Self-hosted Plausible, cookieless, on our own servers (not a third party). Verif
   reason), checked before the change is saved; tested in
   `test/models/funnel_test.rb`.
 - No client data, user ids, business ids, emails or names are ever sent;
-  `test/integration/marketing/analytics_test.rb` checks the script placement and event payloads.
+  `test/integration/marketing/analytics_test.rb` checks which pages report and what is sent.

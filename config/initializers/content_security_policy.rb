@@ -5,15 +5,13 @@
 #
 # Third parties are added here deliberately, one at a time, when a feature needs them (Stripe's
 # hosted checkout is a redirect, so it only needs form-action once BIL-04 posts to it).
-# Self-hosted Plausible (MKT-04) loads its script from, and reports page views to,
-# ANALYTICS_HOST; the host is only added when analytics is on (worked out per request). Sign in
+# Analytics (MKT-04) needs nothing here: pages report to us, and our server tells Plausible. Sign in
 # with Google (ACC-10) adds Google's sign-in page to form-action, only while it's on.
 Rails.application.configure do
   config.content_security_policy do |policy|
     policy.default_src :self
     policy.base_uri :self
-    analytics = -> { Analytics.enabled? ? Analytics.host : nil }
-    policy.connect_src :self, analytics
+    policy.connect_src :self
     policy.font_src :self, :data
     # ACC-10: "Continue with Google" posts to us, and the browser checks the redirect to Google's
     # sign-in page against form-action too.
@@ -24,7 +22,7 @@ Rails.application.configure do
     policy.manifest_src :self
     policy.media_src :self
     policy.object_src :none
-    policy.script_src :self, analytics
+    policy.script_src :self
     policy.style_src :self
     policy.worker_src :self
     policy.report_uri "/csp-reports"

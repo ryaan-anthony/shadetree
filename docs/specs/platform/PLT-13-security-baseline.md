@@ -56,7 +56,7 @@ public endpoints. Run a focused review and fix what it finds.
   by Turbo forces a full load if the nonce changes some other way.
 - **Third parties are added one at a time** in the policy when a feature needs them: Stripe's
   hosted checkout (BIL-04) will need `form-action` once we post to it. Self-hosted Plausible
-  (MKT-04) is in: its host joins `script-src` and `connect-src` only when analytics is on.
+  (MKT-04) needs nothing: pages report to us, and our server passes it on.
 
 - **Outbound trust & safety** (#673, owner's D3, 2026-12-12; builds on #580): names can't pass
   for tech-support brands; the business email can't be Shadetree's or a brand's (CAT-01) and

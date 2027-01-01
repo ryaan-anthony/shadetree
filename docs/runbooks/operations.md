@@ -100,7 +100,8 @@ kamal-proxy", as staging did on 2026-12-24 (#774). Docker sends the download its
 and has changed that host before ([its list](https://docs.docker.com/desktop/setup/allow-list/)). Check
 each VM before tagging a release that raises the version (this only downloads the image):
 `docker pull basecamp/kamal-proxy:<version in config/deploy.yml>`. The running app also needs its
-services: R2 (`<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`), `SMTP_ADDRESS`, and Stripe, Google and
+services: R2 (`<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`), `SMTP_ADDRESS`, in production
+`ANALYTICS_HOST` (Plausible, on our own network), and Stripe, Google and
 Sentry where they're set up.
 
 **Firewall.** Which hosts may reach the VM's ports 80 and 443 (the tunnel connector) and 22 (the
@@ -234,7 +235,8 @@ Settings → Environments: **`staging`** (deployment branches: `main` only) and 
 | `TRIAL_DAYS` | var, optional | `14` (default) | `14` | Length of a new business's paid-plan trial; `0` turns trials off (BIL-05) |
 | `TRIAL_PLAN` | var, optional | `pro` (default) | `pro` | The plan the trial is of |
 | `BILLING_GRACE_DAYS` | var, optional | `7` (default) | `7` | Days a failed subscription payment is tolerated |
-| `ANALYTICS_HOST`, `ANALYTICS_DOMAIN` | vars, optional | unset | Plausible's host, `getshadetree.com` | MKT-04; unset sends nothing |
+| `ANALYTICS_HOST` | var, optional | always off | where the VM reaches our Plausible, such as `http://<its internal name>:8000` | MKT-04. Unset, analytics are off. Visitors never see it: pages report to Shadetree, which passes it on. The VM needs a way through the firewall to it |
+| `ANALYTICS_DOMAIN` | var, optional | always off | `getshadetree.com` (built in) | The site's name in Plausible |
 | `STRUCTURED_LOGS` | var, optional | `true` (default) | `true` | JSON log lines (PLT-10) |
 | `SLOW_REQUEST_MS`, `SLOW_QUERY_MS` | vars, optional | `1000`, `250` | same | PLT-10 thresholds |
 | `JOB_BACKLOG_THRESHOLD`, `JOB_WAIT_THRESHOLD` | vars, optional | `100`, `600` | same | PLT-10 job alerts and `/up/jobs` |
