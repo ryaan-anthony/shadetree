@@ -3,7 +3,7 @@ title: Cancel or move a single visit
 summary: "Rain, a sick day or a client who can't make it: cancel one visit and tell the client, or move it, and bring it back if plans change again. Mark several visits done at once."
 category: schedule-jobs
 topics: []
-reviewed: 2026-12-19
+reviewed: 2027-01-01
 screenshots:
   - name: job-visits
     path: /admin/jobs/:job
@@ -45,3 +45,8 @@ For one visit, choose **Mark completed** in its **···** menu.
 
 Choose **Reschedule or reassign** in the visit's **···** menu, or drag it on the schedule. See
 [Book visits on the schedule](book-visits-on-the-schedule).
+
+## If your client has no email
+
+The box says **Text** with their name instead. Once you've cancelled, the job's page has the text ready to send from your
+own phone. See [Text clients from your own phone](text-clients-from-your-phone).
