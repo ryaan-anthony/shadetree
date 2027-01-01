@@ -7,6 +7,11 @@ class RemoveRouterTexts < ActiveRecord::Migration[8.1]
     execute "DELETE FROM platform_settings WHERE key IN ('texts_per_minute', 'texts_per_day', 'texts_paused', 'text_messages')"
     execute "UPDATE service_requests SET source = 'other' WHERE source = 'text'"
 
+    # A limit we no longer know would stop the business from saving.
+    execute "UPDATE businesses SET plan_overrides = plan_overrides #- '{limits,texts}' WHERE jsonb_exists(plan_overrides -> 'limits', 'texts')"
+    execute "UPDATE businesses SET plan_overrides = plan_overrides - 'limits' WHERE plan_overrides -> 'limits' = '{}'::jsonb"
+    execute "UPDATE plans SET limits = limits - 'texts' WHERE jsonb_exists(limits, 'texts')"
+
     drop_table :incoming_texts
     drop_table :text_blocks
     drop_table :text_conversations

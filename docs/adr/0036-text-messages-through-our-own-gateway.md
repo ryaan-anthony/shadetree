@@ -1,8 +1,8 @@
 # 0036. Text messages through our own gateway first, a registered provider later
 
-- **Status:** Withdrawn 2027-01-01, before any business used it
+- **Status:** Superseded by [0037](0037-texts-from-the-businesss-own-phone.md)
 - **Date:** 2026-12-30
-- **Specs:** NTF-06, NTF-07 and NTF-08 (built, then removed); NTF-09 now covers texts from the business's own phone
+- **Specs:** NTF-06, NTF-07, NTF-08, NTF-09, NTF-10, MKT-05
 
 ## Context
 
@@ -28,22 +28,13 @@ the router. Staging and production can each have their own
 router and line, or share one, one at a time, with a switch in the console (owner, 2026-12-31). Sending is paced well under what one
 person could type, and every notice that matters also has an email.
 
-**Withdrawn, 2027-01-01 (owner).** Carriers treat texts from a business's software to its clients as business
-messaging whatever the rate, and expect each business to be registered with its own brand and number. A mobile
-line can't be registered, and its texts can be filtered while the router still says sent. So texts go from the
-business's own phone instead (NTF-09), and the gateway, Messages and their data are removed. Texts Shadetree
-sends would need a registered provider ([#810](https://github.com/ryaan-anthony/shadetree/issues/810)). The
-code is in the history, from #802 to #809.
-
 ## Consequences
-
-What we expected when this was accepted:
 
 - All businesses share a number until the move: a client of two sees both in one conversation, and STOP
   covers every business.
-- Texts can stop without warning if the carrier limits the line. If it refuses them, the console shows it and
-  an alert goes out. If it filters them, nothing tells us: the router still says sent. So anything that matters
-  goes by email as well, not only when a text fails. Nothing we say promises delivery.
+- Texts can stop without warning if the carrier limits the line. The console shows it, an alert goes out,
+  and email carries on. Nothing we say promises delivery.
 - The app's servers must reach their router, and the router the app, on the private network only.
 - Moving later: the clients' consent records carry over. The number may not, so clients are told once.
+- When to move is the owner's call, as use grows.
 - **Cost:** two small monthly line fees. With a provider, roughly a cent or two a text plus a monthly fee.
