@@ -101,5 +101,7 @@ readable, or a missed START is ignored), and how many texts its inbox holds.
 past conversations, and replies and STOPs stay on the router unread. *Pause sending for everyone* only holds what's queued for up to a day; replies still arrive. One
 business's switch is on its page: its queued texts aren't sent.
 
-**Limits.** 10 a minute and 800 a day for all businesses, because it's one ordinary phone line. A carrier
-can block a line that sends like a machine, so raise them slowly.
+**Limits.** 10 a minute and 800 a day for all businesses. They keep the line from sending like a machine, but
+don't make it safe: carriers judge what's sent and to how many people too, and can filter a line at any volume.
+A filtered text still shows as sent. Keep this line to testing, don't raise the limits to fit more clients, and
+if someone says they aren't getting texts, believe them over the console ([#810](https://github.com/ryaan-anthony/shadetree/issues/810)).
