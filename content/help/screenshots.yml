@@ -3,8 +3,8 @@ add-a-service:
   digest: 3487a5b0427bfd1b7d9a86b362014f0f4023602b7ad086cfb8fd05fa21a69ba6
   captured_on: '2026-12-21'
 add-client-form:
-  digest: '049a90b535c4bd4f331e759fab13bb192b1276014947a7712a8d0acb0b3a078d'
-  captured_on: '2026-12-21'
+  digest: 4732acadff0dbafb53d80a5fc1869706c156e479f12461738c5d5051f56a2eb1
+  captured_on: '2027-01-01'
 ask-for-help-form:
   digest: e1b48686410dc4884025aba58eb79baf890d89d94cc7bc759f5370f7e2b7926e
   captured_on: '2026-12-21'
@@ -30,8 +30,8 @@ client-invoice-page:
   digest: 433ba6826edc842adb244384e0031681210104286103a1f4fe39dae218dc93be
   captured_on: '2026-12-12'
 client-page:
-  digest: 2f92d5fec755dabd1a9e522f439c101e0aedd8826635d4b61c72c0e85f4209b4
-  captured_on: '2026-12-19'
+  digest: 54dbdc3775ae92251c6adc6700a006c97da0ab14afadfb982779891905421a82
+  captured_on: '2027-01-01'
 client-quote-deposits:
   digest: 0ffac1ebcaf0c4bf166087803adcbdf15829e9a9781b2357aa449ae72de4304b
   captured_on: '2026-12-02'
@@ -60,8 +60,8 @@ final-invoice-credit:
   digest: e27b4dc6aff17f863b0a9ed6054aec91d501767204f32b28ae4888cb74e816ae
   captured_on: '2026-12-21'
 home-get-set-up:
-  digest: 80ef8e106d701553db4677a114d4abeb0e36ff7c5f4b8cfd08f15fc8ee7237bb
-  captured_on: '2026-12-21'
+  digest: b800bf021b18acadbe6b6a555ba08d6de5e013fbb1f61fe49fa77110f44f8830
+  captured_on: '2027-01-01'
 hours-page:
   digest: 2a66daeab012b6d6084d30092b648988472d641bd6a7b805e16bb9d1a4f867e0
   captured_on: '2026-12-19'
@@ -204,8 +204,8 @@ track-time-visit:
   digest: f1a9635971a75d10cc8071372f7cb9a06d4de3f3b23ab54be288963b7516a714
   captured_on: '2026-12-03'
 your-data:
-  digest: 744db799eb2ffbc4f5190f40687f1355a07318a2c41f3623cc8ebd0011624800
-  captured_on: '2026-12-22'
+  digest: 8b02e726ab9c107f046028cf15d4b7060a156d542b01def78605ac6de5288f23
+  captured_on: '2027-01-01'
 your-profile:
   digest: 3c8e69e1f0b5e9637e940c8bb4a524321ab773b5930e157f110a1c176242398d
   captured_on: '2026-12-21'
