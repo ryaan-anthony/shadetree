@@ -84,7 +84,7 @@ class Admin::PoReferenceTest < ActionDispatch::IntegrationTest
     end
     get download_admin_data_exports_path("clients")
     rows = CSV.parse(response.body.delete_prefix("﻿"), headers: true)
-    assert_equal "Invoices go to", rows.headers.last
+    assert_equal [ "Invoices go to", "Don't text" ], rows.headers.last(2)
     assert_includes rows.map { _1["Invoices go to"] }, "ap@example.com"
   end
 end
