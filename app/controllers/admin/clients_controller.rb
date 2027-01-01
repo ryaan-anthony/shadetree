@@ -161,7 +161,7 @@ class Admin::ClientsController < Admin::BaseController
 
   def client_params
     params.require(:client).permit(
-      :display_name, :company_name, :notes, :tag_list, :tax_exempt,
+      :display_name, :company_name, :notes, :tag_list, :tax_exempt, :no_texts,
       contact_methods_attributes: %i[id kind value label send_invoices position _destroy],
       properties_attributes: %i[id label address_line1 address_line2 city region postal_code country access_notes billing position _destroy]
     )

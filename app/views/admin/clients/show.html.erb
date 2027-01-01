@@ -165,6 +165,9 @@
               <%= phone_link method.value, class: "min-w-0 break-words font-medium text-ink hover:underline" %>
             <% end %>
             <% if method.label %><span class="text-sm2 text-muted"><%= method.label %></span><% end %>
+            <% if method.phone? && !@client.no_texts? && (text_href = sms_href(method.value)) %><%# NTF-09 %>
+              <%= link_to "Text", text_href, class: "ml-auto shrink-0 text-sm2 font-semibold text-ink hover:underline", "aria-label": "Text #{phone_number(method.value)}" %>
+            <% end %>
             <% if method.send_invoices %><%= badge "Invoices", tone: :info, dot: false %><% end %><%# #656 %>
           </li>
           <% if method.undeliverable? %>
@@ -181,6 +184,7 @@
             </li>
           <% end %>
         <% end %>
+        <% if @client.no_texts? %><li id="no-texts"><%= badge "Don't text", tone: :neutral, dot: false %></li><% end %>
       </ul>
     <% end %>
     <% end %>

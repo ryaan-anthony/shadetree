@@ -3,7 +3,7 @@ title: Invoice finished work and record a payment
 summary: Bill finished work, send the invoice, record cash and check payments, and fix or take tax off an invoice.
 category: invoices-payments
 topics: [invoices]
-reviewed: 2026-12-21
+reviewed: 2027-01-01
 screenshots:
   - name: invoice-draft
     path: /admin/invoices/:invoice/edit
@@ -52,7 +52,7 @@ On the draft, uncheck **Taxed** on the lines that shouldn't have tax, or uncheck
 
 Every line needs a name first: if one has none, you're taken back to the draft, which marks it.
 Press **Send invoice**, under the total. As with a quote, you can **Email it** (your message, a
-button to the invoice and the PDF) or **Get the link** to send yourself. The message starts with
+button to the invoice and the PDF) **Text** it from your own phone, or **Get the link** to send yourself. The message starts with
 the invoice's **Message to client**, if it has one. The due date comes from **Days to pay,
 after it's issued** in **Settings**; change it for one invoice under **Payment terms** on the
 draft. As with quotes, your business phone or email needs to be in **Settings** first.

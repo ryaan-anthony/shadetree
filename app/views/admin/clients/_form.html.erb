@@ -75,6 +75,7 @@
         <%= f.field :tag_list, optional: true, placeholder: "commercial, weekly", help: "Short words to group clients and find them later in the list. Separate them with commas. Only your team sees them." %>
         <%= f.field :notes, as: :textarea, optional: true, rows: 3, help: "Only your team sees notes." %>
         <%= f.check :tax_exempt, label: "Tax exempt", hint: "No tax is added to their quotes and invoices." %>
+        <%= f.check :no_texts, label: "Don't text", hint: "We won't offer to text them." %><%# NTF-09 %>
       </div>
     <% end %>
   <% end %>

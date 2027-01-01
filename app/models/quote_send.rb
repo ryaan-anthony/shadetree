@@ -3,7 +3,7 @@
 class QuoteSend < ApplicationRecord
   include BusinessOwned
 
-  CHANNELS = %w[email link].freeze
+  CHANNELS = %w[email link text].freeze
 
   belongs_to_business_record :quote
   belongs_to :user, optional: true
@@ -13,5 +13,6 @@ class QuoteSend < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
-  def channel_label = channel == "email" ? "Emailed to #{recipient}" : "Link copied"
+  # NTF-09: a text opens in the sender's own messages app; whether they tapped Send there isn't known.
+  def channel_label = { "email" => "Emailed to #{recipient}", "text" => "Opened as a text to #{recipient}" }.fetch(channel, "Link copied")
 end

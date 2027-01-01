@@ -10,8 +10,9 @@
 <% end %>
 
 <%= render "admin/quotes/no_crew", quote: @quote unless link_only? %>
-<% if link_only? %><%# QTE-08: a technician who just sent it by link copies the link; nothing more to send from here %>
-  <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone. The quote is marked as sent.", id: "sent-link" do %>
+<% if link_only? %>
+  <%= render "admin/sends/by_text", noun: "quote", url: nil, text: nil, can_send: false if ready_text %><%# QTE-08: a technician who just sent it by link copies the link; nothing more to send from here %>
+  <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone. The quote is marked as sent.", id: "sent-link", class: ("mt-4" if ready_text) do %>
     <% if @link %>
       <div data-controller="clipboard" class="space-y-2">
         <input type="text" readonly value="<%= client_link_url(@link.token) %>" class="input text-sm2" aria-label="Link to the quote" data-clipboard-target="source">
@@ -48,7 +49,14 @@
 <% elsif zero_total? && !zero_total_confirmed? %>
   <%# #289: a $0.00 quote waits for "Send it at $0.00" (above). %>
 <% else %>
-<div class="form-split form-split-send" data-controller="email-preview" data-email-preview-retyped-value="<%= request.post? %>"><%# PLT-30: the email follows the form %>
+<% if text_offered? %><%# NTF-09: email, or a text from your own phone %>
+  <%= segmented_control({ "text" => "Text", "email" => "Email" }, selected: (by_text? ? "text" : "email"), label: "How to send it", class: "mb-4",
+                        href: ->(key) { new_admin_quote_send_path(@quote, by: key, zero_total: (ZeroTotalGuard::CONFIRMED if zero_total_confirmed?), from: ("setup" if from_setup?)) }) %>
+<% end %>
+<%= tag.div class: "form-split form-split-send", data: (by_text? ? {} : { controller: "email-preview", email_preview_retyped_value: request.post? }) do %><%# PLT-30: the email follows the form %>
+  <% if by_text? %>
+    <%= render "admin/sends/by_text", noun: "quote", url: admin_quote_send_path(@quote), text: @text, can_send:, already_sent: @quote.sends.any?, confirm: { turbo_confirm_title: confirm_title.(" by text"), turbo_confirm: confirm_send.(" by text"), turbo_confirm_button: ("Text it" if confirm_send.("")) }.compact %>
+  <% else %>
   <%= card title: "Email it", subtitle: "Your message, a button to the quote page, and the PDF attached. Replies come to you." do %>
     <%= form_with model: @form, scope: :quote_send, url: admin_quote_send_path(@quote), method: :post,
                   data: { turbo_confirm_title: confirm_title.(" by email"), turbo_confirm: confirm_send.(" by email"), turbo_confirm_button: ("Send quote" if confirm_send.("")) }.compact do |f| %>
@@ -74,9 +82,10 @@
       <%= f.submit_button(@quote.draft? ? "Send quote" : (@quote.approved? ? "Send a copy" : "Send again"), class: "mt-4 w-full sm:w-auto", disabled: !can_send) %>
     <% end %>
   <% end %>
+  <% end %>
 
   <div class="form-split-aside space-y-4">
-    <%= render "admin/sends/email_preview", document: @quote, place: "wide" %><%# PLT-30 (owner, 2026-12-21): beside the form when wide %>
+    <%= render "admin/sends/email_preview", document: @quote, place: "wide" unless by_text? %><%# PLT-30 (owner, 2026-12-21): beside the form when wide %>
     <% unless test_send?(@quote) %><%# #618: a test has no link to hand out %>
     <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone.#{" Getting the link counts the quote as sent." unless @quote.approved?}" do %>
       <% if @link %>
@@ -110,6 +119,6 @@
       <% end %>
     <% end %>
   </div>
-</div>
+<% end %>
 <% end %>
 <% end %>

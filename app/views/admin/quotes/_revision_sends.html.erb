@@ -4,7 +4,7 @@
   <ul class="mt-0.5 space-y-0.5 text-muted">
     <% sends.reverse_each do |send| %>
       <% email = send.email_message %>
-      <li><%= send.channel == "email" ? "Emailed" : "Link copied" %> <%= local_time(send.created_at) %><% if email %> ·
+      <li><%= { "email" => "Emailed", "text" => "Opened as a text" }.fetch(send.channel, "Link copied") %> <%= local_time(send.created_at) %><% if email %> ·
         <% if email.problem? %><%= danger_flag("Not delivered") %><% else %><%= email.status_label %><% end %><% end %></li>
     <% end %>
   </ul>
