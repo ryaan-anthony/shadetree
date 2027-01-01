@@ -82,7 +82,7 @@ engine with conditions, channels and timing offsets), and client notification pr
 | # | Decision | Rationale |
 | --- | --- | --- |
 | D1 | Fixed message types with defaults at launch. Automations come in M5 as rules built from fixed trigger, condition and action catalogs, plus recipes, rather than a free-form engine. | Automations drive follow-up revenue, but catalogs keep them supportable and testable. |
-| D2 | Email only at launch. Texts go from the business's own phone first (owner, 2027-01-01). Texts sent by Shadetree are on hold (#810) and would need a registered provider ([ADR 0036](../adr/0036-text-messages-through-our-own-gateway.md)). | Per-message cost and carrier registration can wait until the feature is wanted. |
+| D2 | Email only at launch. Texts go from the business's own phone first (owner, 2027-01-01). Texts sent by Shadetree are on hold (#810) and would need a registered provider ([ADR 0037](../adr/0037-texts-from-the-businesss-own-phone.md)). | Per-message cost and carrier registration can wait until the feature is wanted. |
 | D3 | No broadcast/marketing messages. | Legal risk (CAN-SPAM/TCPA) and deliverability risk for the shared sending domain. |
 | D4 | Business-editable copy arrives in M5 (NTF-03), before automations. | Defaults plus a personal message per send cover the MVP. Automations need editable templates. |
 
