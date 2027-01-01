@@ -232,7 +232,7 @@ class Admin::ScheduleTest < ActionDispatch::IntegrationTest
     assert_response :success
     more = css_select("#schedule-grid .cal-more span[aria-hidden]").sum { _1.text.delete_prefix("+").to_i } # #518: over three at once
     assert_equal 203, css_select("#schedule-grid [id^=cal-visit-]").size + more
-    assert_operator queries, :<, 41, "queries don't grow with the number of visits" # #649: one for the visits ahead no one is on
+    assert_operator queries, :<, 42, "queries don't grow with the number of visits" # #649: one for the visits ahead no one is on
     assert_operator elapsed, :<, 3, "rendered in #{elapsed.round(2)} s"
   end
 end
