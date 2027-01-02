@@ -365,9 +365,11 @@ class MoneyFlowTest < ActiveSupport::TestCase
     due, paid = work.sum { _1.balance.cents }, work.sum(&:amount_paid_cents)
     return assert_equal(true, work.any?(&:refund_review?), "review: a refund is waiting") if step == :review
     if step == :refund
-      assert_equal [ 0, true ], [ due, work.sum(&:total_cents) >= owed ], "refund only once nothing's due"
+      assert_equal [ 0, true ], [ due, paid >= owed ], "refund only once nothing's due, and only what was paid on them"
       return refund_works!(owed)
     end
+    return refund_then_bill_again_works!(advice, owed) if step == :refund_then_bill_again
+
     paid += work.sum(&:refund_credit_cents)
     return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid or credited, some due") if step == :refund_later
 
@@ -392,6 +394,41 @@ class MoneyFlowTest < ActiveSupport::TestCase
       raise ActiveRecord::Rollback
     end
     @quote.reload
+  end
+
+  # A deposit paid for the work: refund what they paid towards what's owed, then the invoice it covered
+  # is the one to void and bill again, and that settles it.
+  def refund_then_bill_again_works!(advice, owed)
+    covered, rest = advice.covered, advice.refund_cents
+    ActiveRecord::Base.transaction(requires_new: true) do
+      note "refund #{rest} of #{owed}, then bill #{covered.number} again"
+      paid = payments.select { _1.invoice.kind.in?(%w[work progress]) && !_1.invoice.void? }
+      paid.sort_by { _1.invoice_id == covered.id ? 0 : 1 }.each do |payment|
+        cents = [ payment.reload.refundable_cents, rest ].min
+        next unless cents.positive?
+
+        refund_as_owed_back!(payment, cents)
+        rest -= cents
+      end
+      assert_equal 0, rest, "they'd paid that much"
+      again = OwedToClient.new(BillingLedger.new(quote: @quote.reload))
+      assert_equal [ :bill_again, covered.id ], [ again.step, again.invoice&.id ], "then it's the one to bill again"
+      covered.reload.void!(reason: "Too high", by: @owner)
+      @quote.reload.jobs.order(:id).select { |job| job.status == "completed" && job.line_items.any? { |line| InvoiceLineItem.where(job_line_item_id: line.id, final: true).where.not(invoice_status: "void").none? } }
+            .each { send_invoice(Invoice.from_job!(_1.reload, by: @owner)) }
+      assert_in_delta 0, @quote.reload.progress.totals.owed, CENTS, "refund_then_bill_again leaves nothing owed"
+      raise ActiveRecord::Rollback
+    end
+    @quote.reload
+  end
+
+  def refund_as_owed_back!(payment, cents)
+    invoice = payment.invoice
+    return invoice.record_refund!(payment, by: @owner, kind: "owed_back", amount: Money.new(cents, "USD"), refunded_on: @business.today, reason: "Owed") unless payment.online?
+
+    report_refunds!(invoice, payment, payment.refunded_cents + cents)
+    refund = invoice.reload.refunds.last
+    invoice.decide_refund!(refund, kind: "owed_back", by: @owner) if invoice.review_room_cents(refund).positive?
   end
 
   # PAY-09: refunded, and confirmed as owed back, nothing is owed and nothing is due.

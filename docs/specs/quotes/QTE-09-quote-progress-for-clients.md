@@ -78,13 +78,13 @@ the quote closes once everything is done or not going ahead.
   Cancelling a job offers Rebook later or Not going ahead (owner, 2026-11-22).
 - The quote stays Approved with "2 of 3 done" and a "Partly done" filter, then becomes Closed
   once every line is done or not going ahead (owner, 2026-11-22).
-- Done lines show their date. No email when work is marked not going ahead: staff tell the
-  client, and the page shows the note (owner, 2026-11-22).
+- Done lines show their date. No email when work is marked not going ahead: staff do (owner, 2026-11-22).
 - The total formulas and "Billed only once sent" (coordinator; follows the owner's model).
 - Billed matches what the sent invoices charged; staff's own discounts show as "Extra discount on
   invoices" and lines not on the quote as "Added during the work" (owner, 2026-12-02).
 - Dropping the last of the work says first what it leaves of the quote's discount (#759): owed to the
-  client, and whether to void or refund (`OwedToClient`), or given past the work done (2026-12-22).
+  client, and whether to void or refund (`OwedToClient`; if a deposit paid for the work, bill it again so
+  the deposit has it to give back), or given past the work done (2026-12-22).
 
 ## Implementation notes
 

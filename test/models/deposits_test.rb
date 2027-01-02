@@ -43,6 +43,26 @@ class DepositsTest < ActiveSupport::TestCase
   def bill_quote!(**options) = as_business(@business) { Invoice.from_quote!(@quote.reload, by: @owner, **options) }
   def totals = as_business(@business) { @quote.reload.progress.totals }
   def deposits = totals.deposits
+  # What to do about money owed to the client: [step, the invoice, what to refund first], and the words.
+  def advice
+    as_business(@business) do
+      ledger = BillingLedger.new(quote: @quote.reload)
+      owed = OwedToClient.new(ledger)
+      [ owed.step, owed.invoice || owed.covered, owed.refund_cents, ApplicationController.helpers.owed_to_client_step(ledger, ledger.summary[:owed]) ]
+    end
+  end
+  def not_going_ahead!(job) = as_business(@business) { job.reload.cancel!(by: @owner, work: "not_going_ahead", notify_client: false) }
+  def owed_back!(invoice, cents)
+    as_business(@business) do
+      assert invoice.reload.record_refund!(invoice.payments.first, by: @owner, kind: "owed_back", amount: Money.new(cents, "USD"), refunded_on: @business.today, reason: "Owed")
+    end
+  end
+  def bill_again!(invoice, job)
+    as_business(@business) { invoice.reload.void!(reason: "Too high", by: @owner) }
+    send!(bill_job!(job))
+  end
+  MOW_AND_HEDGE = [ { "key" => "a", "name" => "Mowing", "quantity" => "1", "unit_price" => "300" }, { "key" => "b", "name" => "Hedges", "quantity" => "1", "unit_price" => "200" } ].freeze
+
   def room = as_business(@business) { QuoteDeposits.new(@quote.reload).room_cents }
   def due(invoice) = as_business(@business) { invoice.reload.total_cents }
   def credits(invoice) = as_business(@business) { invoice.reload.credits.select(&:after_tax?).map { [ _1.kind, _1.source_invoice.number, _1.amount_cents ] } }
@@ -95,6 +115,53 @@ class DepositsTest < ActiveSupport::TestCase
       end
       t
     end
+  end
+
+  test "owed to the client when the deposit paid for the work: bill that invoice again, as there's no payment to refund" do
+    approved_quote(tax: nil, discount: "50", lines: MOW_AND_HEDGE)
+    pay!(send!(deposit!("400")))
+    mowing = complete(make(a: 1))
+    invoice = send!(bill_job!(mowing))
+    not_going_ahead!(make(b: 1))
+    assert_equal [ 30_00, 100_00 ], [ totals.owed, deposits.left ]
+    assert_equal [ :bill_again, invoice, 0, "#{invoice.number} is $30.00 too high. Void it and bill again." ], advice
+
+    bill_again!(invoice, mowing)
+    assert_equal [ 0, 130_00 ], [ totals.owed, deposits.left ], "the discount is back in the deposit, to refund"
+  end
+
+  test "owed to an erased client when the deposit paid for the work: a refund, as nothing can be billed again" do
+    approved_quote(tax: nil, discount: "50", lines: MOW_AND_HEDGE)
+    pay!(send!(deposit!("400")))
+    send!(bill_job!(complete(make(a: 1))))
+    not_going_ahead!(make(b: 1))
+    as_business(@business) { @quote.client.update_columns(erased_at: Time.current) }
+    assert_equal [ :refund, nil ], advice.first(2)
+  end
+
+  test "owed to the client when the deposit paid for some of it: refund what they paid, then bill it again" do
+    approved_quote(tax: nil, discount: "50", lines: MOW_AND_HEDGE)
+    pay!(send!(deposit!("280")))
+    mowing = complete(make(a: 1))
+    invoice = send!(bill_job!(mowing))
+    pay!(invoice)
+    not_going_ahead!(make(b: 1))
+    step, which, first, words = advice
+    assert_equal [ 30_00, :refund_then_bill_again, invoice, 20_00 ], [ totals.owed, step, which, first ]
+    assert_equal "First refund them $20.00. Then void #{invoice.number} and bill it again: the rest goes back into their deposit.", words
+
+    owed_back!(invoice, 20_00)
+    assert_equal [ :bill_again, invoice, 0 ], advice.first(3)
+    bill_again!(invoice, mowing)
+    assert_equal [ 0, 10_00 ], [ totals.owed, deposits.left ], "$280 and $20 paid, $20 refunded, $270 of work"
+  end
+
+  test "owed to the client when what they paid reaches it: a refund, whatever a deposit paid" do
+    approved_quote(tax: nil, discount: "50", lines: MOW_AND_HEDGE)
+    pay!(send!(deposit!("100")))
+    pay!(send!(bill_job!(complete(make(a: 1)))))
+    not_going_ahead!(make(b: 1))
+    assert_equal [ :refund, nil, 0, "Refund it to them." ], advice
   end
 
   test "take a deposit: a fixed amount or a percent of the quote's total, one untaxed line, marked as a deposit" do
