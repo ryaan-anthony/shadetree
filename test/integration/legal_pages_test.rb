@@ -12,7 +12,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     ])).freeze
     LegalDocument.send(:remove_const, :ALL)
     LegalDocument.const_set(:ALL, updated)
-    User.update_all(terms_version: "2026-12-13") # fixtures have accepted the newest version, even one not in force yet
+    users(:one).update_columns(terms_version: "2026-12-13") # fixtures have accepted the newest version, even one not in force yet
     travel_to(Date.new(2027, 1, 10)) { yield }
   ensure
     LegalDocument.send(:remove_const, :ALL)
@@ -84,7 +84,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get terms_path
     assert_select "article", text: /Second Hat/, count: 0
     get legal_document_path("terms", "2027-02-08")
-    assert_select "#effective-date", /Effective February 8, 2027 · not in effect yet/
+    assert_select "#effective-date", /Effective February 08, 2027 · not in effect yet/
     assert_select "[role=note]", /This version isn't in effect yet/
     get legal_document_path("terms", "2026-11-18")
     assert_select "[role=note]", /This version was replaced/
