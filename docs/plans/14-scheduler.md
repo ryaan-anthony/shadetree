@@ -323,8 +323,10 @@ never the client's name. It's a new outside service, so it needs a line in the p
 | A map file we host ([Protomaps](https://docs.protomaps.com/pmtiles/cloud-storage)) | Storage and requests only. Cloudflare R2 doesn't charge for bandwidth | Open street data, credit shown on the map. Shadetree already keeps files on R2 |
 
 **Recommend the map file on R2.** No cost per view, no visitor data sent to a map company, and it fits the
-site's strict content policy. Not checked: the size of a US file and how the map code behaves under that
-policy. Try both for a day before Phase 2 starts.
+site's strict content policy. The [whole world is about 120 GB](https://docs.protomaps.com/basemaps/downloads), and R2 charges
+[$0.0185 a GB each month](https://developers.cloudflare.com/r2/pricing/) after the first 10 GB, so even that would be about
+$2 a month. A US file is smaller. The first 10 million map reads a month are free. Not checked: how the
+map code behaves under that policy. Try it for a day before Phase 2 starts.
 
 ### Drive time
 
