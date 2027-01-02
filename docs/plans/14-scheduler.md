@@ -306,7 +306,7 @@ Free has to cost almost nothing to serve. Three things could cost money.
 | Option | Cost | Can it be kept? | Notes |
 | --- | --- | --- | --- |
 | Google | [10,000 a month free, then $5 per 1,000](https://developers.google.com/maps/billing-and-pricing/pricing) | [30 days in general, with a narrow exception](https://cloud.google.com/maps-platform/terms/maps-service-terms?authuser=4) | **Can't be used with another company's map**, so it brings Google's map with it |
-| [Geocodio](https://www.geocod.io/pricing/) | 2,500 a day free, then paid | Yes, its terms allow long-term storage | US and Canada (from general knowledge) |
+| [Geocodio](https://www.geocod.io/pricing/) | 2,500 a day free, then paid | Yes, its terms allow long-term storage | Covers the US, Canada, Mexico, Australia and New Zealand. Its page doesn't show the paid price |
 | US Census geocoder | Free | Believed yes | US only, and often a guess along the street. From general knowledge, not checked for this plan |
 
 **Recommend Geocodio**, once per address, kept, with a pin people can move. Look an address up when it
