@@ -124,7 +124,7 @@ class DepositsTest < ActiveSupport::TestCase
     invoice = send!(bill_job!(mowing))
     not_going_ahead!(make(b: 1))
     assert_equal [ 30_00, 100_00 ], [ totals.owed, deposits.left ]
-    assert_equal [ :bill_again, invoice, [], "Void #{invoice.number} and bill it again. That puts it back in their deposit, to refund." ], advice
+    assert_equal [ :bill_again, invoice, [], "Void #{invoice.number} and bill it again. Anything left goes back into their deposit, to refund." ], advice
 
     bill_again!(invoice, mowing)
     assert_equal [ 0, 130_00 ], [ totals.owed, deposits.left ], "the discount is back in the deposit, to refund"
@@ -136,9 +136,9 @@ class DepositsTest < ActiveSupport::TestCase
     invoice = send!(bill_job!(complete(make(a: 1))))
     hedges = make(b: 1)
     helper = ApplicationController.helpers
-    as_business(@business) { assert_equal "you'll owe Pat Lee $30.00. The quote will then say how to put it back in their deposit.", helper.discount_if_dropped(@quote.reload, job: hedges.reload) }
+    as_business(@business) { assert_equal "you'll owe Pat Lee $30.00. The quote will then say what to do.", helper.discount_if_dropped(@quote.reload, job: hedges.reload) }
     not_going_ahead!(hedges)
-    as_business(@business) { assert_equal " You owe Pat Lee $30.00. Void #{invoice.number} and bill it again. That puts it back in their deposit, to refund.", helper.discount_dropped_notice(@quote.reload) }
+    as_business(@business) { assert_equal " You owe Pat Lee $30.00. Void #{invoice.number} and bill it again. Anything left goes back into their deposit, to refund.", helper.discount_dropped_notice(@quote.reload) }
   end
 
   test "owed to an erased client when the deposit paid for the work: a refund, as nothing can be billed again" do
@@ -179,7 +179,7 @@ class DepositsTest < ActiveSupport::TestCase
 
     owed_back!(invoices.last, 10_00)
     step, _, _, words = advice
-    assert_equal [ :bill_all_again, "Void all their invoices for this work, newest first, and bill the finished work again. That puts it back in their deposit, to refund." ], [ step, words ]
+    assert_equal [ :bill_all_again, "Void all their invoices for this work, newest first, and bill the finished work again. Anything left goes back into their deposit, to refund." ], [ step, words ]
     as_business(@business) { invoices.reverse_each { _1.reload.void!(reason: "Too high", by: @owner) } }
     jobs.each { send!(bill_job!(_1)) }
     assert_equal [ 0, 74_00 ], [ totals.owed, deposits.left ], "$130 paid, $56 of work"
@@ -188,11 +188,14 @@ class DepositsTest < ActiveSupport::TestCase
   test "owed to the client, two invoices each part paid by a deposit, one refunded already: it names both, and never $0.00" do
     lines = [ 300, 200, 100 ].zip(%w[a b c]).map { |price, key| { "key" => key, "name" => key, "quantity" => "1", "unit_price" => price.to_s } }
     approved_quote(tax: nil, discount: "60", lines:)
-    jobs = [ make(a: 1), make(b: 1) ].map { complete(_1) }
-    pay!(send!(deposit!("480")))
-    invoices = jobs.map { send!(bill_job!(_1)) }
-    invoices.each { |invoice| pay!(invoice) if as_business(@business) { invoice.reload.balance.positive? } }
+    invoices = [ [ :a, "280" ], [ :b, "190" ] ].map do |key, deposit|
+      pay!(send!(deposit!(deposit)))
+      send!(bill_job!(complete(make(key => 1)))).tap { pay!(_1) }
+    end
+    jobs = as_business(@business) { invoices.map(&:job) }
+    owed_back!(invoices.first, 5_00)
     not_going_ahead!(make(c: 1))
+    assert_equal "First refund the $25.00 they paid on #{invoices.map(&:number).to_sentence}. Then you'll see what to void and bill again.", advice.last
     steps = []
     while advice.first == :refund_then_bill_again
       steps << advice.last

@@ -29,7 +29,7 @@ module BillingHelper
     if (cents = [ ledger.discount_left_over_cents, ledger.summary[:owed] ].min) > OwedToClient::ROUNDING
       owed = OwedToClient.new(ledger)
       if owed.deposit_paid? # all that's owed, as it's settled at once; the steps work only once it's dropped
-        return "#{dropped ? "You owe" : "you'll owe"} #{client} #{amount.(owed.cents)}. #{dropped ? deposit_paid_step(owed) : "The quote will then say how to put it back in their deposit."}"
+        return "#{dropped ? "You owe" : "you'll owe"} #{client} #{amount.(owed.cents)}. #{dropped ? deposit_paid_step(owed) : "The quote will then say what to do."}"
       end
       return "#{client}'s invoice #{owed.invoice.number} #{dropped ? "is" : "will be"} #{amount.(cents)} too high. #{OWED_STEPS[:bill_again]}" if owed.step == :bill_again
 
@@ -66,7 +66,7 @@ module BillingHelper
   # A deposit paid for the work, so what's owed goes back into it, to refund from there.
   def deposit_paid_step(owed, on: nil)
     name = ->(invoice) { invoice == on ? "this invoice" : invoice.number }
-    back = "That puts it back in their deposit, to refund."
+    back = "Anything left goes back into their deposit, to refund."
     case owed.step
     when :refund_then_bill_again
       paid = Money.new(owed.paid.sum(&:amount_paid_cents), owed.paid.first.currency).format
