@@ -28,6 +28,9 @@ module BillingHelper
     amount = ->(cents) { Money.new(cents, quote.currency).format }
     if (cents = [ ledger.discount_left_over_cents, ledger.summary[:owed] ].min) > OwedToClient::ROUNDING
       owed = OwedToClient.new(ledger)
+      if owed.deposit_paid? # all that's owed, as it's settled at once; the steps work only once it's dropped
+        return "#{dropped ? "You owe" : "you'll owe"} #{client} #{amount.(owed.cents)}. #{dropped ? deposit_paid_step(owed) : "The quote will then say what to do."}"
+      end
       return "#{client}'s invoice #{owed.invoice.number} #{dropped ? "is" : "will be"} #{amount.(cents)} too high. #{OWED_STEPS[:bill_again]}" if owed.step == :bill_again
 
       step = owed.step == :void ? "First void #{owed.invoice.number}: it's for work that isn't happening." : OWED_STEPS.fetch(owed.step)
@@ -51,9 +54,26 @@ module BillingHelper
   def owed_to_client_step(ledger, cents, on: nil)
     owed = OwedToClient.new(ledger, cents)
     number = owed.invoice == on ? "This invoice" : owed.invoice.number if owed.invoice
+    return deposit_paid_step(owed, on:) if owed.deposit_paid?
+
     case owed.step
     when :bill_again then "#{number} is #{Money.new(cents, owed.invoice.currency).format} too high. #{OWED_STEPS[:bill_again]}"
     when :void then "#{number} is for work that isn't happening. Void it."
+    else OWED_STEPS.fetch(owed.step)
+    end
+  end
+
+  # A deposit paid for the work, so what's owed goes back into it, to refund from there.
+  def deposit_paid_step(owed, on: nil)
+    name = ->(invoice) { invoice == on ? "this invoice" : invoice.number }
+    back = "Anything left goes back into their deposit, to refund."
+    case owed.step
+    when :refund_then_bill_again
+      paid = Money.new(owed.paid.sum(&:amount_paid_cents), owed.paid.first.currency).format
+      "First refund the #{paid} they paid on #{owed.paid.map(&name).to_sentence}. Then you'll see what to void and bill again."
+    when :bill_again then "Void #{name.(owed.invoice)} and bill it again. #{back}"
+    when :bill_all_again then "Void all their invoices for this work, newest first, and bill the finished work again. #{back}"
+    when :void then "Void #{name.(owed.invoice)}: it's for work that isn't happening."
     else OWED_STEPS.fetch(owed.step)
     end
   end

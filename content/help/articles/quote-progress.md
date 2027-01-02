@@ -94,6 +94,8 @@ Under it is what to do:
 - If they haven't paid, void the invoice it names and bill again. The new one takes the discount. If
   you'd taken anything extra off the old one, take it off again.
 - If they have, [refund it](refunds).
+- If a deposit paid for the work, refund anything else they paid on its invoices, then void and bill
+  again. The money goes back into the deposit, and you refund it from there.
 
 It can go the other way too. If your invoices already gave more of the discount than the finished
 work earned, the box says how much. Shadetree doesn't bill for it. If you want it back, add it to a

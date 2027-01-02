@@ -365,9 +365,11 @@ class MoneyFlowTest < ActiveSupport::TestCase
     due, paid = work.sum { _1.balance.cents }, work.sum(&:amount_paid_cents)
     return assert_equal(true, work.any?(&:refund_review?), "review: a refund is waiting") if step == :review
     if step == :refund
-      assert_equal [ 0, true ], [ due, work.sum(&:total_cents) >= owed ], "refund only once nothing's due"
+      assert_equal [ 0, true ], [ due, paid >= owed ], "refund only once nothing's due, and only what was paid on them"
       return refund_works!(owed)
     end
+    return refund_then_bill_again_works!(work) if step == :refund_then_bill_again
+
     paid += work.sum(&:refund_credit_cents)
     return assert_operator([ due, paid ].min, :>, 0, "refund later: some paid or credited, some due") if step == :refund_later
 
@@ -392,6 +394,29 @@ class MoneyFlowTest < ActiveSupport::TestCase
       raise ActiveRecord::Rollback
     end
     @quote.reload
+  end
+
+  # A deposit paid for the work: refund all they paid on its invoices, and what it says next is to bill
+  # again, which settles it.
+  def refund_then_bill_again_works!(work)
+    ActiveRecord::Base.transaction(requires_new: true) do
+      note "refund what they paid on #{work.select(&:payments?).map(&:number).join(", ")}, then bill again"
+      payments.select { work.include?(_1.invoice) && _1.reload.refundable_cents.positive? }.each { refund_as_owed_back!(_1, _1.refundable_cents) }
+      again = OwedToClient.new(BillingLedger.new(quote: @quote.reload))
+      assert_includes %i[bill_again bill_all_again rounding], again.step, "then it's bill again"
+      advice_works!
+      raise ActiveRecord::Rollback
+    end
+    @quote.reload
+  end
+
+  def refund_as_owed_back!(payment, cents)
+    invoice = payment.invoice
+    return invoice.record_refund!(payment, by: @owner, kind: "owed_back", amount: Money.new(cents, "USD"), refunded_on: @business.today, reason: "Owed") unless payment.online?
+
+    report_refunds!(invoice, payment, payment.refunded_cents + cents)
+    refund = invoice.reload.refunds.last
+    invoice.decide_refund!(refund, kind: "owed_back", by: @owner) if invoice.review_room_cents(refund).positive?
   end
 
   # PAY-09: refunded, and confirmed as owed back, nothing is owed and nothing is due.
