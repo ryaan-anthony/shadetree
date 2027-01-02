@@ -1,0 +1,16 @@
+<%# locals: (text:, text_counter: nil, text_iteration: nil) -%>
+<% name = text.client.display_name %>
+<li id="text-<%= text.id %><%= "-opened" if text.opened? %>" class="flex-wrap">
+  <div class="min-w-0 flex-1 basis-48">
+    <p class="truncate font-semibold text-ink"><%= name %></p>
+    <p class="text-sm2 text-muted"><%= text_to_send_label(text) %><% if text.opened? %> · Opened <%= local_time_ago(text.opened_at) %><% end %></p>
+  </div>
+  <% if text.opened? %>
+    <%= button_to "Open again", admin_open_text_to_send_path(text.id), class: button_classes(:tertiary, :sm), form: { class: "contents" }, "aria-label": "Open the text to #{name} again" %>
+  <% else %>
+    <div class="flex shrink-0 items-center gap-1">
+      <%= button_to admin_open_text_to_send_path(text.id), class: button_classes(:secondary), form: { class: "contents" }, "aria-label": "Text #{name}" do %><%= icon "message-square" %> Text<% end %>
+      <%= button_to admin_skip_text_to_send_path(text.id), class: button_classes(:tertiary, :icon), form: { class: "contents" }, "aria-label": "Skip #{name}", title: "Skip" do %><%= icon "x" %><% end %>
+    </div>
+  <% end %>
+</li>

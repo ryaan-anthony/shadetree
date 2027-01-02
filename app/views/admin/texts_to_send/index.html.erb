@@ -1,0 +1,26 @@
+<%# NTF-09: who to text, and what about. One tap opens it in the phone's messages app, filled in. %>
+<% content_for :title, "Texts to send" %>
+<%= page_header "Texts to send", lede: safe_join([ "For clients without an email. Each goes from your own phone. ", learn_more(:texts_to_send) ]) do %>
+  <%= render "admin/shared/location_filter", path: admin_texts_to_send_path if can?(:office) %>
+<% end %>
+
+<% groups = [ [ "Visit changes", @texts.visit_changes ], [ "Visits tomorrow", @texts.reminders ], [ "Late invoices", @texts.late_invoices ] ].select { _1.last.any? } %>
+<div class="form-split space-y-6">
+  <% if ready_text %><%= render "admin/sends/ready_text" %><% end %>
+
+  <% groups.each do |title, texts| %>
+    <%= card title:, flush: true do %>
+      <ul class="list"><%= render partial: "admin/texts_to_send/text", collection: texts %></ul>
+    <% end %>
+  <% end %>
+
+  <% if groups.empty? %>
+    <%= card do %><%= empty_state title: "All caught up", text: "Visit reminders and late invoices show up here.", icon: "check-circle" %><% end %>
+  <% end %>
+
+  <% if @texts.opened_today.any? %>
+    <%= card title: "Opened today", flush: true, id: "opened-today" do %>
+      <ul class="list"><%= render partial: "admin/texts_to_send/text", collection: @texts.opened_today %></ul>
+    <% end %>
+  <% end %>
+</div>

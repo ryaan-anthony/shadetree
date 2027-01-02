@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_000100) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_000200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -296,6 +296,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_000100) do
     t.string "send_review_reason"
     t.string "send_review_detail"
     t.jsonb "approval_choices", default: ["By phone", "In person", "By email"], null: false
+    t.date "texts_notice_on"
     t.index ["active"], name: "index_businesses_on_active"
     t.index ["billing_check_at"], name: "index_businesses_on_billing_check_at", where: "(billing_check_at IS NOT NULL)"
     t.index ["billing_status"], name: "index_businesses_on_billing_status"
@@ -2000,7 +2001,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_000100) do
     t.jsonb "data", default: {}, null: false
     t.datetime "occurred_at", null: false
     t.index ["visit_id"], name: "index_visit_events_on_visit_id"
-    t.check_constraint "kind::text = ANY (ARRAY['scheduled'::character varying::text, 'rescheduled'::character varying::text, 'reassigned'::character varying::text, 'updated'::character varying::text, 'cancelled'::character varying::text, 'restored'::character varying::text, 'started'::character varying::text, 'completed'::character varying::text, 'reopened'::character varying::text, 'on_the_way'::character varying::text, 'reschedule_asked'::character varying::text])", name: "visit_events_kind"
+    t.check_constraint "kind::text = ANY (ARRAY['scheduled'::character varying, 'rescheduled'::character varying, 'reassigned'::character varying, 'updated'::character varying, 'cancelled'::character varying, 'restored'::character varying, 'started'::character varying, 'completed'::character varying, 'reopened'::character varying, 'on_the_way'::character varying, 'reschedule_asked'::character varying, 'text_opened'::character varying]::text[])", name: "visit_events_kind"
   end
 
   create_table "visit_notes", force: :cascade do |t|
@@ -2039,6 +2040,9 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_000100) do
     t.datetime "on_the_way_arrives_at"
     t.datetime "on_the_way_emailed_arrives_at"
     t.bigint "on_the_way_by_id"
+    t.jsonb "texted"
+    t.datetime "text_wanted_at"
+    t.index ["business_id", "scheduled_on"], name: "index_visits_awaiting_text", where: "(text_wanted_at IS NOT NULL)"
     t.index ["business_id", "scheduled_on"], name: "index_visits_on_business_id_and_scheduled_on"
     t.index ["job_id", "scheduled_on"], name: "index_visits_on_job_id_and_scheduled_on"
     t.index ["on_the_way_by_id"], name: "index_visits_on_on_the_way_by_id", where: "(on_the_way_by_id IS NOT NULL)"

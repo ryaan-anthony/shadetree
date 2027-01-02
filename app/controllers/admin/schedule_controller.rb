@@ -27,6 +27,7 @@ class Admin::ScheduleController < Admin::BaseController
                                                    color_by: params[:color], location: location_filter,
                                                    # JOB-07: requests are office work; JOB-08: others see Busy, and their own (on My day) in full
                                                    follow_ups: can?(:office) || :busy, viewer: (current_user if can?(:field_work)))
+    @visit_texts = TextsToSend.new(current_business, membership: Current.membership).visit_changes.size # NTF-09: booked here, told from here
   end
 
   # A visit dragged to another day, time or person (JOB-03), or changed in the quick-edit sheet.

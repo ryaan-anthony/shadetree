@@ -23,6 +23,7 @@ class ActionDashboard
       # waiting (a client can still answer a quote sent before, review SF4): Home shows only groups
       # with items.
       group(:new_requests, "New requests", ServiceRequest.where(status: "new").includes(:client).order(:created_at, :id), [ :admin_service_requests_path, {} ]),
+      texts_to_send, # NTF-09
       group(:changes_requested, "Changes asked for", quotes.where(status: "changes_requested").order(:updated_at, :id), [ :admin_quotes_path, { filter: "changes_requested" } ]),
       group(:awaiting_answer, "Quotes awaiting an answer", Quote.filtered("awaiting", today:).includes(:client).order(:sent_at, :id), [ :admin_quotes_path, { filter: "awaiting" } ]),
       group(:work_not_booked, "Work not booked", quotes.with_work_to_do.includes(:line_items).order(:updated_at, :id), [ :admin_quotes_path, { filter: "approved" } ]),
@@ -88,6 +89,11 @@ class ActionDashboard
     found = group(:unassigned_visits, "Visits with no one assigned", Visit.upcoming(today).unassigned.includes(job: :client).in_order, nil)
     first = found.items.first or return found
     found.with(path: [ :admin_schedule_path, { member: "unassigned", date: first.scheduled_on.iso8601 } ])
+  end
+
+  def texts_to_send
+    waiting = TextsToSend.new(business).waiting
+    Group.new(key: :texts_to_send, title: "Texts to send", count: waiting.size, items: waiting.first(TOP), path: [ :admin_texts_to_send_path, {} ])
   end
 
   def owed = @owed ||= Invoice.owed(today:)

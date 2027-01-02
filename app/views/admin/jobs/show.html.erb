@@ -77,6 +77,8 @@
 <%# #615: booking this client's first visit waits while the plan has no room for a new client. %>
 <%= render "admin/usage/limit_notice", work: job if job.open? && can?(:schedule) %>
 
+<%= render "admin/texts_to_send/offer", job: %><%# NTF-09 %>
+
 <% if visits_done %><%# JOB-04 (#496): the job doesn't complete itself; this is the next step %>
   <div class="banner banner-info mb-6" id="job-visits-done"><%= icon "check-circle" %>
     <p class="flex-1">All visits are done. Complete the job to confirm what was done and bill it.</p>

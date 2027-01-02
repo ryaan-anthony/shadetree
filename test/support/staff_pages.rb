@@ -52,7 +52,7 @@ module StaffPages
       invoices: [ "Invoices", helpers.admin_invoices_path ], services: [ "Services", helpers.admin_catalog_items_path ],
       taxes: [ "Taxes", helpers.admin_tax_rates_path ],
       # PLT-21: the pages and cards whose main content can be empty
-      home: [ "Home", helpers.admin_root_path ], my_day: [ "My day", helpers.admin_my_day_path ],
+      home: [ "Home", helpers.admin_root_path ], my_day: [ "My day", helpers.admin_my_day_path ], texts_to_send: [ "Texts to send", helpers.admin_texts_to_send_path ],
       schedule: [ "Schedule", helpers.admin_schedule_path ], schedule_day: [ "Schedule: day", helpers.admin_schedule_path(view: "day") ],
       notifications: [ "Notifications", helpers.admin_notifications_path ], automations: [ "Automations", helpers.admin_automations_path ],
       messages: [ "Messages", helpers.admin_message_templates_path ], data: [ "Your data", helpers.admin_data_exports_path ] }.map do |key, (name, path)|
@@ -91,6 +91,7 @@ module StaffPages
     def lists
       page :home, "Home", admin_root_path, :list
       page :my_day, "My day", admin_my_day_path, :list
+      page :texts_to_send, "Texts to send", admin_texts_to_send_path, :list # NTF-09
       page :requests, "Requests", admin_service_requests_path, :list
       page :requests_in_progress, "Requests: in progress", admin_service_requests_path(status: "in_progress"), :list
       page :clients, "Clients", admin_clients_path, :list

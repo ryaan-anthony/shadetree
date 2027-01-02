@@ -17,6 +17,8 @@
     <% end %>
   <% end %>
 
+  <%= render "admin/texts_to_send/waiting", count: @texts_to_send %>
+
   <% if (entry = @running_timer) %><%# JOB-11: the timer that's running, wherever it is %>
     <div class="card flex flex-wrap items-center gap-3 p-4" id="my-running-timer" data-controller="timer" data-timer-started-value="<%= entry.started_at.iso8601 %>" data-timer-now-value="<%= Time.current.iso8601 %>">
       <%= icon "clock", class: "size-5 shrink-0 text-canopy" %>

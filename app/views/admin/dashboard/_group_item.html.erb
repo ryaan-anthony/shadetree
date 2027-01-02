@@ -17,6 +17,8 @@
   <% title, path, meta = item.number, admin_invoice_path(item, anchor: "refund-review"), "#{money(item.refund_review)} to review" %>
 <% when :erased_unpaid %><%# #585 %>
   <% title, path, meta = item.number, admin_invoice_path(item), "#{money(item.balance)} unpaid" %>
+<% when :texts_to_send %><%# NTF-09 %>
+  <% title, path, meta = text_to_send_label(item), admin_texts_to_send_path, nil %>
 <% when :overdue %>
   <% title, path, meta = item.number, admin_invoice_path(item), "#{money(item.balance)}, #{pluralize((today - item.due_on).to_i, "day")} late" %>
 <% end %>

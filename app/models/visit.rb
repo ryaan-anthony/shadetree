@@ -343,11 +343,21 @@ class Visit < ApplicationRecord
 
   # What the client would be told about it now: "scheduled", "changed", "cancelled", or nil when
   # they already know (a change undone, or a cancelled visit they never heard of).
-  def client_change_kind
-    told = client_told
+  def client_change_kind = change_kind_since(client_told)
+
+  # NTF-09: over, or too late to be news: done or under way, or its arrival time has passed.
+  def too_late_to_text?
+    last = window_ends_at || starts_at
+    !status.in?(%w[scheduled cancelled]) || (last ? last.past? : scheduled_on < time_zone.today)
+  end
+
+  # NTF-09: the same, for a client with no email, from what they were last texted.
+  def text_change_kind = change_kind_since(texted)
+
+  def change_kind_since(told)
     if status == "cancelled" then "cancelled" if told&.dig("state") == "booked"
     elsif told.nil? || told["state"] == "cancelled" then "scheduled"
-    elsif !client_up_to_date? then "changed"
+    elsif told.except("when", "emailed_at", "at") != client_state.except("when") then "changed"
     end
   end
 
@@ -357,6 +367,7 @@ class Visit < ApplicationRecord
   # is already on its way: then that email carries the visit as it is now, rather than the
   # earlier change being lost.
   def tell_client(notify_client, visits = [ self ], by: nil)
+    offer_text(notify_client, visits)
     sender_ok = by.nil? || by.can_send_to_clients?
     # #289: only queue an email the business sends (its visit emails can be off, kind by kind).
     wanted = visits.any? { (kind = _1.client_change_kind) && business.client_visit_email?(kind) }
@@ -366,6 +377,20 @@ class Visit < ApplicationRecord
       visits.each { _1.update_columns(client_told: _1.client_state) }
     end
   end
+
+  # NTF-09: with no email for the client, a change of a kind the business tells clients about waits in Texts to
+  # send until someone opens or skips it. Any other (or one staff chose not to mention, or one that's emailed)
+  # is taken as known, unless earlier news is still waiting: that text will carry the visit as it is now.
+  def offer_text(notify_client, visits)
+    unemailed = job.client.emails.empty?
+    visits.each do |visit|
+      kind = visit.text_change_kind
+      if unemailed && notify_client && kind && business.client_visit_email?(kind) then visit.update_columns(text_wanted_at: Time.current)
+      elsif !unemailed || kind.nil? || visit.text_wanted_at.nil? then visit.update_columns(text_wanted_at: nil, texted: visit.client_state)
+      end
+    end
+  end
+  private :offer_text
 
   # The client's page for this visit (PLT-12): one link per visit, kept alive until a month
   # after the visit's day, wherever it moves.

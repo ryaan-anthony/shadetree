@@ -213,6 +213,11 @@ Rails.application.routes.draw do
     end
     resource :profile, only: %i[edit update] # ACC-09: your own, in this business
 
+    # NTF-09: texts waiting to go from the business's own phones
+    get "texts", to: "texts_to_send#index", as: :texts_to_send
+    post "texts/:id", to: "texts_to_send#create", as: :open_text_to_send
+    post "texts/:id/skip", to: "texts_to_send#skip", as: :skip_text_to_send
+
     # Client links (PLT-12)
     resources :client_links, only: [] do
       member do

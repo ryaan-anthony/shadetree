@@ -54,6 +54,9 @@ class NotificationType
                    permission: :office, email_by_default: false, icon: "plus-circle"),
     Definition.new(kind: "invoice_viewed", label: "Invoice opened", hint: "The first time a client opens an invoice.",
                    permission: :office, email_by_default: false, icon: "eye"),
+    # NTF-09: each morning there are some.
+    Definition.new(kind: "texts_to_send", label: "Texts to send", hint: "In the morning, if clients with no email have a visit tomorrow or a late invoice.",
+                   permission: :office, email_by_default: true, icon: "message-square"),
     # PAY-04: a client paid online, a payment disputed with the card issuer, and invoices to look at.
     Definition.new(kind: "online_payment", label: "Online payments", hint: "A client pays an invoice online.",
                    permission: :office, email_by_default: true, icon: "dollar-sign"),

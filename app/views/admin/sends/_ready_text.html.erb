@@ -1,0 +1,19 @@
+<%# locals: (setup: false) -%>
+<%# NTF-09: a text just made, to send from the phone: it opens in the messages app by itself, or shows as a code to scan on a computer. %>
+<% href = sms_href(ready_text[:to], ready_text[:body]) %>
+<%= card title: "Ready to text", id: "ready-text", data: { controller: "open-text", open_text_once_value: true } do %>
+  <p class="text-sm2 text-muted"><%= phone_number(ready_text[:to]) %></p>
+  <p class="mt-2 whitespace-pre-line wrap-anywhere rounded-lg bg-sunken px-3.5 py-3 text-ink"><%= ready_text[:body] %></p>
+  <div class="mt-4 flex flex-wrap items-center gap-5">
+    <div class="w-36 shrink-0 rounded-lg border border-line bg-white p-2 pointer-coarse:hidden" id="text-qr"><%= sms_qr_svg(href) %></div>
+    <div class="w-full space-y-3 sm:w-auto">
+      <p class="font-medium text-ink pointer-coarse:hidden">Scan with your phone to text it</p>
+      <div class="flex flex-wrap gap-2" data-controller="clipboard">
+        <%= link_to href, class: button_classes(:primary, extra: "w-full sm:w-auto not-pointer-coarse:hidden"), data: { open_text_target: "link", turbo: false } do %><%= icon "message-square" %> Open in Messages<% end %>
+        <input type="hidden" value="<%= ready_text[:body] %>" data-clipboard-target="source">
+        <button type="button" class="<%= button_classes(:secondary, extra: "w-full sm:w-auto") %>" data-action="clipboard#copy" data-clipboard-target="button"><%= icon "copy" %> Copy message</button>
+      </div>
+    </div>
+  </div>
+  <% if setup %><p class="mt-4"><%= link_to "Back to setup", admin_root_path, class: button_classes(:tertiary) %></p><% end %><%# #618 %>
+<% end %>
