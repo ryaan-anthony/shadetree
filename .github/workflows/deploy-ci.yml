@@ -52,12 +52,12 @@ on:
       - db/cable_schema.rb
       - db/cache_schema.rb
       - db/queue_schema.rb
-      # What it checks in the running app: PDFs and their fonts, health checks, the mail sandbox
+      # What it checks in the running app: PDFs, health checks, the mail sandbox (the PDF fonts list is in
+      # components.css, which most design work changes, so main checks that)
       - app/models/pdf_document.rb
       - app/models/pdf_renderer.rb
       - app/views/layouts/pdf.html.erb
       - app/assets/fonts/**
-      - app/assets/tailwind/theme.css
       - app/controllers/health_controller.rb
       - app/mailers/mail_sandbox.rb
   push:
