@@ -57,6 +57,7 @@ states in place of marketing illustrations.
 | Quicker approval and one card for the work, proposal (2026-12-19) | `app/quote-approval.html` | QTE-11 |
 | Technician day + visit | `tech/my-day.html` | JOB-04 |
 | Mobile app, proposal (2027-01-01) | `tech/mobile-app.html` | [13-mobile](../plans/13-mobile.md) |
+| Mobile app walkthrough, animated, proposal (2027-01-01) | `tech/mobile-walkthrough.html` | [13-mobile](../plans/13-mobile.md) |
 | Client quote + approve | `client/quote.html` | PLT-12, QTE-03, QTE-05 |
 | Client invoice + pay | `client/invoice.html` | PAY-02, PAY-04 |
 | Public request form | `client/request.html` | CLI-03 |

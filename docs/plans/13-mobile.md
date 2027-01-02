@@ -1,20 +1,22 @@
 # 13 · Mobile app
 
-> **Proposal, 2027-01-01.** The choices under [What version 1 includes](#what-version-1-includes)
+> **Proposal, 2027-01-01.** Rows marked Decided under [What version 1 includes](#what-version-1-includes)
 > are the owner's. Everything else is proposed, and the [open questions](#open-questions) are his
-> to answer. No specs or issues exist for it yet. Screens: [the mobile app mockup](../mockups/tech/mobile-app.html).
+> to answer. No specs or issues exist for it yet.
 
-Version 1 is a phone app for the person at the job. It covers the visit from "On my way" to paid, and field work keeps going with no signal. It builds on what Shadetree already does; the office keeps using the web app. The screens are in the [mockup](../mockups/tech/mobile-app.html).
+Version 1 is a phone app for the person at the job. It covers the day from the first alert to the last payment, and field work keeps going with no signal. A technician should manage it on the first morning without training, and a client should feel safe holding the phone. See the [screens](../mockups/tech/mobile-app.html), the [walkthrough](../mockups/tech/mobile-walkthrough.html) and the [screen specifications](13-mobile-screens.md).
 
 ## What version 1 includes
 
-| Decision | Version 1 |
-| --- | --- |
-| Who can sell, change and collect on site | The owner decides per role. Owners and Admins can; Technicians can once it's switched on. |
-| How it's built | Left open. This spec describes behavior, plus the few limits any approach must meet. |
-| With no signal | Visits, notes, photos, timers, start and finish, work done, and quote drafts. Approvals, sending and payments need signal. |
-| New features | Tap to pay, drawn signatures, photo markup |
-| Later | Good/Better/Best quotes. They change quotes, totals and approval on the web too, and [05-quotes D4](05-quotes.md) keeps them in the backlog. |
+| Topic | Version 1 | Status |
+| --- | --- | --- |
+| Who can sell, change and collect on site | The owner decides per role. Owners and Admins can; Technicians can once it's switched on. | Decided |
+| With no signal | Visits, notes, photos, timers, start and finish, work done, checklists and quote drafts. Approvals, sending and payments need signal. | Decided, checklists proposed |
+| New features | Tap to pay, drawn signatures, photo markup | Decided |
+| Live team map | The owner, and roles they choose, see where the team is | Decided. How sharing starts and stops is proposed. |
+| How it's built | A Swift app for iPhone and a Kotlin app for Android, with heavy quality checks | The owner's direction |
+| From the Jobber review | Checklists, today's stops on a map, new requests on site, push alerts | Proposed |
+| Later | Good/Better/Best quotes. They change quotes, totals and approval on the web too, and [05-quotes D4](05-quotes.md) keeps them in the backlog. | Decided |
 
 Three existing rules carry over:
 
@@ -46,6 +48,44 @@ The technician has one free hand, dirty gloves, sun on the screen and a client w
 | Typing notes | A microphone on every note. The words land as text that can be edited. |
 | The office moves a visit while the phone is offline | Notes, photos and time are kept. The app says what changed. |
 | The battery dies mid-job | Everything up to the last tap is still there on restart, signatures aside. |
+
+## Easy to pick up, easy to trust
+
+Every screen is judged against two people: a technician on day one, and a client who has never heard of Shadetree.
+
+### For the technician
+
+- **One next step.** The main button always says what to do next, in the words a crew uses: Start my day, On my way to Rosa, Start visit, Finish visit, Collect.
+- **First morning in under two minutes.** Open the invitation, sign in, see today. There's no tour. Alerts, location and camera are each asked for when first needed.
+- **Nothing to clean up at night.** Notes, photos, work and time are saved as they happen.
+- **Mistakes are cheap.** Undo is always offered, and a finished visit can be reopened the same day.
+- **Quiet unless the day changes.** No badges for things they can't act on.
+
+### For the client
+
+- **They know who's coming.** First name, photo and arrival time, on the business's own page.
+- **No surprises on price.** They see what they already approved, what's being added and the new total before they sign.
+- **It looks like the business, not the software.** The business's name, logo and color lead on every client screen.
+- **Their card stays theirs.** The phone's own payment screen reads the card. Nobody types or stores a number.
+- **They keep a copy.** Every approval and payment offers one on the spot, and the same record is on their page.
+- **No pressure.** No thanks is always as easy to reach as Approve.
+
+## What the market shows
+
+Jobber is the closest competitor. It aims at small crews and covers most of the same day. This comes from its site, help pages and a small sample of store reviews, not from using the app.
+
+| What Jobber does | What we do |
+| --- | --- |
+| [Checklists](https://help.getjobber.com/hc/en-us/articles/115009740048) with required questions. A missed one warns, and the visit can still be finished. | Add them, attached to a service so nobody has to remember |
+| [A map of the day](https://help.getjobber.com/en/topics/jobber-app/) on its home screen | Add today's stops on a map |
+| [Works offline](https://help.getjobber.com/en/articles/use-the-jobber-app-offline/) for schedules, timers, new notes, checklists and finishing a visit. A visit shows offline only if the app was opened after it was booked. | Go further: download new visits by themselves, and let people edit notes and draft quotes offline |
+| [Pins a location](https://help.getjobber.com/en/articles/gps-waypoint-tracking/) when someone takes an action. Live tracking is a [separate vehicle product](https://getjobber.com/features/gps-tracking/). | Show the team live from the phones they carry |
+| New clients and requests can be added in the field | Add a short request form, so a neighbor's "can you do mine?" isn't lost |
+| Spanish for technicians, on [selected teams](https://www.getjobber.com/features/field-service-management-app/) | An open question below |
+
+Its [Google Play page](https://play.google.com/store/apps/details?id=com.getjobber.jobber) shows 4.4 stars. Recent reviews there complain of crashes, lost quotes and work that vanished before it was finished. Never losing work is therefore a launch requirement, not a nice extra.
+
+Left out on purpose: location timers, in-app two-way texting, an AI receptionist and car dashboards. Saved cards, optional quote items, expenses and QuickBooks are worth planning next, mostly on the web side.
 
 ## Navigation
 
@@ -92,6 +132,8 @@ Technicians keep today's limits until the owner turns something on. Each ability
 | Collect payment | Off | New. Invoices, payments and completing a job need office access. |
 | See prices on every visit | Off | Exists (a business setting) |
 
+One more ability is for the people running the day: **See the team map**. Owners have it, and can give it to any role. Technicians don't have it by default.
+
 - **Each ability shows only the prices it needs.** Someone who can change a job sees the catalog, the approved total and the new total. Someone who can collect sees that bill. Neither opens other invoices.
 - **The server checks every ability, every time.** If one is removed while the phone is offline, the action is refused on sync and kept as a note for the office.
 - **Switches belong on the built-in Technician role.** Custom roles start at Pro, and the built-in roles are fixed in code, so a Free business has nowhere to turn these on today.
@@ -111,9 +153,9 @@ flowchart LR
 
 | Action | With no signal |
 | --- | --- |
-| See visits, access notes, past visits | Works for the 14 days My day already covers, once they've been downloaded |
+| See visits, access notes, past visits | Works for the 14 days My day already covers. New and changed visits download by themselves. |
 | On my way | The text still opens. Shadetree records it later, and doesn't email the client if the arrival time has passed. |
-| Start, finish, timer, work done, notes | Works. Keeps the time of the tap, up to 24 hours back, as timers do today. |
+| Start, finish, timer, work done, checklists, notes, new requests | Works. Keeps the time of the tap, up to 24 hours back, as timers do today. |
 | Photos and markup | Works. Photos stay on the phone until the server confirms each one. |
 | Draft a quote, or prepare a job change | Works from the saved service list. Totals are checked again when they arrive. |
 | Send a quote, get an approval | Blocked, with the draft kept |
@@ -158,6 +200,12 @@ Each stage lists its stories, what must be true to call it done, and how it beha
 - **1.5** With no mobile number on file, Text is replaced by Call. With no email, only the text is offered.
 - **1.6** Past visits shows the property's last visits: date, work, notes and photos. It never shows prices or other clients.
 - **1.7** Start visit also starts the person's timer unless they turn that off ([JOB-11](../specs/jobs/JOB-11-time-tracking.md)).
+
+* **1.8** Start my day opens the day. It shows the stops on a map and the first visit. End my day closes it, and offers itself when the last visit is finished.
+* **1.9** Start and End my day record no hours. Timers still cover client work only ([JOB-11](../specs/jobs/JOB-11-time-tracking.md)).
+* **1.10** Map shows today's stops, numbered in order, with the next one highlighted. Addresses that can't be found are listed under it.
+* **1.11** The client's visit page shows who is coming, when, and the approved price. It follows the business's team profile setting ([JOB-12](../specs/jobs/JOB-12-on-my-way.md), [ACC-09](../specs/accounts/ACC-09-team-member-profiles.md)).
+* **1.12** New request takes a name, a mobile number, an address, a few words and photos. It goes to the office, or becomes a quote if the person can draft one.
 
 | State | Behavior |
 | --- | --- |
@@ -227,6 +275,11 @@ Each stage lists its stories, what must be true to call it done, and how it beha
 - **4.5** Finish visit lists anything undone or unapproved, and never blocks on it. An owner can require at least one After photo.
 - **4.6** A visit can be reopened the same day ([JOB-04](../specs/jobs/JOB-04-technician-day.md)).
 
+* **4.7** A checklist belongs to a service and appears on each of its visits. Each item is a tick, a photo or a short answer, such as the product used.
+* **4.8** An item can be marked Needed. Finishing with one missing shows it and asks why. It never traps someone at a client's house.
+* **4.9** Starter checklists come with each industry, ready to edit or ignore.
+* **4.10** Checklists work offline, and keep who ticked what, and when.
+
 | State | Behavior |
 | --- | --- |
 | Online | Work and notes show on the job page straight away |
@@ -260,6 +313,44 @@ Each stage lists its stories, what must be true to call it done, and how it beha
 | Syncing | "Checking the payment. Don't charge again." All other ways to pay are off. |
 | Error | A decline says nothing was charged and offers every other way to pay |
 
+## Alerts
+
+An alert earns its place only if it changes what someone does next. Most of these already exist in Shadetree as in-app and email notices ([NTF-02](../specs/notifications/NTF-02-team-notifications.md)), so push is a new way to deliver them, not a new system.
+
+### Technicians
+
+| Alert | Says | Buttons |
+| --- | --- | --- |
+| Morning summary | 4 stops today. First: Hal Jensen at 8:00 AM |  |
+| Added to a visit | New visit at 4:30 PM. June Park, site visit |  |
+| Visit moved | Tom Okafor moved. Now 2 to 4 PM, was 1:00 PM |  |
+| Visit cancelled | Tom Okafor cancelled. June Park at 4:30 is next | Directions to June, Call Tom |
+| Instructions changed | Rosa Delgado: keep mulch off the rose bed |  |
+| Their quote or change answered | Hal Jensen approved your quote |  |
+| Timer or location left on | Still working? Your timer is running | End my day, Keep going |
+| Something hasn't sent | 2 photos still waiting. They'll send when you have signal |  |
+
+### Owners and the office
+
+| Alert | Says | Buttons |
+| --- | --- | --- |
+| New request | Ana Ruiz, 416 Birch Lane. Mulch, front beds | Call Ana, Book a visit |
+| Quote or change answered | Rosa approved a change. Stump grinding, +$190.80 |  |
+| Paid | Rosa Delgado paid $922.36. By card, with Marcus |  |
+| All visits done | The bill is ready to check |  |
+| Needs attention | A payment was disputed, or an email didn't arrive |  |
+
+### Rules
+
+- **Say it in the alert.** The first line is the news. Nobody should have to open the app to learn what changed.
+- **Nothing private on a locked phone.** Never a gate code, a phone number or a note from the client. Technicians never see amounts they can't see in the app. A setting hides names too.
+- **Quiet by default.** Outside business hours, only changes to today or tomorrow make a sound. The rest wait for the morning.
+- **Group and replace.** Three changes to one visit are one alert with the latest time.
+- **Hold them while a client has the phone.** Alerts are kept back in client mode, and shown after it's unlocked.
+- **One event, one alert.** Nobody is told about something they did. If push arrives, the matching email is skipped unless they ask for both.
+- **Push can fail.** The Alerts tab is the full record, and My day is always right without it.
+- **Ask at the right moment.** The app explains alerts on the first morning, before the phone's own question. Not now is remembered, and it isn't asked again that month.
+
 ## Phone features
 
 Permissions are asked for at the moment they're first needed, and every one has a way to carry on without it.
@@ -272,14 +363,26 @@ Permissions are asked for at the moment they're first needed, and every one has 
 | Keychain or Keystore | Sign-in token and database key | Required |
 | Face, fingerprint or passcode | Leaving client mode | Shadetree password |
 | NFC | Tap to Pay | Pay page, cash, check |
-| Push alerts | Visit assigned, moved or cancelled, quote or change answered, payment received | Alerts tab and email |
-| Location | "You're at 412 Birch Lane. Start visit?" Off until the person turns it on. Checked on the phone, never sent to Shadetree. | Start by hand |
+| Push alerts | Changes to the day, answers from clients, payments. See Alerts. | Alerts tab and email |
+| Location | The live team map, and "You're at 412 Birch Lane. Start visit?" Only between Start my day and End my day. | Everything else works. The map shows "Not sharing". |
 | Maps, phone, messages, share sheet | Directions, calls, written texts, sending a link or PDF | Copy the address, number or link |
 | Haptics | Start, finish, approval, payment, error | Nothing lost |
 
 **LiDAR isn't in version 1.** Shadetree has nowhere to put a measurement, and most of the phones in use won't have the sensor.
 
-**Location isn't tracking.** JOB-11 rules out GPS, so the arrival prompt keeps no history and owners can't see where anyone is.
+## Live team map
+
+The owner, and the roles they choose, see where the team is during the workday. This changes JOB-11, which ruled out GPS.
+
+- **Being signed in isn't the switch.** People stay signed in for weeks. Sharing runs only between Start my day and End my day, and stops by itself after business hours with a reminder.
+- **The map shows** each person's latest spot, how old it is, and what they're doing: driving, at a visit, no signal, or not sharing.
+- **Old spots never look live.** After 5 minutes without an update, the pin turns to an outline with its age.
+- **No trail at first.** Only the latest spot is kept, and it's deleted when the day ends. That's enough to send the nearest person, and far less to protect.
+- **The technician always knows.** My day says "Sharing location", and the phone shows its own sign. They can stop at any time, and the map says "Not sharing" without an accusation.
+- **Consent comes first.** The app says who can see it, when it runs, that it works while the app is closed, and that no record is kept. Each person accepts it themselves, and the date is saved.
+- **Battery matters.** Updates slow down when someone is parked. It needs a full workday test on older phones.
+
+**Before launch:** have a lawyer check the notice. Rules on tracking workers differ by state, and [Maine, Connecticut, Delaware and New York](https://www.manatt.com/insights/newsletters/state-law-updates-in-california-maine-and-new-york) require notice. Maine also lets workers decline a tracking app on their own phone, so the app must work fully without it. Google also [reviews background location](https://support.google.com/googleplay/android-developer/answer/9799150) before an app can use it, and Apple reviews the reason given.
 
 ### Tap to Pay limits
 
@@ -291,11 +394,20 @@ Permissions are asked for at the moment they're first needed, and every one has 
 | Before launch | Apple approves it twice: once to build, once to release. Apply first. | Developer options must be off on the phone |
 | PIN entry | Supported | Fails if an accessibility service is running, so offer the pay page |
 
-### Limits on the technology choice
+## Two native apps, one set of rules
 
-- It needs native camera, secure storage, background upload and biometrics.
-- Stripe offers Tap to Pay for iOS, Android and React Native. Anything else needs its own bridge to those.
-- A web page in an app wrapper can't meet the offline rules for the five stages. It's fine for office screens under Work and More.
+Swift and Kotlin give the best camera, offline storage, background sync and payments. The risk is two apps that drift apart, so the rules are tested once and run against both.
+
+- **The server owns the money.** The phone totals only drafts. Clients approve and pay the server's number.
+- **Shared pricing cases.** The server makes thousands of random quotes with the right totals. Swift, Kotlin and the browser's `pricing.js` must all match to the cent, or the change can't merge. Today the browser copy is checked on six cases.
+- **Shared sync stories.** "Finish offline, office cancels, reconnect" and others like it are written once, with the expected result. Both apps must pass every one.
+- **One contract with the server.** Both apps are tested against it, and a change that breaks an older app fails the build.
+- **Old versions keep working.** The server supports earlier apps, and can ask for an update when it can't.
+- **Real phones, every release.** A new and an old phone of each kind, in airplane mode, in sun, with gloves and with a low battery. Tap to Pay can't be tested any other way.
+- **Independent checks.** Expected results come from the server or this plan, never from the agent that wrote the code.
+- **Slow rollouts.** Each release goes to one crew, then a few, then everyone, and stops if crashes or stuck items rise.
+
+**A proposed bar for launch:** no saved work is lost in 1,000 simulated drops of signal, 99.8% of sessions don't crash, My day opens in under a second from a cold start, and five technicians who have never seen it finish a visit unaided.
 
 ## Backend gaps
 
@@ -332,6 +444,16 @@ Shadetree has the business rules but no way for an app to reach them: there's no
 | Recording it | "Card (in person)" means typed in by hand | A separate confirmed in-person card payment, so it can't be edited or entered twice |
 | One attempt at a time | Pay page only | One lock across both |
 
+### Needed for the additions
+
+| Gap | Today | Needed |
+| --- | --- | --- |
+| Workday | Nothing starts or ends a day | A start and end per person per day, with no hours kept |
+| Location | None | The latest spot per person, who may see it, and each person's consent |
+| Map pins | Addresses are text only | A looked-up spot for each property, and a way to move it. Shared with the scheduler's map. |
+| Checklists | In the backlog | Lists on services, answers on visits, and what's needed |
+| Alert choices | Email on or off for each kind | Push on or off for each kind, and hiding names on a locked phone |
+
 ### Outside the app's code
 
 - **Firewall:** the staging server's outbound allow-list is kept by hand. Apple's and Google's push hosts need adding, and production's rules need checking.
@@ -341,130 +463,27 @@ Shadetree has the business rules but no way for an app to reach them: there's no
 
 ## Build order
 
-1. **Field work:** API, token sign-in, offline, My day, visits, photos, notes, push. Useful by itself, with no money rules touched.
-2. **Quotes and approvals:** quote drafts, photo markup, client mode, signatures, job changes, the owner's switches.
-3. **Getting paid:** on-site bill, pay page QR code, cash and check, then Tap to Pay.
+1. **Groundwork:** the shared pricing cases and sync stories, the API, and token sign-in. No app yet.
+2. **Field work on one platform:** My day, visits, photos, notes, checklists, offline and alerts. Used by a real crew before the second app starts. Start with whichever phone that crew carries.
+3. **The second platform, and the team map:** the same field work, tested against the same stories. Then Start my day, stops on a map and live locations.
+4. **Quotes and approvals:** quote drafts, photo markup, client mode, signatures, job changes, the owner's switches.
+5. **Getting paid:** on-site bill, pay page QR code, cash and check, then Tap to Pay.
 
-Apply for Apple's Tap to Pay approval during step 1, since step 3 can't ship without it.
-
-## Screen specifications
-
-The 21 screens in the [mockup](../mockups/tech/mobile-app.html) show the layouts; the main path can be tapped through. They follow one job: Rosa Delgado's yard, a stump found on site, and $922.36 collected.
-
-### Shared rules
-
-| Part | Rule |
-| --- | --- |
-| Layout | Title at the top, content scrolls, one main button fixed at the bottom |
-| Size | Main button 60 high. Other controls at least 48, with 8 between them. |
-| Type | Public Sans. Body 16 to 18, client totals 24 or more. Everything grows with the phone's text size, and buttons stack when they run out of room. |
-| Color | Shadetree green for the technician, the business's brand for the client. Status always has a word, never color alone. |
-| Motion | Short, and off when the phone asks for less motion |
-| Screen readers | Every control is labeled. Amounts are read as money. |
-
-### Arrive and look
-
-**1. My day.** Finished visits as one line, then the next visit, then the rest, with the main button above the tabs.
-
-- The main button follows the next visit: On my way, Start visit, Back to Rosa.
-- Tapping Saved opens Waiting to send.
-- Empty: "Nothing booked today", with the next visits below. Loading: the saved day, never a blank screen.
-- Haptic: none. Nothing has been committed yet.
-
-**2. On my way.** A sheet with four time buttons, Pick a time, the written text and Text Rosa.
-
-- Changing the time rewrites the message. A light tick marks each choice.
-- Outside the arrival window, a warning appears above the button and doesn't block it.
-- Coming back from Messages shows "On the way, about 10:25 AM" with Change time.
-- iPhone reports whether the text was sent. Android doesn't, so Shadetree records only that it was opened.
-
-**3. Arrive.** Address and contact buttons, the way in, what to do, past visits, Start visit.
-
-- No access notes: the card is hidden, not empty.
-- Starting gives a firm haptic, and the button becomes Finish visit.
-- Another day's visit asks "Start anyway?" first.
-
-**4. Mark up a photo.** The photo fills the screen, with four tools below.
-
-- A mark can be dragged or deleted until the photo is saved.
-- Close asks before throwing away marks.
-- Red with a white edge, so it shows on grass and brick alike.
-
-**5. Quote with no signal.** Lines, Add service, Photo, a note, the total, Ready for review.
-
-- Swiping a line removes it, with Undo. Edit offers the same without swiping.
-- Empty: recent services as large buttons.
-
-### Change the job, get a yes
-
-**6. Change the job.** The added work with its photo, a reason, and three totals.
-
-- No service fits: a custom line with a name and a price.
-- While another change waits: "Waiting for Rosa's answer" replaces the button.
-
-**7. Hand over the phone.** One instruction and one button. This pause lets the technician check the total before the client sees it.
-
-**8. Client approves.** Business name, the work, totals, name, signature, agreement, Approve.
-
-- Approve turns on once all three are filled. Tapping it early points to what's missing.
-- The signature box holds still while drawing, so the page can't scroll away.
-- No thanks asks for an optional reason.
-- Clear sits apart from Approve.
-
-**9. Hand it back.** Thanks the client and names the technician. "We emailed you a copy" shows only if it was sent; otherwise, the client can have the link texted.
-
-- Success haptic, strong enough to feel as the phone changes hands.
-
-### Do the work, get paid
-
-**10. Do the work.** Running timer, work lines, before and after, a note with a large microphone, Finish visit.
-
-- Checking a line gives a light tick. Unchecking needs no confirmation.
-- While listening, the microphone fills and the words appear live.
-
-**11. Check the bill.** Work, discount, tax, deposit and what's left to pay.
-
-- Fully covered by the deposit: "Nothing to pay", and the button becomes Send receipt.
-- Add a discount shows only for office access.
-
-**12. Collect.** The amount and the ways to pay, turned toward the client.
-
-- Tap to Pay opens the phone's own payment screen. Shadetree can't redesign it.
-- Payments not set up: Tap to Pay and Pay on their phone are hidden, and the owner sees "Set up card payments".
-
-**13. Paid.** Amount, card and time, then receipt choices. Success haptic and, unless muted, a sound.
-
-### When things go wrong
-
-- **Waiting to send** lists each item by client. A refused item says what happened and has one button to settle it.
-- **Approval with no signal** keeps the change and points back to work already agreed.
-- **Card declined** leads with "Nothing was charged" and leaves every other way to pay open.
-- **Nothing booked today** shows what's coming.
-
-### iPhone and Android differences
-
-| Part | iPhone | Android |
-| --- | --- | --- |
-| Top of screen | Large title that shrinks on scroll, chevron Back | Top app bar, arrow Back |
-| Going back | Swipe from the left edge | System back gesture, with its preview |
-| Tabs | Tab bar, tinted icon | Navigation bar, pill behind the icon |
-| Sheets | Cancel at the top, drag to close | Drag handle, Back closes it |
-| Buttons | 14 corner radius | Fully rounded |
-| Time and date | Wheel or compact picker | Material clock and calendar |
-| Confirming | Action sheet from the bottom | Dialog in the middle |
-| Undo | Banner above the button | Snackbar above the button |
-| Permissions | One chance to ask, then only in Settings, so explain first | Can be asked again once. Camera and location offer "Only this time". |
-| Alerts | Time-sensitive for visits moved today | One channel each for visits, approvals and payments |
-| Client mode | The app can't lock the whole phone, so it covers itself | The same, with optional screen pinning |
+Apply for Apple's Tap to Pay approval during step 2, since step 5 can't ship without it.
 
 ## Open questions
 
-1. **Are the on-site switches free on every plan?** Recommended: yes. A two-person Free business needs them most, and custom roles stay a Pro feature.
-2. **Can a technician complete the job in order to bill it?** Recommended: yes, for people who can collect, on the last visit, with nothing unpriced or unapproved. It changes JOB-09's rule that only the office completes jobs.
-3. **Is Tap to Pay on every plan?** Recommended: yes, like online payments. Stripe's in-person fees fall on the business's own account.
-4. **Should owners be able to require an After photo?** Recommended: yes, off by default.
-5. **Is 7 days right before a phone locks its saved data?** A shorter limit protects gate codes better. A longer one suits remote work.
-6. **Do technicians get the client's reply?** It lands in their own messaging app. Google Play [limits reading and sending texts](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en) mostly to default messaging apps, and iPhone doesn't let other apps read them, so Shadetree can't show replies.
+1. **Do Start my day and End my day control sharing, with no hours kept?** Recommended: yes. It keeps the November decision that Shadetree isn't a timesheet.
+2. **Should the technician app launch in Spanish too?** Recommended: yes. The owner has called the Hispanic market key, and this app has far less text than the whole product. It changes the English-only launch.
+3. **Which plans get the team map?** Recommended: Pro and Business. Free has two people, and location has a running cost.
+4. **Is it fine for a missing Needed item to warn, not block?** Recommended: yes, like every other warning in Shadetree.
+5. **Are the on-site switches free on every plan?** Recommended: yes. A two-person Free business needs them most, and custom roles stay a Pro feature.
+6. **Can a technician complete the job in order to bill it?** Recommended: yes, for people who can collect, on the last visit, with nothing unpriced or unapproved. It changes JOB-09's rule that only the office completes jobs.
+7. **Is Tap to Pay on every plan?** Recommended: yes, like online payments. Stripe's in-person fees fall on the business's own account.
+8. **Is 7 days right before a phone locks its saved data?** A shorter limit protects gate codes better. A longer one suits remote work.
+9. **Which phone does the first test crew carry?** That decides which app is built first.
+
+Client replies to texts land in the technician's own messaging app. Google Play [limits reading and sending texts](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en) mostly to default messaging apps, and iPhone doesn't let other apps read them, so Shadetree can't show replies.
 
 ## Sources
 
@@ -472,3 +491,6 @@ The 21 screens in the [mockup](../mockups/tech/mobile-app.html) show the layouts
 - Stripe: [Tap to Pay on iPhone](https://docs.stripe.com/terminal/payments/setup-reader/tap-to-pay?platform=ios), [Tap to Pay on Android](https://docs.stripe.com/terminal/payments/setup-reader/tap-to-pay.md?platform=android), [offline payments](https://docs.stripe.com/terminal/features/operate-offline/overview), [Terminal with Connect](https://docs.stripe.com/terminal/features/connect.md?connect-charge-type=direct)
 - Apple: [Tap to Pay on iPhone guidelines](https://developer.apple.com/design/human-interface-guidelines/tap-to-pay-on-iphone)
 - Google Play: [SMS permissions](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en)
+
+* Jobber: [app page](https://www.getjobber.com/features/field-service-management-app/), [app help topics](https://help.getjobber.com/en/topics/jobber-app/), [offline](https://help.getjobber.com/en/articles/use-the-jobber-app-offline/), [Google Play listing](https://play.google.com/store/apps/details?id=com.getjobber.jobber)
+* Location: [Google Play background location](https://support.google.com/googleplay/android-developer/answer/9799150)
