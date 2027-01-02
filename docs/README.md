@@ -34,6 +34,7 @@ Requirement (plans/)  ──▶  Spec (specs/)  ──▶  Issue (GitHub)  ─�
 | 10 | Operator console | [10-operator](plans/10-operator.md) | `OPS` | `area:operator` |
 | 11 | Marketing site | [11-marketing](plans/11-marketing.md) | `MKT` | `area:marketing` |
 | 12 | Insights & data | [12-insights](plans/12-insights.md) | `INS` | `area:insights` |
+| 14 | The scheduler's day, proposal (2027-01-01) | [14-scheduler](plans/14-scheduler.md), [scenarios](plans/14-scheduler-scenarios.md) | `JOB` | `area:jobs` |
 
 ## Rules for writing specs
 

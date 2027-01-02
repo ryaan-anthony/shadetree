@@ -34,6 +34,7 @@ states in place of marketing illustrations.
 | Quotes list | `app/quotes.html` | QTE-06 |
 | Schedule (week) | `app/schedule.html` | JOB-03, CAT-06 |
 | Schedule blocks, proposal (2026-12-19) | `app/schedule-blocks.html` | JOB-14 |
+| Schedule, one day as a list and a map, proposal (2027-01-01) | `app/schedule-day.html` | [14-scheduler](../plans/14-scheduler.md) |
 | Job + schedule visit | `app/job.html` | JOB-01, JOB-02, JOB-05 |
 | Jobs list | `app/jobs.html` | JOB-01 |
 | Invoice + record payment | `app/invoice.html` | PAY-01, PAY-02, PAY-05 |
