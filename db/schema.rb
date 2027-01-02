@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_000000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -483,6 +483,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_000000) do
     t.bigint "client_import_id"
     t.datetime "erased_at"
     t.boolean "test_client", default: false, null: false
+    t.boolean "no_texts", default: false, null: false
     t.index "business_id, lower((display_name)::text), id", name: "index_clients_on_business_and_name"
     t.index ["business_id", "created_at"], name: "index_clients_on_business_id_and_created_at"
     t.index ["business_id", "last_activity_at"], name: "index_clients_on_business_id_and_last_activity_at"
@@ -834,7 +835,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_000000) do
     t.index ["email_message_id"], name: "index_invoice_sends_on_email_message_id"
     t.index ["invoice_id"], name: "index_invoice_sends_on_invoice_id"
     t.index ["user_id"], name: "index_invoice_sends_on_user_id"
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'link'::character varying::text])", name: "invoice_sends_channel"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'link'::character varying, 'text'::character varying]::text[])", name: "invoice_sends_channel"
   end
 
   create_table "invoices", force: :cascade do |t|
@@ -1499,7 +1500,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_000000) do
     t.index ["email_message_id"], name: "index_quote_sends_on_email_message_id"
     t.index ["quote_id"], name: "index_quote_sends_on_quote_id"
     t.index ["user_id"], name: "index_quote_sends_on_user_id"
-    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying::text, 'link'::character varying::text])", name: "quote_sends_channel"
+    t.check_constraint "channel::text = ANY (ARRAY['email'::character varying, 'link'::character varying, 'text'::character varying]::text[])", name: "quote_sends_channel"
   end
 
   create_table "quotes", force: :cascade do |t|

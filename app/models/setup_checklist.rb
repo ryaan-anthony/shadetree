@@ -139,7 +139,7 @@ class SetupChecklist
       Step.new(key: "job", title: "Create a job", text: "Pick the client and what you'll do.", done: Job.exists?, optional: false, action: "Create a job"),
       Step.new(key: "schedule", title: "Schedule it", text: "Book a visit: the day, the time, and who's going.", done: Visit.exists?, optional: false,
                action: "Schedule it"),
-      Step.new(key: "invoice", title: "Send the invoice", text: "Bill the work by email or as a link.", done: Invoice.where.not(sent_at: nil).exists?,
+      Step.new(key: "invoice", title: "Send the invoice", text: "Bill the work by text or email.", done: Invoice.where.not(sent_at: nil).exists?,
                optional: false, action: "Send the invoice"),
       Step.new(key: "payment", title: "Record a payment", text: "Cash, check or card: mark what they paid.", done: Payment.exists?, optional: false,
                action: "Record a payment")
@@ -149,7 +149,7 @@ class SetupChecklist
   # #618: who answers the quote: a test quote waits for the member's own approval from their inbox.
   def approved_text
     waiting = quote_waiting
-    return "Your client approves it from the link in their email. Agreed on the phone? Record their approval on the quote." unless waiting&.client&.test_client?
+    return "Your client approves it from the link you sent. Agreed on the phone? Record their approval on the quote." unless waiting&.client&.test_client?
 
     email = waiting.client.primary_email&.value
     "Open the email we sent#{" to #{email}" if email} and approve it, just as a client would."
@@ -184,7 +184,7 @@ class SetupChecklist
   def quote_text
     return "Add your phone number or business email first, so clients can reach you. Then pick the client and services, and send." unless details?
 
-    "Pick the client, add services, send it by email or as a link."
+    "Pick the client, add services, send it by text or email."
   end
 
   # Without the platform's Stripe key (development, a fresh staging) online payments can't be set

@@ -38,7 +38,14 @@
 <%= render "admin/sends/zero_total", document: @invoice, noun: "invoice", edit_path: edit_admin_invoice_path(@invoice),
            confirm_path: new_admin_invoice_send_path(@invoice, zero_total: ZeroTotalGuard::CONFIRMED) %>
 <% unless zero_total? && !zero_total_confirmed? %><%# #289: a $0.00 invoice waits for "Send it at $0.00" (above) %>
-<div class="form-split form-split-send" data-controller="email-preview" data-email-preview-retyped-value="<%= request.post? %>"><%# PLT-30: the email follows the form %>
+<% if text_offered? %><%# NTF-09: email, or a text from your own phone %>
+  <%= segmented_control({ "text" => "Text", "email" => "Email" }, selected: (by_text? ? "text" : "email"), label: "How to send it", class: "mb-4",
+                        href: ->(key) { new_admin_invoice_send_path(@invoice, by: key, zero_total: (ZeroTotalGuard::CONFIRMED if zero_total_confirmed?), from: ("setup" if from_setup?)) }) %>
+<% end %>
+<%= tag.div class: "form-split form-split-send", data: (by_text? ? {} : { controller: "email-preview", email_preview_retyped_value: request.post? }) do %><%# PLT-30: the email follows the form %>
+  <% if by_text? %>
+    <%= render "admin/sends/by_text", noun: "invoice", url: admin_invoice_send_path(@invoice), text: @text, can_send:, already_sent: @invoice.sends.any? %>
+  <% else %>
   <%= card title: "Email it", subtitle: "Your message, a button to the invoice page, and the PDF attached. Replies come to you." do %>
     <%= form_with model: @form, scope: :invoice_send, url: admin_invoice_send_path(@invoice), method: :post do |f| %>
       <%= hidden_field_tag :from, "setup", id: nil if from_setup? %>
@@ -63,9 +70,10 @@
       <%= f.submit_button(@invoice.revising? ? "Send revision" : (@invoice.draft? ? "Send invoice" : "Send again"), class: "mt-4 w-full sm:w-auto", disabled: !can_send) %>
     <% end %>
   <% end %>
+  <% end %>
 
   <div class="form-split-aside space-y-4">
-    <%= render "admin/sends/email_preview", document: @invoice, place: "wide" %><%# PLT-30 (owner, 2026-12-21): beside the form when wide %>
+    <%= render "admin/sends/email_preview", document: @invoice, place: "wide" unless by_text? %><%# PLT-30 (owner, 2026-12-21): beside the form when wide %>
     <% unless test_send?(@invoice) %><%# #618: a test has no link to hand out %>
     <%= card title: "Send the link yourself", subtitle: "Text or WhatsApp it from your phone. Getting the link counts the invoice as sent." do %>
       <% if @link %>
@@ -92,6 +100,6 @@
       <% end %>
     <% end %>
   </div>
-</div>
+<% end %>
 <% end %>
 <% end %>

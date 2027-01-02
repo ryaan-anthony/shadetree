@@ -19,7 +19,7 @@ module TestSendGuard
 
     problem = if !TestClient.mine?(document.client, current_user)
       "This test client is another member's. Only they can send to it."
-    elsif params[:channel] == "link"
+    elsif params[:channel].in?(%w[link text])
       "A test goes to your own inbox, so there's no link to send."
     elsif !params.dig(scope, :to).to_s.strip.casecmp?(current_user.email) || params.dig(scope, :cc).present?
       "A test goes only to your own sign-in email, #{current_user.email}, without CC."

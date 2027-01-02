@@ -10,6 +10,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
   include ClientAllowance
   include TestSendGuard
   include EmailPreviewing
+  include SendingByText # NTF-09
 
   requires_permission :office
   # Emails per business per hour (shared with quotes' limit), and per invoice per day.
@@ -30,6 +31,7 @@ class Admin::InvoiceSendsController < Admin::BaseController
     subject, message = usual_wording
     @form = QuoteSendForm.new(to: @invoice.client.invoice_email&.value, subject:, message:)
     @template_choices = template_choices
+    @text = new_text_form if by_text?
     # The link itself is client-facing: only for accounts that may send (ACC-01), and only once
     # there's something for the client to see.
     @link = @invoice.active_client_link if @invoice.client_visible? && current_user.can_send_to_clients? && !links_held? # #580
@@ -37,9 +39,13 @@ class Admin::InvoiceSendsController < Admin::BaseController
 
   def create
     # #580: while Shadetree checks a renamed business, a link can't be handed out; email is held instead.
-    return refuse_links_during_review(new_admin_invoice_send_path(@invoice)) if params[:channel] == "link" && links_held?
+    return refuse_links_during_review(new_admin_invoice_send_path(@invoice)) if params[:channel].in?(%w[link text]) && links_held?
 
-    params[:channel] == "link" ? send_link : send_email
+    case params[:channel]
+    when "link" then send_link
+    when "text" then send_text
+    else send_email
+    end
   rescue ClientAllowance::LimitReached
     refuse_new_client(new_admin_invoice_send_path(@invoice))
   rescue ActiveRecord::RecordInvalid => error
@@ -82,12 +88,26 @@ class Admin::InvoiceSendsController < Admin::BaseController
   end
 
   def send_link
+    record_link_send(channel: "link")
+    redirect_to new_admin_invoice_send_path(@invoice), notice: "Invoice #{@invoice.number} is marked as sent. Copy the link and send it from your phone."
+  end
+
+  # Marks it sent and returns the client's link, for staff to send themselves.
+  def record_link_send(channel:, recipient: nil)
     Invoice.transaction do
       claim_client_allowance!(@invoice) if first_send?
-      @invoice.mark_sent!(by: current_user, channel: "link")
+      @invoice.mark_sent!(by: current_user, channel:, recipient:)
       @invoice.client_link!
     end
-    redirect_to new_admin_invoice_send_path(@invoice), notice: "Invoice #{@invoice.number} is marked as sent. Copy the link and send it from your phone."
+  end
+
+  def text_document = @invoice
+  def send_page(**) = new_admin_invoice_send_path(@invoice, **)
+  def only_numbers_on_file? = false
+
+  def default_text
+    about = " for #{@invoice.title}" if @invoice.title
+    "#{text_greeting} Here's your #{"updated " if @invoice.revising?}invoice#{about}:"
   end
 
   def send_email

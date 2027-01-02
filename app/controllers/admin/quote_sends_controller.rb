@@ -9,6 +9,7 @@ class Admin::QuoteSendsController < Admin::BaseController
   include ClientAllowance
   include TestSendGuard
   include EmailPreviewing
+  include SendingByText # NTF-09
 
   requires_permission :office
   include OwnQuoteAccess
@@ -36,15 +37,20 @@ class Admin::QuoteSendsController < Admin::BaseController
     subject, message = usual_wording
     @form = QuoteSendForm.new(to: @quote.client.primary_email&.value, subject:, message:)
     @template_choices = template_choices
+    @text = new_text_form if by_text?
     # The link itself is client-facing: only for accounts that may send (ACC-01).
     @link = @quote.active_client_link unless @quote.draft? || !current_user.can_send_to_clients? || links_held? # #580
   end
 
   def create
     # #580: while Shadetree checks a renamed business, a link can't be handed out; email is held instead.
-    return refuse_links_during_review(new_admin_quote_send_path(@quote)) if params[:channel] == "link" && links_held?
+    return refuse_links_during_review(new_admin_quote_send_path(@quote)) if params[:channel].in?(%w[link text]) && links_held?
 
-    params[:channel] == "link" ? send_link : send_email
+    case params[:channel]
+    when "link" then send_link
+    when "text" then send_text
+    else send_email
+    end
   rescue ClientAllowance::LimitReached
     refuse_new_client(quote_limit_path)
   rescue TeamOverPlan
@@ -197,15 +203,32 @@ class Admin::QuoteSendsController < Admin::BaseController
   end
 
   def send_link
-    Quote.transaction do
+    record_link_send(channel: "link")
+    redirect_to new_admin_quote_send_path(@quote), notice: "Quote #{@quote.number} is marked as sent. Copy the link and send it from your phone."
+  end
+
+  # Marks it sent and returns the client's link, for staff to send themselves.
+  def record_link_send(channel:, recipient: nil)
+    link = Quote.transaction do
       claim_quote_allowance!
       recheck_without_review!
-      @quote.mark_sent!(by: current_user, channel: "link")
+      @quote.mark_sent!(by: current_user, channel:, recipient:)
       record_without_review
       @quote.client_link!
     end
     track_first_quote
-    redirect_to new_admin_quote_send_path(@quote), notice: "Quote #{@quote.number} is marked as sent. Copy the link and send it from your phone."
+    link
+  end
+
+  def text_document = @quote
+  def send_page(**) = new_admin_quote_send_path(@quote, **)
+  def only_numbers_on_file? = own_quotes_only?
+
+  def default_text
+    about = " for #{@quote.title}" if @quote.title
+    return "#{text_greeting} Here's a copy of the quote you approved#{about}:" if @quote.approved?
+
+    "#{text_greeting} Here's your #{"updated " if @quote.revising?}quote#{about}:"
   end
 
   def send_email

@@ -3,7 +3,7 @@ title: Add a client and keep their details
 summary: Add the people and businesses you work for, with their contact details and properties, and find everything about a client in one place.
 category: clients-requests
 topics: []
-reviewed: 2026-12-21
+reviewed: 2027-01-01
 screenshots:
   - name: add-client-form
     path: /admin/clients/new
@@ -34,7 +34,8 @@ their quotes and invoices.
    **Bill to** on their invoices.
 5. Add **Tags** if you group your clients, like "commercial, weekly", and any **Notes** for your
    team.
-6. Check **Tax exempt** if no tax should be added to their quotes and invoices.
+6. Check **Tax exempt** if no tax should be added to their quotes and invoices, and **Don't text** if
+   they don't want texts.
 7. Press **Add client**.
 
 ![Add client: type their name, how to reach them and their street address, then press Add client](add-client-form)
@@ -62,6 +63,7 @@ what's happened.
 ![A client's page: press New quote to quote them, or Edit to change their details](client-page)
 
 - **New quote** starts a quote for them.
+- **Text**, beside a phone number, opens your own phone's messages app with their number.
 - **Edit** changes their details.
 - The **···** menu's **Archive** hides a client you no longer work with. Their history stays, and
   **Restore** brings them back. If they still have open jobs or quotes waiting for an answer,

@@ -57,6 +57,7 @@ class DataExport < ApplicationRecord
       column("Archived at", &:archived_at)
       column("Created", &:created_at)
       column("Invoices go to") { |c| c.contact_methods.find { _1.email? && _1.send_invoices }&.value } # #656
+      column("Don't text", &:no_texts) # NTF-09
     end,
     Table.new("properties", "Properties", "Client addresses; one client can have several.", scope: -> { Property.includes(:client) }, cursor: %i[client_id position id]) do
       column("Property ID", &:uid)

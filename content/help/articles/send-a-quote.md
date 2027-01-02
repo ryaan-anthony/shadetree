@@ -1,9 +1,9 @@
 ---
 title: Send a quote, and what your client sees
-summary: Email the quote or text the link yourself, what your client can do with it, and how to fix a quote you've already sent.
+summary: Email the quote or text it from your phone, what your client can do with it, and how to fix a quote you've already sent.
 category: quotes
 topics: [send]
-reviewed: 2026-12-21
+reviewed: 2027-01-01
 screenshots:
   - name: send-quote-page
     path: /admin/quotes/:quote/send/new
@@ -15,7 +15,7 @@ screenshots:
 ---
 
 When your quote is ready, press **Send quote** under its total (on a phone, in the bar at the bottom). You choose how it gets to your
-client: by email from Shadetree, or by a link you send yourself.
+client: by email from Shadetree, or as a text from your own phone.
 
 Your client needs a way to reach you, so add your business **Phone** or **Business email** in
 **Settings** first. Until you do, the send page says so and the send buttons wait.
@@ -36,9 +36,23 @@ Your client needs a way to reach you, so add your business **Phone** or **Busine
 Your client gets your message, a button to open the quote and the quote as a PDF. If they reply,
 the reply comes to you.
 
+## Text it from your phone
+
+Press **Text** at the top of the send page. If your client has a phone number and no email, it's already chosen.
+
+1. Check the number under **To**, and change the **Message** if you like. The link to the quote goes at the end.
+2. Press **Text it**. Your phone's messages app opens with everything filled in.
+3. Press send there.
+
+The text comes from your own number, so replies go to your phone, not to Shadetree. Opening it counts the
+quote as sent, so if you change your mind, press **Text it again** later. On a computer, you get a code to scan
+with your phone, and **Copy message**. Invoices work the same way.
+
+If a client doesn't want texts, press **Edit** on their page and check **Don't text**.
+
 ## Send the link yourself
 
-Prefer to text or message your client? Under **Send the link yourself**, press **Get the link**,
+Prefer another messaging app? Under **Send the link yourself**, press **Get the link**,
 then **Copy link**, and paste it into your own message. Getting the link counts the quote as sent.
 Once a quote is sent, press **Copy client link** on its page to copy the same link again.
 

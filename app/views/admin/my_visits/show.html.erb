@@ -50,7 +50,7 @@
     <% else %>
       <p class="text-sm2 text-muted">No address on file. Ask the office where to go.</p>
     <% end %>
-    <%= render "admin/my_visits/contact", phones: client.phones.map(&:value), emails: client.emails.map(&:value), visit: %>
+    <%= render "admin/my_visits/contact", phones: client.phones.map(&:value), emails: client.emails.map(&:value), texts: !client.no_texts?, visit: %>
   <% end %>
 
   <% if job.instructions || visit.instructions %>

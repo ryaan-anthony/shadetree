@@ -1,6 +1,6 @@
 # The words, icon and link for a line of the client timeline (CLI-05).
 module ClientEventsHelper
-  CHANNELS = { "email" => "by email", "link" => "as a link", "payment" => "(paid on the spot)" }.freeze
+  CHANNELS = { "email" => "by email", "link" => "as a link", "text" => "as a text", "payment" => "(paid on the spot)" }.freeze
 
   # [icon, text, path]; the path is nil when there's nothing to open (or the subject is gone).
   def client_event_parts(event)

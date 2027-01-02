@@ -57,7 +57,7 @@ module InvoicesHelper
     from = " from #{event.data["from"]} #{event.data["number"]}" if event.kind == "created" && event.data["from"]
     reason = ": “#{event.data["reason"]}”" if event.data["reason"].present?
     by = " by #{event.actor_label}" if event.user
-    how = { "email" => " by email", "link" => " as a link", "payment" => " (paid on the spot)" }[event.data["channel"]] if event.kind == "sent"
+    how = { "email" => " by email", "link" => " as a link", "text" => " as a text", "payment" => " (paid on the spot)" }[event.data["channel"]] if event.kind == "sent"
     how = ": #{payment_summary_text(event.data["after"] || event.data)}" if event.kind.start_with?("payment_")
     how = ": #{payment_change_text(event.data["before"], event.data["after"])}" if event.kind == "payment_changed"
     how = ": #{money(Money.new(event.data["refunded_cents"].to_i, event.data["currency"]))} of #{payment_summary_text(event.data)}" if event.kind == "payment_refunded"

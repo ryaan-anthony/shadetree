@@ -106,7 +106,7 @@ module ComponentsHelper
   def flash_toasts
     # A true/false flag passed through the flash (the contact form's "emailed") isn't a message.
     # #506: progress_percent is the percent a refused progress dialog opens again with.
-    render "components/flash", messages: flash.to_hash.except("progress_percent").select { |_, message| message.present? && message != true }
+    render "components/flash", messages: flash.to_hash.except("progress_percent", "phone_text").select { |_, message| message.present? && message != true }
   end
 
   def flash_tone(key)
