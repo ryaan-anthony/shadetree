@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule, one day: list and map (proposal) · Shadetree</title>
+  <link rel="stylesheet" href="../assets/shadetree.css">
+  <!--
+    Plan: docs/plans/14-scheduler.md, a proposal (2027-01-01). Builds on JOB-02, JOB-03, JOB-07, JOB-12, NTF-09.
+    The day as a list and as a map, with the work still to book beside it: pick something, see openings, book one.
+    The other state is an afternoon running late: later stops' likely times, and who to tell.
+    The town, streets and people are invented. Drive times are worked out from the straight-line distance, as the
+    plan proposes. The "Mockup" switcher at the top is for the mockup only.
+  -->
+  <style>
+    [hidden] { display: none !important; }
+    .mock-states { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border: 1px dashed #cbd5e1; border-radius: var(--r); background: #fff; font-size: 12.5px; color: var(--muted); margin-bottom: 16px; }
+    .sd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+    .sd-head h1 { font-size: 22px; font-weight: 700; line-height: 1.25; }
+    .sd-head .lede { color: var(--muted); font-size: 13.5px; }
+    .sd-head .right { margin-left: auto; display: flex; gap: 8px; }
+    .sd-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .sd-people { display: flex; gap: 6px; flex: 1; min-width: 0; flex-wrap: wrap; }
+    .sd-person { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+    .sd-person:hover { border-color: #cbd5e1; }
+    .sd-person[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .seg button .n { margin-left: 6px; }
+    .seg button { color: var(--text-2); }
+    #tab-book { display: none; }
+
+    .sd-grid { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .sd-main .panel { margin-top: 0; } .sd-side .panel + .panel { margin-top: 16px; } .sd-side .panel[hidden] + .panel { margin-top: 0; }
+
+    /* Letter and number marks: the same on the list, the map and beside it. */
+    .mark { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; flex: none; letter-spacing: -.01em; }
+    .mark.book { border-radius: 7px; background: #fff; color: #78350f; border: 2px solid var(--amber); }
+    .mark.done { background: #fff !important; border: 2px solid; }
+
+    .sd-item { display: flex; gap: 11px; align-items: flex-start; width: 100%; padding: 12px 14px; border: 0; border-top: 1px solid var(--line-2); background: none; text-align: left; cursor: pointer; }
+    .sd-item:first-child { border-top: 0; }
+    .sd-item:hover { background: #fafbfc; }
+    .sd-item b { display: block; color: var(--ink); font-weight: 600; font-size: 14px; }
+    .sd-item span.sub { display: block; font-size: 13px; color: var(--muted); }
+
+    .sd-day .who { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--slate-50); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line-2); font-size: 13px; color: var(--muted); }
+    .sd-day .who:first-child { border-top: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+    .sd-day .who h2 { font-size: 13.5px; font-weight: 650; }
+    .sd-day .who .badge { margin-left: auto; }
+    .stop { display: flex; align-items: center; border-top: 1px solid var(--line-2); }
+    .stop.first { border-top: 0; }
+    .stop > .hit { display: grid; grid-template-columns: 28px 140px minmax(0, 1fr); gap: 12px; align-items: center; flex: 1; min-width: 0; padding: 10px 16px; border: 0; background: none; text-align: left; cursor: pointer; }
+    .stop:hover { background: #fafbfc; }
+    .stop.sel { background: var(--canopy-50); box-shadow: inset 3px 0 0 var(--canopy); }
+    .stop .when { font-size: 13.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .stop .when small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .stop .when small.late { color: var(--red); font-weight: 650; }
+    .stop .what b { display: block; color: var(--ink); font-weight: 600; }
+    .stop .what span { display: block; font-size: 13px; color: var(--muted); }
+    .stop .act { padding-right: 14px; display: flex; gap: 6px; align-items: center; }
+    .stop.is-done .when, .stop.is-done .what b { color: var(--muted); font-weight: 500; }
+    .stop.ghost { background: var(--canopy-50); outline: 1.5px dashed var(--canopy); outline-offset: -3px; }
+    .gap { padding: 7px 16px 7px 56px; border-top: 1px solid var(--line-2); font-size: 12.5px; color: var(--muted); }
+
+    .sd-map { position: relative; height: 604px; overflow: hidden; border-radius: var(--r-lg); background: #eef1ea; }
+    .sd-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+    .street { position: absolute; font-size: 11.5px; font-weight: 550; color: #55606f; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; background: rgba(255,255,255,.86); padding: 0 4px; border-radius: 3px; line-height: 1.35; }
+    .pin { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; padding: 0; border: 2px solid #fff; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px rgba(15,23,42,.35); z-index: 2; }
+    .pin.book { border-radius: 8px; background: #fff !important; color: #78350f; border-color: var(--amber); }
+    .pin.sel { width: 42px; height: 42px; font-size: 14px; z-index: 4; outline: 3px solid var(--ink); outline-offset: 1px; }
+    .pin.off { opacity: .28; }
+    .pin.is-done { background: #fff !important; border-color: currentColor; }
+    .pin.ghost { outline: 2px dashed var(--canopy); outline-offset: 2px; z-index: 4; }
+    .pin .bang { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--red); color: #fff; font-size: 12px; line-height: 15px; border: 1.5px solid #fff; }
+    .shop { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 8px; background: var(--ink); color: #fff; display: grid; place-items: center; border: 2px solid #fff; z-index: 1; }
+    #lost { margin-top: 10px; }
+
+    .open-opt { display: block; width: 100%; text-align: left; padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; cursor: pointer; }
+    .open-opt + .open-opt { margin-top: 8px; }
+    .open-opt:hover { border-color: #94a3b8; }
+    .open-opt[aria-pressed="true"] { border-color: var(--canopy); box-shadow: inset 0 0 0 1px var(--canopy); background: var(--canopy-50); }
+    .open-opt .top { display: flex; justify-content: space-between; gap: 8px; color: var(--ink); font-weight: 650; }
+    .open-opt .sub { display: block; font-size: 13px; color: var(--text-2); margin-top: 2px; }
+    .open-opt .badge { margin-top: 7px; } .open-opt[aria-pressed="true"] .badge { background: #fff; }
+    .panel-head .sub { font-size: 13px; }
+    .panel-head .icon-btn { margin: -6px -8px -6px 0; flex: none; }
+    .sd-side .panel-head { align-items: flex-start; padding: 13px 16px; }
+    .sd-side .panel-body { padding: 14px 16px 16px; }
+    .facts { display: grid; grid-template-columns: 76px 1fr; gap: 7px 10px; margin: 0; font-size: 13.5px; }
+    .facts dt { color: var(--muted); } .facts dd { margin: 0; color: var(--ink); }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .bubble { background: var(--slate-50); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; margin-top: 10px; }
+    .mins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .mins button { height: 36px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #fff; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; padding: 0; }
+    .mins button[aria-pressed="true"] { border-color: var(--canopy); background: var(--canopy-50); color: var(--canopy); box-shadow: inset 0 0 0 1px var(--canopy); }
+    .ripple { border-top: 1px solid var(--line-2); margin: 16px -16px 0; padding: 14px 16px 0; }
+    .ripple .line { display: flex; gap: 10px; align-items: flex-start; }
+    .ripple b { color: var(--ink); } .ripple .sub { font-size: 13px; color: var(--muted); display: block; } .ripple .sub.t-red { color: var(--red); font-weight: 650; }
+    .ok { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); }
+    .latebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .latebar .btn { margin-left: auto; }
+
+    @media (max-width: 1100px) { .sd-bar { flex-wrap: wrap; } .sd-people { flex-basis: 100%; } }
+    @media (max-width: 960px) {
+      .sd-grid { grid-template-columns: minmax(0, 1fr); }
+      .btn, .sd-person { height: 44px; } .sd-head .btn-icon { width: 44px; }
+      .seg { display: flex; } .seg button { height: 40px; flex: 1; justify-content: center; }
+      .mock-states .seg button { height: 32px; }
+      .sd-bar .seg { flex: 1; }
+      #tab-book { display: inline-flex; }
+      .sd-head .right .seg { display: none; }
+      .sd-people { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 2px 12px; scrollbar-width: none; }
+      .sd-map { height: 460px; }
+      .mins button { height: 44px; } .open-opt { padding: 13px; }
+      .sd-main[data-tab="book"] { display: none; }
+      .sd-side #book-panel { display: none; }
+      .sd-grid[data-tab="book"] #book-panel { display: block; }
+      /* A thing opened from the list or the map is a sheet over them. */
+      #detail { position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-height: 58vh; overflow: auto; border-radius: 16px 16px 0 0; box-shadow: var(--sh-pop); margin: 0; }
+      #detail .panel-head { position: sticky; top: 0; background: #fff; z-index: 1; border-radius: 16px 16px 0 0; }
+      #detail .icon-btn { width: 44px; height: 44px; }
+      #detail .panel-body > .acts { position: sticky; bottom: 0; background: #fff; margin: 12px -16px -16px; padding: 10px 16px 14px; border-top: 1px solid var(--line-2); }
+      .toast { top: 64px; bottom: auto; white-space: nowrap; }
+      body.sheet-open #lost { display: none; }
+      .pin::after { content: ""; position: absolute; inset: -7px; }
+      .mock-states .seg button { white-space: nowrap; }
+      body.sheet-open .content { padding-bottom: 60vh; }
+      body.sheet-open .sd-map { height: calc(42vh - 72px); min-height: 250px; }
+      body.sheet-open .pin { width: 30px; height: 30px; } body.sheet-open .pin.sel { width: 36px; height: 36px; }
+    }
+    @media (max-width: 640px) {
+      .sd-head h1 { font-size: 19px; }
+      .sd-head { gap: 10px; } .sd-head > div:first-child { width: 100%; } .sd-head .right { flex: 1; } .sd-head .right .btn { flex: 1; } .mock-states { flex-wrap: nowrap; }
+      .stop > .hit { grid-template-columns: 28px 92px minmax(0, 1fr); gap: 10px; padding: 11px 12px; } .stop .when small { white-space: nowrap; }
+      .stop { flex-wrap: wrap; } .stop .act { width: 100%; padding: 0 12px 12px 50px; } .stop .act .btn { flex: 1; }
+      .sd-day .who { padding: 10px 12px; } .gap { padding-left: 50px; }
+      .latebar .btn { width: 100%; margin: 0; }
+    }
+  </style>
+</head>
+<body data-nofab data-app="staff" data-nav="schedule" data-crumbs="Schedule">
+<main class="content" style="max-width:none">
+  <div class="mock-states" role="group" aria-label="Mockup state">
+    <span>Mockup:</span>
+    <div class="seg"><button type="button" data-state="plan">Planning</button><button type="button" data-state="late">Running late</button></div><span id="mocktime"></span>
+  </div>
+
+  <div class="sd-head">
+    <div><h1>Schedule</h1><p class="lede" id="lede"></p></div>
+    <div class="btn-group">
+      <button type="button" class="btn btn-secondary btn-icon" id="prev" aria-label="Previous day"><i data-i="chevron-left"></i></button>
+      <button type="button" class="btn btn-secondary" id="today">Today</button>
+      <button type="button" class="btn btn-secondary btn-icon" id="next" aria-label="Next day"><i data-i="chevron-right"></i></button>
+    </div>
+    <div class="right">
+      <div class="seg" role="group" aria-label="Period"><button type="button" class="is-active" aria-pressed="true">Day</button><a href="schedule.html">Week</a></div>
+      <a class="btn btn-primary" href="job.html"><i data-i="plus"></i>New visit</a>
+    </div>
+  </div>
+
+  <div class="banner banner-warn latebar" id="latebar" hidden><span id="latetext"></span><button type="button" class="btn btn-secondary" id="seelate">See who to tell</button></div>
+
+  <div class="sd-bar">
+    <div class="sd-people" id="people" role="group" aria-label="Show"></div>
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" data-view="list">List</button><button type="button" data-view="map">Map</button><button type="button" data-view="book" id="tab-book">To book <span class="count n" id="bookn"></span></button>
+    </div>
+  </div>
+
+  <div class="sd-grid" id="grid">
+    <aside class="sd-side stack" aria-label="Beside the day">
+      <section class="panel" id="detail" hidden tabindex="-1"></section>
+      <section class="panel" id="book-panel"><div class="panel-head"><h2>Needs scheduling</h2><span class="count" id="bookcount" style="background:var(--amber)"></span></div><div id="book"></div></section>
+    </aside>
+    <div class="sd-main" id="main">
+      <section class="panel sd-day" id="list" aria-label="List of stops"></section>
+      <section class="panel sd-map" id="map" aria-label="Map of stops. The list has the same stops and the same actions."></section>
+      <div id="lost"></div>
+    </div>
+  </div>
+  <p class="sr-only" role="status" id="say"></p>
+</main>
+<script src="../assets/icons.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id), H = (h, m = 0) => h * 60 + m
+  const icon = (n, c = "") => `<i class="i ${c}" data-i="${n}"></i>`
+  const PEOPLE = { M: { name: "Marcus Reyes", first: "Marcus", color: "#0e7490" }, L: { name: "Leo Kim", first: "Leo", color: "#b43a0b" }, P: { name: "Priya Shah", first: "Priya", color: "#6d28d9" }, N: { name: "Not assigned", color: "#475569" } }
+  const DAYS = ["Tuesday, April 13", "Wednesday, April 14", "Thursday, April 15"], SHORT = ["Today", "Wed, Apr 14", "Thu, Apr 15"]
+  const SHOP = { x: 50, y: 52 }, OPEN = H(8), CLOSE = H(17)
+  // from/to: when the client was told to expect someone. to = from is an exact start; neither is "anytime".
+  const s = (id, day, who, name, work, street, x, y, from, to, mins, more = {}) => ({ id, day, who, name, work, street, x, y, from, to, mins, phone: true, ...more })
+  const START = () => [
+    s("hannah", 0, "M", "Hannah Brooks", "Weekly mowing", "12 Maple St", 30, 42, H(8), H(8), 60),
+    s("greg", 0, "M", "Greg Patel", "Spring cleanup", "27 Willow Way", 17, 24, H(9), H(10), 180),
+    s("tom", 0, "M", "Tom Alvarez", "Aeration", "9 Birch Rd", 37, 15, H(12, 30), H(13, 30), 60),
+    s("walt", 0, "M", "Walt Jensen", "Weekly mowing", "45 Hemlock St", 59, 25, H(14, 30), H(16), 60, { phone: false }),
+    s("westgate", 0, "L", "Westgate Property", "Common areas", "200 Westgate Dr", 60, 60, H(8), H(8), 180),
+    s("kim", 0, "L", "Kim Okafor", "Mulch, 4 yards", "61 Ridge Rd", 89, 39, H(11, 30), H(13), 90),
+    s("sunrise", 0, "L", "Sunrise Learning", "Weekly mowing", "220 School St", 65, 82, H(15, 30), H(15, 30), 60),
+    s("nora", 0, "P", "Nora Flynn", "Site visit for a request", "5 Cedar Hollow", 25, 76, H(9, 30), H(9, 30), 60),
+    s("ruth", 0, "P", "Ruth Coleman", "Irrigation check", "88 Juniper Ln", 43, 87, H(14), H(16), 60),
+    s("lake", 0, "N", "Lakeview HOA", "Hedge trimming", "1 Lakeview Dr", 91, 73, H(13), H(15), 90),
+    s("ada", 1, "M", "Ada Lindqvist", "Spring cleanup", "18 Maple St", 33, 48, H(8), H(10), 180),
+    s("omar", 1, "M", "Omar Haddad", "Weekly mowing", "52 Birch Rd", 44, 12, H(13), H(15), 60),
+    s("bea", 1, "L", "Bea Morgan", "Paver repair", "70 Ridge Rd", 88, 26, H(8), H(8), 240),
+    s("paul", 1, "L", "Paul Winter", "Weekly mowing", "33 Hemlock St", 66, 27, H(13), H(15), 60),
+    s("joan", 1, "P", "Joan Keller", "Irrigation check", "11 School St", 57, 79, H(10), H(12), 90),
+    s("lena", 2, "M", "Lena Fischer", "Planting", "3 Orchard Ln", 13, 58, H(8), H(8), 300),
+    s("sid", 2, "L", "Sid Barker", "Weekly mowing", "8 Westgate Dr", 62, 62, H(9), H(11), 60),
+    s("mona", 2, "L", "Mona Castle", "Hedge trimming", "90 Ridge Rd", 90, 20, H(13), H(15), 90)
+  ]
+  const BOOK = () => [
+    { id: "rosa", mark: "A", name: "Rosa Delgado", work: "Weekly mowing", street: "14 Alder Ct", x: 73, y: 42, mins: 60, note: "Afternoons", after: H(12), kind: "job", phone: true },
+    { id: "martin", mark: "B", name: "Martin Reed", work: "Patio sealing", street: "31 Hemlock St", x: 76, y: 17, mins: 180, note: "Approved Friday", kind: "job", phone: true },
+    { id: "imani", mark: "C", name: "Imani Scott", work: "Site visit for a request", street: "40 Cedar Hollow", x: 36, y: 65, mins: 60, note: "Came in today", kind: "request", phone: true },
+    { id: "cal", mark: "D", name: "Cal Novak", work: "Gutter cleaning", street: null, mins: 120, note: "No address yet", kind: "job", phone: true }
+  ]
+  let ui
+
+  const clock = (t, half = true) => { const h = Math.floor(t / 60), m = Math.round(t % 60); return `${(h + 11) % 12 + 1}${m ? ":" + String(m).padStart(2, "0") : ""}${half ? (h < 12 ? " AM" : " PM") : ""}` }
+  const range = (a, b) => a == null ? "Anytime" : a === b ? clock(a) : `${clock(a, (a < 720) !== (b < 720))} to ${clock(b)}`
+  const long = (m) => [m >= 60 ? `${Math.floor(m / 60)} h` : "", m % 60 ? `${m % 60} min` : ""].filter(Boolean).join(" ")
+  const first = (n) => n.split(" ")[0]
+  const drive = (a, b) => a.x == null || b.x == null ? 10 : Math.round(3 + Math.hypot((a.x - b.x) * 1.2, a.y - b.y) * 0.28)
+  const up = (t, n = 15) => Math.ceil(t / n) * n
+  const sorted = (list) => [...list].sort((a, b) => (a.from ?? 9999) - (b.from ?? 9999))
+  const dayOf = (day, who) => sorted(ui.stops.filter((x) => x.day === day && (!who || x.who === who)))
+
+  // When each stop of one person's day is likely to start and finish, and how late that is for the client.
+  function likely(stops, day) {
+    let at = SHOP, free = OPEN
+    const now = day === 0 ? ui.now : 0
+    return stops.map((x) => {
+      const go = drive(at, x)
+      let start = Math.max(free === OPEN && at === SHOP ? 0 : free + go, x.from ?? OPEN), end
+      if (x.done) { start = x.began; end = x.done } else if (x.began) { start = x.began; end = Math.max(now + ui.left, start) }
+      else { start = up(Math.max(start, x.from ?? 0, now ? now + go : 0), 5); end = start + x.mins }
+      if (x.from == null) start = Math.max(start, OPEN)
+      const late = x.done || x.began || x.to == null ? 0 : start - x.to
+      at = x; free = end
+      return { x, start, end, go, late: late > (x.from === x.to ? 14 : 0) ? late : 0 }
+    })
+  }
+
+  // Openings: every place the work could go in each person's next days without making anyone else late.
+  function openings(item, { days = [0, 1, 2], not } = {}) {
+    const found = []
+    for (const day of days) for (const who of ["M", "L", "P"]) {
+      if (who === not) continue
+      const stops = dayOf(day, who).filter((x) => x.id !== item.id), plan = likely(stops, day)
+      for (let i = 0; i <= stops.length; i++) {
+        if (stops[i] && (stops[i].done || stops[i].began)) continue
+        const before = plan[i - 1], prev = before?.x ?? SHOP, next = stops[i]
+        const now = day === 0 ? ui.now + drive(prev, item) : 0
+        const begin = up(Math.max(before ? before.end + drive(prev, item) : OPEN, item.after ?? 0, item.from ?? 0, now), 15)
+        // How much later it could start and still keep every later promise and finish by closing.
+        let slack = CLOSE - begin - item.mins
+        if (next) slack = Math.min(slack, (next.to ?? CLOSE) - (begin + item.mins + drive(item, next)))
+        if (slack < 0 || (item.to != null && begin > item.to)) continue
+        const added = item.x == null ? null : drive(prev, item) + (next ? drive(item, next) - drive(prev, next) : 0)
+        const width = slack >= 120 ? 120 : slack >= 60 ? 60 : 0
+        found.push({ day, who, from: begin, to: item.to != null ? begin : begin + width, added, prev: before?.x, next })
+      }
+    }
+    const score = (o) => (o.added ?? 0) + o.day * 4
+    const best = [...found].sort((a, b) => score(a) - score(b) || a.from - b.from), seen = new Set(), top = []
+    for (const o of best) { const k = o.day + o.who; if (!seen.has(k)) { seen.add(k); top.push(o) } if (top.length === 3) break }
+    const soon = [...found].sort((a, b) => a.day - b.day || a.from - b.from)[0]
+    if (soon && !top.some((o) => o.day === soon.day && o.from <= soon.from)) top[2] = soon
+    const least = Math.min(...top.map((o) => o.added ?? 99)), early = [...top].sort((a, b) => a.day - b.day || a.from - b.from)[0]
+    top.forEach((o) => { o.tag = o.added != null && o.added === least ? "Least driving" : o === early ? "Soonest" : null })
+    return top
+  }
+
+  function marks(day) { // M1, M2, L1: the person and the order of their day
+    const out = {}
+    for (const who of Object.keys(PEOPLE)) dayOf(day, who).forEach((x, i) => { out[x.id] = who === "N" ? "?" : `${who}${i + 1}` })
+    return out
+  }
+  const lateOnes = () => ["M", "L", "P"].flatMap((w) => likely(dayOf(0, w), 0)).filter((p) => p.late)
+  const told = (x) => ui.told[x.id]
+  const words = (p) => `Hi ${first(p.x.name)}, it's Dana from Oakline Lawn & Landscape. We're running late today. ${PEOPLE[p.x.who].first} should reach you around ${clock(p.start)}. Sorry for the wait.`
+  const tellBtn = (x, cls) => told(x) ? `<span class="ok">${icon("check", "i-sm")}Opened ${told(x)}</span>` : `<button type="button" class="btn ${cls}" data-tell="${x.id}">${icon(x.phone ? "message" : "mail")}${x.phone ? "Text" : "Email"} ${first(x.name)}</button>`
+
+  function renderList() {
+    const mk = marks(ui.day), ghost = ui.pick && ui.pick.day === ui.day ? ui.pick : null
+    let html = ""
+    for (const who of Object.keys(PEOPLE)) {
+      if (ui.who && ui.who !== who) continue
+      const stops = dayOf(ui.day, who)
+      if (!stops.length && who === "N") continue
+      const plan = likely(stops, ui.day), hours = stops.reduce((n, x) => n + x.mins, 0), behind = plan.some((p) => p.late)
+      html += `<div class="who"><span class="dot" style="background:${PEOPLE[who].color}"></span><h2>${PEOPLE[who].name}</h2><span>${stops.length ? `${stops.length} ${stops.length === 1 ? "stop" : "stops"} · ${long(hours)}` : "Nothing booked"}</span>${behind ? `<span class="badge b-red">Running late</span>` : ""}</div>`
+      let firstRow = true, ghosted = false
+      const ghostRow = () => { ghosted = true; const it = ui.item; return `<div class="stop ghost ${firstRow ? "first" : ""}"><div class="hit" style="cursor:default"><span class="mark book">${it.mark || "+"}</span><span class="when">${range(ghost.from, ghost.to)}</span><span class="what"><b>${it.name}</b><span>${it.work}</span></span></div></div>` }
+      plan.forEach((p, i) => {
+        const x = p.x
+        if (ghost && ghost.who === who && !ghosted && ghost.from < (x.from ?? 9999)) { html += ghostRow(); firstRow = false }
+        const prevEnd = i ? plan[i - 1].end : OPEN, open = (x.from ?? prevEnd) - prevEnd - (i ? p.go : 0)
+        if (who !== "N" && open >= 60 && !x.done && !x.began && ui.state === "plan" && !(ghost && ghost.who === who)) html += `<div class="gap">Open ${clock(up(prevEnd + (i ? p.go : 0)))}, ${long(Math.floor(open / 15) * 15)}</div>`
+        const live = ui.state === "late" && ui.day === 0 && who !== "N"
+        const note = x.done ? "Done" : x.began ? "There now" : live && behind ? `Likely ${clock(p.start)}` : long(x.mins)
+        html += `<div class="stop ${firstRow ? "first" : ""} ${ui.sel === x.id ? "sel" : ""} ${x.done ? "is-done" : ""}"><button type="button" class="hit" data-stop="${x.id}" aria-pressed="${ui.sel === x.id}">
+          <span class="mark ${x.done ? "done" : ""}" style="background:${PEOPLE[who].color}${x.done ? `;color:${PEOPLE[who].color}` : ""}">${mk[x.id]}</span>
+          <span class="when">${range(x.from, x.to)}<small class="${p.late ? "late" : ""}">${note}</small></span>
+          <span class="what"><b>${x.name}</b><span>${x.work}, ${x.street}</span></span></button>
+          ${p.late && live ? `<div class="act">${tellBtn(x, "btn-secondary btn-sm")}</div>` : ""}</div>`
+        firstRow = false
+      })
+      if (ghost && ghost.who === who && !ghosted) html += ghostRow()
+    }
+    $("list").innerHTML = html
+  }
+
+  const LAND = `
+    <path d="M78 100 L80 90 Q84 79 94 80 L100 78 L100 100Z" fill="#cfe0ea"/>
+    <path d="M0 84 Q8 80 14 88 T22 100 L0 100Z" fill="#cfe0ea"/>
+    <path d="M46 30 h11 v13 h-11z M3 6 h9 v12 h-9z M72 73 h8 v9 h-8z" fill="#d9e6d1"/>`
+  const ROADS = ["M0 34 H100", "M0 69 H100", "M0 8 Q40 4 100 12", "M21 0 V100", "M47 0 V100", "M69 0 V100", "M84 0 Q82 40 84 69 T76 100", "M0 52 H69", "M0 91 Q40 94 76 91", "M33 34 V69", "M69 50 L100 44"]
+  const MINOR = ["M9 8 V69", "M33 8 V34", "M58 8 V34", "M47 20 H84", "M0 21 H47", "M58 69 V91", "M33 69 V91", "M0 80 H47", "M84 27 H100", "M21 43 H47", "M84 58 H100", "M58 34 V52"]
+  const NAMES = [["Main St", 9, 34], ["Maple St", 10, 52], ["Birch Rd", 27, 6.6], ["Willow Way", 8, 21], ["Hemlock St", 91, 27], ["Ridge Rd", 84, 32], ["Westgate Dr", 60, 66], ["School St", 52, 92.5], ["Cedar Hollow", 11, 69], ["Lakeview", 92, 92]]
+  function renderMap() {
+    const mk = marks(ui.day), ghost = ui.pick && ui.pick.day === ui.day ? ui.pick : null, on = (w) => !ui.who || ui.who === w
+    const strong = ui.who || (ghost && ghost.who) || (ui.sel && ui.stops.find((x) => x.id === ui.sel)?.who)
+    let lines = ""
+    for (const who of ["M", "L", "P"]) {
+      if (!on(who)) continue
+      const pts = [SHOP, ...dayOf(ui.day, who)]
+      lines += `<polyline points="${pts.map((p) => `${p.x},${p.y}`).join(" ")}" fill="none" stroke="${PEOPLE[who].color}" stroke-width="${strong === who ? 3 : 2}" stroke-opacity="${!strong ? .5 : strong === who ? .85 : .18}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
+    }
+    if (ghost && ui.item.x != null) { const a = ghost.prev ?? SHOP; lines += `<polyline points="${[a, ui.item, ghost.next].filter(Boolean).map((p) => `${p.x},${p.y}`).join(" ")}" fill="none" stroke="#047857" stroke-width="3.5" stroke-dasharray="7 6" vector-effect="non-scaling-stroke"/>` }
+    const road = (d, w, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" vector-effect="non-scaling-stroke"/>`
+    let html = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${LAND}${MINOR.map((d) => road(d, 4, "#fbfcfa")).join("")}${ROADS.map((d) => road(d, 11, "#dde2d8")).join("")}${ROADS.map((d) => road(d, 8.5, "#fff")).join("")}${lines}</svg>`
+    html += NAMES.map(([n, x, y]) => `<span class="street" style="left:${x}%;top:${y}%" aria-hidden="true">${n}</span>`).join("")
+    html += `<span class="shop" style="left:${SHOP.x}%;top:${SHOP.y}%" role="img" aria-label="Your shop">${icon("home", "i-sm")}</span>`
+    const late = ui.state === "late" && ui.day === 0 ? new Set(lateOnes().map((p) => p.x.id)) : new Set()
+    for (const who of Object.keys(PEOPLE)) for (const x of dayOf(ui.day, who)) {
+      if (!on(who)) continue
+      html += `<button type="button" class="pin ${ui.sel === x.id ? "sel" : ""} ${x.done ? "is-done" : ""} ${ghost && ghost.who !== who ? "off" : ""}" style="left:${x.x}%;top:${x.y}%;background:${PEOPLE[who].color}${x.done ? `;color:${PEOPLE[who].color}` : ""}" data-stop="${x.id}" aria-pressed="${ui.sel === x.id}" aria-label="${mk[x.id] === "?" ? "Not assigned" : mk[x.id]}, ${x.name}, ${range(x.from, x.to)}${late.has(x.id) ? ", running late" : ""}">${mk[x.id]}${late.has(x.id) ? `<span class="bang">!</span>` : ""}</button>`
+    }
+    for (const b of ui.book) if (b.x != null) html += `<button type="button" class="pin book ${ui.item?.id === b.id ? "sel" : ""}" style="left:${b.x}%;top:${b.y}%" data-book="${b.id}" aria-label="Needs scheduling: ${b.name}, ${b.work}">${b.mark}</button>`
+    const lost = ui.book.filter((b) => b.x == null)
+    $("lost").hidden = ui.view !== "map" || !lost.length
+    $("lost").innerHTML = lost.length ? `<button type="button" class="btn btn-secondary" data-book="${lost[0].id}">${icon("map-pin")}${lost.length} not on the map</button>` : ""
+    $("map").innerHTML = html
+  }
+
+  const head = (t, sub) => `<div class="panel-head"><div><h2>${t}</h2><div class="sub">${sub}</div></div><button type="button" class="icon-btn" id="close" aria-label="Close">${icon("x")}</button></div>`
+  function renderDetail() {
+    const el = $("detail"); el.hidden = false
+    if (ui.panel === "openings") {
+      const it = ui.item, list = ui.options
+      const body = list.map((o, i) => {
+        const between = o.prev && o.next ? `between ${first(o.prev.name)} and ${first(o.next.name)}` : o.next ? `before ${first(o.next.name)}` : o.prev ? `after ${first(o.prev.name)}` : "nothing else booked"
+        return `<button type="button" class="open-opt" data-opt="${i}" aria-pressed="${ui.pick === o}"><span class="top"><span>${SHORT[o.day]}, ${range(o.from, o.to)}</span></span><span class="sub">${PEOPLE[o.who].first}, ${between}</span><span class="sub">${o.added == null ? "Drive time not known" : o.added <= 1 ? "No extra driving" : `About ${o.added} min more driving`}</span>${o.tag ? `<span class="badge plain ${o.tag === "Soonest" ? "b-blue" : "b-green"}">${o.tag}</span>` : ""}</button>`
+      }).join("") || `<p>Nothing fits without making someone else late.</p>`
+      el.innerHTML = head(it.name, `${it.work}, ${long(it.mins)}${it.note ? `<br>${it.note}` : ""}`) + `<div class="panel-body">${body}
+        <div class="acts"><button type="button" class="btn btn-primary" id="bookit" ${ui.pick ? "" : "disabled"}>${it.stop ? `Give to ${ui.pick ? PEOPLE[ui.pick.who].first : "them"}` : it.kind === "request" ? "Book site visit" : "Book visit"}</button>${it.x == null ? `<a class="btn btn-secondary" href="client.html">Add address</a>` : `<a class="btn btn-ghost" href="job.html">Pick a time</a>`}</div></div>`
+    } else if (ui.panel === "booked") {
+      const x = ui.stops.find((q) => q.id === ui.sel), msg = `Hi ${first(x.name)}, it's Dana from Oakline Lawn & Landscape. You're booked for ${["today", "Wed, Apr 14", "Thu, Apr 15"][x.day]}, ${range(x.from, x.to)}.`
+      el.innerHTML = head("Booked", `${x.name}, ${SHORT[x.day]}, ${range(x.from, x.to)}<br>${PEOPLE[x.who].name}`) + `<div class="panel-body"><div class="bubble" style="margin-top:0">${msg}</div><div class="acts">${told(x) ? tellBtn(x) : tellBtn(x, "btn-primary")}<button type="button" class="btn btn-ghost" id="undo">Undo</button></div></div>`
+    } else if (ui.panel === "late") {
+      const x = ui.stops.find((q) => q.id === ui.sel), plan = likely(dayOf(0, x.who), 0), after = plan.slice(plan.findIndex((p) => p.x.id === x.id) + 1)
+      el.innerHTML = head(x.name, `${x.work}<br>${PEOPLE[x.who].first} was due to finish at ${clock(x.began + x.mins)}`) + `<div class="panel-body">
+        <p class="label" id="left-l">How much longer?</p><div class="mins" role="group" aria-labelledby="left-l">${[[15, "15 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"]].map(([m, l]) => `<button type="button" data-left="${m}" aria-pressed="${ui.left === m}">${l}</button>`).join("")}</div>
+        ${after.map((p) => `<div class="ripple"><div class="line"><span class="mark" style="background:${PEOPLE[p.x.who].color}">${marks(0)[p.x.id]}</span><div class="grow"><b>${p.x.name}</b><span class="sub">Promised ${range(p.x.from, p.x.to)}</span><span class="sub ${p.late ? "t-red" : ""}">Likely ${clock(p.start)}${p.late ? `, ${long(p.late)} late` : ", on time"}</span></div></div>
+          ${p.late ? `<div class="bubble">${words(p)}</div><div class="acts" style="margin-top:10px">${tellBtn(p.x, "btn-primary")}<button type="button" class="btn btn-ghost" data-other="${p.x.id}">Send someone else</button></div>` : ""}</div>`).join("")}</div>`
+    } else if (ui.panel === "stop") {
+      const x = ui.stops.find((q) => q.id === ui.sel), p = likely(dayOf(x.day, x.who), x.day).find((q) => q.x.id === x.id)
+      el.innerHTML = head(x.name, `${x.work}`) + `<div class="panel-body"><dl class="facts"><dt>When</dt><dd>${range(x.from, x.to)}, ${long(x.mins)}</dd><dt>Who</dt><dd>${PEOPLE[x.who].name}</dd><dt>Where</dt><dd>${x.street}</dd>${x.who === "N" || x.done ? "" : `<dt>Drive</dt><dd>About ${p.go} min from ${p.x === dayOf(x.day, x.who)[0] ? "the shop" : "the stop before"}</dd>`}</dl>
+        <div class="acts">${x.done ? "" : x.who === "N" ? `<button type="button" class="btn btn-primary" data-other="${x.id}">Find someone</button>` : `<button type="button" class="btn btn-secondary" data-toast="Opens Move, as it does today">Move</button>`}<a class="btn btn-ghost" href="job.html">Open job</a></div></div>`
+    } else el.hidden = true
+    document.body.classList.toggle("sheet-open", !el.hidden)
+  }
+
+  function render() {
+    const n = dayOf(ui.day).filter((x) => !ui.who || x.who === ui.who).length
+    $("lede").textContent = `${DAYS[ui.day]}, 2027 · ${n} ${n === 1 ? "stop" : "stops"}`
+    $("mocktime").textContent = `It is ${clock(ui.now || H(7, 20))}`
+    $("prev").disabled = ui.day === 0; $("next").disabled = ui.day === DAYS.length - 1
+    document.querySelectorAll("[data-state]").forEach((b) => { b.classList.toggle("is-active", b.dataset.state === ui.state); b.setAttribute("aria-pressed", b.dataset.state === ui.state) })
+    document.querySelectorAll("[data-view]").forEach((b) => { b.classList.toggle("is-active", b.dataset.view === ui.view); b.setAttribute("aria-pressed", b.dataset.view === ui.view) })
+    $("people").innerHTML = `<button type="button" class="sd-person" data-who="" aria-pressed="${!ui.who}">Everyone</button>` + Object.entries(PEOPLE).map(([k, p]) => `<button type="button" class="sd-person" data-who="${k}" aria-pressed="${ui.who === k}"><span class="dot" style="background:${p.color}"></span>${p.first || p.name}</button>`).join("")
+    $("grid").dataset.tab = $("main").dataset.tab = ui.view
+    $("list").hidden = ui.view === "map"; $("map").hidden = ui.view !== "map"
+    const late = ui.state === "late" && ui.day === 0 ? lateOnes() : []
+    $("latebar").hidden = !late.length || ui.panel === "late"
+    if (late.length) $("latetext").innerHTML = `<strong>${PEOPLE[late[0].x.who].first} is running late.</strong> ${late.map((p) => first(p.x.name)).join(" and ")} ${late.length > 1 ? "need" : "needs"} to know.`
+    $("bookcount").textContent = $("bookn").textContent = ui.book.length
+    $("book").innerHTML = ui.book.map((b) => `<button type="button" class="sd-item" data-book="${b.id}"><span class="mark book">${b.mark}</span><span class="grow"><b>${b.name}</b><span class="sub">${b.work}, ${long(b.mins)}</span><span class="sub">${b.note}</span></span>${icon("chevron-right", "i-sm")}</button>`).join("")
+    renderList(); renderMap(); renderDetail()
+    window.renderIcons()
+  }
+
+  // Keep the keyboard where it was when the page redraws.
+  function act(change, focus) {
+    const on = document.activeElement, key = ["stop", "book", "who", "opt", "left", "tell"].map((k) => on?.dataset?.[k] != null && `#${on.closest("section, .sd-people")?.id || "main"} [data-${k}="${on.dataset[k]}"]`).find(Boolean)
+    change(); render()
+    const to = focus ? $(focus) : key && document.querySelector(key)
+    to?.focus({ preventScroll: !focus || innerWidth <= 960 })
+    // On a phone the sheet covers the bottom, so bring what it's about above it.
+    if (ui.panel && innerWidth <= 960) { const el = ui.view === "map" ? $("map") : document.querySelector(".stop.ghost, .stop.sel"); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - (ui.view === "map" ? 64 : 160) }) }
+  }
+  const say = (t) => { $("say").textContent = t }
+  const clear = () => Object.assign(ui, { panel: null, item: null, pick: null, options: null, sel: null })
+  const showOpenings = (item, opts) => { ui.back = ui.panel === "late" ? ui.sel : null; clear(); Object.assign(ui, { item, panel: "openings", options: openings(item, opts) }); say(`${ui.options.length} openings for ${item.name}`) }
+
+  function reset(state) {
+    const view = ui?.view === "book" ? "list" : ui?.view || "list"
+    ui = { state, view, day: 0, who: null, stops: START(), book: BOOK(), told: {}, left: 30, now: 0, sel: null, panel: null }
+    if (state === "late") {
+      ui.now = H(13, 5)
+      const set = (id, began, done) => Object.assign(ui.stops.find((x) => x.id === id), { began, done })
+      set("hannah", H(8, 2), H(9)); set("greg", H(9, 35)); set("westgate", H(8), H(11, 5)); set("kim", H(11, 50), H(13)); set("nora", H(9, 30), H(10, 25))
+      ui.stops.find((x) => x.id === "lake").from = H(14); ui.stops.find((x) => x.id === "lake").to = H(16)
+      ui.book = ui.book.slice(0, 2)
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return
+    const d = b.dataset
+    if (d.state) { act(() => reset(d.state)); history.replaceState(null, "", `#${d.state}`) }
+    else if (d.view) act(() => { ui.view = d.view })
+    else if (d.who != null) act(() => { ui.who = d.who || null })
+    else if (b.id === "prev" || b.id === "next") act(() => { clear(); ui.day += b.id === "next" ? 1 : -1 })
+    else if (b.id === "today") act(() => { clear(); ui.day = 0 })
+    else if (d.stop) act(() => { const x = ui.stops.find((q) => q.id === d.stop); clear(); ui.sel = x.id; ui.panel = ui.state === "late" && x.began && !x.done && ui.day === 0 ? "late" : "stop"; say(`${x.name}, ${range(x.from, x.to)}`) })
+    else if (d.book) act(() => showOpenings(ui.book.find((q) => q.id === d.book)), "detail")
+    else if (d.other) act(() => { const x = ui.stops.find((q) => q.id === d.other); showOpenings({ ...x, stop: true, mark: "+", note: `Promised ${range(x.from, x.to)}` }, { days: [x.day], not: x.who }) }, "detail")
+    else if (d.opt) act(() => { ui.pick = ui.options[d.opt]; ui.day = ui.pick.day; ui.who = null; if (ui.view === "book") ui.view = "list" })
+    else if (b.id === "bookit") act(() => {
+      const o = ui.pick, it = ui.item
+      ui.before = { stops: ui.stops.map((x) => ({ ...x })), book: [...ui.book] }
+      if (it.stop) {
+        Object.assign(ui.stops.find((x) => x.id === it.id), { who: o.who })
+        clear(); ui.sel = it.id; ui.panel = "stop"; window.mockToast(`${first(it.name)} is with ${PEOPLE[o.who].first} now`)
+      } else {
+        ui.stops.push({ ...it, day: o.day, who: o.who, from: o.from, to: o.to, street: it.street || "No address yet" }); ui.book = ui.book.filter((x) => x.id !== it.id)
+        clear(); ui.sel = it.id; ui.panel = "booked"
+      }
+      if (ui.view === "book") ui.view = "list"
+      say("Booked")
+    }, "detail")
+    else if (b.id === "undo") act(() => { ui.stops = ui.before.stops; ui.book = ui.before.book; clear(); window.mockToast("Put back") })
+    else if (b.id === "close") act(clear)
+    else if (b.id === "seelate") act(() => { clear(); ui.sel = "greg"; ui.panel = "late" }, "detail")
+    else if (d.left) act(() => { ui.left = +d.left; say(lateOnes().map((p) => `${p.x.name}, likely ${clock(p.start)}`).join(". ") || "Everyone is on time") })
+    else if (d.tell) act(() => { const x = ui.stops.find((q) => q.id === d.tell); ui.told[x.id] = clock(ui.now || H(7, 20)); window.mockToast(x.phone ? "Opens in Messages, ready to send" : "Email sent") })
+  })
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.panel) act(clear) })
+  reset(location.hash === "#late" ? "late" : "plan")
+  document.addEventListener("DOMContentLoaded", render)
+</script>
+</body>
+</html>
