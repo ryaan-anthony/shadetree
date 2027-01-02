@@ -37,6 +37,9 @@ testimonials, blog, newsletter, demo booking, industry pages, and a knowledge ba
   testimonials).
 - **R11** Every plan can text clients from the business's own phone (NTF-09). Texts Shadetree sends itself are on hold
   (#810), and so is selling them.
+- **R12** The phone app is promoted on the home page and its own page, with an animated walkthrough made from
+  the real app and refreshed as each release goes through QA (owner, 2027-01-01). Proposed detail:
+  [13-mobile](13-mobile.md#on-the-website).
 
 ## Decisions
 
