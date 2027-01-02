@@ -15,7 +15,7 @@
 # refusals.
 #
 # It runs on every push to main, which staging's deploy waits for, and on a pull request only when it
-# changes what this checks (`paths`): it was most of the hosted minutes. A break from any other change
+# changes what this checks (`paths`): pull requests were most of its minutes. A break from any other change
 # shows on main, before staging deploys it. So branch protection can't require "Image check": a pull
 # request it skips has no such check.
 name: Deploy CI
@@ -40,10 +40,11 @@ on:
       - .github/workflows/**
       # How the app starts in production
       - config/*.yml
+      - "!config/bundler-audit.yml"
+      - "!config/industries.yml"
       - config/application.rb
       - config/boot.rb
       - config/environment.rb
-      - config/importmap.rb
       - config/puma.rb
       - config/environments/**
       - config/initializers/**
