@@ -12,6 +12,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     ])).freeze
     LegalDocument.send(:remove_const, :ALL)
     LegalDocument.const_set(:ALL, updated)
+    User.update_all(terms_version: "2026-12-13") # fixtures have accepted the newest version, even one not in force yet
     travel_to(Date.new(2027, 1, 10)) { yield }
   ensure
     LegalDocument.send(:remove_const, :ALL)
@@ -60,11 +61,11 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     post user_registration_path, params: { user: { first_name: "Ana", last_name: "Silva", email: "ana@example.com", password: "long enough phrase", terms_of_service: "1" }, **form_guard_params("sign-up") }
     user = User.find_by!(email: "ana@example.com")
     assert_equal LegalDocument.current_versions.values_at("terms", "privacy"), [ user.terms_version, user.privacy_version ]
-    assert_equal "2026-12-13", user.privacy_version # ready for paid plans
     assert user.terms_accepted_at
   end
 
   test "the launch versions of the Terms and Privacy Policy are material: earlier acceptances are asked again" do
+    travel_to Date.new(2026, 12, 20)
     user = users(:one)
     user.update_columns(terms_version: "2026-11-18", privacy_version: "2026-12-09")
     assert_equal %w[terms privacy], user.legal_documents_to_accept.map(&:slug)
@@ -73,6 +74,30 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to legal_acceptance_path
     post legal_acceptance_path, params: { accept: "1" }
     assert_equal [ "2026-12-13", "2026-12-13" ], [ user.reload.terms_version, user.privacy_version ]
+  end
+
+  test "the Terms and Privacy Policy name the company from 2027-02-08; until then that version reads as upcoming" do
+    user = users(:one)
+    user.update_columns(terms_version: "2026-12-13", privacy_version: "2026-12-13")
+    travel_to Time.utc(2027, 2, 7, 12)
+    assert_empty user.legal_documents_to_accept
+    get terms_path
+    assert_select "article", text: /Second Hat/, count: 0
+    get legal_document_path("terms", "2027-02-08")
+    assert_select "#effective-date", /Effective February 8, 2027 · not in effect yet/
+    assert_select "[role=note]", /This version isn't in effect yet/
+    get legal_document_path("terms", "2026-11-18")
+    assert_select "[role=note]", /This version was replaced/
+
+    travel_to Time.utc(2027, 2, 8, 12)
+    [ terms_path, privacy_path ].each do |path|
+      get path
+      assert_select "article", /Second Hat, LLC, the company that runs Shadetree/
+      assert_select "[role=note]", count: 0
+    end
+    assert_equal %w[terms], user.legal_documents_to_accept.map(&:slug)
+    user.accept_legal_terms!
+    assert_equal [ "2027-02-08", "2027-02-08" ], [ user.reload.terms_version, user.privacy_version ]
   end
 
   test "the pages claim nothing that isn't set up: no S3, no encryption before upload, no self-hosted analytics" do
@@ -92,9 +117,9 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_match "database backups are stored with Google Cloud Storage", response.body
   end
 
-  test "the footer names Shadetree and links the legal hub; the pricing page discloses renewal and refunds" do
+  test "the footer names the company and links the legal hub; the pricing page discloses renewal and refunds" do
     get pricing_path
-    assert_select "footer p", /© \d{4} Shadetree · Legal/
+    assert_select "footer p", /© \d{4} Second Hat, LLC · Legal/
     assert_select "footer a#footer-legal[href=?]", legal_path
     assert_match "Subscriptions renew automatically, monthly or annually, until you cancel in Settings → Plan.", response.body
     assert_match "with no refunds for partial periods or unused months on yearly billing.", response.body

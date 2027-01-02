@@ -129,6 +129,7 @@ class InactiveClosuresTest < ActionDispatch::IntegrationTest
     ])).freeze
     LegalDocument.send(:remove_const, :ALL)
     LegalDocument.const_set(:ALL, updated)
+    User.update_all(terms_version: "2026-12-13") # fixtures have accepted the newest version, even one not in force yet
     travel_to(Date.new(2027, 1, 10)) { yield }
   ensure
     LegalDocument.send(:remove_const, :ALL)

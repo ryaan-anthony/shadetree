@@ -8,8 +8,8 @@ one:
   confirmed_at: <%= Time.current %>
   confirmation_token: <%= SecureRandom.hex(10) %>
   terms_accepted_at: <%= Time.current %>
-  terms_version: <%= LegalDocument.terms.current.version %>
-  privacy_version: <%= LegalDocument.privacy.current.version %>
+  terms_version: <%= LegalDocument.terms.versions.first.version %>
+  privacy_version: <%= LegalDocument.privacy.versions.first.version %>
 
 two:
   email: user2@example.com
@@ -19,8 +19,8 @@ two:
   confirmed_at: <%= Time.current %>
   confirmation_token: <%= SecureRandom.hex(10) %>
   terms_accepted_at: <%= Time.current %>
-  terms_version: <%= LegalDocument.terms.current.version %>
-  privacy_version: <%= LegalDocument.privacy.current.version %>
+  terms_version: <%= LegalDocument.terms.versions.first.version %>
+  privacy_version: <%= LegalDocument.privacy.versions.first.version %>
 
 unconfirmed:
   email: unconfirmed@example.com
@@ -30,6 +30,6 @@ unconfirmed:
   confirmed_at: nil
   confirmation_token: <%= SecureRandom.hex(10) %>
   terms_accepted_at: <%= Time.current %>
-  terms_version: <%= LegalDocument.terms.current.version %>
-  privacy_version: <%= LegalDocument.privacy.current.version %>
+  terms_version: <%= LegalDocument.terms.versions.first.version %>
+  privacy_version: <%= LegalDocument.privacy.versions.first.version %>
   confirmation_sent_at: <%= Time.current %>

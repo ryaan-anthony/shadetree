@@ -1,5 +1,6 @@
 <% content_for :title, @document.title %>
 <% current = @version == @document.current %>
+<% upcoming = @document.upcoming?(@version) %>
 <%# MKT-04: the current version is indexed, with analytics; earlier ones aren't (no page_meta). %>
 <% if current %>
   <% page_meta description: { "privacy" => "Shadetree's privacy policy: what we collect about the people who use it, why, how long we keep it and the choices you have.",
@@ -10,9 +11,9 @@
 <div class="mx-auto max-w-3xl px-4 py-12">
   <p class="text-sm"><%= link_to "Legal and trust", legal_path, class: "text-gray-500 hover:underline" %></p>
   <h1 class="mt-2 text-3xl font-bold tracking-tight text-enterprise-navy"><%= @document.title %></h1>
-  <p class="mt-2 text-sm text-gray-600" id="effective-date">Effective <%= @version.effective_on.to_fs(:long) %><%= " · an earlier version" unless current %></p>
+  <p class="mt-2 text-sm text-gray-600" id="effective-date">Effective <%= @version.effective_on.to_fs(:long) %><%= upcoming ? " · not in effect yet" : " · an earlier version" unless current %></p>
   <% unless current %>
-    <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="note">This version was replaced. <%= link_to "Read the current version", legal_document_path(@document.slug), class: "font-semibold underline" %>.</div>
+    <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="note"><%= upcoming ? "This version isn't in effect yet." : "This version was replaced." %> <%= link_to "Read the current version", legal_document_path(@document.slug), class: "font-semibold underline" %>.</div>
   <% end %>
   <article class="legal-text mt-8"><%= render template: @document.template(@version) %></article>
 

@@ -50,6 +50,10 @@ and trust pages a small SaaS needs, wire acceptance into sign-up, and make updat
 - **The first version isn't "material"**: people who signed up earlier accepted the placeholder
   terms and aren't asked again; later material versions are.
 
+- **The company is Second Hat, LLC** (owner, 2027-01-02): named in the marketing footer now, and in
+  the Terms and Privacy Policy from 2027-02-08. That version of the Terms is material, so people
+  who accepted an earlier one are asked again. A version not in force yet says so on its page.
+
 ## Implementation notes
 
 - `LegalDocument` lists the six pages (Terms, Privacy, Acceptable Use, Data Processing
