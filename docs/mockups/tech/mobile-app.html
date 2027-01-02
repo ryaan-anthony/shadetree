@@ -1,0 +1,606 @@
+<!doctype html>
+<!-- Proposal (2027-01-01): the mobile app for technicians, docs/plans/13-mobile.md.
+     Builds on JOB-04, JOB-06, JOB-09, JOB-11, JOB-12, QTE-05, QTE-07, QTE-10, PAY-04, PAY-05, PAY-07.
+     Buttons move to the next screen. The client's screens use the sample business's brand. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile app (proposal) · Shadetree mockups</title>
+<style>
+  @font-face { font-family: "Public Sans"; font-weight: 100 900; font-display: swap; src: url("../assets/fonts/public-sans-latin-wght-normal.woff2") format("woff2"); }
+  body { margin: 0; padding: 32px 24px 64px; background: #e5e9ee; color: #0f172a; font-family: "Public Sans", system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  h2 { margin: 48px 0 16px; font-size: 22px; }
+  .row { display: flex; gap: 32px; overflow-x: auto; padding-bottom: 16px; }
+  figure { margin: 0; flex: none; scroll-margin: 16px; }
+  figcaption { margin-bottom: 8px; font-size: 15px; font-weight: 600; color: #475569; }
+  .phone { width: 390px; height: 844px; border-radius: 36px; overflow: hidden; }
+  .phone a { color: #047857; text-decoration: none; }
+  .phone a:hover { text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>Mobile app</h1>
+<p>Proposal. One job, from "On my way" to paid. Tap the buttons to follow it.</p>
+<section>
+<h2>Arrive and look</h2>
+<div class="row">
+<figure id="Main"><figcaption>1 My day</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 52px 20px 14px; display: flex; align-items: flex-end; justify-content: space-between">
+<div>
+<div style="font-size: 15px; color: #475569">Thursday, Apr 8</div>
+<h3 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700">My day</h3>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #065f46; padding-bottom: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Saved</div>
+</div>
+<div style="flex: 1; padding: 0 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 4px; color: #475569">
+<div style="width: 76px; font-size: 15px">8:00 AM</div>
+<div style="flex: 1; font-size: 16px">Hal Jensen</div>
+<div style="font-size: 14px; font-weight: 600; color: #065f46">Done</div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<div style="font-size: 20px; font-weight: 700">10:30 AM</div>
+<div style="font-size: 15px; color: #475569">about 3 hours</div>
+</div>
+<a href="#Visit" style="display: block; margin-top: 10px; color: #0f172a">
+<div style="font-size: 24px; font-weight: 700; line-height: 1.2">Rosa Delgado</div>
+<div style="margin-top: 4px; font-size: 17px; color: #1e293b">412 Birch Lane, Media</div>
+<div style="margin-top: 2px; font-size: 16px; color: #475569">Backyard cleanup and mulch</div>
+</a>
+<div style="margin-top: 14px; display: flex; align-items: center; gap: 10px; background: #fffbeb; border-radius: 10px; padding: 10px 12px; font-size: 16px; font-weight: 600; color: #78350f"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12 20 3M16 7l3 3"></path></svg>Side gate code 4471. Dog in yard.</div>
+<div style="margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button type="button" style="height: 56px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff; font: 600 16px 'Public Sans', sans-serif; color: #0f172a">Directions</button>
+<button type="button" style="height: 56px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff; font: 600 16px 'Public Sans', sans-serif; color: #0f172a">Call</button>
+<button type="button" style="height: 56px; border: 1px solid #cbd5e1; border-radius: 12px; background: #ffffff; font: 600 16px 'Public Sans', sans-serif; color: #0f172a">Text</button>
+</div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px">
+<div style="display: flex; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e2e8f0">
+<div style="width: 76px; font-size: 16px; font-weight: 600">2 to 4 PM</div>
+<div style="flex: 1"><div style="font-size: 17px; font-weight: 600">Tom Okafor</div><div style="font-size: 15px; color: #475569">Spring mowing, with Dee</div></div>
+</div>
+<div style="display: flex; gap: 12px; padding: 14px 18px">
+<div style="width: 76px; font-size: 16px; font-weight: 600">4:30 PM</div>
+<div style="flex: 1"><div style="font-size: 17px; font-weight: 600">June Park</div><div style="font-size: 15px; color: #475569">Site visit for a request</div></div>
+</div>
+</div>
+</div>
+<div style="padding: 12px 16px; background: #ffffff; border-top: 1px solid #e2e8f0">
+<a href="#On-my-way" style="display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; font-size: 19px; font-weight: 700">On my way to Rosa</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #ffffff; padding: 2px 0 24px; text-align: center; font-size: 13px; font-weight: 600">
+<div style="color: #047857; padding-top: 6px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path></svg><div>My day</div></div>
+<div style="color: #475569; padding-top: 6px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"></path></svg><div>Alerts</div></div>
+<div style="color: #475569; padding-top: 6px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><div>More</div></div>
+</div>
+</div>
+</div></figure>
+<figure id="On-my-way"><figcaption>2 On my way</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #334155; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 52px 20px; opacity: 0.45"><div style="font-size: 15px; color: #ffffff; font-weight: 400; ">Thursday, Apr 8</div>
+<div style="font-size: 32px; color: #ffffff; font-weight: 700; line-height: 1.15">My day</div>
+<div style="font-size: 20px; color: #ffffff; font-weight: 700; margin-top: 34px">10:30 AM</div>
+<div style="font-size: 24px; color: #ffffff; font-weight: 700; ">Rosa Delgado</div>
+</div>
+<div style="margin-top: auto; background: #ffffff; border-radius: 22px 22px 0 0; padding: 10px 20px 34px; display: flex; flex-direction: column; gap: 16px"><div style="width: 40px; height: 5px; border-radius: 3px; background: #94a3b8; margin: 0 auto"></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><h3 style="margin: 0; font-size: 26px; font-weight: 700">On my way</h3><a href="#Main" style="font-size: 17px; font-weight: 600; padding: 12px 0">Cancel</a></div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">Minutes until you get to Rosa</div>
+<div style="display: flex; gap: 8px"><div style="flex: 1; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; background: #ffffff; border: 1px solid #cbd5e1">15</div>
+<div style="flex: 1; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; background: #d1fae5; color: #065f46; border: 2px solid #047857">30</div>
+<div style="flex: 1; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; background: #ffffff; border: 1px solid #cbd5e1">45</div>
+<div style="flex: 1; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; background: #ffffff; border: 1px solid #cbd5e1">60</div>
+</div>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif">Pick a time</button>
+<div style="background: #f1f4f7; border-radius: 14px; padding: 14px 16px; font-size: 17px; line-height: 1.45">Hi Rosa, it&#39;s Marcus from Oakline. I&#39;m on my way and should be there about 10:25 AM.</div>
+<a href="#Visit" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Text Rosa</a>
+<div style="text-align: center; font-size: 17px; font-weight: 600; color: #065f46; padding: 8px">Email only</div>
+</div>
+</div>
+</div></figure>
+<figure id="Visit"><figcaption>3 Arrive</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Main" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Rosa Delgado</h3><div style="font-size: 15px; color: #475569; font-weight: 400; ">10:30 AM, about 3 hours</div>
+</div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; "><div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="font-size: 19px; color: #0f172a; font-weight: 600; ">412 Birch Lane, Media</div>
+<div style="display: flex; gap: 8px; margin-top: 12px"><div style="flex: 1; height: 56px; border: 1px solid #cbd5e1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; background: #ffffff">Directions</div>
+<div style="flex: 1; height: 56px; border: 1px solid #cbd5e1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; background: #ffffff">Call</div>
+<div style="flex: 1; height: 56px; border: 1px solid #cbd5e1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; background: #ffffff">Text</div>
+</div>
+</div>
+<div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 16px; padding: 14px 18px; color: #78350f; display: flex; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 15a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM11 12l9-9M16 7l3 3"></path></svg><div style=""><div style="font-size: 17px; color: #78350f; font-weight: 700; ">Side gate code 4471</div>
+<div style="font-size: 17px; color: #78350f; font-weight: 400; ">Dog in yard. Knock first.</div>
+</div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="font-size: 15px; color: #475569; font-weight: 600; ">What to do</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 500; color: #0f172a; "><div>Yard cleanup</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">1</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 500; color: #0f172a; "><div>Mulch</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">6 yards</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 500; color: #0f172a; "><div>Shrub trimming</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">8 shrubs</div></div>
+</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0">Keep mulch off the rose bed.</div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="display: flex; justify-content: space-between; align-items: center"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Past visits</div>
+<div style="display: flex; align-items: center; gap: 6px; color: #475569">2 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 18l6-6-6-6"></path></svg></div>
+</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; margin-top: 4px">Oct 14, 2026: fall cleanup. Hose tap is behind the shed.</div>
+</div>
+</div>
+<div style="padding: 12px 16px 30px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px"><a href="#Photo-markup" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Start visit</a>
+</div>
+</div>
+</div></figure>
+<figure id="Photo-markup"><figcaption>4 Mark up a photo</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0f172a; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px; display: flex; justify-content: space-between; align-items: center"><a href="#Visit" aria-label="Discard" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M18 6 6 18M6 6l12 12"></path></svg></a><button type="button" style="height: 48px; padding: 0 14px; background: transparent; border: 0; color: #ffffff; font: 600 17px 'Public Sans', sans-serif; display: flex; align-items: center; gap: 8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"></path></svg>Undo</button></div>
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; position: relative"><svg width="390" height="470" viewBox="0 0 358 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tree stump by the back fence" style="display: block"><rect width="358" height="240" fill="#c9dbe6"></rect><path d="M0 40C60 8 100 22 150 30S280 4 358 34V60H0z" fill="#6f8f63"></path><rect x="0" y="34" width="33" height="82" fill="#b59873"></rect><rect x="36" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="72" y="34" width="33" height="82" fill="#b59873"></rect><rect x="108" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="144" y="34" width="33" height="82" fill="#b59873"></rect><rect x="180" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="216" y="34" width="33" height="82" fill="#b59873"></rect><rect x="252" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="288" y="34" width="33" height="82" fill="#b59873"></rect><rect x="324" y="34" width="33" height="82" fill="#a98b67"></rect><rect y="106" width="358" height="134" fill="#7c9a55"></rect><path d="M0 190c90-22 220-18 358 6v44H0z" fill="#6b894a"></path><path d="M130 150h80l12 36c-30 12-74 12-104 0z" fill="#7a5a3c"></path><ellipse cx="170" cy="150" rx="41" ry="14" fill="#d9b98c"></ellipse><ellipse cx="170" cy="150" rx="26" ry="8.5" fill="none" stroke="#a8814f" stroke-width="2"></ellipse><ellipse cx="170" cy="150" rx="12" ry="4" fill="none" stroke="#a8814f" stroke-width="2"></ellipse><path d="M262 70 L206 128 M206 128 L210 106 M206 128 L229 123" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="170" cy="166" rx="72" ry="44" fill="none" stroke="#ffffff" stroke-width="10"></ellipse><path d="M262 70 L206 128 M206 128 L210 106 M206 128 L229 123" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="170" cy="166" rx="72" ry="44" fill="none" stroke="#dc2626" stroke-width="6"></ellipse></svg><div style="position: absolute; left: 236px; top: 118px; background: #dc2626; color: #ffffff; border-radius: 8px; padding: 4px 10px; font-size: 18px; font-weight: 700">18 in. stump</div>
+</div>
+<div style="padding: 10px 16px 30px; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; gap: 6px"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 12px; font-size: 14px; font-weight: 600; color: #ffffff; background: #334155"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M20 4 5 19M5 19v-8M5 19h8"></path></svg>Arrow</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 12px; font-size: 14px; font-weight: 600; color: #ffffff; "><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle></svg>Circle</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 12px; font-size: 14px; font-weight: 600; color: #ffffff; "><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 17c4-10 7-10 8-4s4 5 10-7"></path></svg>Draw</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 12px; font-size: 14px; font-weight: 600; color: #ffffff; "><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5h14M12 5v14"></path></svg>Text</div>
+</div>
+<a href="#Scope-change" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Save photo</a>
+</div>
+</div>
+</div></figure>
+<figure id="Quote-draft"><figcaption>5 Quote with no signal</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Main" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">June Park</h3><div style="font-size: 15px; color: #475569; font-weight: 400; ">New quote</div>
+</div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 9px; overflow: hidden; "><div style="background: #1e293b; color: #ffffff; border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-size: 16px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M1 1l22 22M16.7 11.1A11 11 0 0 1 19 12.6M5 12.6a11 11 0 0 1 5.2-2.4M8.5 16.1a6 6 0 0 1 7 0M12 20h.01"></path></svg>No signal. Saved on this phone.</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 0; "><div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Spring cleanup</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; ">1 visit</div>
+</div>
+<div style="font-size: 18px; color: #0f172a; font-weight: 600; font-variant-numeric: tabular-nums">$240.00</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Mulch</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; ">4 yards at $85.00</div>
+</div>
+<div style="font-size: 18px; color: #0f172a; font-weight: 600; font-variant-numeric: tabular-nums">$340.00</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; "><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Shrub trimming</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; ">10 at $22.00</div>
+</div>
+<div style="font-size: 18px; color: #0f172a; font-weight: 600; font-variant-numeric: tabular-nums">$220.00</div>
+</div>
+</div>
+<div style="display: flex; gap: 8px"><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>Add service</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg>Photo</button>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="display: flex; gap: 12px; align-items: flex-start"><div style="flex: 1"><div style="font-size: 15px; color: #475569; font-weight: 600; ">Note to June</div>
+<div style="font-size: 17px; color: #0f172a; font-weight: 400; margin-top: 4px">Mulch price includes edging both front beds.</div>
+</div>
+<button type="button" aria-label="Dictate" style="width: 52px; height: 52px; border-radius: 26px; border: 0; background: #d1fae5; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#065f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4"></path></svg></button></div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 400; color: #475569; "><div>Tax 6%</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$48.00</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 22px; font-weight: 700; color: #0f172a; margin-top: 4px"><div>Total</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$848.00</div></div>
+</div>
+</div>
+<div style="padding: 12px 16px 30px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px"><a href="#Waiting" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Ready for review</a>
+<div style="font-size: 15px; color: #475569; font-weight: 400; text-align: center; padding-top: 4px">Goes to the office when you&#39;re back online</div>
+</div>
+</div>
+</div></figure>
+</div>
+</section>
+<section>
+<h2>Change the job, get a yes</h2>
+<div class="row">
+<figure id="Scope-change"><figcaption>6 Change the job</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Work" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Change the job</h3><div style="font-size: 15px; color: #475569; font-weight: 400; ">Rosa Delgado</div>
+</div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; "><div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="display: flex; gap: 14px"><div style="border-radius: 10px; overflow: hidden; width: 104px; height: 104px; flex: none"><svg width="104" height="104" viewBox="0 0 358 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tree stump by the back fence" style="display: block"><rect width="358" height="240" fill="#c9dbe6"></rect><path d="M0 40C60 8 100 22 150 30S280 4 358 34V60H0z" fill="#6f8f63"></path><rect x="0" y="34" width="33" height="82" fill="#b59873"></rect><rect x="36" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="72" y="34" width="33" height="82" fill="#b59873"></rect><rect x="108" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="144" y="34" width="33" height="82" fill="#b59873"></rect><rect x="180" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="216" y="34" width="33" height="82" fill="#b59873"></rect><rect x="252" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="288" y="34" width="33" height="82" fill="#b59873"></rect><rect x="324" y="34" width="33" height="82" fill="#a98b67"></rect><rect y="106" width="358" height="134" fill="#7c9a55"></rect><path d="M0 190c90-22 220-18 358 6v44H0z" fill="#6b894a"></path><path d="M130 150h80l12 36c-30 12-74 12-104 0z" fill="#7a5a3c"></path><ellipse cx="170" cy="150" rx="41" ry="14" fill="#d9b98c"></ellipse><ellipse cx="170" cy="150" rx="26" ry="8.5" fill="none" stroke="#a8814f" stroke-width="2"></ellipse><ellipse cx="170" cy="150" rx="12" ry="4" fill="none" stroke="#a8814f" stroke-width="2"></ellipse><path d="M262 70 L206 128 M206 128 L210 106 M206 128 L229 123" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="170" cy="166" rx="72" ry="44" fill="none" stroke="#ffffff" stroke-width="10"></ellipse><path d="M262 70 L206 128 M206 128 L210 106 M206 128 L229 123" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="170" cy="166" rx="72" ry="44" fill="none" stroke="#dc2626" stroke-width="6"></ellipse></svg></div>
+<div style="flex: 1"><div style="font-size: 20px; color: #0f172a; font-weight: 700; ">Stump grinding</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; margin-top: 2px">18 in. stump by the back fence</div>
+<div style="font-size: 20px; color: #0f172a; font-weight: 700; margin-top: 8px">$180.00</div>
+</div>
+</div>
+</div>
+<div style="display: flex; gap: 8px"><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>Add more</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg>Photo</button>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="display: flex; gap: 12px; align-items: flex-start"><div style="flex: 1"><div style="font-size: 15px; color: #475569; font-weight: 600; ">Why</div>
+<div style="font-size: 17px; color: #0f172a; font-weight: 400; margin-top: 4px">Stump is in the way of the new bed.</div>
+</div>
+<button type="button" aria-label="Dictate" style="width: 52px; height: 52px; border-radius: 26px; border: 0; background: #d1fae5; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#065f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4"></path></svg></button></div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 400; color: #475569; "><div>Approved</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$981.56</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 600; color: #0f172a; margin-top: 6px"><div>This change, with tax</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">+$190.80</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 24px; font-weight: 700; color: #0f172a; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0"><div>New total</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$1,172.36</div></div>
+</div>
+</div>
+<div style="padding: 12px 16px 30px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px"><a href="#Hand-over" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Show Rosa</a>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #065f46; border: 0; font: 700 17px 'Public Sans', sans-serif">Send a link instead</button>
+</div>
+</div>
+</div></figure>
+<figure id="Hand-over"><figcaption>7 Hand over the phone</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 28px; gap: 14px"><svg width="150" height="130" viewBox="0 0 150 130" fill="none" aria-hidden="true"><rect x="48" y="8" width="54" height="96" rx="11" fill="#ffffff" stroke="#0f172a" stroke-width="4"></rect><path d="M60 34h30M60 48h30M60 62h18" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"></path><path d="M8 112c18-3 22-22 44-20l22 3c8 1 8 12 0 12H58" stroke="#047857" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M114 84l26 0M128 72l13 12-13 12" stroke="#047857" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg><h3 style="margin: 12px 0 0; font-size: 30px; line-height: 1.2; font-weight: 700; text-wrap: balance">Hand the phone to Rosa</h3><div style="font-size: 18px; color: #475569; font-weight: 400; ">She&#39;ll see only this change. You&#39;ll unlock the phone when it comes back.</div>
+</div>
+<div style="padding: 12px 16px 30px; display: flex; flex-direction: column; gap: 6px"><a href="#Client-approve" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Rosa has the phone</a>
+<a href="#Scope-change" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #065f46; border: 0; font: 700 17px 'Public Sans', sans-serif">Not now</a>
+</div>
+</div>
+</div></figure>
+<figure id="Client-approve"><figcaption>8 Client approves</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 54px 20px 8px"><div style="display: flex; align-items: center; gap: 10px"><div style="width: 40px; height: 40px; border-radius: 10px; background: #1e3a5f; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px">O</div>
+<div style="font-size: 17px; color: #0f172a; font-weight: 700; ">Oakline Lawn &amp; Landscape</div>
+</div>
+</div>
+<div style="flex: 1; padding: 2px 20px 8px; display: flex; flex-direction: column; gap: 10px; overflow: hidden"><h3 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700">One addition to your job</h3><div style="display: flex; gap: 14px; align-items: center"><div style="border-radius: 12px; overflow: hidden; width: 108px; height: 80px; flex: none"><svg width="108" height="80" viewBox="0 0 358 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tree stump by the back fence" style="display: block"><rect width="358" height="240" fill="#c9dbe6"></rect><path d="M0 40C60 8 100 22 150 30S280 4 358 34V60H0z" fill="#6f8f63"></path><rect x="0" y="34" width="33" height="82" fill="#b59873"></rect><rect x="36" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="72" y="34" width="33" height="82" fill="#b59873"></rect><rect x="108" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="144" y="34" width="33" height="82" fill="#b59873"></rect><rect x="180" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="216" y="34" width="33" height="82" fill="#b59873"></rect><rect x="252" y="34" width="33" height="82" fill="#a98b67"></rect><rect x="288" y="34" width="33" height="82" fill="#b59873"></rect><rect x="324" y="34" width="33" height="82" fill="#a98b67"></rect><rect y="106" width="358" height="134" fill="#7c9a55"></rect><path d="M0 190c90-22 220-18 358 6v44H0z" fill="#6b894a"></path><path d="M130 150h80l12 36c-30 12-74 12-104 0z" fill="#7a5a3c"></path><ellipse cx="170" cy="150" rx="41" ry="14" fill="#d9b98c"></ellipse><ellipse cx="170" cy="150" rx="26" ry="8.5" fill="none" stroke="#a8814f" stroke-width="2"></ellipse><ellipse cx="170" cy="150" rx="12" ry="4" fill="none" stroke="#a8814f" stroke-width="2"></ellipse><path d="M262 70 L206 128 M206 128 L210 106 M206 128 L229 123" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="170" cy="166" rx="72" ry="44" fill="none" stroke="#ffffff" stroke-width="10"></ellipse><path d="M262 70 L206 128 M206 128 L210 106 M206 128 L229 123" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="170" cy="166" rx="72" ry="44" fill="none" stroke="#dc2626" stroke-width="6"></ellipse></svg></div>
+<div style=""><div style="font-size: 20px; color: #0f172a; font-weight: 700; ">Stump grinding</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">18 in. stump by the back fence</div>
+</div>
+</div>
+<div style="border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; padding: 12px 0"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 400; color: #475569; "><div>Already approved</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$981.56</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 600; color: #0f172a; margin-top: 6px"><div>This addition, with tax</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$190.80</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 24px; font-weight: 700; color: #0f172a; margin-top: 10px"><div>New total</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$1,172.36</div></div>
+</div>
+<div style=""><label for="nm" style="font-size: 16px; font-weight: 600">Your name</label><input id="nm" value="Rosa Delgado" style="display: block; box-sizing: border-box; width: 100%; height: 54px; margin-top: 6px; border: 1px solid #94a3b8; border-radius: 12px; padding: 0 14px; font: 500 18px 'Public Sans', sans-serif; color: #0f172a; background: #ffffff"></div>
+<div style=""><div style="display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600">Sign here<button type="button" style="height: 44px; border: 0; background: transparent; font: 600 16px 'Public Sans', sans-serif; color: #1e3a5f">Clear</button></div>
+<div style="border: 1px solid #94a3b8; border-radius: 12px; padding: 6px 12px"><svg width="100%" height="66" viewBox="0 0 330 86" fill="none" role="img" aria-label="Rosa Delgado signature"><path d="M26 66C38 34 46 12 52 14c14 2 8 28-10 32 14 2 20 18 34 14 10-4 8-16 2-15-8 2-6 16 4 16 8 0 10-12 16-14-2 8 10 8 6 14-4 4-12 2-12 0 12 4 22-4 28-12-8-4-14 4-10 10 6 6 12-6 12-10 0 10 4 14 12 8M168 20c-4 20-10 40-12 46 24 0 42-14 36-32-4-14-26-18-40-10 M196 58c10-2 14-12 8-12-8 0-8 16 2 16 14 0 22-34 20-44-8 6-8 44 2 44 10-2 10-16 18-16-8 0-10 14-2 14 6 0 8-8 9-12-2 20-8 30-14 28 2-10 20-14 32-20M272 54c-10-2-12 12-4 12 6 0 8-8 8-12 0 8 2 14 8 10 4-4 6-10 12-10-8-2-12 12-4 12 8-2 10-20 10-36-2 16-4 38 4 36 6-2 4-12 10-12 6 2 2 12-4 10-6-4 2-12 12-10" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+</div>
+<label style="display: flex; gap: 12px; align-items: center; font-size: 17px; min-height: 48px"><input type="checkbox" checked style="width: 26px; height: 26px; accent-color: #1e3a5f; flex: none">I agree to this change and its terms</label></div>
+<div style="padding: 8px 20px 30px; display: flex; flex-direction: column; gap: 4px"><a href="#Client-approved" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #1e3a5f; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Approve $190.80</a>
+<a href="#Work" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #1e3a5f; border: 0; font: 700 17px 'Public Sans', sans-serif">No thanks</a>
+</div>
+</div>
+</div></figure>
+<figure id="Client-approved"><figcaption>9 Hand it back</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 54px 20px 8px"><div style="display: flex; align-items: center; gap: 10px"><div style="width: 40px; height: 40px; border-radius: 10px; background: #1e3a5f; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px">O</div>
+<div style="font-size: 17px; color: #0f172a; font-weight: 700; ">Oakline Lawn &amp; Landscape</div>
+</div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 0 28px"><div style="width: 84px; height: 84px; border-radius: 42px; background: #1e3a5f; display: flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 6 9 17l-5-5"></path></svg></div>
+<h3 style="margin: 10px 0 0; font-size: 30px; line-height: 1.2; font-weight: 700">Thank you, Rosa</h3><div style="font-size: 18px; color: #475569; font-weight: 400; ">We emailed you a copy. Please hand the phone back to Marcus.</div>
+</div>
+<div style="padding: 12px 20px 34px"><a href="#Work" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"></path></svg>Marcus, unlock</a>
+</div>
+</div>
+</div></figure>
+</div>
+</section>
+<section>
+<h2>Do the work, get paid</h2>
+<div class="row">
+<figure id="Work"><figcaption>10 Do the work</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Main" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Rosa Delgado</h3><div style="font-size: 15px; color: #475569; font-weight: 400; ">Started 10:28 AM</div>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; color: #065f46; padding-right: 8px; font-variant-numeric: tabular-nums"><div style="width: 10px; height: 10px; border-radius: 5px; background: #047857"></div>
+2h 05m</div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; "><div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 0; "><div style="display: flex; align-items: center; gap: 14px; padding: 10px 16px; min-height: 40px; border-bottom: 1px solid #e2e8f0"><div style="width: 32px; height: 32px; border-radius: 16px; flex: none; display: flex; align-items: center; justify-content: center; background: #047857"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 6 9 17l-5-5"></path></svg></div>
+<div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Yard cleanup</div>
+</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">1</div>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 10px 16px; min-height: 40px; border-bottom: 1px solid #e2e8f0"><div style="width: 32px; height: 32px; border-radius: 16px; flex: none; display: flex; align-items: center; justify-content: center; background: #047857"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 6 9 17l-5-5"></path></svg></div>
+<div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Mulch</div>
+</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">6 of 6 yards</div>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 10px 16px; min-height: 40px; border-bottom: 1px solid #e2e8f0"><div style="width: 32px; height: 32px; border-radius: 16px; flex: none; display: flex; align-items: center; justify-content: center; border: 2px solid #64748b; box-sizing: border-box"></div>
+<div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Shrub trimming</div>
+</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">5 of 8</div>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; padding: 10px 16px; min-height: 40px; "><div style="width: 32px; height: 32px; border-radius: 16px; flex: none; display: flex; align-items: center; justify-content: center; border: 2px solid #64748b; box-sizing: border-box"></div>
+<div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Stump grinding</div>
+</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">0 of 1</div>
+</div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px; "><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><div style=""><svg width="100%" height="104" viewBox="0 0 358 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Garden bed before" style="display: block; border-radius: 10px"><rect width="358" height="240" fill="#c9dbe6"></rect><rect y="60" width="358" height="180" fill="#98a564"></rect><path d="M0 120c60-20 90 8 150 0s130-22 208 0v50H0z" fill="#8b9a5a"></path><circle cx="50" cy="108" r="22" fill="#587a3a"></circle><circle cx="120" cy="118" r="31" fill="#587a3a"></circle><circle cx="195" cy="108" r="40" fill="#587a3a"></circle><circle cx="265" cy="118" r="22" fill="#587a3a"></circle><circle cx="325" cy="108" r="31" fill="#587a3a"></circle></svg><div style="font-size: 16px; color: #0f172a; font-weight: 600; margin-top: 6px">Before, 3 photos</div>
+</div>
+<div style=""><svg width="100%" height="104" viewBox="0 0 358 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Garden bed after" style="display: block; border-radius: 10px"><rect width="358" height="240" fill="#c9dbe6"></rect><rect y="60" width="358" height="180" fill="#7fa85a"></rect><path d="M0 120c60-20 90 8 150 0s130-22 208 0v50H0z" fill="#5b3a26"></path><circle cx="50" cy="118" r="24" fill="#2f6b3a"></circle><circle cx="120" cy="118" r="24" fill="#2f6b3a"></circle><circle cx="195" cy="118" r="24" fill="#2f6b3a"></circle><circle cx="265" cy="118" r="24" fill="#2f6b3a"></circle><circle cx="325" cy="118" r="24" fill="#2f6b3a"></circle></svg><div style="font-size: 16px; color: #0f172a; font-weight: 600; margin-top: 6px">After, 1 photo</div>
+</div>
+</div>
+</div>
+<div style="display: flex; gap: 8px"><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg>Before</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg>After</button>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; padding: 12px 14px 12px 18px"><div style="display: flex; gap: 12px; align-items: center"><div style="flex: 1"><div style="font-size: 17px; color: #0f172a; font-weight: 400; ">Found a broken sprinkler head by the gate. Capped it.</div>
+</div>
+<button type="button" aria-label="Dictate a note" style="width: 60px; height: 60px; border-radius: 30px; border: 0; background: #d1fae5; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#065f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4"></path></svg></button></div>
+</div>
+<a href="#Scope-change" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #065f46; border: 0; font: 700 17px 'Public Sans', sans-serif">Change the job</a>
+</div>
+<div style="padding: 12px 16px 30px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px"><a href="#Bill" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Finish visit</a>
+</div>
+</div>
+</div></figure>
+<figure id="Bill"><figcaption>11 Check the bill</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Work" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Rosa&#39;s bill</h3><div style="font-size: 15px; color: #475569; font-weight: 400; ">All work done</div>
+</div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; "><div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 400; color: #0f172a; "><div>Yard cleanup</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$240.00</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 400; color: #0f172a; margin-top: 12px"><div>Mulch, 6 yards</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$510.00</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 400; color: #0f172a; margin-top: 12px"><div>Shrub trimming, 8</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$176.00</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 400; color: #0f172a; margin-top: 12px"><div>Stump grinding</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$180.00</div></div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 400; color: #475569; "><div>Subtotal</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$1,106.00</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 400; color: #475569; margin-top: 8px"><div>Tax 6%</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$66.36</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 600; color: #0f172a; margin-top: 8px"><div>Total</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$1,172.36</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 400; color: #475569; margin-top: 8px"><div>Deposit paid Apr 1</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">&minus;$250.00</div></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 28px; font-weight: 700; color: #0f172a; margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; align-items: baseline"><div>To pay</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$922.36</div></div>
+</div>
+</div>
+<div style="padding: 12px 16px 30px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px"><a href="#Collect" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Collect $922.36</a>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #065f46; border: 0; font: 700 17px 'Public Sans', sans-serif">Send the invoice instead</button>
+</div>
+</div>
+</div></figure>
+<figure id="Collect"><figcaption>12 Collect</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Bill" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Collect</h3></div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center"><div style="font-size: 18px; color: #475569; font-weight: 400; ">Rosa Delgado</div>
+<h3 style="margin: 4px 0 0; font-size: 56px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums">$922.36</h3></div>
+<div style="padding: 0 16px 34px; display: flex; flex-direction: column; gap: 10px"><a href="#Paid" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 68px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 9a6 6 0 0 1 0 6M9 6a11 11 0 0 1 0 12M13 3a17 17 0 0 1 0 18"></path></svg>Tap to Pay on iPhone</a>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6"></path></svg>Pay on Rosa&#39;s phone</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg>Cash, check or other</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #065f46; border: 0; font: 700 17px 'Public Sans', sans-serif">Collect part of it</button>
+</div>
+</div>
+</div></figure>
+<figure id="Paid"><figcaption>13 Paid</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 54px 20px 8px"><div style="display: flex; align-items: center; gap: 10px"><div style="width: 40px; height: 40px; border-radius: 10px; background: #1e3a5f; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px">O</div>
+<div style="font-size: 17px; color: #0f172a; font-weight: 700; ">Oakline Lawn &amp; Landscape</div>
+</div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 0 24px"><div style="width: 84px; height: 84px; border-radius: 42px; background: #1e3a5f; display: flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 6 9 17l-5-5"></path></svg></div>
+<h3 style="margin: 14px 0 0; font-size: 44px; line-height: 1.1; font-weight: 700">$922.36</h3><div style="font-size: 20px; color: #0f172a; font-weight: 600; ">Paid. Thank you, Rosa.</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">Visa ending 4242, Apr 8 at 1:42 PM</div>
+</div>
+<div style="padding: 0 20px 34px; display: flex; flex-direction: column; gap: 10px"><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #1e3a5f; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Email receipt</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif">Text receipt</button>
+<a href="#Main" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #1e3a5f; border: 0; font: 700 17px 'Public Sans', sans-serif">No receipt</a>
+</div>
+</div>
+</div></figure>
+</div>
+</section>
+<section>
+<h2>When things go wrong</h2>
+<div class="row">
+<figure id="Waiting"><figcaption>Waiting to send</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Main" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Waiting to send</h3></div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; "><div style="background: #1e293b; color: #ffffff; border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-size: 16px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M1 1l22 22M16.7 11.1A11 11 0 0 1 19 12.6M5 12.6a11 11 0 0 1 5.2-2.4M8.5 16.1a6 6 0 0 1 7 0M12 20h.01"></path></svg>No signal. Everything is on this phone.</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 0; "><div style="display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 17px; color: #0f172a; font-weight: 600; ">Quote for June Park</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">Ready for review</div>
+</div>
+<div style="font-size: 15px; color: #475569; font-weight: 600; white-space: nowrap">Waiting</div>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 17px; color: #0f172a; font-weight: 600; ">2 photos</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">June Park</div>
+</div>
+<div style="font-size: 15px; color: #475569; font-weight: 600; white-space: nowrap">Waiting</div>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; padding: 14px 18px; "><div style="flex: 1"><div style="font-size: 17px; color: #0f172a; font-weight: 600; ">Visit finished, 1:38 PM</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">Rosa Delgado</div>
+</div>
+<div style="font-size: 15px; color: #475569; font-weight: 600; white-space: nowrap">Waiting</div>
+</div>
+</div>
+<div style="font-size: 16px; color: #0f172a; font-weight: 700; margin-top: 6px">Needs a look</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="font-size: 18px; color: #0f172a; font-weight: 700; ">Tom Okafor&#39;s visit moved</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; margin-top: 4px">The office moved it to Friday while you were offline. Your note was kept.</div>
+<div style="margin-top: 12px"><a href="#Main" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif">See the new time</a>
+</div>
+</div>
+</div>
+<div style="padding: 12px 16px 30px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px"><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif">Try again</button>
+</div>
+</div>
+</div></figure>
+<figure id="No-signal"><figcaption>Approval with no signal</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Work" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Change the job</h3><div style="font-size: 15px; color: #475569; font-weight: 400; ">Rosa Delgado</div>
+</div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; "><div style="background: #1e293b; color: #ffffff; border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-size: 16px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M1 1l22 22M16.7 11.1A11 11 0 0 1 19 12.6M5 12.6a11 11 0 0 1 5.2-2.4M8.5 16.1a6 6 0 0 1 7 0M12 20h.01"></path></svg>No signal. Change saved on this phone.</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="font-size: 20px; color: #0f172a; font-weight: 700; ">Stump grinding</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">18 in. stump by the back fence</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 24px; font-weight: 700; color: #0f172a; margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0"><div>New total</div><div style="white-space: nowrap; font-variant-numeric: tabular-nums">$1,172.36</div></div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; "><div style="font-size: 20px; color: #0f172a; font-weight: 700; line-height: 1.3">Rosa can approve once you have signal</div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; margin-top: 6px">Try outside or join her Wi-Fi. Keep going on the work she already approved.</div>
+</div>
+</div>
+<div style="padding: 12px 16px 30px; background: #ffffff; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px"><a href="#Hand-over" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Try again</a>
+<a href="#Work" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #065f46; border: 0; font: 700 17px 'Public Sans', sans-serif">Back to the work</a>
+</div>
+</div>
+</div></figure>
+<figure id="Declined"><figcaption>Card declined</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Bill" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Collect</h3></div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center"><div style="font-size: 18px; color: #475569; font-weight: 400; ">Rosa Delgado</div>
+<h3 style="margin: 4px 0 0; font-size: 56px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums">$922.36</h3></div>
+<div style="padding: 0 16px 34px; display: flex; flex-direction: column; gap: 10px"><div style="background: #fef2f2; border: 1px solid #f5c2c2; border-radius: 16px; padding: 16px 18px; display: flex; gap: 12px; color: #7f1d1d"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 8v5M12 16.5h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"></path></svg><div style=""><div style="font-size: 19px; color: #7f1d1d; font-weight: 700; ">Card declined</div>
+<div style="font-size: 17px; color: #7f1d1d; font-weight: 400; ">Nothing was charged. Try another card or another way to pay.</div>
+</div>
+</div>
+<a href="#Paid" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 68px; border-radius: 14px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 9a6 6 0 0 1 0 6M9 6a11 11 0 0 1 0 12M13 3a17 17 0 0 1 0 18"></path></svg>Tap to Pay on iPhone</a>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6"></path></svg>Pay on Rosa&#39;s phone</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 14px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg>Cash, check or other</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #065f46; border: 0; font: 700 17px 'Public Sans', sans-serif">Collect part of it</button>
+</div>
+</div>
+</div></figure>
+<figure id="Empty-day"><figcaption>Nothing booked today</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 52px 20px 14px"><div style="font-size: 15px; color: #475569; font-weight: 400; ">Saturday, Apr 10</div>
+<h3 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700">My day</h3></div>
+<div style="flex: 1; padding: 0 16px; display: flex; flex-direction: column; gap: 18px"><div style="padding: 80px 20px 50px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M1 12h2M21 12h2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg><div style="font-size: 24px; color: #0f172a; font-weight: 700; ">Nothing booked today</div>
+</div>
+<div style="font-size: 16px; color: #475569; font-weight: 600; padding-left: 4px; margin-bottom: -8px">Coming up</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 0; "><div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Hal Jensen</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; ">Mon, Apr 12 at 8:00 AM</div>
+</div>
+<div style="font-size: 18px; color: #0f172a; font-weight: 600; font-variant-numeric: tabular-nums"></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; "><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Priya Shah</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; ">Mon, Apr 12, 1 to 3 PM</div>
+</div>
+<div style="font-size: 18px; color: #0f172a; font-weight: 600; font-variant-numeric: tabular-nums"></div>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #ffffff; border-top: 1px solid #e2e8f0; padding: 2px 0 24px; text-align: center; font-size: 13px; font-weight: 600"><div style="color: #047857; padding-top: 6px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path></svg><div>My day</div></div>
+<div style="color: #475569; padding-top: 6px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"></path></svg><div>Alerts</div></div>
+<div style="color: #475569; padding-top: 6px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><div>More</div></div>
+</div>
+</div>
+</div></figure>
+</div>
+</section>
+<section>
+<h2>Android, and the owner&#x27;s switches</h2>
+<div class="row">
+<figure id="Android-my-day"><figcaption>Android: My day</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f8f7; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 48px 16px 12px; display: flex; align-items: center; justify-content: space-between"><h3 style="margin: 0; font-size: 28px; font-weight: 600">My day</h3><div style="display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 600; color: #065f46"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 6 9 17l-5-5"></path></svg>Saved</div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; "><div style="font-size: 15px; color: #475569; font-weight: 500; ">Thursday, Apr 8</div>
+<div style="background: #ffffff; border-radius: 20px; padding: 18px; box-shadow: 0 1px 3px rgba(15,23,42,0.14)"><div style="display: flex; justify-content: space-between; align-items: baseline"><div style="font-size: 20px; color: #0f172a; font-weight: 700; ">10:30 AM</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">about 3 hours</div>
+</div>
+<div style="font-size: 24px; color: #0f172a; font-weight: 700; margin-top: 10px; line-height: 1.2">Rosa Delgado</div>
+<div style="font-size: 17px; color: #1e293b; font-weight: 400; margin-top: 4px">412 Birch Lane, Media</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; margin-top: 2px">Backyard cleanup and mulch</div>
+<div style="margin-top: 14px; display: flex; gap: 10px; align-items: center; background: #fffbeb; border-radius: 12px; padding: 10px 12px; font-weight: 600; color: #78350f"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 15a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM11 12l9-9M16 7l3 3"></path></svg>Side gate code 4471. Dog in yard.</div>
+<div style="display: flex; gap: 8px; margin-top: 14px"><div style="flex: 1; height: 56px; border: 1px solid #64748b; border-radius: 28px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600">Directions</div>
+<div style="flex: 1; height: 56px; border: 1px solid #64748b; border-radius: 28px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600">Call</div>
+<div style="flex: 1; height: 56px; border: 1px solid #64748b; border-radius: 28px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600">Text</div>
+</div>
+</div>
+<div style="background: #ffffff; border-radius: 20px; box-shadow: 0 1px 3px rgba(15,23,42,0.14)"><div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Tom Okafor</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; ">2 to 4 PM, spring mowing</div>
+</div>
+<div style="font-size: 18px; color: #0f172a; font-weight: 600; font-variant-numeric: tabular-nums"></div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; "><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">June Park</div>
+<div style="font-size: 16px; color: #475569; font-weight: 400; ">4:30 PM, site visit for a request</div>
+</div>
+<div style="font-size: 18px; color: #0f172a; font-weight: 600; font-variant-numeric: tabular-nums"></div>
+</div>
+</div>
+</div>
+<div style="padding: 12px 16px"><a href="#Android-on-my-way" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 30px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">On my way to Rosa</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #eef2f0; padding: 12px 0 28px; text-align: center; font-size: 13px; font-weight: 600"><div style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #0f172a"><div style="width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: #a7f3d0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path></svg></div>
+My day</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #0f172a"><div style="width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; "><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"></path></svg></div>
+Alerts</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #0f172a"><div style="width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; "><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></div>
+More</div>
+</div>
+</div>
+</div></figure>
+<figure id="Android-on-my-way"><figcaption>Android: On my way</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #334155; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 52px 20px; opacity: 0.45"><div style="font-size: 15px; color: #ffffff; font-weight: 400; ">Thursday, Apr 8</div>
+<div style="font-size: 32px; color: #ffffff; font-weight: 700; line-height: 1.15">My day</div>
+<div style="font-size: 20px; color: #ffffff; font-weight: 700; margin-top: 34px">10:30 AM</div>
+<div style="font-size: 24px; color: #ffffff; font-weight: 700; ">Rosa Delgado</div>
+</div>
+<div style="margin-top: auto; background: #ffffff; border-radius: 28px 28px 0 0; padding: 10px 20px 34px; display: flex; flex-direction: column; gap: 16px"><div style="width: 40px; height: 5px; border-radius: 3px; background: #94a3b8; margin: 0 auto"></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><h3 style="margin: 0; font-size: 26px; font-weight: 700">On my way</h3></div>
+<div style="font-size: 17px; color: #475569; font-weight: 400; ">Minutes until you get to Rosa</div>
+<div style="display: flex; gap: 8px"><div style="flex: 1; height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; background: #ffffff; border: 1px solid #cbd5e1">15</div>
+<div style="flex: 1; height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; background: #d1fae5; color: #065f46; border: 2px solid #047857">30</div>
+<div style="flex: 1; height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; background: #ffffff; border: 1px solid #cbd5e1">45</div>
+<div style="flex: 1; height: 60px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; background: #ffffff; border: 1px solid #cbd5e1">60</div>
+</div>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 56px; border-radius: 28px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 17px 'Public Sans', sans-serif">Pick a time</button>
+<div style="background: #f1f4f7; border-radius: 14px; padding: 14px 16px; font-size: 17px; line-height: 1.45">Hi Rosa, it&#39;s Marcus from Oakline. I&#39;m on my way and should be there about 10:25 AM.</div>
+<a href="#Visit" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 30px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif">Text Rosa</a>
+<div style="text-align: center; font-size: 17px; font-weight: 600; color: #065f46; padding: 8px">Email only</div>
+</div>
+</div>
+</div></figure>
+<figure id="Android-collect"><figcaption>Android: Collect</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f8f7; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 44px 8px 8px; display: flex; align-items: center; gap: 8px"><a href="#Android-my-day" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"></path></svg></a><div style="font-size: 22px; color: #0f172a; font-weight: 600; ">Collect</div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center"><div style="font-size: 18px; color: #475569; font-weight: 400; ">Rosa Delgado</div>
+<h3 style="margin: 4px 0 0; font-size: 56px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums">$922.36</h3></div>
+<div style="padding: 0 16px 34px; display: flex; flex-direction: column; gap: 10px"><a href="#Paid" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 68px; border-radius: 30px; background: #047857; color: #ffffff; border: 0; font: 700 19px 'Public Sans', sans-serif"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 9a6 6 0 0 1 0 6M9 6a11 11 0 0 1 0 12M13 3a17 17 0 0 1 0 18"></path></svg>Tap to Pay</a>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 30px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6"></path></svg>Pay on Rosa&#39;s phone</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 60px; border-radius: 30px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font: 700 19px 'Public Sans', sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path></svg>Cash, check or other</button>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; height: 48px; border-radius: 14px; background: transparent; color: #065f46; border: 0; font: 700 17px 'Public Sans', sans-serif">Collect part of it</button>
+</div>
+</div>
+</div></figure>
+<figure id="On-site-permissions"><figcaption>Owner: what technicians can do</figcaption>
+<div class="phone">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f9; color: #0f172a; font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; display: flex; flex-direction: column; overflow: hidden; position: relative">
+<div style="padding: 50px 12px 10px 8px; display: flex; align-items: center; gap: 4px"><a href="#Main" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700">Technician</h3><div style="font-size: 15px; color: #475569; font-weight: 400; ">On site, they can</div>
+</div>
+</div>
+<div style="flex: 1; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; "><div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 0; "><div style="display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Draft quotes</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">For requests given to them</div>
+</div>
+<button type="button" role="switch" aria-checked="true" aria-label="Draft quotes" style="width: 56px; height: 34px; border-radius: 17px; border: 0; padding: 3px; display: flex; justify-content: flex-end; background: #047857"><span style="width: 28px; height: 28px; border-radius: 14px; background: #ffffff"></span></button></div>
+<div style="display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Send their own quotes</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">Without office review</div>
+</div>
+<button type="button" role="switch" aria-checked="false" aria-label="Send their own quotes" style="width: 56px; height: 34px; border-radius: 17px; border: 0; padding: 3px; display: flex; justify-content: flex-start; background: #64748b"><span style="width: 28px; height: 28px; border-radius: 14px; background: #ffffff"></span></button></div>
+<div style="display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-bottom: 1px solid #e2e8f0"><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Change the job</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">The client approves each change</div>
+</div>
+<button type="button" role="switch" aria-checked="true" aria-label="Change the job" style="width: 56px; height: 34px; border-radius: 17px; border: 0; padding: 3px; display: flex; justify-content: flex-end; background: #047857"><span style="width: 28px; height: 28px; border-radius: 14px; background: #ffffff"></span></button></div>
+<div style="display: flex; gap: 14px; align-items: center; padding: 16px 18px; "><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">Collect payment</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">On visits they&#39;re sent to</div>
+</div>
+<button type="button" role="switch" aria-checked="true" aria-label="Collect payment" style="width: 56px; height: 34px; border-radius: 17px; border: 0; padding: 3px; display: flex; justify-content: flex-end; background: #047857"><span style="width: 28px; height: 28px; border-radius: 14px; background: #ffffff"></span></button></div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 0; "><div style="display: flex; gap: 14px; align-items: center; padding: 16px 18px; "><div style="flex: 1"><div style="font-size: 18px; color: #0f172a; font-weight: 600; ">See prices</div>
+<div style="font-size: 15px; color: #475569; font-weight: 400; ">On every visit</div>
+</div>
+<button type="button" role="switch" aria-checked="false" aria-label="See prices" style="width: 56px; height: 34px; border-radius: 17px; border: 0; padding: 3px; display: flex; justify-content: flex-start; background: #64748b"><span style="width: 28px; height: 28px; border-radius: 14px; background: #ffffff"></span></button></div>
+</div>
+</div>
+</div>
+</div></figure>
+</div>
+</section>
+</body>
+</html>
