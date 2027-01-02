@@ -13,7 +13,7 @@ Version 1 is a phone app for the person at the job. It covers the day from the f
 | Who can sell, change and collect on site | The owner decides per role. Owners and Admins can; Technicians can once it's switched on. | Decided |
 | With no signal | Visits, notes, photos, timers, start and finish, work done, checklists and quote drafts. Approvals, sending and payments need signal. | Decided, checklists proposed |
 | New features | Tap to pay, drawn signatures, photo markup | Decided |
-| Live team map | The owner, and roles they choose, see where the team is | Decided. How sharing starts and stops is proposed. |
+| Live team map | The owner, and roles they choose, see where the team is | Decided. Sharing runs from Start my day to End my day, with no hours kept. |
 | How it's built | A Swift app for iPhone and a Kotlin app for Android, with heavy quality checks | The owner's direction |
 | From the Jobber review | Checklists, today's stops on a map, new requests on site, push alerts | Proposed |
 | Later | Good/Better/Best quotes. They change quotes, totals and approval on the web too, and [05-quotes D4](05-quotes.md) keeps them in the backlog. | Decided |
@@ -416,9 +416,9 @@ The owner wants the app promoted on the marketing site with this walkthrough, ke
 **Done when**
 
 - **W1** The home page has an app section with the walkthrough, and a page of its own, `/app`, covers the technician's day, what the client sees, working with no signal, and getting paid.
-- **W2** The walkthrough shows the real app. MKT-01 asks for real screenshots, so the mockup screens are replaced by screens captured from the release being tested.
+- **W2** The walkthrough shows the real app. MKT-01 asks for real screenshots, so the mockup screens are replaced by screens captured from the release being tested. The Coming soon section is the one exception, and says it's a preview.
 - **W3** It follows QA. Each release candidate recaptures the screens. If one in the walkthrough has changed, the release waits until someone has watched it again and approved it, the way help article pictures are checked today.
-- **W4** The website never shows a screen or feature that people can't use yet. The new walkthrough goes live with the release, not before.
+- **W4** Once the apps are public, the website never shows a screen or feature that people can't use yet. The new walkthrough goes live with the release, not before.
 - **W5** It plays by itself only when it's in view, without sound. Pause, scene buttons and captions always work. People who ask for less motion get still pictures to step through.
 - **W6** Pages stay fast: nothing loads until someone scrolls near it, and the mobile score stays at 90 or more.
 - **W7** It's in English and Spanish, captions included, at `/app` and `/es/app`. Screens stay in English until the app itself has Spanish.
@@ -426,21 +426,28 @@ The owner wants the app promoted on the marketing site with this walkthrough, ke
 - **W9** Every claim is true: no made-up ratings, reviews or numbers. The sample business is labeled as an example.
 - **W10** The store listings use the same captures, so the site and the stores never disagree.
 
-**Before the apps are public,** the site says nothing about them unless the owner wants a "Coming soon" section. That is an open question below.
+### Coming soon, before launch
+
+The owner wants the site to show the app as "Coming soon" now, because publishing could take weeks even after the apps are built.
+
+- **W11** The home page section and `/app` say "Coming soon to iPhone and Android", with no date and no store badges.
+- **W12** They use this walkthrough, labeled "Preview. The finished app may look different." Captures from the test version replace it as soon as there is one.
+- **W13** They show only what version 1 will include. A feature that slips is taken out of the walkthrough the same day.
+- **W14** One field takes an email for "Tell me when it's ready". It's used for that message only, and the privacy policy says so.
+- **W15** At launch, the same section swaps to store links, and everyone who asked is emailed once.
 
 ## Open questions
 
-1. **Do Start my day and End my day control sharing, with no hours kept?** Recommended: yes. It keeps the November decision that Shadetree isn't a timesheet.
-2. **Should the technician app launch in Spanish too?** Recommended: yes. The owner has called the Hispanic market key, and this app has far less text than the whole product. It changes the English-only launch.
-3. **Which plans get the team map?** Recommended: Pro and Business. Free has two people, and location has a running cost.
-4. **Is it fine for a missing Needed item to warn, not block?** Recommended: yes, like every other warning in Shadetree.
-5. **Are the on-site switches free on every plan?** Recommended: yes. A two-person Free business needs them most, and custom roles stay a Pro feature.
-6. **Can a technician complete the job in order to bill it?** Recommended: yes, for people who can collect, on the last visit, with nothing unpriced or unapproved. It changes JOB-09's rule that only the office completes jobs.
-7. **Is Tap to Pay on every plan?** Recommended: yes, like online payments. Stripe's in-person fees fall on the business's own account.
-8. **Is 7 days right before a phone locks its saved data?** A shorter limit protects gate codes better. A longer one suits remote work.
-9. **Which phone does the first test crew carry?** That decides which app is built first.
+1. **Should the technician app launch in Spanish too?** Recommended: yes. The owner has called the Hispanic market key, and this app has far less text than the whole product. It changes the English-only launch.
+2. **Which plans get the team map?** Recommended: Pro and Business. Free has two people, so there's little to see.
+3. **Is it fine for a missing Needed item to warn, not block?** Recommended: yes, like every other warning in Shadetree.
+4. **Are the on-site switches free on every plan?** Recommended: yes. A two-person Free business needs them most, and custom roles stay a Pro feature.
+5. **Can a technician complete the job in order to bill it?** Recommended: yes, for people who can collect, on the last visit, with nothing unpriced or unapproved. It changes JOB-09's rule that only the office completes jobs.
+6. **Is Tap to Pay on every plan?** Recommended: yes, like online payments. Stripe's in-person fees fall on the business's own account.
+7. **Is 7 days right before a phone locks its saved data?** A shorter limit protects gate codes better. A longer one suits remote work.
+8. **Which phone does the first test crew carry?** That decides which app is built first.
 
-The website has one of its own: **should it show the app as "Coming soon" before launch?** Recommended: not until a real crew is using it. Then show it with an email sign-up for early access, and captures from the test version.
+Answered by the owner on January 1, 2027: Start my day and End my day control location sharing with no hours kept, and the website shows the app as Coming soon before launch.
 
 Client replies to texts land in the technician's own messaging app. Google Play [limits reading and sending texts](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en) mostly to default messaging apps, and iPhone doesn't let other apps read them, so Shadetree can't show replies.
 
