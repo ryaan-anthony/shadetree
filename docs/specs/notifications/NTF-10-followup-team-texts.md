@@ -9,6 +9,8 @@ depends_on: [NTF-09, NTF-04, NTF-02]
 
 > Requirements: [08-notifications](../../plans/08-notifications.md) R22
 
+> **On hold (2027-01-01):** written for texts Shadetree sends itself, which are on hold (#810).
+
 ## Summary
 
 The second round, once clients' texts have run well for a while: automations can text, clients can

@@ -1,6 +1,6 @@
 # 0036. Text messages through our own gateway first, a registered provider later
 
-- **Status:** Accepted
+- **Status:** Superseded by [0037](0037-texts-from-the-businesss-own-phone.md)
 - **Date:** 2026-12-30
 - **Specs:** NTF-06, NTF-07, NTF-08, NTF-09, NTF-10, MKT-05
 

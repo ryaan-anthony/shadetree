@@ -58,4 +58,5 @@ approach, a hosting change. Small, local choices belong in the PR description.
 | [0033](0033-file-storage-on-r2.md) | Stored files on Cloudflare R2, served through the app, with a 30-day purge delay and database-only backups | Accepted |
 | [0034](0034-repeating-jobs-copy-the-first-job.md) | A repeating job's series is anchored on the job and keeps a copy of its work | Accepted |
 | [0035](0035-refunds-are-entries-people-decide.md) | A refund is its own entry, and only a person's decision changes what's due | Accepted |
-| [0036](0036-text-messages-through-our-own-gateway.md) | Text messages through our own gateway first, a registered provider when use picks up | Accepted |
+| [0036](0036-text-messages-through-our-own-gateway.md) | Text messages through our own gateway first, a registered provider when use picks up | Superseded by 0037 |
+| [0037](0037-texts-from-the-businesss-own-phone.md) | Texts to clients go from the business's own phone | Accepted |

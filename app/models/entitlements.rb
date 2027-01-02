@@ -37,8 +37,7 @@ class Entitlements
     raise ArgumentError, "Unknown limit #{key.inspect}" unless Plan::LIMITS.key?(key)
 
     overrides = business.plan_overrides.fetch("limits", {})
-    return 0 if key == "texts" && !feature?(:sms, plan:) # NTF-07: never "unlimited" for a plan without them
-    overrides.key?(key) ? overrides[key] : plan.limit(key)
+    overrides.key?(key) ? overrides[key] : plan.limits[key]
   end
 
   def unlimited?(key) = limit(key).nil?
@@ -50,7 +49,6 @@ class Entitlements
     when "team_members" then Tenancy.with_business(business) { business.business_users.active.count + Invitation.pending.count }
     when "clients_served" then period.clients_served
     when "active_automations" then Tenancy.with_business(business) { AutomationRule.where(enabled: true).count }
-    when "texts" then TextAllowance.for(business).used
     when "storage_bytes" then Business.where(id: business.id).pick(:storage_bytes_used).to_i # StorageUsage keeps it current
     end
   end

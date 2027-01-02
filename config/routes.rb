@@ -94,7 +94,6 @@ Rails.application.routes.draw do
       resources :notes, only: %i[create edit update destroy]
       resource :impersonation, only: :create # OPS-03: view the app as a member
       resource :suspension, only: %i[create destroy] # OPS-04
-      patch :texts, to: "texts#business" # NTF-06: texts on or off for one business
       resource :plan_overrides, only: %i[edit update], path: "overrides" # OPS-04: comped limits and features
       resource :deletion, only: %i[create update destroy] # OPS-04: schedule, expedite, cancel
       %w[comp trial end_trial coupon].each { post "billing/#{_1}", to: "billing##{_1}", as: "billing_#{_1}" } # OPS-04 / BIL-05
@@ -114,10 +113,6 @@ Rails.application.routes.draw do
       delete :erase, on: :member
     end
     resources :inactive_closures, only: %i[index update destroy], path: "closures" # BIL-08: inactive Free businesses
-    resources :texts, only: %i[index update] do # NTF-06: the text gateway, its switches, and incoming texts nobody could place
-      patch :settings, on: :collection
-      patch :switch, on: :collection
-    end
     resources :send_reviews, only: %i[index update], path: "trust" do # #580: held sends, reports, template links
       patch :handle_report, on: :collection
       patch :review_template, on: :collection
@@ -168,12 +163,10 @@ Rails.application.routes.draw do
       post :search, on: :collection # list results and the client picker (CLI-02); POST keeps search terms out of URLs
       resources :notes, only: %i[create edit update], controller: "client_notes" # CLI-05
       resource :erasure, only: %i[new create], controller: "client_erasures" # INS-02
-      resource :text_consent, only: %i[create destroy] # NTF-07
     end
 
     # #289: one entry point for Settings; each page keeps its own URL (grouped in SettingsHelper).
     get "settings", to: "settings#show", as: :settings
-    resource :text_settings, only: %i[show update], path: "texts" # NTF-07
     # Business settings (tabs for profile, documents, branding, request form; hours and taxes have their own)
     get "access-ended", to: "access_ended#show", as: :access_ended # #583
     get "open/:business", to: "open_businesses#show", as: :open_business # BIL-08: the links in a closure notice
@@ -182,22 +175,6 @@ Rails.application.routes.draw do
       get :request_form_qr # CLI-03
     end
     resource :contact_email_confirmation, only: :create # #673: "Send the link again"
-
-    # Messages (NTF-08): one conversation per client, by the client's ID
-    resources :conversations, only: %i[index show new create] do
-      post :search, on: :collection # POST keeps search terms out of URLs
-      member do
-        get :thread
-        post :texts, action: :write
-        patch :done
-        patch :reopen
-        patch :move
-        patch :send_back
-        post :start_request
-        patch :block
-        patch :unblock
-      end
-    end
 
     # Settings → Automations (NTF-04)
     resource :workflow, only: %i[edit update] # #621: Settings → Workflow → How you work (and setup's "How do you work?")
@@ -509,7 +486,6 @@ Rails.application.routes.draw do
   post "csp-reports" => "csp_reports#create", as: :csp_reports # PLT-13
   post "inbound/support_email", to: "inbound/support_emails#create", as: :inbound_support_email # OPS-05: the Email Worker
   post "inbound/email_events", to: "inbound/email_events#create", as: :inbound_email_events # NTF-05: late bounces (ADR 0028)
-  post "inbound/texts", to: "inbound/texts#create", as: :inbound_texts # NTF-06: the text gateway (ADR 0036)
   post "webhooks/stripe", to: ->(env) { Billing::WebhookEndpoint.call(env) }, as: :stripe_webhook # BIL-04 (not a controller: no params logged)
   post "webhooks/stripe/connect" => "webhooks/stripe_connect#create", as: :stripe_connect_webhook # PAY-03, PAY-04
 

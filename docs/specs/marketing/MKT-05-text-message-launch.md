@@ -9,6 +9,8 @@ depends_on: [NTF-09, MKT-01, MKT-03, BIL-01]
 
 > Requirements: [11-marketing](../../plans/11-marketing.md) R3, R11
 
+> **On hold (2027-01-01):** written for texts Shadetree sends itself, which are on hold (#810).
+
 ## Summary
 
 Text messages leave "Coming soon" and become a reason to choose Business, with the legal pages in place.

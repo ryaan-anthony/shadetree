@@ -16,10 +16,6 @@ class ClientContactMethod < ApplicationRecord
   after_save { client&.queue_search_refresh }
   after_destroy { client&.queue_search_refresh unless destroyed_by_association }
 
-  # NTF-07: a yes to texts is for one number. Changed or removed, whoever has it now is asked again.
-  after_update { TextConsent.number_gone!(client, normalized_before_last_save) if saved_change_to_normalized? && kind_before_last_save == "phone" && !still_theirs?(normalized_before_last_save) }
-  after_destroy { TextConsent.number_gone!(client, normalized) if phone? && !destroyed_by_association && !still_theirs?(normalized) }
-
   before_validation { self.business ||= client&.business }
   before_validation { self.normalized = self.class.normalize(kind, value) }
   before_validation { self.send_invoices = false unless email? } # #656: invoices go to an email
@@ -63,9 +59,6 @@ class ClientContactMethod < ApplicationRecord
   end
 
   private
-
-  # The same number on another of their rows.
-  def still_theirs?(number) = self.class.where(client_id:, kind: "phone", normalized: number).where.not(id:).exists?
 
   def phone_has_enough_digits
     problem = self.class.phone_problem(value)

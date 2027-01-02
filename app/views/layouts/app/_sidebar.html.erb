@@ -47,18 +47,12 @@
       <%# #289: one place to start: office members reach My day from Home ("Your day"); people who only do field work land on it. %>
       <% if can?(:field_work) && !can?(:office) %>
         <%= side_link "My day", admin_my_day_path, icon: "sun", active: controller_name.in?(%w[my_day my_visits my_requests]), tour: "my_day" %>
-        <% if TextPolicy.available?(current_business) %>
-          <%= side_link "Messages", admin_conversations_path, icon: "message-square", active: controller_name == "conversations" %><%# NTF-08: their own visits' clients %>
-        <% end %>
       <% end %>
       <% if can?(:office) %>
         <%# #621: Requests and Quotes show while the business works with them (Settings → How you work). %>
         <% if current_business.requests_on? %>
           <%= side_link "Requests", admin_service_requests_path, icon: "inbox", active: controller_name.in?(%w[service_requests service_request_notes]), tour: "requests",
                         count: ServiceRequest.where(status: "new").count %>
-        <% end %>
-        <% if TextPolicy.available?(current_business) %><%# NTF-08 %>
-          <%= side_link "Messages", admin_conversations_path, icon: "message-square", active: controller_name == "conversations", count: TextConversation.unread.count %>
         <% end %>
         <%= side_link "Clients", admin_clients_path, icon: "users", active: controller_name == "clients" %>
         <% if current_business.quotes_on? %>

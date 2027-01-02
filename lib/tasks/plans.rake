@@ -52,7 +52,7 @@ namespace :plans do
   task list: :environment do
     Plan.order(:position, :id).each do |plan|
       puts "#{plan.key}#{" (default)" if plan.default}#{" (hidden)" unless plan.public}: #{plan.name}, #{plan.monthly_price.format}/mo, #{plan.annual_price.format}/yr"
-      puts "  limits: #{Plan::LIMITS.keys.map { "#{_1}=#{plan.limit(_1) || "unlimited"}" }.join(", ")}"
+      puts "  limits: #{Plan::LIMITS.keys.map { "#{_1}=#{plan.limits.fetch(_1, nil) || "unlimited"}" }.join(", ")}"
       puts "  features: #{plan.features.select { _2 }.keys.join(", ").presence || "none"}"
     end
   end
