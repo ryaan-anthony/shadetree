@@ -35,6 +35,7 @@ Said by the owner, 2027-01-01 unless noted:
 - Texts go from the business's own phone, with the words filled in, on every plan
   ([NTF-09](../specs/notifications/NTF-09-client-texts.md)).
 - Small cash businesses come first. Low setup, easy to use. Many clients have only a phone number.
+- Suggested openings are on every plan, Free included.
 - Schedule conflicts warn and never block ([06-jobs](06-jobs.md) D3).
 
 [00-vision](00-vision.md) puts "dispatch/route optimization" out of scope, and
@@ -384,14 +385,16 @@ Measured without client details. Set targets after two weeks of Phase 1, not bef
 
 ## Decisions
 
-None yet. The owner's answers go here with their date.
+| # | Decision |
+| --- | --- |
+| D1 | Suggested openings are on every plan, Free included (owner, 2027-01-01). |
 
 ## Open questions
 
 | # | Question | Recommendation |
 | --- | --- | --- |
 | 1 | The vision puts "dispatch/route optimization" out of scope. Change that line? | Yes, to "automatic route optimization". Suggesting openings is in. Reordering a day by itself stays out |
-| 2 | Which plans get it? | List, map and running late on every plan, since they cost almost nothing. Openings too: it's the part people will talk about, and others charge for it. Anything with a cost per use, like real-road driving, on Pro and up |
+| 2 | Which plans get the list, the map and running late? (Openings: D1) | Every plan, since they cost almost nothing. Anything with a cost per use, like real-road driving, on Pro and up |
 | 3 | Is it a part of the Schedule page, or its own page? | Part of Schedule. **Day** opens as the list or map, and today's grid stays for **Week** and as a third choice on a day until we see whether anyone misses it |
 | 4 | What opens first? | The list, then whichever that person used last |
 | 5 | How does a job say it needs another visit? | When the last booked visit is completed, offer "Needs another visit" beside completing the job. It then waits with the rest. Needs a small change to JOB-04 |
