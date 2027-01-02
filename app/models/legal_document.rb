@@ -21,6 +21,7 @@ class LegalDocument
   def current = versions.find { _1.effective_on <= Date.current } || versions.last
   def version(id) = versions.find { _1.version == id.to_s }
   def template(version = current) = "legal/documents/#{slug}/#{version.version}"
+  def upcoming?(version) = version.effective_on > Date.current
   def accepted? = ACCEPTED.include?(slug)
 
   # The newest material version in force, which anyone who accepted an older one must accept.
@@ -38,14 +39,21 @@ class LegalDocument
   # Policy, so everyone who accepted an earlier version accepts these on their next visit.
   PAID_LAUNCH = { version: "2026-12-13", effective_on: Date.new(2026, 12, 13) }.freeze
 
+  # Names the company behind Shadetree. Material for the Terms, since it says who the agreement is
+  # with; accepting records the Privacy Policy's version too. Terms §15 promises account owners an
+  # email at least 30 days before it takes effect.
+  COMPANY_NAME = { version: "2027-02-08", effective_on: Date.new(2027, 2, 8) }.freeze
+
   ALL = [
     new("terms", "Terms of Service", "The agreement between your business and Shadetree.", [
       FIRST,
-      PAID_LAUNCH.merge(material: true, summary: "Ready for paid plans. Limits the service to businesses; adds how you accept these terms, automatic renewal, trial (including trial extensions), grace-period and refund details (including yearly plans), Stripe payment terms, quotes, signatures and tax, availability and beta features, our intellectual property, suspension and termination rules (including inactive Free accounts), a clearer disclaimer and liability cap, your indemnity, governing law, legal notices and general terms.")
+      PAID_LAUNCH.merge(material: true, summary: "Ready for paid plans. Limits the service to businesses; adds how you accept these terms, automatic renewal, trial (including trial extensions), grace-period and refund details (including yearly plans), Stripe payment terms, quotes, signatures and tax, availability and beta features, our intellectual property, suspension and termination rules (including inactive Free accounts), a clearer disclaimer and liability cap, your indemnity, governing law, legal notices and general terms."),
+      COMPANY_NAME.merge(material: true, summary: "Names Second Hat, LLC as the company that runs Shadetree, and the one your agreement is with. Nothing else changes.")
     ]),
     new("privacy", "Privacy Policy", "What we collect about you, why, and your choices, including US state privacy rights.", [
       FIRST, GOOGLE_SIGN_IN,
-      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree, including error monitoring; adds where we process data, with website traffic passing through Cloudflare's network, your US state privacy rights, children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos.")
+      PAID_LAUNCH.merge(material: true, summary: "Names the companies that help us run Shadetree, including error monitoring; adds where we process data, with website traffic passing through Cloudflare's network, your US state privacy rights, children's privacy, and how we tell you about changes; names Stripe for card payments; explains how server logs are limited and how long backups last after you delete your account; mentions removing location data from photos."),
+      COMPANY_NAME.merge(summary: "Names Second Hat, LLC as the company that runs Shadetree and is responsible for your information. Nothing else changes.")
     ]),
     new("acceptable-use", "Acceptable Use Policy", "What Shadetree can't be used for.", [
       FIRST,
