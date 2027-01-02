@@ -48,7 +48,7 @@ class DepositsTest < ActiveSupport::TestCase
     as_business(@business) do
       ledger = BillingLedger.new(quote: @quote.reload)
       owed = OwedToClient.new(ledger)
-      [ owed.step, owed.invoice || owed.covered, owed.refund_cents, ApplicationController.helpers.owed_to_client_step(ledger, ledger.summary[:owed]) ]
+      [ owed.step, owed.invoice, owed.paid, ApplicationController.helpers.owed_to_client_step(ledger, ledger.summary[:owed]) ]
     end
   end
   def not_going_ahead!(job) = as_business(@business) { job.reload.cancel!(by: @owner, work: "not_going_ahead", notify_client: false) }
@@ -124,10 +124,21 @@ class DepositsTest < ActiveSupport::TestCase
     invoice = send!(bill_job!(mowing))
     not_going_ahead!(make(b: 1))
     assert_equal [ 30_00, 100_00 ], [ totals.owed, deposits.left ]
-    assert_equal [ :bill_again, invoice, 0, "#{invoice.number} is $30.00 too high. Void it and bill again." ], advice
+    assert_equal [ :bill_again, invoice, [], "Void #{invoice.number} and bill it again. That puts it back in their deposit, to refund." ], advice
 
     bill_again!(invoice, mowing)
     assert_equal [ 0, 130_00 ], [ totals.owed, deposits.left ], "the discount is back in the deposit, to refund"
+  end
+
+  test "dropping the last of the work a deposit paid for says what's owed, and the steps once it's dropped" do
+    approved_quote(tax: nil, discount: "50", lines: MOW_AND_HEDGE)
+    pay!(send!(deposit!("400")))
+    invoice = send!(bill_job!(complete(make(a: 1))))
+    hedges = make(b: 1)
+    helper = ApplicationController.helpers
+    as_business(@business) { assert_equal "you'll owe Pat Lee $30.00. The quote will then say how to put it back in their deposit.", helper.discount_if_dropped(@quote.reload, job: hedges.reload) }
+    not_going_ahead!(hedges)
+    as_business(@business) { assert_equal " You owe Pat Lee $30.00. Void #{invoice.number} and bill it again. That puts it back in their deposit, to refund.", helper.discount_dropped_notice(@quote.reload) }
   end
 
   test "owed to an erased client when the deposit paid for the work: a refund, as nothing can be billed again" do
@@ -146,14 +157,55 @@ class DepositsTest < ActiveSupport::TestCase
     invoice = send!(bill_job!(mowing))
     pay!(invoice)
     not_going_ahead!(make(b: 1))
-    step, which, first, words = advice
-    assert_equal [ 30_00, :refund_then_bill_again, invoice, 20_00 ], [ totals.owed, step, which, first ]
-    assert_equal "First refund them $20.00. Then void #{invoice.number} and bill it again: the rest goes back into their deposit.", words
+    assert_equal 30_00, totals.owed
+    assert_equal [ :refund_then_bill_again, nil, [ invoice ], "First refund the $20.00 they paid on #{invoice.number}. Then you'll see what to void and bill again." ], advice
 
     owed_back!(invoice, 20_00)
-    assert_equal [ :bill_again, invoice, 0 ], advice.first(3)
+    assert_equal [ :bill_again, invoice, [] ], advice.first(3)
     bill_again!(invoice, mowing)
     assert_equal [ 0, 10_00 ], [ totals.owed, deposits.left ], "$280 and $20 paid, $20 refunded, $270 of work"
+  end
+
+  # No one invoice can take the discount, and the two were paid by the deposit and a little more.
+  test "owed to the client when no one invoice will do: refund what they paid, then bill it all again" do
+    lines = [ 60, 80, 360 ].zip(%w[a b c]).map { |price, key| { "key" => key, "name" => key, "quantity" => "1", "unit_price" => price.to_s } }
+    approved_quote(tax: nil, discount: "300", lines:)
+    pay!(send!(deposit!("130")))
+    jobs = [ complete(make(a: 1)), complete(make(b: 1)) ]
+    invoices = jobs.map { send!(bill_job!(_1)) }
+    pay!(invoices.last)
+    not_going_ahead!(make(c: 1))
+    assert_equal [ 84_00, :refund_then_bill_again, [ invoices.last ] ], [ totals.owed, *advice.values_at(0, 2) ]
+
+    owed_back!(invoices.last, 10_00)
+    step, _, _, words = advice
+    assert_equal [ :bill_all_again, "Void all their invoices for this work, newest first, and bill the finished work again. That puts it back in their deposit, to refund." ], [ step, words ]
+    as_business(@business) { invoices.reverse_each { _1.reload.void!(reason: "Too high", by: @owner) } }
+    jobs.each { send!(bill_job!(_1)) }
+    assert_equal [ 0, 74_00 ], [ totals.owed, deposits.left ], "$130 paid, $56 of work"
+  end
+
+  test "owed to the client, two invoices each part paid by a deposit, one refunded already: it names both, and never $0.00" do
+    lines = [ 300, 200, 100 ].zip(%w[a b c]).map { |price, key| { "key" => key, "name" => key, "quantity" => "1", "unit_price" => price.to_s } }
+    approved_quote(tax: nil, discount: "60", lines:)
+    jobs = [ make(a: 1), make(b: 1) ].map { complete(_1) }
+    pay!(send!(deposit!("480")))
+    invoices = jobs.map { send!(bill_job!(_1)) }
+    invoices.each { |invoice| pay!(invoice) if as_business(@business) { invoice.reload.balance.positive? } }
+    not_going_ahead!(make(c: 1))
+    steps = []
+    while advice.first == :refund_then_bill_again
+      steps << advice.last
+      owed_back!(advice[2].first, [ 5_00, as_business(@business) { advice[2].first.reload.amount_paid_cents } ].min) # a bit at a time, and it still says what's left
+    end
+    assert steps.any?
+    assert steps.none? { _1.include?("$0.00") }
+    step, invoice = advice
+    assert_includes %i[bill_again bill_all_again], step
+    voided = invoice ? [ invoice ] : invoices.reverse
+    as_business(@business) { voided.each { _1.reload.void!(reason: "Too high", by: @owner) } }
+    jobs.select { |job| voided.map(&:job_id).include?(job.id) }.each { send!(bill_job!(_1)) }
+    assert_equal 0, totals.owed
   end
 
   test "owed to the client when what they paid reaches it: a refund, whatever a deposit paid" do
@@ -161,7 +213,7 @@ class DepositsTest < ActiveSupport::TestCase
     pay!(send!(deposit!("100")))
     pay!(send!(bill_job!(complete(make(a: 1)))))
     not_going_ahead!(make(b: 1))
-    assert_equal [ :refund, nil, 0, "Refund it to them." ], advice
+    assert_equal [ :refund, "Refund it to them." ], advice.values_at(0, 3)
   end
 
   test "take a deposit: a fixed amount or a percent of the quote's total, one untaxed line, marked as a deposit" do

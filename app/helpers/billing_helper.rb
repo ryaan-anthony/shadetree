@@ -28,13 +28,12 @@ module BillingHelper
     amount = ->(cents) { Money.new(cents, quote.currency).format }
     if (cents = [ ledger.discount_left_over_cents, ledger.summary[:owed] ].min) > OwedToClient::ROUNDING
       owed = OwedToClient.new(ledger)
+      if owed.deposit_paid? # all that's owed, as it's settled at once; the steps work only once it's dropped
+        return "#{dropped ? "You owe" : "you'll owe"} #{client} #{amount.(owed.cents)}. #{dropped ? deposit_paid_step(owed) : "The quote will then say how to put it back in their deposit."}"
+      end
       return "#{client}'s invoice #{owed.invoice.number} #{dropped ? "is" : "will be"} #{amount.(cents)} too high. #{OWED_STEPS[:bill_again]}" if owed.step == :bill_again
 
-      step = case owed.step
-      when :void then "First void #{owed.invoice.number}: it's for work that isn't happening."
-      when :refund_then_bill_again then refund_then_bill_again(owed)
-      else OWED_STEPS.fetch(owed.step)
-      end
+      step = owed.step == :void ? "First void #{owed.invoice.number}: it's for work that isn't happening." : OWED_STEPS.fetch(owed.step)
       "#{dropped ? "You owe" : "you'll owe"} #{client} #{amount.(cents)} of the quote's discount. #{step}"
     elsif (cents = ledger.discount_over_given_cents) > OwedToClient::ROUNDING
       "#{dropped ? "Your invoices gave" : "your invoices will have given"} #{client} #{amount.(cents)} too much of the quote's discount. Shadetree won't bill for it. You can, on a new invoice."
@@ -55,17 +54,28 @@ module BillingHelper
   def owed_to_client_step(ledger, cents, on: nil)
     owed = OwedToClient.new(ledger, cents)
     number = owed.invoice == on ? "This invoice" : owed.invoice.number if owed.invoice
+    return deposit_paid_step(owed, on:) if owed.deposit_paid?
+
     case owed.step
     when :bill_again then "#{number} is #{Money.new(cents, owed.invoice.currency).format} too high. #{OWED_STEPS[:bill_again]}"
     when :void then "#{number} is for work that isn't happening. Void it."
-    when :refund_then_bill_again then refund_then_bill_again(owed)
     else OWED_STEPS.fetch(owed.step)
     end
   end
 
-  # A deposit covered the rest, so there's no payment of it to refund until that invoice is billed again.
-  def refund_then_bill_again(owed)
-    "First refund them #{Money.new(owed.refund_cents, owed.covered.currency).format}. Then void #{owed.covered.number} and bill it again: the rest goes back into their deposit."
+  # A deposit paid for the work, so what's owed goes back into it, to refund from there.
+  def deposit_paid_step(owed, on: nil)
+    name = ->(invoice) { invoice == on ? "this invoice" : invoice.number }
+    back = "That puts it back in their deposit, to refund."
+    case owed.step
+    when :refund_then_bill_again
+      paid = Money.new(owed.paid.sum(&:amount_paid_cents), owed.paid.first.currency).format
+      "First refund the #{paid} they paid on #{owed.paid.map(&name).to_sentence}. Then you'll see what to void and bill again."
+    when :bill_again then "Void #{name.(owed.invoice)} and bill it again. #{back}"
+    when :bill_all_again then "Void all their invoices for this work, newest first, and bill the finished work again. #{back}"
+    when :void then "Void #{name.(owed.invoice)}: it's for work that isn't happening."
+    else OWED_STEPS.fetch(owed.step)
+    end
   end
 
   # BIL-01: a limit and what's used of it. A limit of none means the plan doesn't include it,
