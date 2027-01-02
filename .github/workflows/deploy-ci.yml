@@ -14,18 +14,57 @@
 # if a workflow a pull request triggers uses a self-hosted runner, and checks ops/deploy/check.sh's
 # refusals.
 #
-# Branch protection may require the "Image check" job: it always runs, and passes at once when only
-# documentation changed.
+# It runs on every push to main, which staging's deploy waits for, and on a pull request only when it
+# changes what this checks (`paths`): it was most of the hosted minutes. A break from any other change
+# shows on main, before staging deploys it. So branch protection can't require "Image check": a pull
+# request it skips has no such check.
 name: Deploy CI
 
 on:
   pull_request:
+    paths:
+      # The image, and the gems in it
+      - Dockerfile
+      - .dockerignore
+      - .ruby-version
+      - Gemfile
+      - Gemfile.lock
+      - bin/docker-entrypoint
+      - bin/rails
+      - config.ru
+      - Rakefile
+      # The deploy, its scripts and the workflows
+      - .kamal/**
+      - ops/**
+      - script/ci/**
+      - .github/workflows/**
+      # How the app starts in production
+      - config/*.yml
+      - config/application.rb
+      - config/boot.rb
+      - config/environment.rb
+      - config/importmap.rb
+      - config/puma.rb
+      - config/environments/**
+      - config/initializers/**
+      - lib/*.rb
+      - lib/observability/**
+      - db/cable_schema.rb
+      - db/cache_schema.rb
+      - db/queue_schema.rb
+      # What it checks in the running app: PDFs and their fonts, health checks, the mail sandbox
+      - app/models/pdf_document.rb
+      - app/models/pdf_renderer.rb
+      - app/views/layouts/pdf.html.erb
+      - app/assets/fonts/**
+      - app/assets/tailwind/theme.css
+      - app/controllers/health_controller.rb
+      - app/mailers/mail_sandbox.rb
   push:
     branches: [ main ]
 
 permissions:
   contents: read
-  pull-requests: read # paths-filter lists the PR's files through the API
 
 concurrency:
   group: deploy-ci-${{ github.ref }}
@@ -49,19 +88,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: dorny/paths-filter@v4
-        id: changes
-        if: github.event_name == 'pull_request'
-        with:
-          predicate-quantifier: every
-          filters: |
-            deploy:
-              - '**'
-              - '!docs/**'
-              - '!**/*.md'
-
       - name: Lint the workflows and ops scripts
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           shellcheck -x ops/deploy/*.sh
           curl -sSfL --retry 5 --retry-all-errors --retry-delay 5 -o "$RUNNER_TEMP/actionlint.tar.gz" \
@@ -72,7 +99,6 @@ jobs:
           script/ci/check_self_hosted # no workflow a pull request triggers may use the LAN runner
 
       - name: Check the deploy's setting checks (TRUSTED_PROXIES, the origin certificate)
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }
@@ -94,7 +120,6 @@ jobs:
           [ "$failed" -eq 0 ]
 
       - name: Start PostgreSQL as on the VMs
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           password="$(openssl rand -hex 24)"
           echo "DB_PASSWORD=$password" >> "$GITHUB_ENV"
@@ -113,7 +138,6 @@ jobs:
           SQL
 
       - name: Make a throwaway certificate authority and an origin certificate
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           tls="$RUNNER_TEMP/tls" && mkdir -p "$tls" && cd "$tls"
           openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 -subj "/CN=Deploy CI CA" -keyout ca.key -out ca.pem 2> /dev/null
@@ -123,7 +147,6 @@ jobs:
           echo "TLS_DIR=$tls" >> "$GITHUB_ENV"
 
       - name: Set up SSH to this runner, as the workflow reaches a VM, and Kamal
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           command -v sshd > /dev/null || sudo apt-get install -y -qq openssh-server > /dev/null
           sudo systemctl start ssh
@@ -151,12 +174,10 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - uses: ruby/setup-ruby@v1
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         with:
           ruby-version: .ruby-version
 
       - name: Build the image and deploy it with Kamal, as the workflow does
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           # The same gems, installed the same way, as the workflow's.
           script/ci/fetch_kamal "$RUNNER_TEMP/kamal-gem-files"
@@ -174,7 +195,6 @@ jobs:
           kamal app details -d staging --version "$GITHUB_SHA"
 
       - name: Check HTTPS, hosts, visitor addresses, headers, hardening, jobs and the mail sandbox
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
           APP_C="$(docker ps --filter label=service=shadetree --filter label=destination=staging --filter label=role=web --format '{{.Names}}' | head -n 1)"
@@ -257,7 +277,6 @@ jobs:
           if [ "$failed" -ne 0 ]; then docker logs --tail 100 "$APP_C"; exit 1; fi
 
       - name: A release that does not boot never gets traffic; a deploy over a running release drops no request
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }
@@ -297,7 +316,6 @@ jobs:
           [ "$failed" -eq 0 ] || { docker logs --tail 100 "$(container)"; exit 1; }
 
       - name: An old kamal-proxy is replaced before the deploy; a current one is left alone
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }
@@ -326,7 +344,6 @@ jobs:
           [ "$failed" -eq 0 ] || { docker logs --tail 50 kamal-proxy; exit 1; }
 
       - name: The deploy's VM checks (preflight.sh)
-        if: github.event_name == 'push' || steps.changes.outputs.deploy == 'true'
         run: |
           failed=0
           expect() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: expected '$2', got '$3'"; failed=1; fi; }

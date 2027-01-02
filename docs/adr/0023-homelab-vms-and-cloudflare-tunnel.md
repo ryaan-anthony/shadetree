@@ -70,8 +70,8 @@ Follow **fleet-cmdb's pattern**, with two GitHub environments and one VM each:
   Deploy CI runs on GitHub's runners.
 - Cloudflare terminates TLS and sees request paths, including client-link tokens (ADR 0016), as
   kamal-proxy's log would have; nothing on the VM logs paths outside the app's redacted log.
-- Deploy CI builds the image and exercises deploy, backup, drill and recovery on every PR that
-  changes the app.
+- Deploy CI builds the image and exercises the deploy on every push to `main`, and on a PR that
+  changes the image, the deploy or how the app starts (since 2027-01-01, to save hosted minutes).
 - A deploy is not zero-downtime (roughly 30–90 s of 502s at the swap), but a bad release never
   stays: a pre-flight and the migrations run before the swap, and the previous container comes
   back if the new one doesn't answer.

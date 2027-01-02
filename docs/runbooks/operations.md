@@ -265,7 +265,8 @@ longer read (the app and PostgreSQL share `kamal`); delete it.
 
 - **Staging:** merge to `main`. When CI has passed, Actions → Deploy runs, waits for Deploy CI if it
   isn't done, and deploys. One merge makes one run. If Deploy CI failed, so does the Deploy run: once
-  Deploy CI passes, re-run it. Only `main`'s newest commit deploys: a run for an older one ends green
+  Deploy CI passes, re-run it. Most pull requests don't run Deploy CI (its `paths`), so `main` can be
+  the first place it fails: staging keeps its last release until a fix is merged. Only `main`'s newest commit deploys: a run for an older one ends green
   with "Nothing was deployed" in its summary. By hand: Run workflow on `main`.
 - **Production** promotes what staging runs: once staging's deploy of a commit is green (Actions →
   Deploy, or the staging environment's deployments), tag that commit:
